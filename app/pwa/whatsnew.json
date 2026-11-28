@@ -1,5 +1,11 @@
 [
   {
+    "v": "5.185",
+    "n": [
+      "Fixed: on 2 Code › SAP transaction lines, a code typed right after the first click in a box (e.g. a cost element) was lost – the box now keeps your typing when the table scrolls"
+    ]
+  },
+  {
     "v": "5.184",
     "n": [
       "Subcontractor is coded once, on 2 Code › Items, like every bucket – the separate “put each PO in a package” step is gone (a PO's package was always the PKG of its lines)",

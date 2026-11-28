@@ -2147,6 +2147,26 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.keyboard.press('Enter');
     await q.waitForTimeout(600);
     eq('…typing replaces it (no mixed code)', await q.evaluate(() => __ST.log.slice(-1)[0].label), 'PKG = S03');
+    // SAP transaction lines: the first click on a cost element box near the edge scrolls the table sideways – the box must keep the focus
+    await q.click('[data-cv="lines"]');
+    await q.waitForTimeout(900);
+    const lk = await q.evaluate(() => {
+      const tr = [...document.querySelectorAll('#tb tr.it')].find((r) => {
+        const i = r.querySelector('input[data-f="ce"]');
+        return i && !i.value;
+      });
+      return tr ? tr.dataset.k : null;
+    });
+    await q.click(`#tb tr[data-k="${lk}"] input[data-f="ce"]`);
+    await q.waitForTimeout(300);
+    await q.keyboard.type('TSTCE');
+    await q.keyboard.press('Enter');
+    await q.waitForTimeout(600);
+    ok(
+      'SAP lines: a cost element typed after the first click and Enter is saved',
+      await q.evaluate(() => /Cost element = TSTCE/.test((__ST.log.slice(-1)[0] || {}).label || '')),
+      lk
+    );
     await c19.close();
   }
   if (RUN('7o')) {

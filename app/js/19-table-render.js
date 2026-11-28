@@ -920,11 +920,30 @@ function renderVirtual() {
     $('tb').innerHTML = `<tr><td colspan="${nc}" style="padding:20px;color:#6b7280">Nothing matches.</td></tr>`;
     return;
   }
+  lastTop = top;
+  // a redraw keeps the code box you are in (and what you typed), else your typing would go nowhere
+  const ae = document.activeElement,
+    keep =
+      ae && ae.matches && ae.matches('#tb input[data-f]') && ae.closest('tr.it')
+        ? { k: ae.closest('tr.it').dataset.k, f: ae.dataset.f, v: ae.value, s: ae.selectionStart, e: ae.selectionEnd }
+        : null;
   let html = `<tr class="sp" style="height:${a * VROW}px"><td colspan="${nc}" style="border:0;padding:0;height:${a * VROW}px"></td></tr>`;
   for (let k = a; k < z; k++) html += d[k]();
   $('tb').innerHTML =
     html +
     `<tr class="sp" style="height:${(d.length - z) * VROW}px"><td colspan="${nc}" style="border:0;padding:0;height:${(d.length - z) * VROW}px"></td></tr>`;
+  if (keep) {
+    const n = $('tb').querySelector(`tr.it[data-k="${keep.k}"] input[data-f="${keep.f}"]`);
+    if (n) {
+      n.value = keep.v;
+      n.focus();
+      try {
+        n.setSelectionRange(keep.s, keep.e);
+      } catch (e) {
+        /* not a text box */
+      }
+    }
+  }
   $('tb')
     .querySelectorAll('input.gck[data-some]')
     .forEach((x) => {
