@@ -765,17 +765,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         )
       );
       ok(
-        '…PKG, MNL, cost element, Item, Description, PO frozen, then the months; Bucket and the rest after To date',
+        "…the owner's order: Bucket, Source, group, PKG, MNL, cost element, Item, Description, PO, Subcontractor, then the months; Bucket … Item frozen",
         await p8.evaluate(() => {
           const k = R.D.cols.map((c) => c.k),
-            m = k.findIndex((x) => /^s\d/.test(x)),
-            td = k.findIndex((x) => /^td/.test(x));
+            m = k.findIndex((x) => /^s\d/.test(x));
           return (
-            k.slice(0, 6).join() === 'pkg,mnl,ce,code,desc,po' &&
-            m === 6 &&
-            k.indexOf('bk') > td &&
-            Object.keys(R.fzL).join() === 'pkg,mnl,ce,code,desc,po' &&
-            !!document.querySelector('#tb tr.grp td.fz.fze')
+            k.slice(0, 10).join() === 'bk,src,gty,pkg,mnl,ce,code,desc,po,sup' &&
+            m === 10 &&
+            Object.keys(R.fzL).join() === 'bk,src,gty,pkg,mnl,ce,code'
           );
         })
       );
@@ -817,18 +814,18 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await p8.$eval('#cnt', (e) => e.textContent)
       );
       ok(
-        '…PKG, MNL, cost element, Item, Description, PO, then the months (Qty · Rate · Amount); Bucket and Source after',
+        '…Bucket, Source, group, PKG, MNL, cost element, Item, Description, PO, Subcontractor, then the months (Qty · Rate · Amount)',
         await p8.$$eval('#th tr:last-child th', (x) => {
           const t = x.map((e) => e.textContent.replace(/[ⓘ▲▼▾\s]+$/g, '').trim()).filter(Boolean);
           return (
-            /^PKG/.test(t[0]) &&
-            /^MNL/.test(t[1]) &&
-            t[3] === 'Item' &&
-            t[4] === 'Description' &&
-            t[5] === 'PO' &&
-            t[6] === 'Qty' &&
-            t.indexOf('Bucket') > 6 &&
-            t.includes('Source') &&
+            t[0] === 'Bucket' &&
+            t[1] === 'Source' &&
+            /^PKG/.test(t[3]) &&
+            t[6] === 'Item' &&
+            t[7] === 'Description' &&
+            t[8] === 'PO' &&
+            t[9] === 'Subcontractor' &&
+            t[10] === 'Qty' &&
             t.includes('Rate')
           );
         })

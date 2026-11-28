@@ -1193,8 +1193,10 @@ document.addEventListener('click', async (e) => {
     HR = 5; // HR = the column-name row
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Cost Register · by A. Atef';
+  const PM = ST.tab === 'xpm' && xpPage() === 'month',
+    nFz = PM ? cols.filter((c) => R.fzL && R.fzL[c.k] !== undefined).length || 1 : 1;
   const ws = wb.addWorksheet(name.slice(0, 31), {
-    views: [{ state: 'frozen', xSplit: 1, ySplit: HR, showGridLines: false, zoomScale: 90 }],
+    views: [{ state: 'frozen', xSplit: nFz, ySplit: HR, showGridLines: false, zoomScale: PM ? 85 : 90 }],
     properties: { tabColor: { argb: NAV }, outlineProperties: { summaryBelow: false } },
     pageSetup: {
       paperSize: 8,
@@ -1228,13 +1230,13 @@ document.addEventListener('click', async (e) => {
   // title block
   ws.mergeCells(1, 1, 1, Math.min(nC, 8));
   const t1 = ws.getCell(1, 1);
-  t1.value = name;
+  t1.value = PM ? 'Expenses · Per month' : name;
   t1.font = { name: F, size: 18, bold: true, color: { argb: NAV } };
   ws.getRow(1).height = 28;
   ws.mergeCells(2, 1, 2, Math.min(nC, 8));
   const t2 = ws.getCell(2, 1);
   t2.value =
-    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${D.rpt && D.rpt.hint ? txt(D.rpt.hint) : ''}`.replace(
+    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${PM ? 'adjustments (not in CJI3 yet) in amber italics · the cut month in gold · To date shaded' : D.rpt && D.rpt.hint ? txt(D.rpt.hint) : ''}`.replace(
       /\s+·\s+$/,
       ''
     );
@@ -1266,6 +1268,12 @@ document.addEventListener('click', async (e) => {
     b.fill = fill(c.code ? 'FFFBE7B0' : isCut(c) ? GOLD : NAV);
     b.alignment = { horizontal: isNum(c) ? 'right' : 'left', vertical: 'middle', wrapText: true, indent: isNum(c) ? 0 : 1 };
     b.border = { bottom: { style: 'medium', color: { argb: 'FF0B1730' } } };
+    // Per month: each month block framed from the header down
+    if (PM && c.slot !== undefined && (j === 0 || cols[j - 1].slot !== c.slot)) {
+      const L = { style: 'medium', color: { argb: 'FFFFFFFF' } };
+      b.border = { ...b.border, left: L };
+      a.border = { left: L };
+    }
   });
   if (band)
     for (let j = 0; j < nC; ) {
@@ -1315,16 +1323,27 @@ document.addEventListener('click', async (e) => {
           indent: j === 0 && o.i ? o.i : 0,
           readingOrder: /[؀-ۿ]/.test(String(v || '')) ? 'rtl' : 'ltr',
         };
-        if (!isNum(c)) wid[j] = Math.max(wid[j], Math.min(48, String(v || '').length * 1.05 + (j === 0 && o.i ? o.i * 2 : 0) + 2));
+        if (!isNum(c))
+          wid[j] = Math.max(
+            wid[j],
+            Math.min(
+              PM ? { desc: 38, gty: 30, sup: 30, bk: 18, code: 13, src: 26 }[c.k] || 24 : 48,
+              String(v || '').length * 1.05 + (j === 0 && o.i ? o.i * 2 : 0) + 2
+            )
+          );
       }
       x.font = {
         name: F,
         size: 10,
         bold: !!o.b || (c.slot === 'td' && c.sub === 'Amount') || c.k === 'cu',
-        color: { argb: o.fc || 'FF1B2A41' },
+        italic: !!o.adj,
+        color: { argb: o.fc || (o.adj ? 'FF8A5A00' : PM && (c.sub === 'Qty' || c.sub === 'Rate') ? 'FF6B7280' : 'FF1B2A41') },
       };
       x.fill = fill(o.f || (isCut(c) ? 'FFFFF8E1' : c.k === 'cu' || c.slot === 'td' ? 'FFF2F5FA' : o.z ? 'FFF8FAFC' : 'FFFFFFFF'));
       x.border = o.top ? { ...box, top: { style: 'thin', color: { argb: 'FF9AA5B5' } } } : box;
+      if (PM && c.slot !== undefined && (j === 0 || cols[j - 1].slot !== c.slot))
+        x.border = { ...x.border, left: { style: 'medium', color: { argb: 'FF14254A' } } };
+      if (PM && j === nFz - 1) x.border = { ...x.border, right: { style: 'medium', color: { argb: 'FF9FB3D1' } } };
     });
     if (o.lvl) {
       rr.outlineLevel = o.lvl;
@@ -1337,7 +1356,7 @@ document.addEventListener('click', async (e) => {
         const v = c.v(r);
         return isNum(c) ? v : v === '(blank)' ? '' : txt(v);
       }),
-      { lvl, i: lvl ? lvl * 2 : 0, z: !tree && zebra++ % 2 }
+      { lvl, i: lvl ? lvl * 2 : 0, z: !tree && zebra++ % 2, adj: PM && r.e && r.e.src && r.e.src !== 'CJI3' }
     );
   const sums = (rs, label) => cols.map((c, j) => (j === 0 ? label : adds(c) ? rs.reduce((t, r) => t + (Number(c.v(r)) || 0), 0) : ''));
   if (!tree) rows.forEach((r) => item(r, 0));

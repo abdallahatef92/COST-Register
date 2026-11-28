@@ -602,13 +602,20 @@ function pageDef() {
     // Expenses per month: the coding and the item first, then the months – bucket, source and the other details behind To date
     if (X && !XS) {
       // the coding stays in view: PKG, MNL, cost element, item, description and PO are frozen on the left
-      const front = ['pkg', 'mnl', 'ce', 'code', 'desc', 'po'],
+      // the owner's order (5.186): what it is, its codes, the item, its PO – then the months; Bucket … Item stay on screen
+      const front = ['bk', 'src', 'gty', 'pkg', 'mnl', 'ce', 'code', 'desc', 'po', 'sup'],
+        FZ = ['bk', 'src', 'gty', 'pkg', 'mnl', 'ce', 'code'],
+        W = { bk: 120, src: 92, gty: 170, pkg: 76, mnl: 64, ce: 100, code: 104, desc: 230, po: 100, sup: 170 },
         lead0 = cols.slice(0, nL),
         head = front.map((k) => lead0.find((c) => c.k === k)).filter(Boolean),
         tail = lead0.filter((c) => !front.includes(c.k));
       head.forEach((c) => {
-        c.fz = 1;
-        if (c.k === 'desc') c.w = 210;
+        c.fz = FZ.includes(c.k) ? 1 : 0;
+        if (['pkg', 'mnl', 'ce'].includes(c.k)) c.noI = 1; // short headers, the explanation stays on hover
+        if (W[c.k]) {
+          c.w = W[c.k];
+          c.fixW = 1;
+        }
       });
       lead0.forEach((c) => {
         if (!front.includes(c.k)) c.fz = 0;
@@ -619,6 +626,11 @@ function pageDef() {
         cols.push(...head, ...rest, ...tail);
         mr[0].span = head.length;
         mr.push({ l: 'details', span: tail.length, cls: 'blank' });
+      } else {
+        const rest = cols.slice(nL);
+        cols.length = 0;
+        cols.push(...head, ...rest);
+        mr[0].span = head.length;
       }
     }
     if (X) {
