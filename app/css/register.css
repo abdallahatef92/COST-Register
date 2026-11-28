@@ -633,3 +633,7 @@ body.navfold #nav button.nlk .tx{white-space:normal}
 .codmiss.ok{background:#E6F2E8;border-color:#A7D7B2;color:#1E7B34}
 .mkeys{border:1px solid #C9D3E3;border-radius:6px;padding:2px 9px;font-size:12px;color:#374151;background:#fff;cursor:pointer} .mkeys.on{background:#14254A;color:#fff;border-color:#14254A}
 .gs[hidden],.codmiss[hidden]{display:none!important}
+
+/* Orders not settled: a month for one bucket */
+.ugt{border:1px solid #C9D3E3;background:#fff;color:#374151;border-radius:5px;font-size:11px;font-weight:700;padding:0 6px;margin-right:4px;cursor:pointer} .ugt.on{background:#E2EFDA;border-color:#9FD5AE;color:#1E7B34}
+.t th.umpart{background:#FFF4D6 !important;color:#8A5A00 !important;cursor:pointer}

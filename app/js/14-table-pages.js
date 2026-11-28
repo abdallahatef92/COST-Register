@@ -1456,13 +1456,48 @@ function subDef() {
 function unsSet(mode, pick, label) {
   change([{ t: ST.unsView === 'c' ? 'unsc' : 'uns', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String) }) }], label);
 }
+// the months (and, for orders, month × bucket) added now, as pick keys
+function unsCur(v) {
+  const keys = [...R.unsMk[v].keys()],
+    cur = new Set(keys.filter((x) => R.keyOnK(v, x)));
+  if (v === 'o' && ST.uns.mode === 'pick') (ST.uns.pick || []).forEach((x) => String(x).includes('|') && cur.add(String(x)));
+  return cur;
+}
 function unsToggle(k) {
   const v = ST.unsView,
-    keys = [...R.unsMk[v].keys()],
-    cur = new Set(keys.filter((x) => R.keyOnK(v, x)));
-  cur.has(k) ? cur.delete(k) : cur.add(k);
-  unsSet('pick', cur, (cur.has(k) ? 'Added ' : 'Not added ') + unsLab(k));
+    cur = unsCur(v),
+    was = cur.has(k);
+  [...cur].forEach((x) => x.startsWith(k + '|') && cur.delete(x)); // the whole month: its buckets follow it
+  was ? cur.delete(k) : cur.add(k);
+  unsSet('pick', cur, (was ? 'Not added ' : 'Added ') + unsLab(k));
 }
+// one month for one bucket (Equipment / fuel, Fleet / transportation, House rent)
+function unsToggleG(k, g) {
+  const cur = unsCur('o'),
+    gs = [...new Set((R.unsGs || new Map()).get(k) || [])],
+    key = k + '|' + g;
+  let added;
+  if (cur.has(k)) {
+    cur.delete(k);
+    gs.filter((x) => x !== g).forEach((x) => cur.add(k + '|' + x));
+    added = false;
+  } else {
+    added = !cur.has(key);
+    added ? cur.add(key) : cur.delete(key);
+    if (gs.length && gs.every((x) => cur.has(k + '|' + x))) {
+      gs.forEach((x) => cur.delete(k + '|' + x));
+      cur.add(k);
+    }
+  }
+  unsSet('pick', cur, (added ? 'Added ' : 'Not added ') + g + ' · ' + unsLab(k));
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ug]');
+  if (!b) return;
+  e.stopPropagation();
+  const [k, g] = b.dataset.ug.split('|');
+  unsToggleG(k, g);
+});
 const unsLab = (k) => (k === 'a' ? 'After the CJI3 data' : PER[+k]);
 function unsDef() {
   // one row per SAP order; its component (equipment type, trip charge, apartment) in a column
@@ -1471,6 +1506,7 @@ function unsDef() {
   const V = ST.unsView,
     keys = [...R.unsMk[V].keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
     on = (k) => R.keyOnK(V, k),
+    onG = (k, g) => on(k) || (V === 'o' && R.keyOnG(k, g)),
     ORD = L.ord || [];
   const byO = new Map();
   for (let i = 0; i < N; i++) {
@@ -1685,14 +1721,14 @@ function unsDef() {
           (r) => (sub === 'Amount' ? r.ua.get(k) || 0 : sub === 'Qty' ? qOf(r, k) || 0 : qOf(r, k) ? (r.ua.get(k) || 0) / qOf(r, k) : 0),
           {
             th: on(k) ? 'uon' : '',
-            cls: (r) => (on(k) && st(r) !== 'No' ? 'uin' : ''),
+            cls: (r) => (onG(k, r.g) && st(r) !== 'No' ? 'uin' : ''),
             ...(sub === 'Amount'
               ? {}
               : {
                   h: (r) => {
                     const q = qOf(r, k),
                       a = r.ua.get(k) || 0;
-                    return `<td class="num${on(k) && st(r) !== 'No' ? ' uin' : ''}" style="color:#4b5563">${q === null ? '' : sub === 'Qty' ? (q ? fq(q) : '-') : q ? fmt2(a / q) : '-'}</td>`;
+                    return `<td class="num${onG(k, r.g) && st(r) !== 'No' ? ' uin' : ''}" style="color:#4b5563">${q === null ? '' : sub === 'Qty' ? (q ? fq(q) : '-') : q ? fmt2(a / q) : '-'}</td>`;
                   },
                 }),
           }
@@ -1715,10 +1751,14 @@ function unsDef() {
     numC('in', 'Added', 104, (r) => incOf(r), { h: (r) => `<td class="num" style="color:#375623"><b>${fmt(incOf(r))}</b></td>` })
   );
   R.unsRows = new Map([...top.map((r) => [r.g + '|' + r.o, r]), ...chMap]);
+  // the buckets that have charges in each month (orders: a switch per bucket on its row)
+  R.unsGs = new Map();
+  if (V === 'o') top.forEach((r) => r.ua.forEach((a, k) => (R.unsGs.get(k) || R.unsGs.set(k, new Set()).get(k)).add(r.g)));
+  const part = (k) => !on(k) && V === 'o' && [...(R.unsGs.get(k) || [])].some((g) => R.keyOnG(k, g));
   const sw = keys.map((k) => ({
-    l: (on(k) ? '✓ ' : '○ ') + (on(k) ? 'Added' : 'Not added'),
+    l: on(k) ? '✓ Added' : part(k) ? '◐ Part' : '○ Not added',
     span: subsOf(k).length,
-    cls: 'tog ' + (on(k) ? 'umon' : 'umoff'),
+    cls: 'tog ' + (on(k) ? 'umon' : part(k) ? 'umpart' : 'umoff'),
     um: k,
   }));
   const nM = keys.reduce((s, k) => s + subsOf(k).length, 0),
@@ -1777,6 +1817,23 @@ function unsDef() {
     extraTools: tools,
     foot,
     rowCls: (r) => (r.child ? 'uchild ' : 'uord ') + (st(r) === 'No' ? 'exc' : ''),
+    gSpanK: V === 'o' ? 'inc' : undefined,
+    // orders: on the bucket row, a switch per month – add this month for this bucket only
+    gCells:
+      V === 'o'
+        ? (g, rs0) => {
+            const rs = rs0.filter((r) => !r.child),
+              o = {};
+            keys.forEach((k) => {
+              const a = rs.reduce((s, r) => s + (r.ua.get(k) || 0), 0);
+              if (Math.abs(a) < 0.005) return;
+              const y = onG(k, g);
+              o['m' + k + 'Amount'] =
+                `<button class="ugt${y ? ' on' : ''}" data-ug="${esc(k + '|' + g)}" title="${y ? 'Added – click to leave this month of ' + esc(g) + ' out' : 'Add this month of ' + esc(g) + ' only'}">${y ? '✓' : '+'}</button> ${fmt(a)}`;
+            });
+            return o;
+          }
+        : null,
     gLabel: (g, rs0) => {
       const rs = rs0.filter((r) => !r.child);
       const sc = V === 'c';

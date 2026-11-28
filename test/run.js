@@ -2164,6 +2164,61 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => /Cost element = TSTCE/.test((__ST.log.slice(-1)[0] || {}).label || '')),
       lk
     );
+    // the Summary chart: a month opens its SAP CJI3 lines, filtered to that month
+    await q.evaluate(() => __GO('dash'));
+    await q.waitForTimeout(500);
+    await q.evaluate(() =>
+      [...document.querySelectorAll('#sum [data-gom]')].pop().dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    );
+    await q.waitForTimeout(900);
+    ok(
+      'Summary chart: a month opens the SAP CJI3 lines of that month only',
+      await q.evaluate(() => __ST.xpPage === 'lines' && R.rows.length > 0 && R.rows.every((r) => R.per[r.i] === R.rep))
+    );
+    // Orders not settled: one month for one bucket
+    if (await q.evaluate(() => __SECS().includes('adj'))) {
+      await q.evaluate(() => {
+        __ST.tab = 'uns';
+        __ST.unsView = 'o';
+      });
+      await q.evaluate(() => __GO('adj'));
+      await q.waitForTimeout(400);
+      if (await q.$('#side [data-gt="uns"][data-uv="o"]')) {
+        await q.click('#side [data-gt="uns"][data-uv="o"]');
+        await q.waitForTimeout(500);
+        await q.evaluate(() => document.getElementById('uNone').click());
+        await q.waitForTimeout(400);
+        const ug = await q.evaluate(
+          () => (document.querySelector('[data-ug]') || {}).dataset && document.querySelector('[data-ug]').dataset.ug
+        );
+        if (ug) {
+          await q.evaluate(() => document.querySelector('[data-ug]').click());
+          await q.waitForTimeout(500);
+          ok(
+            'Orders not settled: a month added for one bucket only (Part on the month header)',
+            await q.evaluate(
+              (ug) =>
+                R.unsInK.o > 0 &&
+                (__ST.uns.pick.includes(ug) // one bucket of a month with several: the month shows Part
+                  ? [...document.querySelectorAll('[data-um]')].some((e) => /Part/.test(e.textContent))
+                  : __ST.uns.pick.includes(ug.split('|')[0])), // the only bucket of that month: the whole month
+              ug
+            ),
+            await q.evaluate(
+              (ug) =>
+                ug +
+                ' · pick ' +
+                JSON.stringify(__ST.uns.pick) +
+                ' · added ' +
+                R.unsInK.o +
+                ' · ' +
+                [...document.querySelectorAll('[data-um]')].map((e) => e.textContent).join('/'),
+              ug
+            )
+          );
+        }
+      }
+    }
     await c19.close();
   }
   if (RUN('7o')) {

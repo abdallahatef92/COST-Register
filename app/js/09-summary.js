@@ -170,7 +170,7 @@ function renderSummary() {
     .map(([g, a]) => `<tr class="cdg"><td>· ${esc(g)}</td><td>${fmt(-a)}</td></tr>`)
     .join('')}<tr class="t"><td>Net revenue</td><td>${fmt(netRev)}</td></tr></table>`;
   $('sum').innerHTML = `<div class="sg s2">${attL}<div class="sks">${kpis}</div>
-   <div class="sc sch"><div class="sct"><b>Cost per month</b><small>${fb === null ? 'by bucket' : '<b style="color:' + bkColor(fb) + '">' + esc(BK[fb].id) + '</b> only'} · click a bucket to show it alone · click a month to open it in Expenses · Per month</small></div><div class="sleg">${leg}</div><div style="flex:1;min-height:0">${svg}</div></div>
+   <div class="sc sch"><div class="sct"><b>Cost per month</b><small>${fb === null ? 'by bucket' : '<b style="color:' + bkColor(fb) + '">' + esc(BK[fb].id) + '</b> only'} · click a bucket to show it alone · click a month for its SAP CJI3 lines</small></div><div class="sleg">${leg}</div><div style="flex:1;min-height:0">${svg}</div></div>
    <div class="srow"><div class="sc"><div class="sct"><b>This month by bucket</b><small>${R.repLab} vs ${pv > 0 ? PER[pv] : '-'} · click a bucket to show it in the chart</small><span class="sp"></span><a class="lk" data-gotab="pm">Per month ›</a></div>${btab}</div>
     <div class="sc"><div class="sct"><b>Top 5 cost drivers</b><small>this month vs its 6-month average · ▲ red = dearer</small><span class="sp"></span><a class="lk" data-gotab="drv" style="font-weight:600">All drivers ›</a></div>${dtab}
      <div class="sct" style="margin-top:12px"><b>Revenue</b><small>kept apart, to the cut date</small></div>${revH}</div></div></div>`;
@@ -210,10 +210,20 @@ function renderSummary() {
   $('sum')
     .querySelectorAll('[data-gom]')
     .forEach((g) => {
+      // a month (and the bucket picked in the chart) → its SAP CJI3 lines, filtered to that month
       g.onclick = () => {
+        const k = +g.dataset.gom;
         ST.tab = 'xpm';
-        ST.xpPage = 'month';
+        ST.xpPage = 'lines';
+        ST.xpLF = null;
+        const S0 = vs();
+        S0.q = '';
+        S0.st = 'All';
+        S0.f = { per: { set: new Set([PER[k]]) } };
+        if (ST.sumBk !== undefined && ST.sumBk !== null && BK[ST.sumBk]) S0.f.bk = { set: new Set([BK[ST.sumBk].id]) };
+        sel.clear();
         render();
+        $('wrap').scrollTop = 0;
       };
     });
 }

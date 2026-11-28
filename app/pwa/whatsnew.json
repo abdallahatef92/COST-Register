@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.191",
+    "n": [
+      "Summary: click a month in the chart to open that month's SAP CJI3 lines (and only the bucket you picked, if any)",
+      "Orders not settled: add a month for one bucket only – the + / ✓ switch on the Equipment, Fleet or House rent row; the month shows ◐ Part",
+      "Rates › Subcontractor: “No PKG yet” opens its rates (it used to jump back to the first package)"
+    ]
+  },
+  {
     "v": "5.19",
     "n": [
       "Equipment, Fleet and House rent: one item per internal order (numbers like 540000263, house codes like DP030) – the order also fills the PO column; the activity (TMI-MB …) goes to the line text; a charge not yet settled joins its order",

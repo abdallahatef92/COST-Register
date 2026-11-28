@@ -110,6 +110,8 @@ function compute() {
     },
     keyOnK = (v, k) => (stK[v].mode === 'cut' ? k !== 'a' && mStart(k) <= cutI : stK[v].mode === 'pick' ? pkK[v].has(String(k)) : false);
   R.keyOnK = keyOnK;
+  const keyOnG = (k, g) => stK.o.mode === 'pick' && pkK.o.has(String(k) + '|' + g); // orders: one month for one bucket
+  R.keyOnG = keyOnG;
   R.exp = new Map();
   R.expPo = new Map();
   R.exps = new Map();
@@ -130,7 +132,7 @@ function compute() {
       // not yet in CJI3 (ZINTC1 order charge 'o' / subcontractor certificate 'c'): counted only when its month is switched on (Unsettled tab) and not excluded
       const v = b === SUBI ? 'c' : 'o',
         k = L.m[i] > 0 ? String(L.m[i]) : 'a',
-        on = keyOnK(v, k) && inc !== 'No';
+        on = (keyOnK(v, k) || (v === 'o' && keyOnG(k, BK[b].id))) && inc !== 'No';
       let e = R.unsMk[v].get(k);
       if (!e) R.unsMk[v].set(k, (e = { all: 0, on: 0 }));
       e.all += amt[i];

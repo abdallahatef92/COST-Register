@@ -236,7 +236,7 @@ function pkSide(collapsed) {
         cnt((p) => p.codes.includes(x.c))
       )
     ),
-    ...(sp.length ? [it('~', 'Split POs', 0, sp, 1)] : []),
+    ...(sp.length && view !== 'rate' ? [it('~', 'Split POs', 0, sp, 1)] : []),
     ...(view === 'alloc' ? [it('*', 'All POs', 0, D0.pos, 1)] : []),
   ];
   if (collapsed) return rows.join('');
@@ -253,7 +253,8 @@ function renderPkg() {
     q = (ST.pkQ || '').toLowerCase(),
     tsel = ST.pkTow || '';
   R.pkP = view === 'alloc' ? null : pkRates();
-  if (view !== 'alloc' && (ST.pkSel === '' || ST.pkSel === undefined || (view === 'rate' && ['*', '~'].includes(ST.pkSel))))
+  // the rates report: "No PKG yet" is a group of its own (its rates show like a package's); Split POs belonged to the old allocation step
+  if (view !== 'alloc' && (ST.pkSel === undefined || (view === 'rate' && ['*', '~'].includes(ST.pkSel))))
     ST.pkSel = view === 'review' ? '*' : (list[0] || {}).c || '';
   if (view === 'alloc' && ST.pkSel === undefined) ST.pkSel = '';
   const sel = ST.pkSel;
@@ -359,7 +360,7 @@ function renderPkg() {
       return v ? `<td><b>${esc(v)}</b></td>` : '<td class="help">–</td>';
     };
     const op = ST.pkOpenW;
-    main = `<div class="pkt"><b class="pkttl">${esc(code)}${nm ? ' · ' + esc(nm) : ''}</b><span class="help">${pos.size} POs · ${nAll} work items · coded ${pkCoded(m)}%</span><input id="pkQ" placeholder="Search work item, service, code…" value="${esc(ST.pkQ || '')}">${[
+    main = `<div class="pkt"><b class="pkttl">${code ? esc(code) : 'No PKG yet'}${nm ? ' · ' + esc(nm) : ''}</b><span class="help">${pos.size} POs · ${nAll} work items · coded ${pkCoded(m)}%</span><input id="pkQ" placeholder="Search work item, service, code…" value="${esc(ST.pkQ || '')}">${[
       ['all', 'All'],
       ['not', 'Not coded'],
       ['sp', 'Spread ≥ 10%'],
