@@ -184,6 +184,7 @@ function compute() {
     const put = (M, MP, k, src, a, q) => {
       let e = M.get(k);
       if (!e) M.set(k, (e = { b, ii: L.it[i], pkg, mnl, ce, hand, src, p: new Float64Array(NP), q: new Float64Array(NP) }));
+      if (!e.po && b !== SUBI && S[L.po[i]]) e.po = S[L.po[i]]; // an internal order: its order number in the PO column
       e.p[p] += a;
       e.q[p] += q;
       if (hand) e.hand = true;

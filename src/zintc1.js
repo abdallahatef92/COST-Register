@@ -205,6 +205,8 @@ function applyZint(lines, Z, { lastYm } = {}) {
   for (const [order, zr] of byOrder) {
     const cl = cBy.get(order) || [],
       t = zr[0].otype,
+      us = new Set(zr.map((r) => (r.uom === 'EGP' ? '' : r.uom || (r.otype === 'ZFU1' ? 'L' : '')))),
+      oneUnit = us.size === 1 ? [...us][0] : '',
       cm = new Map(),
       zm = new Map();
     for (const l of cl) (cm.get(l.ym) || cm.set(l.ym, []).get(l.ym)).push(l);
@@ -221,9 +223,11 @@ function applyZint(lines, Z, { lastYm } = {}) {
           ? [r.zce, r.zcen]
           : (top(tCE.get(t)) || r.zce + '\u0001' + r.zcen).split('\u0001');
       const bucket = main ? main.bucket : cl.length ? cl[0].bucket : top(tB.get(t)) || TYPE_BUCKET[t] || 'Unclassified';
-      const code = r.act || order,
-        desc = r.act ? r.actDesc : r.odesc,
-        unit = r.uom === 'EGP' ? '' : r.uom || (t === 'ZFU1' ? 'L' : '');
+      // the item is the order (owner, 5.19): one code per internal order; the activity type is a detail of the line
+      const code = order,
+        desc = r.odesc,
+        unit = oneUnit,
+        lu = r.uom === 'EGP' ? '' : r.uom || (t === 'ZFU1' ? 'L' : '');
       return {
         id: 'Z|' + order + '|' + r.ym + '|' + i,
         doc: main ? main.doc : '',
@@ -242,12 +246,14 @@ function applyZint(lines, Z, { lastYm } = {}) {
         cen,
         amt: r.amt,
         qty: r.qty,
-        unit,
+        unit: lu,
+        act: r.act || '',
+        actDesc: r.actDesc || '',
         wbs: r.wbs || (main ? main.wbs : ''),
         wbsName: main ? main.wbsName : '',
         mat: '',
         matDesc: '',
-        po: '',
+        po: order,
         order,
         orderName: r.odesc,
         otype: t,
@@ -255,7 +261,7 @@ function applyZint(lines, Z, { lastYm } = {}) {
         header: r.odesc,
         poText: '',
         offset: r.place,
-        desc: [order, r.odesc, r.act ? '' : r.zcen, r.bpn].filter(Boolean).join(' · '),
+        desc: [r.act ? r.act + ' ' + (r.actDesc || '') : r.zcen, r.bpn, r.place].filter(Boolean).join(' · '),
         source: uns ? 'ZINTC1 not yet settled' : 'ZINTC1',
         bucket,
         sub: main ? main.sub : '',

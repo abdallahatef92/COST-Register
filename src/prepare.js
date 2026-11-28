@@ -20,6 +20,7 @@ const ZI = require('./zintc1');
 const { r2 } = require('./util');
 
 // everything up to the model (no Excel): also used by the HTML app generator
+const NO_ORDER_GA = 'Equipment, fleet, housing – not an order';
 function prepare(opts) {
   const t0 = Date.now(),
     log = opts.log || (() => {}),
@@ -97,6 +98,22 @@ function prepare(opts) {
       `ZINTC1: ${Z.files.length} file(s), ${Z.rows.length} rows, ${zs.orders} orders (${zs.ordersSettled} settled in CJI3); CJI3 settlements ${zs.cjiSettle}, explained ${zs.explained}; differences ${zs.adjN} (${zs.adj}), rounding ${zs.roundN} (${zs.round}); CJI3-only ${zs.cjiOnlyN} (${zs.cjiOnly}); not yet settled ${zs.unsN} rows (${zs.uns}, of which after the CJI3 data ${zs.unsAfter})${opts.unsettled === false ? ' – left out' : ''}`
     );
   }
+  // Equipment / fuel, Fleet and House rent are the internal-order settlements: a CJI3 line there without an order goes to G&A
+  // (owner, 5.19) – your own rules are kept; the order shows in the PO column
+  const ORDB = ['Equipment / fuel', 'Fleet / transportation', 'House rent'];
+  let noOrd = 0;
+  for (const l of lines) {
+    if (!ORDB.includes(l.bucket)) continue;
+    if (l.order) {
+      if (!l.po) l.po = l.order;
+    } else if (l.rule !== 'yours' && !l.uns) {
+      l.fromBucket = l.bucket;
+      l.bucket = 'G&A';
+      l.sub = NO_ORDER_GA;
+      noOrd++;
+    }
+  }
+  if (noOrd) log(`${noOrd} Equipment / Fleet / House rent lines without an internal order → G&A · ${NO_ORDER_GA}`);
   for (const l of lines)
     if (l.bucket === 'Material')
       l.issue = l.amt === 0 && l.qty === 0 ? 'No value' : l.amt < 0 || l.qty < 0 ? 'Return' : l.amt === 0 ? 'No value' : 'Issue';
@@ -136,4 +153,7 @@ function prepare(opts) {
   };
 }
 
-module.exports = { prepare };
+module.exports = {
+  NO_ORDER_GA,
+  prepare,
+};

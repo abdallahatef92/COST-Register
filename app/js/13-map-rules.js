@@ -123,8 +123,17 @@ const MR_BOOK = [
     w: [['GL name is', names], ...(g === 'Finance charges' ? [['· or GL name starts with', ['Debit inter'], 1]] : [])],
     t: (x) => names.includes(x.cen) || (g === 'Finance charges' && x.cen.startsWith('Debit inter')),
   })),
+  // Equipment / fuel, Fleet and House rent hold the internal-order settlements only (5.19): a line the rules above put there
+  // without an internal order goes to G&A – mrCalc sends it here
+  {
+    b: 'G&A',
+    g: 'Equipment, fleet, housing – not an order',
+    w: [['A line the rules put in Equipment, Fleet or House rent'], ['– and it has no internal order (not an order settlement)']],
+    t: () => false,
+  },
   { b: 'Unclassified', w: [['None of the conditions above']], t: () => true },
 ];
+const MR_ORDB = ['Equipment / fuel', 'Fleet / transportation', 'House rent'];
 const MR_ORDER = [
   'Material',
   'Subcontractor',
@@ -202,7 +211,8 @@ function mrCalc() {
       r[i] = -1;
       continue;
     }
-    const k = MR_BOOK.findIndex((q) => q.t(x));
+    let k = MR_BOOK.findIndex((q) => q.t(x));
+    if (MR_ORDB.includes(MR_BOOK[k].b) && !S[L.ord[i]] && !L.uns[i]) k = MR_BOOK.length - 2; // not an order settlement → G&A
     // -2: one of your rules took it · -4: sorted with older rules – the rules of this version put it in another bucket (rebuild)
     r[i] = MR_BOOK[k].b === x.b ? k : ST.rules.some((u) => u.bucket && ruleMatch(u, i)) ? -2 : -4;
   }
@@ -501,7 +511,7 @@ function mrIndMove(gl, ce) {
 // The GL list shows every GL on one row: its bucket, G&A group and indirect cost element. The bucket and group come from the
 // built-in rules (MR_BOOK, tested on the GL alone); a change you make is kept as one of YOUR rules (GL number → bucket), which the
 // engine checks first at the next build – so the engine stays as it is. The indirect code changes the indirect list (mrIndSet).
-const MR_GLGRP = [...MR_GA.map((x) => x[0]), 'Other labour / payroll'];
+const MR_GLGRP = [...MR_GA.map((x) => x[0]), 'Other labour / payroll', 'Equipment, fleet, housing – not an order'];
 const mrGlOwn = (g) => ST.rules.find((r) => r.ce === g && !r.cen && !r.type && !r.wbs && r.bucket);
 // the bucket the built-in rules give a GL by itself (no document type, no WBS)
 function mrGlRule(g, nm) {
