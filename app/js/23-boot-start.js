@@ -27,14 +27,7 @@ render();
     setDirty(d0);
     persist();
     render();
-    setTimeout(
-      () =>
-        toast(
-          ch.filter((c) => c.f === 'ce').length +
-            ' indirect items (G&A, equipment, fleet, house rent…) got their code automatically from their SAP GL – see Mapping rules › 2 · Indirect rules · Ctrl+Z to undo'
-        ),
-      900
-    );
+    // a first open stays quiet: the fill is in the Changes log (Ctrl+Z undoes it)
   }
 }
 {
@@ -64,10 +57,7 @@ render();
     setDirty(d0);
     persist();
     render();
-    setTimeout(
-      () => toast(ch.length + ' code' + (ch.length > 1 ? 's' : '') + ' written in capitals (e.g. sf-02 → SF-02) – Ctrl+Z to undo'),
-      1600
-    );
+    // quiet: in the Changes log
   }
 }
 asStart();

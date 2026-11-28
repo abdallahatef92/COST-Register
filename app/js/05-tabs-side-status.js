@@ -380,9 +380,7 @@ function navBadges() {
     const g = b.dataset.ngo;
     b.classList.toggle(
       'on',
-      g.startsWith('sub:')
-        ? ST.tab === 'sub' && ST.sub === g.slice(4)
-        : ST.tab === g || (g === 'bsum' && ['bca', 'bprog', 'bpkg'].includes(ST.tab) && false)
+      g.startsWith('sub:') ? ST.tab === 'sub' && ST.sub === g.slice(4) : ST.tab === g && !STEPS.includes(secOf(ST.tab))
     );
   });
   // the project card on top of the menu
@@ -438,6 +436,13 @@ $('bPkl').onclick = () => {
   ST.tab = 'pkl';
   render();
 };
+// ⋯ More closes after a choice (a pick list inside it stays open while you choose)
+$('nmore').addEventListener('click', (e) => {
+  if (e.target.closest('button') && !e.target.closest('select')) {
+    $('nmore').hidden = true;
+    $('bMore').classList.remove('on');
+  }
+});
 $('bMore').onclick = () => {
   $('nmore').hidden = !$('nmore').hidden;
   $('bMore').classList.toggle('on', !$('nmore').hidden);
@@ -459,11 +464,17 @@ function repMenu() {
       a(ST.glw || 'gl', 'GL · WBS', 'by cost element or WBS', ST.tab === 'gl' || ST.tab === 'wbs'),
     ]) +
     g('CLIENT', '#0F766E', [a('cinv', 'Client invoices', 'invoice register · WBS × month · margin', ST.tab === 'cinv')]) +
-    g('BUDGET', '#2E7D32', [
-      a('bsum', 'All PKGs', 'Civil · Arch · MEP', ST.tab === 'bsum'),
-      a('bpkg', 'PKG pages', 'EVM · ETC · EAC', ST.tab === 'bpkg'),
-      a('bca', 'Cost Analysis', 'BOQ items · resources', ST.tab === 'bca'),
-    ]) +
+    g(
+      'BUDGET',
+      '#2E7D32',
+      ST.bud
+        ? [
+            a('bsum', 'All PKGs', 'Civil · Arch · MEP', ST.tab === 'bsum'),
+            a('bpkg', 'PKG pages', 'EVM · ETC · EAC', ST.tab === 'bpkg'),
+            a('bca', 'Cost Analysis', 'BOQ items · resources', ST.tab === 'bca'),
+          ]
+        : [a('bsum', 'Budget', 'read the cost report first', ST.tab === 'bsum')]
+    ) +
     (SUBI >= 0 ? g('SUBCONTRACT', '#E07B39', [a('sub:reg', 'PO register', 'every PO and its status', isSub('reg'))]) : '') +
     (MATI >= 0
       ? g('MATERIAL', '#8E5EA2', [
@@ -476,7 +487,10 @@ function repMenu() {
 }
 const repClose = () => {
   $('repm').hidden = true;
-  $('bReports').classList.toggle('on', REPSEC.includes(secOf(ST.tab)) || (ST.tab === 'sub' && ST.sub === 'reg'));
+  $('bReports').classList.toggle(
+    'on',
+    (REPSEC.includes(secOf(ST.tab)) || (ST.tab === 'sub' && ST.sub === 'reg')) && !document.querySelector('#nrep [data-ngo].on')
+  );
 };
 $('bReports').onclick = (e) => {
   e.stopPropagation();
@@ -946,10 +960,10 @@ function renderStatus() {
           : DBF.st === 'ok'
             ? `<span class="asv ok" title="Every change is saved to ${esc(DBF.name)} by itself · updated ${esc(String((dbBuilds()[0] || {}).built || '').slice(0, 10))}">✓ Saved${DBF.at ? ' · ' + DBF.at : ''}</span>`
             : DBF.st === 'perm'
-              ? `<a class="asv amb" data-asgo="allow" title="The browser asks again – one click">⟳ Click to keep saving to ${esc(DBF.name)}</a>`
-              : `<a class="asv red" data-dbgo="dl" title="This browser cannot write to the file – download it to keep your work">⇩ Save data file ${esc(DBF.name)}</a>`
+              ? `<a class="asv amb" data-asgo="allow" title="The browser asks again – one click to keep saving to ${esc(DBF.name)}">⟳ Keep saving</a>`
+              : `<a class="asv red" data-dbgo="dl" title="This browser cannot write to the file – download ${esc(DBF.name)} to keep your work">⇩ Save</a>`
         : AS.h && AS.st === 'ok'
-          ? `<span class="asv ok" title="Every change is saved to this file by itself">✓ Auto-saved · ${esc(asName())}${AS.at ? ' · ' + AS.at : ''}</span>`
+          ? `<span class="asv ok" title="Every change is saved to ${esc(asName())} by itself">✓ Auto-saved${AS.at ? ' · ' + AS.at : ''}</span>`
           : AS.h
             ? `<a class="asv amb" data-asgo="allow" title="The browser asks again after the Tool is reopened – one click">⟳ Click to keep auto-saving</a>`
             : `<a class="asv red" data-asgo="pick" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠ Not saved to a file · <u>${AS.ok ? 'Choose file' : 'Save'}</u></a>`;

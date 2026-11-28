@@ -24,7 +24,7 @@ const IND_GL = {
   'CO-01': '30605300',
   Sponsorship: '30701100 32000092 32000069 30604200 31201200 31301800 31001500 32000083 30606200 32000084 31001200 32000019',
 };
-// the list in use: yours (Mapping rules › 2 · Indirect rules, kept with your codes) or the built-in one
+// the list in use: yours (Mapping rules › GL list / Indirect, kept with your codes) or the built-in one
 const indGl = () => ST.indgl || IND_GL;
 let IND_MK = null,
   IND_MC = null;

@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.192",
+    "n": [
+      "Top bar: a short ⇩ Save that always fits (the file name on hover); opening the register no longer pops up messages about automatic fills – they are in the Changes log",
+      "Menu: one item lit at a time; ⋯ More closes after a choice; Budget is one entry in Reports until a cost report is read",
+      "Clearer words: “In the cost” on Decide, Code | Name on PKG summary, current Mapping rules tab names in messages; a clear keyboard focus ring"
+    ]
+  },
+  {
     "v": "5.191",
     "n": [
       "Summary: click a month in the chart to open that month's SAP CJI3 lines (and only the bucket you picked, if any)",

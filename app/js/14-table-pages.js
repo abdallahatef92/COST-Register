@@ -134,7 +134,7 @@ const codeInput = (it, f, ovrVal) => {
   const v = ovrVal !== undefined ? ovrVal : it[f],
     sg = !v && ovrVal === undefined && (f === 'pkg' || f === 'ce') ? sugOf(it) : null,
     sv = sg ? sg[f] : '';
-  return `<td class="c"><input data-f="${f}" value="${esc(v)}" ${f === 'pkg' || f === 'ce' ? 'autocomplete="off"' : `list="dl-${f}"`} class="${v ? '' : 'miss'}${sv ? ' sug' : ''}${ovrVal !== undefined && ovrVal !== it[f] ? ' ovr' : ''}"${sv ? ` placeholder="${esc(sv)} ↵" data-sug="${esc(sv)}" title="Suggested – Enter accepts"` : ''}></td>`;
+  return `<td class="c"><input data-f="${f}" aria-label="${esc(FN[f] + ' of ' + itemCode(it))}" value="${esc(v)}" ${f === 'pkg' || f === 'ce' ? 'autocomplete="off"' : `list="dl-${f}"`} class="${v ? '' : 'miss'}${sv ? ' sug' : ''}${ovrVal !== undefined && ovrVal !== it[f] ? ' ovr' : ''}"${sv ? ` placeholder="${esc(sv)} ↵" data-sug="${esc(sv)}" title="Suggested – Enter accepts"` : ''}></td>`;
 };
 const stCell = (it) => {
   const s = statusOf(it);
@@ -1692,7 +1692,7 @@ function unsDef() {
       : []),
     {
       k: 'inc',
-      l: 'Count',
+      l: 'In the cost',
       w: 78,
       v: (r) => st(r),
       h: (r) => {

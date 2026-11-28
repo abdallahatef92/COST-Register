@@ -54,7 +54,7 @@ function renderYourRules() {
     <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="rAdd">+ Add rule</button><button class="pri" id="rApply">Apply rules – rebuild</button><span class="help" id="rMsg">Your rules are kept with your codes (Save codes, Excel export) and used by every next build.</span></div></div>
    <div class="panel"><h2>Indirect presets<span class="note">SAP GL → PKG “Indirect” + indirect cost element (from the CJI3 master, mapped to the indirect template) · applied to G&amp;A, Equipment, Fleet, House rent and Depreciation · fills empty codes only, every build</span></h2>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button id="ipTog" class="${ST.indOff ? '' : 'pri'}">${ST.indOff ? 'Off – turn on' : 'On'}</button><button id="ipNow">Fill empty codes now</button><span class="help">Ctrl+Z undoes a fill · a code you type always wins</span></div>
-    <div class="help">The GL → cost element list is on tab 2 · Indirect rules.</div></div>
+    <div class="help">The GL → cost element list is on the GL list (Indirect code column) and the Indirect tab.</div></div>
    <div class="panel"><h2>Coding rules<span class="note">a code typed on a material group (Material › Rate analysis) or a subcontractor work item (Rates &amp; coding) is kept here – every new item of that group / service gets it in the next builds</span></h2>
     <table class="s"><tr><th style="text-align:left">Applies to</th><th style="text-align:left">Group / service</th><th style="text-align:left">Codes</th><th>Items now</th><th>Coded by it</th><th></th></tr>
     ${

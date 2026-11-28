@@ -370,7 +370,7 @@ function mrTab1() {
           no: 0,
           n: yo.n,
           a: yo.a,
-          html: `<span class="mrt">${ST.rules.length} rule${ST.rules.length === 1 ? '' : 's'} – see tab 3</span>`,
+          html: `<span class="mrt">${ST.rules.length} rule${ST.rules.length === 1 ? '' : 's'} – see Your rules</span>`,
         },
       ])
     );
@@ -863,7 +863,7 @@ function renderRules() {
     t = MRV.tab,
     on = t === 'b' ? 's' : t;
   $('rul').innerHTML =
-    `<div class="mrpg"><div class="mrhd"><h2>Mapping rules</h2><span class="mrtabs">${MR_TABS.map(([k, l, d]) => `<button data-mrt="${k}" class="${on === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</span><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? 'Lines without a bucket: ' + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri">⇩ Export to Excel</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
+    `<div class="mrpg"><div class="mrhd"><span class="mrtabs">${MR_TABS.map(([k, l, d]) => `<button data-mrt="${k}" class="${on === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</span><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? 'Lines without a bucket: ' + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri">⇩ Export to Excel</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
   const F = { g: mrTabGl, d: mrTabDt, w: mrTabWbs, s: mrTabSp, b: mrTab1, i: mrTabInd }[t];
   if (F) $('rulY').innerHTML = F();
   else renderYourRules();
@@ -1244,7 +1244,7 @@ async function mrExport() {
   }
   if (D.st.get(-2))
     put('yours', 'Your own rules', [
-      { k: -2, no: 0, txt: ST.rules.length + ' rules – see the tool, Mapping rules › tab 3', n: D.st.get(-2).n, a: D.st.get(-2).a },
+      { k: -2, no: 0, txt: ST.rules.length + ' rules – see the tool, Mapping rules › Your rules', n: D.st.get(-2).n, a: D.st.get(-2).a },
     ]);
   ws.columns = [{ width: 26 }, { width: 5 }, { width: 60 }, { width: 26 }, { width: 22 }, { width: 24 }, { width: 9 }, { width: 16 }];
   ws.getColumn(7).numFmt = '#,##0';

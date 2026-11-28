@@ -205,7 +205,7 @@ function after(msg) {
   persist();
   compute();
   render();
-  if (msg) toast(msg);
+  if (msg && !(typeof AS !== 'undefined' && AS.boot)) toast(msg); // an automatic fill on opening stays quiet (it is in the Changes log)
 }
 function snapshot() {
   const codes = {};

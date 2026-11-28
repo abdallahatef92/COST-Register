@@ -637,3 +637,9 @@ body.navfold #nav button.nlk .tx{white-space:normal}
 /* Orders not settled: a month for one bucket */
 .ugt{border:1px solid #C9D3E3;background:#fff;color:#374151;border-radius:5px;font-size:11px;font-weight:700;padding:0 6px;margin-right:4px;cursor:pointer} .ugt.on{background:#E2EFDA;border-color:#9FD5AE;color:#1E7B34}
 .t th.umpart{background:#FFF4D6 !important;color:#8A5A00 !important;cursor:pointer}
+
+/* group C (deep test) */
+:focus-visible{outline:2px solid #2563EB !important;outline-offset:1px}
+#bMore,#bMore .tx{color:#1F2937 !important} #bMore.on,#bMore[aria-expanded="true"]{background:#EEF1F5 !important}
+.asv{white-space:nowrap}
+.sct .seg{flex:none} .sct .seg button{white-space:nowrap}

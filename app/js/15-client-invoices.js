@@ -75,7 +75,7 @@ function civTree(rows) {
 function renderCiv() {
   const el = $('cli');
   if (!civHas()) {
-    el.innerHTML = `<div class="civ"><h2>Client invoices</h2><div class="mrstale">This register was built before the invoice details were kept. <span class="sp"></span><button class="pri" data-civ="rebuild">↻ Rebuild with the current rules</button><span class="help">uses the SAP files in your data file · your codes are kept</span></div></div>`;
+    el.innerHTML = `<div class="civ"><h2>Client invoices</h2><div class="mrstale">This register was built before the invoice details were kept. After the rebuild this page shows every client invoice (RV) by month with its deductions, and each WBS with its invoiced amount, cost to date and margin. <span class="sp"></span><button class="pri" data-civ="rebuild">↻ Rebuild with the current rules</button><span class="help">uses the SAP files in your data file · your codes are kept</span></div></div>`;
     return;
   }
   const rows = civRows(),

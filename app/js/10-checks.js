@@ -33,7 +33,7 @@ function renderChecks() {
     'Lines with no bucket (Unclassified)',
     META.unclassified,
     'zero',
-    'A cost element without a rule – Mapping rules › 3 · Your rules: make a rule and apply it.'
+    'A cost element without a rule – Mapping rules › Your rules: make a rule and apply it.'
   );
   const subP = SUBI >= 0 ? R.bkP[SUBI] : null;
   if (SUB && subP) {
