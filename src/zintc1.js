@@ -266,9 +266,9 @@ function applyZint(lines, Z, { lastYm } = {}) {
         bucket,
         sub: main ? main.sub : '',
         rule: main ? main.rule : '',
-        zkey: (uns ? 'U|' : '') + code,
+        zkey: code, // a charge not yet settled is the same order: one item (its lines stay "not yet settled")
         zv: [code, desc, unit],
-        zgrp: uns ? G_UNS : TYPE_GROUP[t] || t,
+        zgrp: TYPE_GROUP[t] || t,
         uns: uns ? 1 : 0,
         issue: '',
       };

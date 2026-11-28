@@ -291,7 +291,7 @@ function buildModel(lines, { groups = new Map(), prev = null, cut = '' } = {}) {
       it.mnl = c && c.mnl ? c.mnl : def.mnl;
       it.ce = c ? c.ce : '';
       it.inc = c && c.inc ? c.inc : 'Yes';
-      it.uns = it.lines[0].uns ? 1 : 0;
+      it.uns = it.lines.every((l) => l.uns) ? 1 : 0; // only charges not yet settled
       if (def.id === 'Subcontractor') it.div = c && c.div !== undefined ? c.div : require('./codes').divOfService(it.vals[1]);
     });
     buckets.push({ def, items, count: bl.length, total: r2(bl.reduce((s, l) => s + l.amt, 0)) });
