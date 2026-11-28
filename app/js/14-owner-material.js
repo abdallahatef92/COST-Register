@@ -140,6 +140,16 @@ function ownDef() {
         `<td><span class="st ${!r.o.yes ? 'off' : r.o.rate ? 'Coded' : 'Not'}">${!r.o.yes ? 'Not owner-supplied' : r.o.rate ? 'In the cost' : 'Rate missing'}</span></td>`,
     },
   ];
+  // the result of the rate (qty × rate) and the status right after the rate you type, so you see it on screen
+  {
+    const mv = cols.filter((c) => c.k === 'val' || c.k === 'st');
+    mv.forEach((c) => cols.splice(cols.indexOf(c), 1));
+    cols.splice(cols.findIndex((c) => c.k === 'rate') + 1, 0, ...mv);
+    // the details (when issued, the SAP cost element) behind the result
+    const det = cols.filter((c) => c.k === 'when' || c.k === 'gl');
+    det.forEach((c) => cols.splice(cols.indexOf(c), 1));
+    cols.push(...det);
+  }
   const sugN = O.list.filter((x) => x.yes && !x.rate && x.sug).length;
   // the rule: which SAP cost elements (GL) count as owner-supplied
   const rule = `<span class="ownrule"><b>Rule</b> – counts as owner-supplied when the SAP cost element is: ${O.gl.map((g) => `<button class="chip${ST.ownGl.includes(g.g) ? '' : ' on'}" data-owngl="${esc(g.g)}" title="${ST.ownGl.includes(g.g) ? 'Not counted – click to count it' : 'Counted – click to take it out'}">${ST.ownGl.includes(g.g) ? '✕' : '✓'} ${esc(g.g)} ${esc(g.name)} · ${g.n}</button>`).join(' ')}</span>`;

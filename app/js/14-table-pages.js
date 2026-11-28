@@ -895,7 +895,7 @@ function pageDef() {
     cols.push(
       { k: 'wbs', l: 'WBS element', w: 150, v: (r) => S[L.wbs[r.i]], h: (r) => `<td>${esc(S[L.wbs[r.i]])}</td>` },
       // the CJI3 text columns – the allocation information (as on the Excel Data sheets)
-      tx('hdr', 'Document header text', 200, L.hdr),
+      tx('hdr', 'Header text', 200, L.hdr),
       tx('off', 'Offsetting account', 180, L.off),
       { k: 'doc', l: 'Document', w: 96, v: (r) => S[L.doc[r.i]], h: (r) => `<td>${esc(S[L.doc[r.i]])}</td>` },
       {
@@ -1652,7 +1652,7 @@ function unsDef() {
     },
     {
       k: 'desc',
-      l: V === 'c' ? 'Subcontractor / service' : 'Description',
+      l: V === 'c' ? 'Subcontractor' : 'Description',
       w: V === 'c' ? 300 : 250,
       v: (r) => r.desc,
       h: (r) =>

@@ -86,6 +86,16 @@ const cwSave = () => {
   },
   cwK = (k) => vsKey().replace(/:-?\d+$/, (m) => ':' + (BK[+m.slice(1)] ? BK[+m.slice(1)].id : m.slice(1))) + '|' + k;
 const MCV = document.createElement('canvas').getContext('2d'),
+  HFONT = () => {
+    if (!HFONT.f) {
+      const th = document.querySelector('#th tr:last-child th');
+      if (th) {
+        const st = getComputedStyle(th);
+        HFONT.f = st.fontWeight + ' ' + st.fontSize + ' ' + st.fontFamily;
+      }
+    }
+    return HFONT.f || '600 13px Inter,"Segoe UI",Arial,sans-serif';
+  },
   tw = (t, f) => {
     MCV.font = f;
     return MCV.measureText(t).width;
@@ -397,7 +407,8 @@ function fitCols(D) {
       c.w = u;
       continue;
     }
-    const hw = tw(c.l, '600 12px "Segoe UI",Arial,sans-serif') + 38 + (c.tip ? 16 : 0);
+    // the header as it is drawn (its own font), the ▾ filter button and the ⓘ: a header is never cut
+    const hw = tw(c.l, HFONT()) + 46 + (c.tip && !c.noI ? 18 : 0);
     if (c.code) {
       if (!c.fixW) c.w = Math.max(c.w, Math.min(hw, 150));
       continue;
@@ -876,8 +887,19 @@ function renderTable() {
     R.nc = nc;
     renderVirtual();
   }
+  // the main totals next to the row count – on a wide table the TOTAL row's amounts sit off the screen
+  const sig = (() => {
+    if (!ft) return '';
+    const pick = cols.filter(
+      (c) => ['amt', 'td', 'tot', 'in', 'val', 'net'].includes(c.k) && ft[c.k] !== undefined && /\d/.test(String(ft[c.k]))
+    );
+    return pick
+      .slice(0, 2)
+      .map((c) => ` · <b>Σ ${esc(c.l)}</b> ${String(ft[c.k]).replace(/<[^>]+>/g, '')}`)
+      .join('');
+  })();
   $('cnt').innerHTML =
-    `${rows.length.toLocaleString('en-US')} rows` +
+    `${rows.length.toLocaleString('en-US')} rows${sig}` +
     (PIN.shown.size
       ? ` <span class="pinb" title="You coded them here – they stay in the list until you change the filter">↻ ${PIN.shown.size} coded row${PIN.shown.size > 1 ? 's' : ''} no longer match the filter <button data-pinr="1">Refresh</button></span>`
       : '');

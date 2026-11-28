@@ -357,7 +357,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     ok(
       'Code › Lines (CJI3) shows the lines with their header text',
-      (await p.$$eval('#th th', (x) => x.some((t) => /Document header text/.test(t.textContent)))) &&
+      (await p.$$eval('#th th', (x) => x.some((t) => /Header text/.test(t.textContent)))) &&
         (await p.$$eval('#tb tr', (x) => x.length > 10))
     );
     {
