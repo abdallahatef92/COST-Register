@@ -2221,6 +2221,49 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     }
     await c19.close();
   }
+  if (RUN('7r')) {
+    head('7r. Reports › Month: the accrual, the codes by origin, the effort, page 2 = the lines of that month and part');
+    const { ctx: c20, p: q } = await open(APP);
+    await q.click('#nrep [data-ngo="mon"]');
+    await q.waitForTimeout(700);
+    const M = await q.evaluate(() => {
+      const m = __ST.monM,
+        D = __MON.data(m);
+      return {
+        m,
+        acc: D.acc,
+        tot: R.tot[m],
+        parts: Object.values(D.P).reduce((s, v) => s + v.a, 0),
+        todo: D.P.new.a + D.P.back.a,
+        cards: document.querySelectorAll('#mon .moncard').length,
+      };
+    });
+    ok('Month opens on the cut month with the 5 parts', M.cards === 5 && M.m === (await q.evaluate(() => R.rep)), JSON.stringify(M));
+    eq('…the accrual is the month in the register', Math.round(M.acc), Math.round(M.tot), 1);
+    eq('…the 5 parts add up to the accrual', Math.round(M.parts), Math.round(M.acc), 1);
+    await q.click('#mon [data-mongo="todo"]');
+    await q.waitForTimeout(900);
+    const P2 = await q.evaluate((m) => {
+      const rs = R.rows.filter((r) => r.i !== undefined);
+      return {
+        tab: __ST.tab,
+        one: rs.every((r) => R.per[r.i] === m),
+        sum: rs.reduce((s, r) => s + R.amt[r.i], 0),
+        bar: !document.getElementById('monf').hidden,
+        largest: rs.length < 2 || Math.abs(R.amt[rs[0].i]) >= Math.abs(R.amt[rs[rs.length - 1].i]),
+      };
+    }, M.m);
+    ok(
+      'Start with the largest › 2 Code › SAP lines of that month only, largest first, with the Month bar',
+      P2.tab === 'lines' && P2.one && P2.bar && P2.largest,
+      JSON.stringify(P2)
+    );
+    eq('…its lines add up to what is still to code', Math.round(P2.sum), Math.round(M.todo), 1);
+    await q.click('[data-monback]');
+    await q.waitForTimeout(500);
+    ok('‹ month goes back to Month', await q.evaluate(() => __ST.tab === 'mon' && document.getElementById('monf').hidden));
+    await c20.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);
@@ -2585,7 +2628,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         return __DL.save();
       }, k);
       await p11.waitForTimeout(500);
-      const bytes = await p11.evaluate(() => Array.from(window.__file));
+      const bytes = Buffer.from(
+        await p11.evaluate(() => {
+          // the data file out of the browser as base64 text (a number array of a large file is too big to pass)
+          const u = window.__file;
+          let s = '';
+          for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+          return btoa(s);
+        }),
+        'base64'
+      );
       const SQL = await require('sql.js')(),
         db = new SQL.Database(Uint8Array.from(bytes));
       const q = (sql) => {

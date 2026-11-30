@@ -204,4 +204,4 @@ document.addEventListener('click', (e) => {
     render();
   }
 });
-globalThis.__MON = { data: monData }; // for the checks
+globalThis.__MON = { data: monData, vs: () => vs(), F: () => MONF }; // for the checks
