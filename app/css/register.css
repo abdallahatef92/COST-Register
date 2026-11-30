@@ -655,7 +655,7 @@ body.navfold #nav:not(.nopen) button.nlk .tx{white-space:normal}
 .monst tr[data-monbk]{cursor:pointer} .monst tr[data-monbk]:hover td{background:#F5F8FC}
 .monf{background:#EAF0F8 !important;border-color:#9FB3D1 !important;color:#14254A !important}
 /* the menu: 📌 pin · a smooth 0.2 s fold · unpinned it slides open over the page under the mouse */
-#nav{transition:width .2s ease,box-shadow .2s ease !important;z-index:60}
+#nav{transition:width .2s ease,box-shadow .2s ease !important}
 #mainrow,#sbar{transition:margin-left .2s ease}
 body.navfold #nav.nopen{width:220px !important;box-shadow:8px 0 28px rgba(20,37,74,.18) !important}
 body.navfold #nav.nopen .nin{width:220px;box-sizing:border-box}
