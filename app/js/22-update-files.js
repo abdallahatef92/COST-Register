@@ -179,20 +179,24 @@ async function updStart(fileList) {
   let list = [...fileList];
   if (!list.length) return;
   // a ZSDPS (selling BOQ + cost estimates) is the resource budget: read it here, not into the build
+  updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');
+  await pause(30);
   const zs = [];
   for (const f of list)
     if (/\.xlsx?$/i.test(f.name))
       try {
-        if (Engine.sniffInfo({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }).kind === 'zsdps') zs.push(f);
+        if (resIsZsdps(XLSX.read(await f.arrayBuffer(), { type: 'array', sheetRows: 30 }))) zs.push(f); // a short read of the first rows only
       } catch (e) {
         /* the update reads it again and says what it is */
       }
   if (zs.length) {
-    await resFile(zs[zs.length - 1]);
     list = list.filter((f) => !zs.includes(f));
+    if (!list.length) updClose();
+    await resFile(zs[zs.length - 1]);
     if (!list.length) return;
   }
   if (list.some((f) => /\.db$/i.test(f.name))) {
+    updClose();
     toast('To open another data file: Side navigation › Data file › Open another data file…');
     return;
   }

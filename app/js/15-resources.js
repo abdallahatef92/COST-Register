@@ -14,6 +14,12 @@ const resU = (u) => {
   return !x || /^\*+$/.test(x) ? '' : x === 'TON' || x === 'T' ? 'TO' : x;
 };
 // ---------------------------------------------------------------- read the file
+// a ZSDPS by its headers (the first rows of the first sheet)
+const resIsZsdps = (wb) => {
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }).slice(0, 30),
+    has = (t) => rows.some((r) => r && r.some((c) => String(c ?? '').trim() === t));
+  return has('Cost Estimate Number') && has('Sales Document');
+};
 function resParse(wb, name) {
   const ws = wb.Sheets[wb.SheetNames[0]],
     rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null }),
