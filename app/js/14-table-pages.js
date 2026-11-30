@@ -127,14 +127,15 @@ function sugOf(it) {
 }
 const lineStatusOf = (i) => {
   const it = BK[L.b[i]].items[L.it[i]],
-    o = OVR[L.id[i]];
+    o = lnO(i);
   return codeF(L.b[i]).every((f) => (o && o[f] !== undefined ? o[f] : it[f])) ? 'Coded' : 'Not coded';
 };
-const codeInput = (it, f, ovrVal) => {
-  const v = ovrVal !== undefined ? ovrVal : it[f],
+// wv = a code from the line's WBS (Mapping rules › WBS rules) – shown in blue, typing over it hand-codes the line
+const codeInput = (it, f, ovrVal, wv) => {
+  const v = ovrVal !== undefined ? ovrVal : wv || it[f],
     sg = !v && ovrVal === undefined && (f === 'pkg' || f === 'ce') ? sugOf(it) : null,
     sv = sg ? sg[f] : '';
-  return `<td class="c"><input data-f="${f}" aria-label="${esc(FN[f] + ' of ' + itemCode(it))}" value="${esc(v)}" ${f === 'pkg' || f === 'ce' ? 'autocomplete="off"' : `list="dl-${f}"`} class="${v ? '' : 'miss'}${sv ? ' sug' : ''}${ovrVal !== undefined && ovrVal !== it[f] ? ' ovr' : ''}"${sv ? ` placeholder="${esc(sv)} ↵" data-sug="${esc(sv)}" title="Suggested – Enter accepts"` : ''}></td>`;
+  return `<td class="c"><input data-f="${f}" aria-label="${esc(FN[f] + ' of ' + itemCode(it))}" value="${esc(v)}" ${f === 'pkg' || f === 'ce' ? 'autocomplete="off"' : `list="dl-${f}"`} class="${v ? '' : 'miss'}${sv ? ' sug' : ''}${ovrVal !== undefined && ovrVal !== it[f] ? ' ovr' : ''}${wv && ovrVal === undefined ? ' wbc' : ''}"${wv && ovrVal === undefined ? ' title="From the WBS rule (Mapping rules › WBS rules) – typing here codes this line by hand"' : ''}${sv ? ` placeholder="${esc(sv)} ↵" data-sug="${esc(sv)}" title="Suggested – Enter accepts"` : ''}></td>`;
 };
 const stCell = (it) => {
   const s = statusOf(it);
@@ -758,7 +759,7 @@ function pageDef() {
       if (LF.po && (S[L.po[i]] || '(no PO)') !== LF.po) return false;
       if (!LF.codes) return true;
       if (!R.inc[i]) return false;
-      const o = OVR[L.id[i]],
+      const o = lnO(i),
         t = BK[L.b[i]].items[L.it[i]];
       return ['pkg', 'mnl', 'ce'].every((f) => (o && o[f] !== undefined ? o[f] : t[f]) === LF.codes[f]);
     };
@@ -767,7 +768,7 @@ function pageDef() {
         idx.push(i);
     const it = (i) => BK[L.b[i]].items[L.it[i]],
       ef = (i, f) => {
-        const o = OVR[L.id[i]];
+        const o = lnO(i);
         return o && o[f] !== undefined ? o[f] : it(i)[f];
       };
     const anyQ = all ? true : b.qty,
@@ -850,8 +851,9 @@ function pageDef() {
         code: 1,
         v: (r) => ef(r.i, f) || '(blank)',
         h: (r) => {
-          const o = OVR[L.id[r.i]];
-          return codeInput(it(r.i), f, o && o[f] !== undefined ? o[f] : undefined);
+          const o = OVR[L.id[r.i]],
+            w = WBC[r.i];
+          return codeInput(it(r.i), f, o && o[f] !== undefined ? o[f] : undefined, w && w[f]);
         },
       })
     );

@@ -160,10 +160,26 @@ function monGo(part, bi) {
   render();
   $('wrap').scrollTop = 0;
 }
+// 2 Code › SAP transaction lines of a given set of lines (e.g. Mapping rules › WBS rules › Lines); ‹ goes back to where you came from
+function linesGo(set, title, back) {
+  MONF = { set, title, back, part: 'set', bi: -1 };
+  ST.tab = 'lines';
+  ST.bk = -1;
+  XB.clear();
+  const S0 = vs();
+  S0.f = {};
+  S0.q = '';
+  S0.st = 'All';
+  S0.sort = { k: 'amt', d: -1 };
+  sel.clear();
+  render();
+  $('wrap').scrollTop = 0;
+}
 // the line filter of page 2 (used by the SAP transaction lines page)
 let MONFIRST = null;
 function monLineOk(i) {
   if (!MONF || ST.tab !== 'lines') return true;
+  if (MONF.set) return MONF.set.has(i);
   if (R.per[i] !== MONF.m || !R.inc[i]) return false;
   if (!MONFIRST || MONFIRST.n !== N) {
     const f = new Map();
@@ -199,8 +215,9 @@ document.addEventListener('click', (e) => {
   }
   const back = t.closest('[data-monback]');
   if (back) {
+    const bk = MONF && MONF.back;
     MONF = null;
-    ST.tab = 'mon';
+    ST.tab = bk || 'mon';
     render();
   }
 });

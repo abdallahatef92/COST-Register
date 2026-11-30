@@ -712,6 +712,18 @@ function mrTabDt() {
       ''
     )}</tbody></table><div class="mrnote">Change a bucket box to send every line of that document type to one bucket – kept as your rule (amber), checked first at the next build · pick the first choice to go back to the built-in</div>`;
 }
+// the code boxes of a WBS row (PKG · MNL · Cost el.) and its Lines link (→ 2 Code › SAP transaction lines of that row)
+const mrWc = (k) =>
+  ['pkg', 'mnl', 'ce']
+    .map((f) => {
+      const v = ((ST.wbsc || {})[k] || {})[f] || '';
+      return `<td class="wc"><input data-mrwc="${esc(k)}" data-f="${f}" value="${esc(v)}" class="${v ? 'on' : ''}" placeholder="–" list="dl-${f}" autocomplete="off" aria-label="${esc(FN[f])} for the lines of WBS ${esc(k.split('|')[0])}"></td>`;
+    })
+    .join('');
+const mrWl = (k, n) =>
+  n
+    ? `<a class="lk" data-mrwl="${esc(k)}" title="Open these lines in 2 Code › SAP transaction lines">${n.toLocaleString('en-US')}</a>`
+    : '0';
 // WBS rules: one WBS per line and what is assigned on it – built-in (… .IN-02-1 payroll) and yours
 function mrTabWbs() {
   const f = (v) => (Math.abs(v) < 0.5 ? '-' : fmt(v)),
@@ -748,22 +760,22 @@ function mrTabWbs() {
         const o = ovOf(w),
           b = o ? o.bucket : 'G&A',
           g = o ? o.sub || '' : 'Other labour / payroll';
-        return `<tr class="${o ? 'own' : ''}"><td><b>${esc(w)}</b></td><td>GL name Salaries · Wages · Bonus</td><td><span class="mrbk" style="--bc:${mrBkCol(b)}"><i></i><select data-mrwb="${esc(w)}" data-f="bucket" class="${o ? 'own' : ''}">${BKS.map((x) => `<option${x === b ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></span>${b === 'G&A' ? ` <select data-mrwb="${esc(w)}" data-f="sub" class="${o ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((x) => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}</td><td class="help" title="${o ? 'built-in: G&amp;A · Other labour / payroll' : ''}">${o ? 'yours' : 'built-in'}</td><td class="n">${e.n.toLocaleString('en-US')}</td><td class="n">${f(e.a)}</td><td>${o ? `<button data-mrwbx="${esc(w)}" title="back to the built-in">↺</button>` : ''}</td></tr>`;
+        return `<tr class="${o ? 'own' : ''}"><td><b>${esc(w)}</b></td><td>GL name Salaries · Wages · Bonus</td><td><span class="mrbk" style="--bc:${mrBkCol(b)}"><i></i><select data-mrwb="${esc(w)}" data-f="bucket" class="${o ? 'own' : ''}">${BKS.map((x) => `<option${x === b ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></span>${b === 'G&A' ? ` <select data-mrwb="${esc(w)}" data-f="sub" class="${o ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((x) => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}</td>${mrWc(w + '|PAY')}<td class="help" title="${o ? 'built-in: G&amp;A · Other labour / payroll' : ''}">${o ? 'yours' : 'built-in'}</td><td class="n">${mrWl(w + '|PAY', e.n)}</td><td class="n">${f(e.a)}</td><td>${o ? `<button data-mrwbx="${esc(w)}" title="back to the built-in">↺</button>` : ''}</td></tr>`;
       })()
     ),
     ...mine.map(([r, i]) => {
       const c = cnt(r);
-      return `<tr class="own"><td><input data-mrwr="${i}" data-f="wbs" value="${esc(r.wbs)}" placeholder="WBS starts with"></td><td><input data-mrwr="${i}" data-f="cen" value="${esc(r.cen || '')}" placeholder="GL name (empty = every line on it)" list="dl-mrcen">${r.ce || r.type ? ` <span class="help">${[r.ce && 'GL ' + esc(r.ce), r.type && 'doc. type ' + esc(r.type)].filter(Boolean).join(' · ')}</span>` : ''}</td><td><select data-mrwr="${i}" data-f="bucket"><option value="">– choose –</option>${BKS.map((b) => `<option${b === r.bucket ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${r.bucket === 'G&A' ? ` <select data-mrwr="${i}" data-f="sub"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.sub ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</td><td class="help">yours</td><td class="n">${c.n.toLocaleString('en-US')}</td><td class="n">${f(c.a)}</td><td><button data-mrwx="${i}" title="delete this rule">✕</button></td></tr>`;
+      return `<tr class="own"><td><input data-mrwr="${i}" data-f="wbs" value="${esc(r.wbs)}" placeholder="WBS starts with"></td><td><input data-mrwr="${i}" data-f="cen" value="${esc(r.cen || '')}" placeholder="GL name (empty = every line on it)" list="dl-mrcen">${r.ce || r.type ? ` <span class="help">${[r.ce && 'GL ' + esc(r.ce), r.type && 'doc. type ' + esc(r.type)].filter(Boolean).join(' · ')}</span>` : ''}</td><td><select data-mrwr="${i}" data-f="bucket"><option value="">– choose –</option>${BKS.map((b) => `<option${b === r.bucket ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${r.bucket === 'G&A' ? ` <select data-mrwr="${i}" data-f="sub"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.sub ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</td>${r.wbs && !r.ce && !r.type ? mrWc(r.wbs + '|' + (r.cen || '')) : '<td class="wc help" colspan="3">a WBS rule with a GL or a document type has no codes</td>'}<td class="help">yours</td><td class="n">${r.wbs && !r.ce && !r.type ? mrWl(r.wbs + '|' + (r.cen || ''), c.n) : c.n.toLocaleString('en-US')}</td><td class="n">${f(c.a)}</td><td><button data-mrwx="${i}" title="delete this rule">✕</button></td></tr>`;
     }),
   ];
-  return `<div class="mrlv"><b>WBS rules</b><span>one WBS per line and what goes to it – checked before the special rules</span></div>
-  <table class="mrtb mrgl"><thead><tr><th style="width:230px">WBS</th><th>Lines on it with</th><th style="width:330px">→ Bucket · group</th><th style="width:80px">Rule</th><th class="n" style="width:80px">Lines</th><th class="n" style="width:120px">Amount</th><th style="width:40px"></th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="7" class="help">No WBS rule.</td></tr>'}</tbody></table>
+  return `<div class="mrlv"><b>WBS rules</b><span>one WBS per line: its bucket and, if you want, its codes – a code here wins over the item's code on every line of that WBS (a line you typed over keeps yours)</span></div>
+  <table class="mrtb mrgl mrwb"><thead><tr><th style="width:200px">WBS</th><th>Lines on it with</th><th style="width:290px">→ Bucket · group</th><th class="wc" style="width:96px">PKG</th><th class="wc" style="width:96px">MNL</th><th class="wc" style="width:104px">Cost el.</th><th style="width:66px">Rule</th><th class="n" style="width:70px">Lines</th><th class="n" style="width:112px">Amount</th><th style="width:36px"></th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="10" class="help">No WBS rule.</td></tr>'}</tbody></table>
   <datalist id="dl-mrcen">${[...new Set([...mrCalc().nm.values()])]
     .filter(Boolean)
     .sort()
     .map((x) => `<option value="${esc(x)}">`)
     .join('')}</datalist>
-  <div style="margin-top:8px"><button data-mra="wadd">+ Add a WBS rule</button> <span class="help">a WBS rule is one of your rules: it moves every line on that WBS (and below) at the next build</span></div>`;
+  <div style="margin-top:8px"><button data-mra="wadd">+ Add a WBS rule</button> <span class="help">a WBS rule is one of your rules: its bucket moves every line on that WBS (and below) at the next build; its codes apply now · click Lines to see and code them</span></div>`;
 }
 // special rules: the few conditions that need more than a document type, a GL or a WBS
 function mrTabSp() {
@@ -926,9 +938,19 @@ $('rul').addEventListener('click', (e) => {
     renderRules();
     return;
   }
+  const wl = e.target.closest('[data-mrwl]');
+  if (wl) {
+    const k = wl.dataset.mrwl,
+      [w, cen] = k.split('|');
+    linesGo(new Set(wbcLines(k)), `WBS ${w}${cen === 'PAY' ? ' · Salaries · Wages · Bonus' : cen ? ' · ' + cen : ''}`, 'rules');
+    return;
+  }
   const wx = e.target.closest('[data-mrwx]');
   if (wx) {
+    const r0 = ST.rules[+wx.dataset.mrwx];
+    if (r0 && ST.wbsc) delete ST.wbsc[(r0.wbs || '') + '|' + (r0.cen || '')];
     ST.rules.splice(+wx.dataset.mrwx, 1);
+    compute();
     persist();
     MRV.c = null;
     renderRules();
@@ -1068,10 +1090,31 @@ $('rul').addEventListener('change', (e) => {
     toast(`WBS ${w}: Salaries · Wages · Bonus → ${b}${g ? ' · ' + g : ''}`);
     return;
   }
+  const wc = e.target.closest('[data-mrwc]');
+  if (wc) {
+    const k = wc.dataset.mrwc,
+      f = wc.dataset.f,
+      v = canon(f, wc.value.trim()),
+      n = JSON.parse(JSON.stringify(ST.wbsc || {})),
+      c = n[k] || (n[k] = {});
+    if (v) c[f] = v;
+    else delete c[f];
+    if (!Object.keys(c).length) delete n[k];
+    MRV.c = null;
+    change([{ t: 'wbsc', v: JSON.stringify(n) }], `WBS ${k.split('|')[0]}: ${FN[f]} ${v || '(none)'}`);
+    return;
+  }
   const wr = e.target.closest('[data-mrwr]');
   if (wr) {
-    const r0 = ST.rules[+wr.dataset.mrwr];
+    const r0 = ST.rules[+wr.dataset.mrwr],
+      k0 = (r0.wbs || '') + '|' + (r0.cen || '');
     r0[wr.dataset.f] = wr.value.trim();
+    const k1 = (r0.wbs || '') + '|' + (r0.cen || '');
+    if (k0 !== k1 && ST.wbsc && ST.wbsc[k0]) {
+      ST.wbsc[k1] = ST.wbsc[k0];
+      delete ST.wbsc[k0];
+      compute();
+    }
     if (r0.wbs) delete r0.wnew;
     persist();
     MRV.c = null;

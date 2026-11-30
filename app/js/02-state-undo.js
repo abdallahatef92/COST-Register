@@ -16,6 +16,7 @@ const ST = {
   unsc: META.unscState || { mode: 'none', pick: [] },
   unsView: 'o',
   rules: (META.rules || []).map((r) => ({ ...r })),
+  wbsc: {}, // codes per WBS rule (Mapping rules › WBS rules): 'WBS|GL name' → { pkg, mnl, ce }
   xbk: -1,
   glMode: 'ce',
   cut: META.cut,
@@ -62,6 +63,7 @@ function getC(c) {
   if (c.t === 'ownset') return ST.ownSet[c.k];
   if (c.t === 'owngl') return JSON.stringify(ST.ownGl);
   if (c.t === 'indgl') return JSON.stringify(ST.indgl || null);
+  if (c.t === 'wbsc') return JSON.stringify(ST.wbsc || {});
   if (c.t === 'uns') return JSON.stringify(ST.uns);
   if (c.t === 'unsc') return JSON.stringify(ST.unsc);
   if (c.t === 'depx') return JSON.stringify(ST.depx);
@@ -82,6 +84,10 @@ function setC(c, v) {
   }
   if (c.t === 'indgl') {
     ST.indgl = JSON.parse(v);
+    return;
+  }
+  if (c.t === 'wbsc') {
+    ST.wbsc = JSON.parse(v);
     return;
   }
   if (c.t === 'own') {
@@ -225,6 +231,7 @@ function snapshot() {
     codes,
     lines: OVR,
     rules: ST.rules,
+    wbsc: ST.wbsc,
     uns: ST.uns,
     unsc: ST.unsc,
     depx: ST.depx,

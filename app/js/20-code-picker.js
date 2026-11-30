@@ -28,7 +28,7 @@ function pklRows(t) {
     let pkg = '',
       mnl = '';
     if (r && r.it) {
-      const o = r.i !== undefined ? OVR[L.id[r.i]] : null;
+      const o = r.i !== undefined ? lnO(r.i) : null;
       pkg = (o && o.pkg !== undefined ? o.pkg : r.it.pkg) || (r.i === undefined ? (sugOf(r.it) || {}).pkg : '') || '';
       mnl = (o && o.mnl !== undefined ? o.mnl : r.it.mnl) || '';
     }
@@ -100,8 +100,7 @@ function pklTake(x) {
     r = k ? rowOf(tr) : null,
     ix = [...document.querySelectorAll(`#tb input[data-f="${f}"]`)].indexOf(t);
   pklHide();
-  const noPkg =
-    r && x.p && !(r.i !== undefined ? (OVR[L.id[r.i]] && OVR[L.id[r.i]].pkg !== undefined ? OVR[L.id[r.i]].pkg : r.it.pkg) : r.it.pkg);
+  const noPkg = r && x.p && !(r.i !== undefined ? (lnO(r.i) && lnO(r.i).pkg !== undefined ? lnO(r.i).pkg : r.it.pkg) : r.it.pkg);
   if (noPkg)
     change(
       r.i !== undefined

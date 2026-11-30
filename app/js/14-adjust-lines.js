@@ -66,7 +66,7 @@ const adjPer = (r) => {
 };
 const adjEf = (r, f) => {
   if (r.rv !== undefined) return '';
-  const o = OVR[L.id[r.i]];
+  const o = lnO(r.i);
   return o && o[f] !== undefined ? o[f] : r.it[f];
 };
 const adjS = (r, arr, k) => (r.rv !== undefined ? (k !== undefined ? S[REV[r.rv][k]] || '' : '') : S[arr[r.i]] || '');

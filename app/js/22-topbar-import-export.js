@@ -1090,7 +1090,7 @@ $('bExport').onclick = async (ev) => {
   for (let i = 0; i < N; i++) {
     const b = BK[L.b[i]],
       it = b.items[L.it[i]],
-      o = OVR[L.id[i]] || {},
+      o = lnO(i) || {},
       g = (f) => (o[f] !== undefined ? o[f] : it[f]);
     rowsL.push([
       b.id,

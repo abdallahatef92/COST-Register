@@ -114,7 +114,8 @@ function applyCRules(onlyNew) {
   );
   return n;
 }
-const statusOf = (it) => (codeF(it.bi).every((f) => it[f]) ? 'Coded' : 'Not coded'); // coded = every code filled (no 'partly')
+// coded = every code filled (no 'partly'), or every line of it coded by its WBS (Mapping rules › WBS rules)
+const statusOf = (it) => (codeF(it.bi).every((f) => it[f]) || (it.n > 0 && it.nw === it.n) ? 'Coded' : 'Not coded');
 const PAL = [
   '#1F4E9A',
   '#E07B39',

@@ -683,3 +683,8 @@ body.navfold #nav:not(.nopen) #bPin{align-self:center;padding:2px 6px;margin-bot
 .lubad{border-color:#E8B4B4 !important} .lubad .bad{color:#B42318}
 .mgrid #bJob small{color:#6B7280 !important;font-weight:400 !important;margin:0 !important;padding:0 !important;display:block}
 .luk{padding:6px 18px 12px}
+/* Mapping rules › WBS rules: the codes of a WBS row */
+.mrwb th.wc{background:#FFF7E0;color:#8A5A00} .mrwb td.wc{background:#FFFBEF}
+.mrwb td.wc input{width:100%;box-sizing:border-box;font-size:12.5px;border:1px solid #C9D3E3;border-radius:6px;padding:3px 6px;background:#fff}
+.mrwb td.wc input.on{border-color:#2563EB;background:#EFF5FF;font-weight:600;color:#14254A}
+td.c input.wbc{color:#2563EB;font-weight:600;border-color:#9DB8EA;background:#F3F7FF}

@@ -10,6 +10,50 @@ globalThis.__BK = BK;
 globalThis.__OVR = () => OVR; // the line codes typed over (tests)
 globalThis.__D = { L, S, N }; // results of compute() (also readable from the browser console)
 const SRC = L.src.map((x) => S[x]);
+// codes per WBS (Mapping rules › WBS rules): a code on a WBS row wins over the item's code, line by line, live;
+// a line you typed over yourself (SAP transaction lines) keeps yours. WBC[i] = { pkg?, mnl?, ce? } or undefined.
+const WBPAY = ['Salaries', 'Wages', 'Bonus'];
+let WBC = [];
+// the lines one WBS row catches: 'WBS|PAY' = a built-in payroll WBS (Salaries · Wages · Bonus); 'WBS|GL name' = your rule
+const wbcRule = (k) => {
+  const [w, cen] = k.split('|');
+  return cen === 'PAY' ? null : ST.rules.find((r) => (r.wbs || '') === w && (r.cen || '') === cen && !r.ce && !r.type) || null;
+};
+function wbcLines(k) {
+  const [w, cen] = k.split('|'),
+    idx = [];
+  if (cen === 'PAY') {
+    for (let i = 0; i < N; i++) if (S[L.wbs[i]] === w && WBPAY.includes(S[L.cen[i]])) idx.push(i);
+    return idx;
+  }
+  const r = wbcRule(k);
+  if (r && r.wbs) for (let i = 0; i < N; i++) if (ruleMatch(r, i)) idx.push(i);
+  return idx;
+}
+function wbcBuild() {
+  WBC = new Array(N);
+  const ks = Object.keys(ST.wbsc || {}).filter((k) => {
+    const c = ST.wbsc[k];
+    return c && (c.pkg || c.mnl || c.ce);
+  });
+  // your rules first (in their order), then the built-in payroll rows; the first row that codes a line wins
+  ks.sort((a, b) => (a.endsWith('|PAY') ? 1 : 0) - (b.endsWith('|PAY') ? 1 : 0));
+  ks.forEach((k) => {
+    const c = ST.wbsc[k],
+      o = {};
+    ['pkg', 'mnl', 'ce'].forEach((f) => c[f] && (o[f] = c[f]));
+    wbcLines(k).forEach((i) => {
+      if (!WBC[i]) WBC[i] = o;
+    });
+  });
+}
+// a line's own codes: your typing on the line, then the WBS codes (both over the item's codes)
+const lnO = (i) => {
+  const w = WBC[i],
+    o = OVR[L.id[i]];
+  return w ? (o ? { ...w, ...o } : w) : o;
+};
+globalThis.__WB = { lnO: (i) => lnO(i), change: (l, t) => change(l, t), undo: () => doUndo() }; // for the checks (test/run.js)
 // owner-supplied: yes when you said Yes for the material; else no when you said No, or a rule takes out the line's SAP cost element (GL)
 const ownOn = (i) => {
   if (!isOwn(i)) return false;
@@ -29,6 +73,7 @@ const ADJK = {
 const adjKind = (i) =>
   UNS[i] ? (L.b[i] === SUBI ? ADJK.cert : ADJK.ord) : HASOWN && ownOn(i) && ST.own[BK[L.b[i]].items[L.it[i]].k] > 0 ? ADJK.own : '';
 function compute() {
+  wbcBuild();
   const cutI = +ST.cut.replace(/-/g, ''),
     fromI = ST.vatFrom ? +ST.vatFrom.replace(/-/g, '') : 0,
     rep = PER.indexOf(monLab(ST.cut));
@@ -76,6 +121,7 @@ function compute() {
   // effective codes per line + aggregates per item
   const ek = (R.ek = new Array(N));
   R.hand = new Uint8Array(N);
+  R.wbc = new Uint8Array(N); // 1 = the line has codes from its WBS (Mapping rules › WBS rules)
   R.inc = new Uint8Array(N);
   BK.forEach((b) =>
     b.items.forEach((it) => {
@@ -84,6 +130,7 @@ function compute() {
       it.exc = 0;
       it.n = 0;
       it.nh = 0;
+      it.nw = 0;
       it.ua = null;
       it.da = null;
     })
@@ -119,15 +166,19 @@ function compute() {
   for (let i = 0; i < N; i++) {
     const b = L.b[i],
       it = BK[b].items[L.it[i]],
-      o = OVR[L.id[i]];
+      ov = OVR[L.id[i]],
+      o = lnO(i),
+      hv = (f) => (ov && ov[f] !== undefined ? ov[f] : it[f]);
     const pkg = o && o.pkg !== undefined ? o.pkg : it.pkg,
       mnl = o && o.mnl !== undefined ? o.mnl : it.mnl,
       ce = o && o.ce !== undefined ? o.ce : it.ce,
       inc = o && o.inc !== undefined ? o.inc : it.inc;
-    const hand = !!o && ((pkg !== it.pkg && b !== SUBI) || mnl !== it.mnl || ce !== it.ce); // a subcontractor package set per PO is not hand-coding
+    const hand = !!ov && ((hv('pkg') !== it.pkg && b !== SUBI) || hv('mnl') !== it.mnl || hv('ce') !== it.ce); // a subcontractor package set per PO is not hand-coding
     R.hand[i] = hand ? 1 : 0;
+    R.wbc[i] = WBC[i] ? 1 : 0;
     it.n++;
     if (hand) it.nh++;
+    if (WBC[i] && codeF(b).every((f) => ({ pkg, mnl, ce })[f])) it.nw++; // coded by its WBS
     if (UNS[i]) {
       // not yet in CJI3 (ZINTC1 order charge 'o' / subcontractor certificate 'c'): counted only when its month is switched on (Unsettled tab) and not excluded
       const v = b === SUBI ? 'c' : 'o',

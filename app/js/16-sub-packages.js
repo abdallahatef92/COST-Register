@@ -1,7 +1,7 @@
 // =====================================================================================  Subcontractor › Packages: allocate POs (or single work items) to your packages, then study rates inside one package
 const PKC = PAL;
 const efPkg = (i) => {
-  const o = OVR[L.id[i]];
+  const o = lnO(i);
   return o && o.pkg !== undefined ? o.pkg : BK[L.b[i]].items[L.it[i]].pkg || '';
 };
 function pkData() {

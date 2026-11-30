@@ -1135,7 +1135,9 @@ function render() {
     const mf = $('monf');
     if (mf) {
       mf.hidden = !MONF;
-      if (MONF) {
+      if (MONF && MONF.set) {
+        mf.innerHTML = `<a class="lk" data-monback="1"><b>‹ Mapping rules</b></a><span>Mapping rules › WBS rules · <b>${esc(MONF.title)}</b> · ${MONF.set.size.toLocaleString('en-US')} lines – codes in blue come from the WBS rule; type a code on a line to code it by hand</span>`;
+      } else if (MONF) {
         const pl = {
           all: 'every line',
           todo: 'still to code (new + backlog)',
@@ -1364,7 +1366,7 @@ document.addEventListener('focusin', (e) => {
   if (tr && tr.dataset.k) {
     const r = rowOf(tr);
     if (r && r.it) {
-      const o = r.i !== undefined ? OVR[L.id[r.i]] : null;
+      const o = r.i !== undefined ? lnO(r.i) : null;
       pkg = (o && o.pkg !== undefined ? o.pkg : r.it.pkg) || '';
     }
   } else if (tr && tr.dataset.mo) pkg = BK[MATI].items[+tr.dataset.mo].pkg || '';

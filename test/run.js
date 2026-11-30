@@ -2322,6 +2322,110 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('‹ month goes back to Month', await q.evaluate(() => __ST.tab === 'mon' && document.getElementById('monf').hidden));
     await c20.close();
   }
+  if (RUN('7s')) {
+    head('7s. Mapping rules › WBS rules: codes per WBS beside the bucket (live, over the item codes), Lines opens 2 Code › SAP lines');
+    const { ctx: c21, p: q } = await open(APP);
+    await navClick(q, '#bRules');
+    await q.waitForTimeout(300);
+    await q.click('#rul [data-mrt="w"]');
+    await q.waitForTimeout(400);
+    // a WBS with lines in more than one item, one bucket: make a WBS rule on it (its bucket as today, so nothing moves at the next build)
+    const W = await q.evaluate(() => {
+      const { L, S, N } = __D,
+        by = new Map();
+      for (let i = 0; i < N; i++) {
+        if (!R.inc[i]) continue;
+        const w = S[L.wbs[i]];
+        if (!w || /IN-02-1$/.test(w)) continue;
+        const e = by.get(w) || by.set(w, { n: 0, it: new Set(), b: new Set() }).get(w);
+        e.n++;
+        e.it.add(L.b[i] + ':' + L.it[i]);
+        e.b.add(L.b[i]);
+      }
+      const c = [...by].filter(([, e]) => e.it.size > 1 && e.b.size === 1 && e.n < 400).sort((a, b) => b[1].n - a[1].n)[0];
+      return c ? { w: c[0], b: __BK[[...c[1].b][0]].id, tot: R.amt.reduce((s, v) => s + v, 0) } : null;
+    });
+    ok('…a WBS to try it on', !!W, JSON.stringify(W));
+    if (W) {
+      await q.click('#rul [data-mra="wadd"]');
+      await q.waitForTimeout(300);
+      const wi = (await q.$$('#rul input[data-mrwr][data-f="wbs"]')).pop();
+      await wi.fill(W.w);
+      await wi.press('Tab');
+      await q.waitForTimeout(400);
+      const bs = (await q.$$('#rul select[data-mrwr][data-f="bucket"]')).pop();
+      await bs.selectOption(W.b);
+      await q.waitForTimeout(400);
+      const k = W.w + '|',
+        box = await q.$(`#rul input[data-mrwc="${k}"][data-f="pkg"]`);
+      ok(
+        'the WBS row has code boxes PKG · MNL · Cost el. beside the bucket',
+        !!box && !!(await q.$(`#rul input[data-mrwc="${k}"][data-f="ce"]`))
+      );
+      // one line typed over by hand first: it must keep its own code
+      const h = await q.evaluate((w) => {
+        const { L, S, N } = __D;
+        for (let i = 0; i < N; i++) if (R.inc[i] && S[L.wbs[i]].startsWith(w)) return i;
+        return -1;
+      }, W.w);
+      await q.evaluate((i) => __WB.change([{ t: 'line', i, f: 'pkg', v: 'HX-77' }], 'test: one line by hand'), h);
+      await q.waitForTimeout(300);
+      const box2 = await q.$(`#rul input[data-mrwc="${k}"][data-f="pkg"]`);
+      await box2.fill('tw-01');
+      await box2.press('Tab');
+      await q.waitForTimeout(500);
+      const A = await q.evaluate(
+        ([w, h]) => {
+          const { L, S, N } = __D;
+          let n = 0,
+            tw = 0,
+            wb = 0;
+          for (let i = 0; i < N; i++) {
+            if (!S[L.wbs[i]].startsWith(w)) continue;
+            n++;
+            if (R.wbc[i]) wb++;
+            const o = __WB.lnO(i);
+            if (o && o.pkg === 'TW-01') tw++;
+          }
+          return { n, tw, wb, hand: __WB.lnO(h).pkg, diff: R.diff, tot: R.amt.reduce((s, v) => s + v, 0) };
+        },
+        [W.w, h]
+      );
+      eq('…PKG typed on the WBS row: every line of that WBS takes it (in capitals), but the line typed by hand', A.tw, A.n - 1);
+      eq('…the line you typed over keeps your code', A.hand, 'HX-77');
+      ok('…the lines are marked as coded by their WBS', A.wb === A.n, JSON.stringify(A));
+      eq('…difference to CJI3 stays 0', A.diff, 0, 0.01);
+      eq('…the cost does not change', A.tot, W.tot, 0.01);
+      // Lines → 2 Code › SAP transaction lines, only that WBS, the rule codes in blue
+      {
+        const later = await q.$('#asLater');
+        if (later && (await later.isVisible())) await later.click(); // the auto-save question after the first code
+      }
+      await q.click(`#rul [data-mrwl="${k}"]`);
+      await q.waitForTimeout(700);
+      const P2 = await q.evaluate(() => ({
+        tab: __ST.tab,
+        rows: R.rows.length,
+        bar: document.getElementById('monf').hidden ? '' : document.getElementById('monf').textContent,
+        blue: document.querySelectorAll('#tb td.c input.wbc').length,
+      }));
+      ok(
+        'Lines opens 2 Code › SAP transaction lines with only the lines of that WBS, the rule codes in blue',
+        P2.tab === 'lines' && P2.rows === A.n && /WBS rules/.test(P2.bar) && P2.blue > 0,
+        JSON.stringify(P2)
+      );
+      await q.click('#monf [data-monback]');
+      await q.waitForTimeout(400);
+      ok(
+        '…‹ Mapping rules goes back to the WBS rules',
+        await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul input[data-mrwc]'))
+      );
+      await q.evaluate(() => __WB.undo());
+      await q.waitForTimeout(300);
+      ok('Undo takes the WBS code away', await q.evaluate(() => R.wbc.every((v) => !v)));
+    }
+    await c21.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);

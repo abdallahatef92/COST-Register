@@ -169,6 +169,7 @@ function applySnap(s, replaceLines) {
     Object.assign(OVR, s.lines);
   }
   if (Array.isArray(s.rules)) ST.rules = s.rules.map((r) => ({ ...r }));
+  ST.wbsc = s.wbsc && typeof s.wbsc === 'object' ? JSON.parse(JSON.stringify(s.wbsc)) : {};
   if (s.uns && s.uns.mode) ST.uns = { mode: s.uns.mode, pick: (s.uns.pick || []).map(String) };
   if (s.unsc && s.unsc.mode) ST.unsc = { mode: s.unsc.mode, pick: (s.unsc.pick || []).map(String) };
   if (Array.isArray(s.pk)) ST.pk = s.pk.map((x) => ({ c: String(x.c), n: x.n || '' }));
