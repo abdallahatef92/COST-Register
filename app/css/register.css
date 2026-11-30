@@ -528,14 +528,13 @@ header.top label.cut{padding:3px 8px} header.top label.cut small{display:block;f
 #nav .din{position:fixed;left:calc(var(--nw) + 8px);width:300px;background:#fff;border:1px solid #C9D3E3;border-radius:12px;box-shadow:0 16px 40px rgba(20,37,74,.25);padding:12px 14px;z-index:420;color:#14254A;opacity:1 !important;pointer-events:auto !important}
 #nav .din[hidden]{display:none} #nav .din .t{color:#6B7280} #nav .din .t b{color:#B45309} #nav .din .f b{color:#14254A} #nav .din .f em,#nav .din .lg{color:#6B7280} #nav .din .f .bar{background:#E5E9F0} #nav .din .f .note{color:#8A5A00}
 /* folded: icon + one word + badge */
-body.navfold #nav .nprj,body.navfold #nav .ng,body.navfold #nav .nfo{display:none}
-body.navfold #nav .nin{padding:8px 5px}
-body.navfold #nav button,body.navfold #nav .nlk{flex-direction:column;gap:1px;padding:6px 2px;font-size:10.5px;text-align:center;line-height:1.15;white-space:normal}
-body.navfold #nav .ni{font-size:15px;color:#374151}
-body.navfold #nav .nb,body.navfold #nav .nst{position:absolute;right:2px;top:1px;margin:0} body.navfold #nav .nb,body.navfold #nav .nst b{font-size:9.5px;padding:0 4px;line-height:14px}
-body.navfold #nav .secs::after{content:'';display:block;height:1px;background:#DCE3EE;margin:6px 6px}
-body.navfold #nav #nrep::after{content:'';display:block;height:1px;background:#DCE3EE;margin:6px 6px}
-body.navfold #nav .nmore button,body.navfold #nav .nvat{padding:5px 2px;font-size:10.5px}
+body.navfold #nav:not(.nopen) .nprj,body.navfold #nav:not(.nopen) .ng,body.navfold #nav:not(.nopen) .nfo{display:none}
+body.navfold #nav:not(.nopen) .nin{padding:8px 5px}
+body.navfold #nav:not(.nopen) button,body.navfold #nav:not(.nopen) .nlk{flex-direction:column;gap:1px;padding:6px 2px;font-size:10.5px;text-align:center;line-height:1.15;white-space:normal}
+body.navfold #nav:not(.nopen) .ni{font-size:15px;color:#374151}
+body.navfold #nav:not(.nopen) .nb,body.navfold #nav:not(.nopen) .nst{position:absolute;right:2px;top:1px;margin:0} body.navfold #nav:not(.nopen) .nb,body.navfold #nav:not(.nopen) .nst b{font-size:9.5px;padding:0 4px;line-height:14px}
+body.navfold #nav:not(.nopen) .secs::after{content:'';display:block;height:1px;background:#DCE3EE;margin:6px 6px}
+body.navfold #nav:not(.nopen) #nrep::after{content:'';display:block;height:1px;background:#DCE3EE;margin:6px 6px}
 /* page area: command bar · page header · tabs · page */
 #mainrow{flex-direction:column}
 .cmdbar{display:flex;align-items:center;gap:4px;padding:6px 14px;background:#fff;border-bottom:1px solid #DCE3EE;flex:none}
@@ -564,7 +563,7 @@ body.navfold #nav .nmore button,body.navfold #nav .nvat{padding:5px 2px;font-siz
 #nav button.nlk{background:transparent;color:#1F2937;font-weight:500;font-size:13px;margin:0}
 #nav button.nlk:hover{background:#EEF1F5} #nav button.nlk.on{background:#fff;color:#111827;font-weight:700}
 #nav button.nlk .tx{white-space:nowrap} #nav .nst{font-size:11px;color:inherit}
-body.navfold #nav button.nlk .tx{white-space:normal}
+body.navfold #nav:not(.nopen) button.nlk .tx{white-space:normal}
 #side.tabs .sdi{display:grid !important;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:baseline}
 #side.tabs .sdi small{max-width:200px}
 #side.tabs .sdi>b,#side.tabs .sdi>small,#side.tabs .sdi>.pg{position:static}
@@ -655,3 +654,32 @@ body.navfold #nav button.nlk .tx{white-space:normal}
 .monwork{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline} .monwork b{font-size:15px;color:#14254A} .monwork small{margin-left:auto}
 .monst tr[data-monbk]{cursor:pointer} .monst tr[data-monbk]:hover td{background:#F5F8FC}
 .monf{background:#EAF0F8 !important;border-color:#9FB3D1 !important;color:#14254A !important}
+/* the menu: 📌 pin · a smooth 0.2 s fold · unpinned it slides open over the page under the mouse */
+#nav{transition:width .2s ease,box-shadow .2s ease !important;z-index:60}
+#mainrow,#sbar{transition:margin-left .2s ease}
+body.navfold #nav.nopen{width:220px !important;box-shadow:8px 0 28px rgba(20,37,74,.18) !important}
+body.navfold #nav.nopen .nin{width:220px;box-sizing:border-box}
+#nav #bPin{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;width:auto;align-self:flex-end;margin:0 2px 4px;padding:2px 9px;border:1px solid #C9D3E3;border-radius:7px;background:#fff;color:#374151;font-size:11.5px;font-weight:600;line-height:18px;flex:none}
+#nav #bPin .ni{font-size:12px;width:auto;filter:grayscale(1);opacity:.7}
+#nav #bPin.on{background:#2563EB;border-color:#2563EB;color:#fff} #nav #bPin.on .ni{filter:none;opacity:1}
+body.navfold #nav:not(.nopen) #bPin{align-self:center;padding:2px 6px;margin-bottom:6px} body.navfold #nav:not(.nopen) #bPin .tx{display:none}
+#nav #bMore.on{background:#fff;font-weight:700;color:#111827;box-shadow:inset 3px 0 0 #2563EB,0 1px 2px rgba(0,0,0,.06)}
+/* ⋯ More: its own page */
+.morepg{padding:14px 18px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:12px;max-width:1100px}
+.mgrid .mc{background:#fff;border:1px solid #DCE3EE;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.mgrid h4{margin:0 0 4px;font-size:10.5px;letter-spacing:.08em;color:#6B7280}
+.mgrid button,.mgrid .nvat{display:grid;grid-template-columns:1fr auto;column-gap:10px;text-align:left;border:0;background:none;padding:6px 8px;border-radius:7px;cursor:pointer;color:#1F2937;font:inherit}
+.mgrid button:hover{background:#F3F5F9} .mgrid button.on{background:#EAF0F8}
+.mgrid b{font-size:13.5px;color:#14254A} .mgrid small{grid-column:1;font-size:11.5px;color:#6B7280} .mgrid em{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;font-size:12px;color:#6B7280;white-space:nowrap}
+.mgrid .nvat{cursor:default} .mgrid .nvat select{grid-column:2;grid-row:1/3;align-self:center;font-size:12.5px;border:1px solid #C9D3E3;border-radius:6px;padding:3px 6px}
+.mgrid .nvat input{grid-column:1/3;margin-top:6px;justify-self:end;font-size:12.5px;border:1px solid #C9D3E3;border-radius:6px;padding:3px 6px}
+/* 1 Update › Last update */
+#last{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
+#last .dlcard{margin:0}
+.luk{display:flex;gap:30px;flex-wrap:wrap;padding:4px 2px 10px} .luk span{display:block;font-size:11.5px;color:#6B7280} .luk b{font-size:18px;color:#111827} .luk b.g{color:#1E7B34} .luk b.r{color:#B42318}
+.lurow{display:flex;align-items:center;gap:14px;background:#fff;border:1px solid #DCE3EE;border-radius:10px;padding:10px 14px;cursor:pointer;color:#1F2937;text-decoration:none}
+.lurow:hover{background:#F7F9FC} .lurow b{font-size:14px;color:#14254A} .lurow span{color:#374151} .lurow .sp{flex:1} .lurow .okc{background:#DCF3E3;color:#1E7B34;border-radius:9px;padding:1px 9px;font-weight:700;font-size:12px}
+.lubad{border-color:#E8B4B4 !important} .lubad .bad{color:#B42318}
+.mgrid #bJob small{color:#6B7280 !important;font-weight:400 !important;margin:0 !important;padding:0 !important;display:block}
+.luk{padding:6px 18px 12px}

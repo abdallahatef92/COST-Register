@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.20",
+    "n": [
+      "The menu has a 📌 pin: pinned it stays open on every page (2 Code too); unpinned it is a strip of icons that slides open over the page when the mouse is on it – the table no longer jumps",
+      "⋯ More is now its own page: Data (update with new SAP files, data log, data file) · Codes (import, save) · VAT · Help (monthly job, coding guide) · New project – the menu stays where it is",
+      "1 Update opens on Last update: when, difference to CJI3, the cut month in CJI3, each SAP file and what it brought; the checks fold to one line and open in red by themselves if one fails",
+      "All checks no longer repeats the coding progress – the 2 Code tabs show what is left per bucket"
+    ]
+  },
+  {
     "v": "5.195",
     "n": [
       "Summary: a click on a month in the chart opens Reports › Month on that month – its accrual, its codes and what is left to code; its lines are one click further"

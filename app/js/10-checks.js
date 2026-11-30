@@ -1,5 +1,6 @@
 // =====================================================================================  Checks (live)
-function renderChecks() {
+// every check of the build: [name, value, kind (abs · zero · info), what it means]
+function checkRows() {
   const rows = [],
     add = (name, v, kind, note) => rows.push([name, v, kind, note]);
   add(
@@ -102,25 +103,27 @@ function renderChecks() {
     add('Subcontractor: approved certificates not yet in CJI3', SUB.unposted, 'info', SUB.unpostedN + ' lines.');
     add('Subcontractor: CJI3 documents explained by certificates', SUB.docs, 'info', 'of ' + SUB.cjiDocs + '.');
   }
-  const tr = (rs) =>
-    rs
-      .map(([n, v, k, note]) => {
-        const ok = k === 'abs' ? Math.abs(v) < 0.01 : k === 'zero' ? v === 0 : null;
-        return `<tr><td>${esc(n)}</td><td>${typeof v === 'number' && k !== 'zero' && Math.abs(v) >= 100 ? (Number.isInteger(v) ? v.toLocaleString('en-US') : fmt2(v)) : v}</td><td style="text-align:center">${ok === null ? '<span class="inf">info</span>' : ok ? '<span class="okc">OK</span>' : '<span class="chk">CHECK</span>'}</td><td style="text-align:left;color:#555">${esc(note)}</td></tr>`;
-      })
-      .join('');
+  return rows;
+}
+const checkBad = (x) => (x[2] === 'abs' ? Math.abs(x[1]) >= 0.01 : x[2] === 'zero' ? x[1] !== 0 : false);
+const checkTr = (rs) =>
+  rs
+    .map(([n, v, k, note]) => {
+      const ok = k === 'abs' ? Math.abs(v) < 0.01 : k === 'zero' ? v === 0 : null;
+      return `<tr><td>${esc(n)}</td><td>${typeof v === 'number' && k !== 'zero' && Math.abs(v) >= 100 ? (Number.isInteger(v) ? v.toLocaleString('en-US') : fmt2(v)) : v}</td><td style="text-align:center">${ok === null ? '<span class="inf">info</span>' : ok ? '<span class="okc">OK</span>' : '<span class="chk">CHECK</span>'}</td><td style="text-align:left;color:#555">${esc(note)}</td></tr>`;
+    })
+    .join('');
+function renderChecks() {
+  const rows = checkRows(),
+    tr = checkTr;
   const hd = '<tr><th>Check</th><th>Value</th><th>Status</th><th style="text-align:left">What it means</th></tr>',
     rec = rows.filter((x) => x[2] !== 'info'),
-    cod = rows.filter((x) => x[2] === 'info' && /not fully coded|typed over/.test(x[0])),
+    cod = rows.filter((x) => x[2] === 'info' && /not fully coded/.test(x[0])),
     inf = rows.filter((x) => x[2] === 'info' && !cod.includes(x)),
-    bad = rec.filter((x) => (x[2] === 'abs' ? Math.abs(x[1]) >= 0.01 : x[1] !== 0)).length;
-  cod.forEach((x) => {
-    x[0] = x[0].replace('items not fully coded', 'items not coded');
-    x[3] = String(x[3]).replace(/^([\d,]+) items\.$/, (m, n) => 'out of ' + n + ' item' + (n === '1' ? '' : 's'));
-  });
+    bad = rec.filter(checkBad).length;
+  // the coding progress is on the 2 Code tabs (each bucket, what is left) – not repeated here
   $('chk').innerHTML =
     `<div class="panel"><h2>Reconciliation<span class="note">${bad ? `<b style="color:#9B2C2C">${bad} to look at</b>` : 'every check reads OK'}</span></h2><table class="s fxt" data-fx="chk1">${hd}${tr(rec)}</table></div>
-   <div class="panel"><h2>Coding progress<span class="note">items still to code, per bucket</span></h2><table class="s fxt" data-fx="chk2">${hd}${tr(cod)}</table></div>
    <div class="panel"><h2>Information<span class="note">what the build found – nothing to fix</span></h2><table class="s fxt" data-fx="chk3">${hd}${tr(inf)}</table></div>`;
   fxScan($('chk'));
 }

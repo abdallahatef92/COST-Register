@@ -54,9 +54,16 @@ const files = () =>
   Object.values(F)
     .flat()
     .map((f) => path.join(DATA, f));
-// the nav keeps the data file, import / save codes, VAT and the monthly job under ⋯ More: open it first, as a user does
+// the data file, import / save codes, VAT and the monthly job are on the ⋯ More page: open it first, as a user does
+// a choice in the menu: the mouse on the menu slides it open first (unpinned it is a strip of icons), as a user does
+const navClick = async (q, sel) => {
+  await q.hover('#bPin');
+  await q.waitForTimeout(400);
+  await q.click(sel);
+};
 const more = async (q) => {
-  if (await q.evaluate(() => document.getElementById('nmore').hidden)) await q.click('#bMore');
+  if (await q.evaluate(() => __ST.tab !== 'more')) await q.evaluate(() => document.getElementById('bMore').click());
+  await q.mouse.move(900, 500); // off the menu, so it does not stay slid open
 };
 
 // ---------------------------------------------------------------------------------------------- tiny test kit
@@ -557,26 +564,77 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           (await p7.$eval('header.top .cut', (e) => /CUT/.test(e.textContent) && !!e.querySelector('#cut').value)) &&
           !!(await p7.$('header.top .brand img'))
       );
-      const w0 = await p7.$eval('#nav', (e) => e.getBoundingClientRect().width);
+      await p7.mouse.move(900, 500);
+      const navW = () => p7.$eval('#nav', (e) => e.getBoundingClientRect().width),
+        mainL = () => p7.$eval('#mainrow', (e) => e.getBoundingClientRect().left);
       ok(
-        'the menu: open with words – MONTH CLOSE · REPORTS · SETTINGS',
-        w0 > 200 &&
+        'the menu starts unpinned: a strip of icons, the page gets the width',
+        (await navW()) < 90 && (await mainL()) < 90,
+        String(await navW())
+      );
+      await p7.hover('#tabs [data-s="cod"]');
+      await p7.waitForTimeout(450);
+      ok(
+        '…under the mouse it slides open over the page with its words, the page does not move',
+        (await navW()) > 200 &&
+          (await mainL()) < 90 &&
+          (await p7.$eval('#nav', (e) => /MONTH CLOSE/.test(e.innerText) && /REPORTS/.test(e.innerText)))
+      );
+      await p7.mouse.move(900, 500);
+      await p7.waitForTimeout(450);
+      ok('…and slides back when the mouse leaves', (await navW()) < 90);
+      await p7.click('#bPin');
+      await p7.mouse.move(900, 500);
+      await p7.waitForTimeout(450);
+      ok(
+        '📌 pins it open: MONTH CLOSE · REPORTS · SETTINGS, the page moves over',
+        (await navW()) > 200 &&
+          (await mainL()) > 200 &&
           (await p7.$eval(
             '#nav',
             (e) => /MONTH CLOSE/.test(e.textContent) && /REPORTS/.test(e.textContent) && /SETTINGS/.test(e.textContent)
-          )),
-        String(w0)
+          ))
       );
+      await p7.evaluate(() => __GO('cod'));
+      await p7.waitForTimeout(450);
+      ok('…pinned, it stays open in 2 Code too', (await navW()) > 200);
       await p7.click('#bNavFold');
+      await p7.mouse.move(900, 500);
+      await p7.waitForTimeout(450);
+      ok('☰ unpins it again', (await navW()) < 90);
+      // 1 Update opens on Last update: what the files brought, difference 0, the checks on one line
+      await p7.evaluate(() => __GO('chk'));
+      await p7.waitForTimeout(400);
+      ok(
+        '1 Update opens on Last update: every SAP file, difference 0, the checks folded to one OK line',
+        await p7.evaluate(
+          () =>
+            __ST.tab === 'last' &&
+            document.querySelectorAll('#last .dlt tr').length >= 3 &&
+            /Difference to CJI3\s*0\.00/.test(document.getElementById('last').innerText) &&
+            /all OK/.test(document.querySelector('#last .lurow').innerText)
+        )
+      );
+      await p7.click('#last .lurow[data-lgo="chk"]');
       await p7.waitForTimeout(300);
       ok(
-        '☰ folds it to a rail (icon + word), the page gets the width',
-        (await p7.$eval('#nav', (e) => e.getBoundingClientRect().width)) < 90 &&
-          (await p7.$eval('#mainrow', (e) => e.getBoundingClientRect().left)) < 90
+        '…open › goes to All checks, which no longer repeats the coding progress',
+        await p7.evaluate(() => __ST.tab === 'chk' && !/Coding progress/.test(document.getElementById('chk').innerText))
       );
-      await p7.click('#bNavFold');
+      await p7.evaluate(() => document.getElementById('bMore').click());
       await p7.waitForTimeout(300);
-      ok('…and opens it again', (await p7.$eval('#nav', (e) => e.getBoundingClientRect().width)) > 200);
+      ok(
+        '⋯ More opens its own page: Data · Codes · Settings · Help · Project, the menu stays put',
+        await p7.evaluate(
+          () =>
+            __ST.tab === 'more' &&
+            document.querySelectorAll('#more .mc').length === 5 &&
+            document.getElementById('bMore').classList.contains('on') &&
+            document.querySelector('#nav .nin').scrollTop === 0
+        )
+      );
+      await p7.evaluate(() => __GO('dash'));
+      await p7.waitForTimeout(300);
       // Cost flow: the bands (plus the credits that cannot be drawn) are the cost to date
       await p7.click('#side [data-gt="flow"]');
       await p7.waitForTimeout(700);
@@ -1095,7 +1153,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await p8.click('#side [data-sv="bridge"]');
         await p8.waitForTimeout(600);
         ok('Check › Bridge to CJI3', await p8.evaluate(() => __ST.sub === 'bridge' && __SEC() === 'chk'));
-        await p8.click('#nrep [data-ngo="sub:reg"]'); // its one home: the Reports menu
+        await navClick(p8, '#nrep [data-ngo="sub:reg"]'); // its one home: the Reports menu
         await p8.waitForTimeout(800);
         ok(
           'Reports › PO register (its own page, no tabs)',
@@ -1653,7 +1711,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   if (RUN('7j')) {
     head('7j. Monthly job: the 4 steps of the menu with their status, Go opens the place, then the export');
     const { ctx: c14, p: q } = await open(APP);
-    ok('the side navigation shows Monthly job n / 4', /Monthly job\s*\d \/ 4/.test(await q.$eval('#bJob', (e) => e.textContent)));
+    ok('⋯ More shows Monthly job n / 4', /Monthly job[\s\S]*\d \/ 4/.test(await q.$eval('#bJob', (e) => e.textContent)));
     await more(q).then(() => q.click('#bJob'));
     await q.waitForTimeout(500);
     ok(
@@ -1917,7 +1975,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       'Summary: each client deduction with its GL name and number',
       await q.$$eval('#sum tr.cdg', (x) => x.length > 0 && x.every((e) => /\d{8}/.test(e.textContent)))
     );
-    await q.click('#bReports');
+    await navClick(q, '#bReports');
     await q.waitForTimeout(200);
     ok(
       'Reports menu: Cost, Budget and the report pages',
@@ -1932,7 +1990,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       '…a report opens from it and the menu closes',
       (await q.evaluate(() => __SEC())) === 'xp' && (await q.$eval('#repm', (e) => e.hidden))
     );
-    await q.click('#bRules');
+    await navClick(q, '#bRules');
     await q.waitForTimeout(500);
     const C = await q.evaluate(() => __MR.check());
     eq('Mapping rules: every CJI3 line meets a rule of its own bucket (else it is one of your rules)', C.by['-2'] || 0, C.yours);
@@ -1999,7 +2057,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   if (RUN('7n')) {
     head('7n. Mapping rules › GL list: indirect code off / on / moved, undo · a bucket changed is kept as your rule');
     const { ctx: c17, p: q } = await open(APP);
-    await q.click('#bRules');
+    await navClick(q, '#bRules');
     await q.waitForTimeout(400);
     // the GL with the most indirect lines and its cost element; the items coded by the list
     const pick = await q.evaluate(() => {
@@ -2107,7 +2165,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.keyboard.press('Escape');
     await q.waitForTimeout(300);
     ok('Esc closes the Monthly job panel', await q.evaluate(() => document.getElementById('mjob').hidden));
-    await q.click('#tabs button[data-s="cod"]');
+    await navClick(q, '#tabs button[data-s="cod"]');
     await q.waitForTimeout(1000);
     ok(
       '2 Code: a line says what is still empty in the bucket, with a jump to that column',
@@ -2224,7 +2282,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   if (RUN('7r')) {
     head('7r. Reports › Month: the accrual, the codes by origin, the effort, page 2 = the lines of that month and part');
     const { ctx: c20, p: q } = await open(APP);
-    await q.click('#nrep [data-ngo="mon"]');
+    await navClick(q, '#nrep [data-ngo="mon"]');
     await q.waitForTimeout(700);
     const M = await q.evaluate(() => {
       const m = __ST.monM,
@@ -2268,7 +2326,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);
     await q.evaluate(() => document.body.classList.add('navpin'));
-    await q.click('#bReports');
+    await navClick(q, '#bReports');
     await q.waitForTimeout(200);
     await q.click('#repm [data-rgo="cinv"]');
     await q.waitForTimeout(500);
@@ -2483,12 +2541,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.hover('#vat');
     await q.waitForTimeout(500);
     ok(
-      'VAT before date: the date box is inside the side navigation, under the VAT list, the navigation does not slide',
+      'VAT before date: the date box is on the More page, under the VAT list, inside its card',
       await q.evaluate(() => {
         const d = document.getElementById('vatFrom').getBoundingClientRect(),
           v = document.getElementById('vat').getBoundingClientRect(),
-          n = document.getElementById('nav');
-        return d.width > 100 && d.right <= n.getBoundingClientRect().right && d.top >= v.bottom && n.scrollLeft === 0;
+          c = document.getElementById('vat').closest('.mc').getBoundingClientRect();
+        return d.width > 100 && d.right <= c.right && d.top >= v.bottom && __ST.tab === 'more';
       })
     );
     await c15.close();

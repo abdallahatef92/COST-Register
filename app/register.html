@@ -22,6 +22,7 @@
   <input type="file" id="file" accept=".xlsx,.xlsm,.json" multiple hidden><span id="saved" hidden></span>
 </header>
 <nav id="nav"><div class="nin">
+  <button id="bPin" title="Pin the menu open – unpinned it folds to a strip and slides open under the mouse"><span class="ni">📌</span><span class="tx">Pin</span></button>
   <div class="nprj" id="nprj"></div>
   <div class="ng">MONTH CLOSE</div>
   <div class="secs" id="tabs"></div>
@@ -34,18 +35,7 @@
   <button id="bPkl" class="nlk nfo" title="Your PKG list: the name of every PKG"><span class="ni">▦</span><span class="tx">PKG names</span><span class="nst" id="pklSt"></span></button>
   <div class="nsp"></div>
   <div class="nft" id="nft">
-    <div class="nmore" id="nmore" hidden>
-    <button id="bDlog" title="Every file read, what it covers and how it is merged"><span class="tx">Data log</span></button>
-    <label class="nvat" title="VAT on subcontractor certificates"><select id="vat"><option>Exclude VAT</option><option>Include VAT</option><option>Include VAT before date</option></select><input type="date" id="vatFrom" style="display:none"></label>
-    <button id="bDb" title="The data file on your computer: every build, your codes and the data log"><span class="tx">Data file</span></button>
-    <button id="bImport" title="Read codes from a register Excel, your SC report, an exported report or a saved codes file"><span class="tx">Import codes…</span></button>
-    <button id="bSave" title="Save all codes (and line overrides) as a small file"><span class="tx">Save codes to a file</span></button>
-    <button id="bAdd" title="Update the register: drop or choose only the new SAP files – the others come from the data file"><span class="tx">Update with new SAP files…</span></button>
-    <button id="bNew" title="A register for another project – a new data file"><span class="tx">New project register…</span></button>
-    <button id="bJob" title="The steps of the month, each with where you are"><span class="tx">Monthly job <small id="jobN"></small></span></button>
-    <button id="bHelp" title="Show / hide the coding guide (Start here)"><span class="tx">Coding guide</span></button>
-    </div>
-    <button id="bMore" class="nlk" title="Data log, VAT, data file, import / save codes, new project"><span class="ni">⋯</span><span class="tx">More</span></button>
+    <button id="bMore" class="nlk" title="Data log, data file, import / save codes, VAT, monthly job, new project"><span class="ni">⋯</span><span class="tx">More</span></button>
   </div></div>
   <div class="din" id="din" hidden></div></nav>
 <div id="repm" class="repm" hidden></div>
@@ -75,6 +65,28 @@
 <div class="page" id="pg-log"><div class="dash" id="log"></div></div>
 <div class="page" id="pg-chk"><div class="dash" id="chk"></div></div>
 <div class="page" id="pg-dlog"><div class="dash" id="dlog"></div></div>
+<div class="page" id="pg-last"><div class="dash" id="last"></div></div>
+<div class="page" id="pg-more"><div class="dash morepg" id="more"><div class="mgrid">
+  <div class="mc"><h4>DATA</h4>
+    <button id="bAdd" title="Update the register: drop or choose only the new SAP files – the others come from the data file"><b>⇪ Update with new SAP files…</b><small>drop only the new files – the others come from the data file</small><em></em></button>
+    <button id="bDlog" title="Every file read, what it covers and how it is merged"><b>Data log</b><small>every file read, what it covers and how it is merged</small><em id="mhDlog"></em></button>
+    <button id="bDb" title="The data file on your computer: every build, your codes and the data log"><b>Data file</b><small>every update, your codes and the log – on your computer</small><em id="mhDb"></em></button>
+  </div>
+  <div class="mc"><h4>CODES</h4>
+    <button id="bImport" title="Read codes from a register Excel, your SC report, an exported report or a saved codes file"><b>Import codes…</b><small>from a register Excel, your SC report or a codes file</small><em></em></button>
+    <button id="bSave" title="Save all codes (and line overrides) as a small file"><b>Save codes to a file</b><small>all codes and hand-coded lines, as a small file</small><em></em></button>
+  </div>
+  <div class="mc"><h4>SETTINGS</h4>
+    <label class="nvat" title="VAT on subcontractor certificates"><b>VAT</b><small>on subcontractor certificates</small><select id="vat"><option>Exclude VAT</option><option>Include VAT</option><option>Include VAT before date</option></select><input type="date" id="vatFrom" style="display:none"></label>
+  </div>
+  <div class="mc"><h4>HELP</h4>
+    <button id="bJob" title="The steps of the month, each with where you are"><b>Monthly job</b><small>the steps of the month and where you are</small><em id="jobN"></em></button>
+    <button id="bHelp" title="Show / hide the coding guide (Start here)"><b>Coding guide</b><small>show / hide the guide on the coding pages</small><em></em></button>
+  </div>
+  <div class="mc"><h4>PROJECT</h4>
+    <button id="bNew" title="A register for another project – a new data file"><b>New project register…</b><small>another project – a new data file</small><em></em></button>
+  </div>
+</div></div></div>
 <div class="page" id="pg-bud"><div class="dash" id="bud"></div></div>
 <div class="page" id="pg-rul"><div class="dash" id="rul"></div></div>
 <div class="page" id="pg-cli"><div class="dash" id="cli"></div></div>

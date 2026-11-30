@@ -1,7 +1,7 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', 'Update', ['chk', 'log', 'dlog']],
+  ['chk', 'Update', ['last', 'chk', 'log', 'dlog']],
   ['cod', 'Code', ['cod', 'lines']],
   ['adj', 'Decide', ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : [])]],
   ['bud', 'Forecast', ['bsum', 'bca', 'bprog', 'bpkg']],
@@ -13,6 +13,7 @@ const SECS = [
   ['cli', 'Reports', ['cinv']],
   ['mon', 'Reports', ['mon']],
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
+  ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
 const STEPS = ['chk', 'cod', 'adj', 'bud'],
   REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon'];
@@ -81,35 +82,53 @@ $('nrep').onclick = (e) => {
   ST.tab = g;
   render();
 };
-let NAVFOLD = false;
+// the menu: 📌 pinned = open on every page; unpinned = a strip of icons that slides open over the page under the mouse
+let NAVPIN = false;
 try {
-  NAVFOLD = localStorage.getItem('cr-navfold') === '1';
+  NAVPIN = localStorage.getItem('cr-navpin') === '1';
 } catch (e) {
   /* per-viewer only */
 }
-// 2 Code works in a compact view: the menu folds to the rail while you code (☰ opens it for this visit)
-let CODOPEN = false;
 const navFold = () => {
-  const f = ST.tab === 'cod' || ST.tab === 'lines' ? !CODOPEN : NAVFOLD,
+  const f = !NAVPIN,
     was = document.body.classList.contains('navfold');
   document.body.classList.toggle('navfold', f);
-  if (was !== f) window.dispatchEvent(new Event('resize'));
+  $('bPin').classList.toggle('on', NAVPIN);
+  $('bPin').querySelector('.tx').textContent = NAVPIN ? 'Pinned' : 'Pin';
+  if (was !== f) setTimeout(() => window.dispatchEvent(new Event('resize')), 230); // after the 0.2 s slide
 };
 navFold();
-$('bNavFold').onclick = () => {
-  if (ST.tab === 'cod' || ST.tab === 'lines') CODOPEN = !CODOPEN;
-  else {
-    NAVFOLD = !NAVFOLD;
-    try {
-      localStorage.setItem('cr-navfold', NAVFOLD ? '1' : '0');
-    } catch (e) {
-      /* none */
-    }
+const navPin = () => {
+  NAVPIN = !NAVPIN;
+  try {
+    localStorage.setItem('cr-navpin', NAVPIN ? '1' : '0');
+  } catch (e) {
+    /* none */
   }
+  $('nav').classList.remove('nopen');
   navFold();
-  window.dispatchEvent(new Event('resize'));
-  render();
 };
+$('bPin').onclick = navPin;
+$('bNavFold').onclick = navPin;
+{
+  let tm = 0;
+  const nv = $('nav');
+  nv.addEventListener('mouseenter', () => {
+    clearTimeout(tm);
+    if (!NAVPIN) tm = setTimeout(() => nv.classList.add('nopen'), 140);
+  });
+  nv.addEventListener('mouseleave', () => {
+    clearTimeout(tm);
+    tm = setTimeout(() => nv.classList.remove('nopen'), 120);
+  });
+  // a choice in the slid-open menu: it slides back so the page shows
+  nv.addEventListener('click', (e) => {
+    if (!NAVPIN && e.target.closest('button,.nprj') && !e.target.closest('#bPin')) {
+      clearTimeout(tm);
+      nv.classList.remove('nopen');
+    }
+  });
+}
 $('cUpd').onclick = () => $('bAdd').click();
 // a step opens where you left it, else on its first open task (2 Code: the bucket with the most left; 3 Decide: the first question)
 const goSec = (k) => {
@@ -125,7 +144,7 @@ const goSec = (k) => {
     render();
     return;
   }
-  ST.tab = sc[0] === 'chk' ? 'chk' : LASTT[sc[0]] || sc[2][0];
+  ST.tab = sc[0] === 'chk' ? 'last' : LASTT[sc[0]] || sc[2][0];
   if (ST.tab === 'sub') ST.sub = LASTS[sc[0]] || 'pkg';
   sel.clear();
   render();
@@ -167,6 +186,7 @@ function leftStats() {
 const PGNAME = {
   sum: 'Summary',
   mon: 'Month',
+  more: 'More',
   flow: 'Cost flow',
   drv: 'Cost drivers',
   mrate: 'Material rates',
@@ -190,6 +210,8 @@ const PGLINE = {
   bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
   sum: 'the month on one screen',
   mon: 'one month: what accrued, where its codes come from, what is left to code',
+  last: 'what came in with the last SAP files – and that it ties to CJI3',
+  more: 'data, codes, VAT, help and a new project',
   flow: 'where the cost goes: bucket › PKG',
   drv: 'rates and monthly costs behind the cost',
   mrate: 'rate per unit, month by month',
@@ -215,7 +237,7 @@ function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
     stepName = n >= 0 ? n + 1 + ' ' + SECS.find((x) => x[0] === sec)[1] : '',
-    grp = n >= 0 ? 'Month close' : ['rul', 'codes'].includes(sec) ? 'Settings' : 'Reports';
+    grp = n >= 0 ? 'Month close' : ['rul', 'codes', 'more'].includes(sec) ? 'Settings' : 'Reports';
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
@@ -440,18 +462,11 @@ $('bPkl').onclick = () => {
   ST.tab = 'pkl';
   render();
 };
-// ⋯ More closes after a choice (a pick list inside it stays open while you choose)
-$('nmore').addEventListener('click', (e) => {
-  if (e.target.closest('button') && !e.target.closest('select')) {
-    $('nmore').hidden = true;
-    $('bMore').classList.remove('on');
-  }
-});
+// ⋯ More: its own page (data, codes, VAT, help, new project)
 $('bMore').onclick = () => {
-  $('nmore').hidden = !$('nmore').hidden;
-  $('bMore').classList.toggle('on', !$('nmore').hidden);
-  const n = document.querySelector('#nav .nin');
-  n.scrollTop = n.scrollHeight;
+  ST.tab = 'more';
+  sel.clear();
+  render();
 };
 // Reports: one menu – Cost · Budget · Subcontract · Material
 function repMenu() {
@@ -698,6 +713,20 @@ function renderSide() {
     head = '1 Update';
     const ok = Math.abs(R.diff) < 0.01;
     items.push([
+      'data-gt="last"',
+      ST.tab === 'last',
+      '#2E7D32',
+      'Last update',
+      '',
+      (() => {
+        const b0 = DBF.db ? dbBuilds()[0] : null;
+        return 'what came in · ' + (b0 ? String(b0.built).slice(0, 16) : META.built);
+      })(),
+      '',
+      undefined,
+      'Upd',
+    ]);
+    items.push([
       'data-gt="chk"',
       ST.tab === 'chk',
       ok ? '#2F6B3A' : '#9B2C2C',
@@ -796,7 +825,7 @@ function renderSide() {
         undefined,
         'Rat',
       ]);
-  } else if (sec !== 'reg' && sec !== 'mon') {
+  } else if (sec !== 'reg' && sec !== 'mon' && sec !== 'more') {
     head = 'Reports';
     [['psum', 'PKG summary', 'Direct by PKG · Indirect by cost element']].forEach(([k, l, d], i) =>
       items.push([`data-gt="${k}"`, ST.tab === k, PAL[i], l, '', d, '', undefined, l.slice(0, 3)])
@@ -1131,8 +1160,7 @@ function render() {
     LASTT[secOf(ST.tab)] = ST.tab;
     if (ST.tab === 'sub') LASTS[secOf('sub')] = ST.sub;
   }
-  if (ST.tab !== 'cod' && ST.tab !== 'lines') CODOPEN = false;
-  navFold();
+  $('bMore').classList.toggle('on', ST.tab === 'more');
   /* Dashboard reopens its own pages, not the packages */ renderGuide();
   renderCodMiss();
   navBadges();
@@ -1142,7 +1170,7 @@ function render() {
     isPk = (ST.tab === 'sub' && ST.sub === 'pkg') || isOv;
   $('pg-pkg').classList.toggle('on', isPk && !isOv);
   $('pg-sov').classList.toggle('on', isOv);
-  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon'].forEach((p) =>
+  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon', 'last', 'more'].forEach((p) =>
     $('pg-' + p).classList.toggle(
       'on',
       !isPk &&
@@ -1157,11 +1185,15 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
+          (p === 'last' && ST.tab === 'last') ||
+          (p === 'more' && ST.tab === 'more') ||
           (p === 'mr' && ST.tab === 'mrate') ||
           (p === 'tbl' &&
             ![
               'sum',
               'mon',
+              'last',
+              'more',
               'chk',
               'rules',
               'cinv',
@@ -1191,6 +1223,8 @@ function render() {
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();
+  else if (ST.tab === 'last') renderLast();
+  else if (ST.tab === 'more') renderMore();
   else if (ST.tab === 'mrate') renderMRate();
   else if (ST.tab === 'log') renderLog();
   else if (ST.tab === 'drv') renderDrivers();

@@ -293,10 +293,8 @@ const bfSum = (id) => {
     r = f.filter((x) => x.role === 'replaced');
   return `${n.map((x) => `<span class="srct un" title="${esc(x.name)}">+ ${esc(x.kind.toUpperCase())}${x.first ? ' ' + esc(x.first.slice(2)) + (x.last && x.last !== x.first ? '…' + esc(x.last.slice(2)) : '') : ''}</span>`).join(' ')}${k ? ` <span class="help">${k} kept</span>` : ''}${r.length ? ` <span class="help" title="${esc(r.map((x) => x.name).join(', '))}">· ${r.length} replaced</span>` : ''}`;
 };
-function renderDlog() {
-  const D = META.dlog || { files: [], cov: {}, ovl: [] },
-    el = $('dlog'),
-    cutYm = String(ST.cut).slice(0, 7);
+// the Data log's words for a file: its cut type, the months it covers, and its check (overlap / after the cut / ✓)
+function dlHelp(D, cutYm) {
   const tag = (c) =>
     `<span class="dtg ${/^Cumulative/.test(c) ? 'cum' : /^Fiscal/.test(c) ? 'fy' : /^One month/.test(c) ? 'mon' : 'snap'}">${esc(c)}</span>`;
   const covers = (f) =>
@@ -316,6 +314,94 @@ function renderDlog() {
     if (f.last && f.last > cutYm && f.src !== 'zscprg01') return `<span class="help">${ymLbl(f.last)} after the cut</span>`;
     return '<span class="ok">✓</span>';
   };
+  return { tag, covers, chk };
+}
+// Against the last update (data file only): what each source added after the last cut, and that closed months did not change.
+// full = the Data log (with the notes when there is no data file); else only the card itself, or nothing
+function dlAgainst(full) {
+  let h = '';
+  const prev = DBF.db ? dbOne('SELECT id, built, cut FROM builds WHERE id < ? ORDER BY id DESC LIMIT 1', [DBF.cur]) : null;
+  if (!DBF.db && DBF.pendH)
+    h = `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">Click anywhere to reconnect <b>${esc(DBF.pendH.name)}</b> – then this card compares with the last build.</div></div>`;
+  else if (!full && !DBF.db) h = '';
+  else if (!DBF.db)
+    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">No data file yet – the register and its update log are kept in a data file on your computer. <a class="lk" data-asgo="pick">Create the data file</a> and after next month's update this card shows what changed.</div></div>`;
+  else if (!prev && !full) h = '';
+  else if (!prev)
+    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3><span class="help">${esc(DBF.name)}</span></div><div class="dln">This is the first update of the register – after next month's update this card shows what changed.</div></div>`;
+  else {
+    const pc = String(prev.cut).slice(0, 7),
+      sum = (id, src, w) =>
+        dbOne(
+          `SELECT coalesce(sum(amount), 0) AS a, coalesce(sum(n), 0) AS n FROM coverage WHERE build_id = ? AND source = ?${w || ''}`,
+          w ? [id, src, pc] : [id, src]
+        ) || { a: 0, n: 0 };
+    const ln = [];
+    const add = (src, a, b, nw, closed, note) =>
+      ln.push(
+        `<tr><td class="src">${src}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${nw}</td><td class="n ${closed && closed !== '0' ? 'bad' : 'ok'}">${closed || '0'}</td><td>${note}</td></tr>`
+      );
+    const chg = dbRows('SELECT source, kind, month, line_id, amount FROM changes WHERE build_id = ? ORDER BY abs(amount) DESC', [DBF.cur]);
+    ['cji3', 'zintc1'].forEach((k) => {
+      const a = sum(prev.id, k).a,
+        b = sum(DBF.cur, k).a;
+      if (!a && !b) return;
+      const ca = sum(prev.id, k, ' AND month <= ?').a,
+        cb = sum(DBF.cur, k, ' AND month <= ?').a,
+        d = r2(cb - ca);
+      add(
+        DLSRC[k],
+        fmt(a),
+        fmt(b),
+        fmt(b - cb),
+        Math.abs(d) >= 1 ? fmt(d) : '0',
+        Math.abs(d) >= 1
+          ? `<span class="bad">⚠ closed months changed${k === 'cji3' && chg.length ? ` – ${chg.length} lines` : ''}</span>`
+          : '<span class="ok">✓ closed months unchanged</span>'
+      );
+    });
+    const cp = dbRows('SELECT po, serial, amount FROM certificates WHERE build_id = ?', [prev.id]),
+      cn = dbRows('SELECT po, serial, amount, cert_date FROM certificates WHERE build_id = ?', [DBF.cur]);
+    if (cp.length || cn.length) {
+      const pm = new Map(cp.map((c) => [c.po + '|' + c.serial, c.amount])),
+        rev = cn.filter((c) => pm.has(c.po + '|' + c.serial) && Math.abs(pm.get(c.po + '|' + c.serial) - c.amount) >= 1),
+        nw = cn.filter((c) => !pm.has(c.po + '|' + c.serial));
+      add(
+        'ZSCPRG01',
+        fmt(cp.length) + ' certificates',
+        fmt(cn.length) + ' certificates',
+        '+' + nw.length,
+        rev.length ? rev.length + ' revised' : '0',
+        rev.length
+          ? `<span class="bad">⚠ ${rev
+              .slice(0, 3)
+              .map((c) => `PO ${esc(c.po)} certificate ${esc(c.serial)}`)
+              .join(', ')}${rev.length > 3 ? ' …' : ''} changed</span>`
+          : '<span class="ok">✓ no certificate changed</span>'
+      );
+    }
+    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3><span class="help">${esc(prev.built)} · cut ${esc(prev.cut)} – from ${esc(DBF.name)}</span></div>
+      <table class="dlt"><tr><th>Source</th><th class="n">Last update</th><th class="n">This update</th><th class="n">New months (after ${ymLbl(pc)})</th><th class="n">Earlier months changed</th><th>Note</th></tr>${ln.join('')}</table>
+      <div class="dln">Cumulative sources: the month = this update − last update. A change in a closed month is shown, never hidden.${chg.length ? ` <a class="lk" data-dbgo="more">Show the ${chg.length} lines ›</a>` : ''}</div>
+      ${
+        chg.length
+          ? `<div class="dlmore" hidden><table class="dlt"><tr><th>Source</th><th>What</th><th>Month</th><th>Line</th><th class="n">Amount</th></tr>${chg
+              .slice(0, 300)
+              .map(
+                (c) =>
+                  `<tr><td>${esc(c.source)}</td><td>${esc(c.kind)}</td><td>${ymLbl(c.month)}</td><td>${esc(c.line_id)}</td><td class="n">${fmt2(c.amount)}</td></tr>`
+              )
+              .join('')}</table></div>`
+          : ''
+      }</div>`;
+  }
+  return h;
+}
+function renderDlog() {
+  const D = META.dlog || { files: [], cov: {}, ovl: [] },
+    el = $('dlog'),
+    cutYm = String(ST.cut).slice(0, 7),
+    { tag, covers, chk } = dlHelp(D, cutYm);
   const rows = D.files.map(
     (f) =>
       `<tr><td class="src">${DLSRC[f.src] || esc(f.src)}</td><td dir="auto">${esc(f.name)}</td><td>${covers(f)}</td><td>${tag(f.cut)}</td><td class="n">${f.rows == null ? '–' : fmt(f.rows)}</td><td class="n">${f.used == null ? '–' : fmt(f.used)}</td><td class="n">${f.amt == null ? '–' : fmt(f.amt)}</td><td class="mg">${esc(f.merge)}</td><td>${chk(f)}</td></tr>`
@@ -385,80 +471,7 @@ function renderDlog() {
       <div class="dlsc"><table class="dlcov"><tr><td></td>${months.map((ym) => `<td class="help${ym === cutYm ? ' cm' : ''}">${ymLbl(ym)}${ym === cutYm ? ' ▼' : ''}</td>`).join('')}</tr>
       ${srcs.map((k) => `<tr><td class="src">${DLSRC[k]}</td>${months.map((ym) => cell(k, ym)).join('')}</tr>`).join('')}</table></div><div class="dlg">${lg.join('')}</div></div>`;
   }
-  // against the last build (data file only)
-  const prev = DBF.db ? dbOne('SELECT id, built, cut FROM builds WHERE id < ? ORDER BY id DESC LIMIT 1', [DBF.cur]) : null;
-  if (!DBF.db && DBF.pendH)
-    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">Click anywhere to reconnect <b>${esc(DBF.pendH.name)}</b> – then this card compares with the last build.</div></div>`;
-  else if (!DBF.db)
-    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">No data file yet – the register and its update log are kept in a data file on your computer. <a class="lk" data-asgo="pick">Create the data file</a> and after next month's update this card shows what changed.</div></div>`;
-  else if (!prev)
-    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3><span class="help">${esc(DBF.name)}</span></div><div class="dln">This is the first update of the register – after next month's update this card shows what changed.</div></div>`;
-  else {
-    const pc = String(prev.cut).slice(0, 7),
-      sum = (id, src, w) =>
-        dbOne(
-          `SELECT coalesce(sum(amount), 0) AS a, coalesce(sum(n), 0) AS n FROM coverage WHERE build_id = ? AND source = ?${w || ''}`,
-          w ? [id, src, pc] : [id, src]
-        ) || { a: 0, n: 0 };
-    const ln = [];
-    const add = (src, a, b, nw, closed, note) =>
-      ln.push(
-        `<tr><td class="src">${src}</td><td class="n">${a}</td><td class="n">${b}</td><td class="n">${nw}</td><td class="n ${closed && closed !== '0' ? 'bad' : 'ok'}">${closed || '0'}</td><td>${note}</td></tr>`
-      );
-    const chg = dbRows('SELECT source, kind, month, line_id, amount FROM changes WHERE build_id = ? ORDER BY abs(amount) DESC', [DBF.cur]);
-    ['cji3', 'zintc1'].forEach((k) => {
-      const a = sum(prev.id, k).a,
-        b = sum(DBF.cur, k).a;
-      if (!a && !b) return;
-      const ca = sum(prev.id, k, ' AND month <= ?').a,
-        cb = sum(DBF.cur, k, ' AND month <= ?').a,
-        d = r2(cb - ca);
-      add(
-        DLSRC[k],
-        fmt(a),
-        fmt(b),
-        fmt(b - cb),
-        Math.abs(d) >= 1 ? fmt(d) : '0',
-        Math.abs(d) >= 1
-          ? `<span class="bad">⚠ closed months changed${k === 'cji3' && chg.length ? ` – ${chg.length} lines` : ''}</span>`
-          : '<span class="ok">✓ closed months unchanged</span>'
-      );
-    });
-    const cp = dbRows('SELECT po, serial, amount FROM certificates WHERE build_id = ?', [prev.id]),
-      cn = dbRows('SELECT po, serial, amount, cert_date FROM certificates WHERE build_id = ?', [DBF.cur]);
-    if (cp.length || cn.length) {
-      const pm = new Map(cp.map((c) => [c.po + '|' + c.serial, c.amount])),
-        rev = cn.filter((c) => pm.has(c.po + '|' + c.serial) && Math.abs(pm.get(c.po + '|' + c.serial) - c.amount) >= 1),
-        nw = cn.filter((c) => !pm.has(c.po + '|' + c.serial));
-      add(
-        'ZSCPRG01',
-        fmt(cp.length) + ' certificates',
-        fmt(cn.length) + ' certificates',
-        '+' + nw.length,
-        rev.length ? rev.length + ' revised' : '0',
-        rev.length
-          ? `<span class="bad">⚠ ${rev
-              .slice(0, 3)
-              .map((c) => `PO ${esc(c.po)} certificate ${esc(c.serial)}`)
-              .join(', ')}${rev.length > 3 ? ' …' : ''} changed</span>`
-          : '<span class="ok">✓ no certificate changed</span>'
-      );
-    }
-    h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3><span class="help">${esc(prev.built)} · cut ${esc(prev.cut)} – from ${esc(DBF.name)}</span></div>
-      <table class="dlt"><tr><th>Source</th><th class="n">Last update</th><th class="n">This update</th><th class="n">New months (after ${ymLbl(pc)})</th><th class="n">Earlier months changed</th><th>Note</th></tr>${ln.join('')}</table>
-      <div class="dln">Cumulative sources: the month = this update − last update. A change in a closed month is shown, never hidden.${chg.length ? ` <a class="lk" data-dbgo="more">Show the ${chg.length} lines ›</a>` : ''}</div>
-      ${
-        chg.length
-          ? `<div class="dlmore" hidden><table class="dlt"><tr><th>Source</th><th>What</th><th>Month</th><th>Line</th><th class="n">Amount</th></tr>${chg
-              .slice(0, 300)
-              .map(
-                (c) =>
-                  `<tr><td>${esc(c.source)}</td><td>${esc(c.kind)}</td><td>${ymLbl(c.month)}</td><td>${esc(c.line_id)}</td><td class="n">${fmt2(c.amount)}</td></tr>`
-              )
-              .join('')}</table></div>`
-          : ''
-      }</div>`;
-  }
+  h += dlAgainst(true);
   // builds in the data file
   if (DBF.db) {
     const bs = dbBuilds();

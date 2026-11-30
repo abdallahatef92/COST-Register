@@ -24,7 +24,7 @@ function stepTasks(k) {
       true,
       'SAP files in',
       b0 ? `updated ${String(b0.built).slice(0, 10)} · cut ${b0.cut}` : `built ${META.built} · cut ${META.cut}`,
-      'dlog',
+      'last',
       1
     );
   } else if (k === 'cod') {
