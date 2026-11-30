@@ -11,10 +11,11 @@ const SECS = [
   ['codes', 'PKG names', ['pkl']],
   ['rul', 'Mapping rules', ['rules']],
   ['cli', 'Reports', ['cinv']],
+  ['mon', 'Reports', ['mon']],
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
 ];
 const STEPS = ['chk', 'cod', 'adj', 'bud'],
-  REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg'];
+  REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
 const SUBSEC = { po: 'cod', pkg: 'dash', reg: 'reg', bridge: 'chk' };
 const secOf = (t) => (t === 'sub' ? SUBSEC[ST.sub] || 'dash' : (SECS.find((x) => x[2].includes(t)) || SECS[0])[0]),
@@ -52,6 +53,7 @@ const NIC = ((d) =>
 // the menu: MONTH CLOSE (the 4 steps) · REPORTS (the main reports, All reports) · SETTINGS – words always; ☰ folds it to a rail
 const NAVREP = [
   ['sum', '▤', 'Summary'],
+  ['mon', '▤', 'Month'],
   ['xpm', '▤', 'Expenses'],
   ['psum', '▤', 'PKG summary'],
   ['bsum', '▤', 'Budget'],
@@ -164,6 +166,7 @@ function leftStats() {
 // the page name on the top bar: the step (2 Code) or the report
 const PGNAME = {
   sum: 'Summary',
+  mon: 'Month',
   flow: 'Cost flow',
   drv: 'Cost drivers',
   mrate: 'Material rates',
@@ -186,6 +189,7 @@ const PGLINE = {
   adj: 'what is not in CJI3 yet – add it to the cost or not',
   bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
   sum: 'the month on one screen',
+  mon: 'one month: what accrued, where its codes come from, what is left to code',
   flow: 'where the cost goes: bucket › PKG',
   drv: 'rates and monthly costs behind the cost',
   mrate: 'rate per unit, month by month',
@@ -457,6 +461,7 @@ function repMenu() {
   return (
     g('COST', '#1F4E9A', [
       a('sum', 'Summary', 'one screen', ST.tab === 'sum'),
+      a('mon', 'Month', 'one month · codes · effort', ST.tab === 'mon'),
       a('xpm', 'Expenses', 'per month · by PKG', ST.tab === 'xpm'),
       a('flow', 'Cost flow', 'bucket › PKG', ST.tab === 'flow'),
       a('drv', 'Cost drivers', 'rates and monthly costs', ST.tab === 'drv'),
@@ -791,7 +796,7 @@ function renderSide() {
         undefined,
         'Rat',
       ]);
-  } else if (sec !== 'reg') {
+  } else if (sec !== 'reg' && sec !== 'mon') {
     head = 'Reports';
     [['psum', 'PKG summary', 'Direct by PKG · Indirect by cost element']].forEach(([k, l, d], i) =>
       items.push([`data-gt="${k}"`, ST.tab === k, PAL[i], l, '', d, '', undefined, l.slice(0, 3)])
@@ -1096,6 +1101,25 @@ function renderGuide() {
   };
 }
 function render() {
+  if (MONF && ST.tab !== 'lines') MONF = null; // leaving page 2 of Month ends its filter
+  {
+    const mf = $('monf');
+    if (mf) {
+      mf.hidden = !MONF;
+      if (MONF) {
+        const pl = {
+          all: 'every line',
+          todo: 'still to code (new + backlog)',
+          old: 'from earlier coding',
+          newc: 'new this month, coded',
+          hand: 'hand-coded lines',
+          new: 'new this month, to code',
+          back: 'old backlog, to code',
+        }[MONF.part];
+        mf.innerHTML = `<a class="lk" data-monback="1"><b>‹ ${esc(PER[MONF.m])}</b></a><span>Month › ${esc(PER[MONF.m])} · <b>${esc(pl)}</b>${MONF.bi >= 0 ? ' · ' + esc(BK[MONF.bi].id) : ''} – type a code on a line to code it (hand-coded)</span>`;
+      }
+    }
+  }
   {
     const rp = ST.tab === 'xpm' || ST.tab === 'own' || ST.tab === 'adjl' || (ST.tab === 'sub' && ST.sub === 'reg');
     $('bExport').innerHTML = '⇩ Export to Excel';
@@ -1118,7 +1142,7 @@ function render() {
     isPk = (ST.tab === 'sub' && ST.sub === 'pkg') || isOv;
   $('pg-pkg').classList.toggle('on', isPk && !isOv);
   $('pg-sov').classList.toggle('on', isOv);
-  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli'].forEach((p) =>
+  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon'].forEach((p) =>
     $('pg-' + p).classList.toggle(
       'on',
       !isPk &&
@@ -1132,11 +1156,27 @@ function render() {
           (p === 'log' && ST.tab === 'log') ||
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
+          (p === 'mon' && ST.tab === 'mon') ||
           (p === 'mr' && ST.tab === 'mrate') ||
           (p === 'tbl' &&
-            !['sum', 'chk', 'rules', 'cinv', 'mrate', 'log', 'drv', 'psum', 'pkl', 'flow', 'dlog', 'bsum', 'bca', 'bprog', 'bpkg'].includes(
-              ST.tab
-            )))
+            ![
+              'sum',
+              'mon',
+              'chk',
+              'rules',
+              'cinv',
+              'mrate',
+              'log',
+              'drv',
+              'psum',
+              'pkl',
+              'flow',
+              'dlog',
+              'bsum',
+              'bca',
+              'bprog',
+              'bpkg',
+            ].includes(ST.tab)))
     )
   );
   $('bUndo').disabled = !undo.length;
@@ -1150,6 +1190,7 @@ function render() {
   else if (ST.tab === 'chk') renderChecks();
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
+  else if (ST.tab === 'mon') renderMonth();
   else if (ST.tab === 'mrate') renderMRate();
   else if (ST.tab === 'log') renderLog();
   else if (ST.tab === 'drv') renderDrivers();

@@ -643,3 +643,15 @@ body.navfold #nav button.nlk .tx{white-space:normal}
 #bMore,#bMore .tx{color:#1F2937 !important} #bMore.on,#bMore[aria-expanded="true"]{background:#EEF1F5 !important}
 .asv{white-space:nowrap}
 .sct .seg{flex:none} .sct .seg button{white-space:nowrap}
+
+/* Reports › Month */
+.monpg{display:flex;flex-direction:column;gap:10px;padding:8px 12px}
+.monhd{display:flex;align-items:center;gap:6px} .monhd .chips{display:flex;gap:4px;flex-wrap:wrap} .monhd .chip{border:1px solid #C9D3E3;background:#fff;border-radius:14px;padding:3px 12px;font-size:13px;cursor:pointer} .monhd .chip.on{background:#14254A;color:#fff;border-color:#14254A} .monhd .ar{border:1px solid #C9D3E3;background:#fff;border-radius:6px;padding:2px 8px}
+.monk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px} .monk .sk i{white-space:normal}
+.monbar{display:flex;height:30px;border-radius:6px;overflow:hidden;margin:4px 0 10px} .monseg{display:flex;align-items:center;padding-left:8px;color:#fff;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;cursor:pointer;text-decoration:none} .monseg:hover{filter:brightness(1.08)}
+.moncards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} .moncard{border:1px solid #DCE3EE;border-top:3px solid var(--c);border-radius:8px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:pointer;color:#1F2937;text-decoration:none;background:#fff} .moncard:hover{background:#F7F9FC}
+.moncard span{font-size:12px;color:#4B5563;display:flex;align-items:center;gap:6px} .moncard span i{width:10px;height:10px;border-radius:2px} .moncard b{font-size:16px;color:#14254A} .moncard em{font-style:normal;font-variant-numeric:tabular-nums;color:#374151} .moncard small{color:#6B7280;font-size:11.5px}
+.moncard.work{background:color-mix(in srgb,var(--c) 6%,#fff)}
+.monwork{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline} .monwork b{font-size:15px;color:#14254A} .monwork small{margin-left:auto}
+.monst tr[data-monbk]{cursor:pointer} .monst tr[data-monbk]:hover td{background:#F5F8FC}
+.monf{background:#EAF0F8 !important;border-color:#9FB3D1 !important;color:#14254A !important}

@@ -763,7 +763,8 @@ function pageDef() {
       return ['pkg', 'mnl', 'ce'].every((f) => (o && o[f] !== undefined ? o[f] : t[f]) === LF.codes[f]);
     };
     for (let i = 0; i < N; i++)
-      if (XL ? !UNS[i] && lfOk(i) : (all && (!XB.size || XB.has(L.b[i]))) || (L.b[i] === bi && gOk(i))) idx.push(i);
+      if ((XL ? !UNS[i] && lfOk(i) : (all && (!XB.size || XB.has(L.b[i]))) || (L.b[i] === bi && gOk(i))) && (XL || monLineOk(i)))
+        idx.push(i);
     const it = (i) => BK[L.b[i]].items[L.it[i]],
       ef = (i, f) => {
         const o = OVR[L.id[i]];
