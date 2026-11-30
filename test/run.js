@@ -2426,6 +2426,159 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     }
     await c21.close();
   }
+  if (RUN('7t')) {
+    head('7t. Reports › Resources: the ZSDPS budget (materials · services · OVM) against the actuals, mapping, Update reads it');
+    const ExcelJS = require('exceljs'),
+      wb = new ExcelJS.Workbook(),
+      ws = wb.addWorksheet('Data');
+    // a small ZSDPS made up for the test (the same columns as the SAP download): 2 BOQ lines, steel + a service + OVM
+    ws.addRow([
+      'Current internal project number',
+      'Sales Document',
+      'Sales Document Item',
+      'Serial',
+      'Package number',
+      'Line',
+      'Line Number',
+      'Deletion Indicator',
+      'Activity number',
+      'Quantity',
+      'Base Unit of Measure',
+      'Gross Price',
+      'Short Text',
+      'Gross Price',
+      'Cost Estimate Number',
+      'Item Number',
+      'Item Category',
+      'Plant',
+      'Material',
+      'Activity number',
+      'Description',
+      'Material Group',
+      'Quantity',
+      'Base Unit of Measure',
+      'Price/Controlling Area Currency',
+      'Price Unit/Controlling Area Currency',
+      'Price Quantity Unit',
+      'Value in Controlling Area Curr.',
+      'Transaction Currency',
+      'Cost Element',
+      'ACT.QTY',
+      'ACT.PRICE',
+      'Qty Variance',
+      'Price Variance',
+    ]);
+    const L1 = ['P-TEST', '901', '0', '1', '1', '1', '100', '', 'S03', 10, 'EA', 500000, 'RC columns', 50000, 'CE1'],
+      L2 = ['P-TEST', '901', '0', '2', '1', '2', '200', '', 'S04', 100, 'EA', 30000, 'Block walls', 300, 'CE2'],
+      res = (L, n, cat, mat, act, d, g, q, u, p) => [
+        ...L,
+        String(n),
+        cat,
+        'P1',
+        mat,
+        act,
+        d,
+        g,
+        q,
+        u,
+        p,
+        1,
+        u,
+        q * p,
+        'EGP',
+        cat === 'M' ? '30201300' : '30501100',
+        999,
+        999,
+        0,
+        0,
+      ];
+    ws.addRow(res(L1, 1, 'M', 'M030201', '', 'Steel Bars', 'M030201', 10, 'TO', 30000));
+    ws.addRow(res(L1, 2, 'N', '', 'S030201', 'Workmanship columns', '', 50, 'M3', 2000));
+    ws.addRow(res(L1, 3, 'N', '', 'OVM', 'Overhead', '', 1, '******', 100000));
+    ws.addRow(res(L2, 1, 'M', 'M0402', '', 'Blocks', 'M0402', 1000, 'EA', 10));
+    ws.addRow(res(L2, 2, 'N', '', 'OVM', 'Overhead', '', 1, '******', 20000));
+    const zf = path.join(OUT, 'zsdps_test.xlsx');
+    await wb.xlsx.writeFile(zf);
+    eq('a ZSDPS is recognised as ZSDPS (not MB52, though it has Material and Material Group)', require('../src/sniff').sniff(zf), 'zsdps');
+    const { ctx: c22, p: q } = await open(APP);
+    await q.evaluate(() => (__ST.tab = 'res'));
+    await navClick(q, '#bReports');
+    await q.waitForTimeout(200);
+    await q.click('#repm [data-rgo="res"]');
+    await q.waitForTimeout(400);
+    ok(
+      'Reports › Resources: empty until a ZSDPS is read',
+      await q.evaluate(() => /Read the ZSDPS/.test(document.getElementById('res').textContent))
+    );
+    const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.click('#res [data-res="read"]')]);
+    await fc.setFiles(zf);
+    await q.waitForFunction(() => document.querySelector('#res .rest'), null, { timeout: 30000 });
+    const T = await q.evaluate(() => {
+      const C = __RES.data(),
+        st = C.B.get('M|M030201'),
+        mi = __BK.findIndex((b) => b.id === 'Material'),
+        steel = __BK[mi].items.filter((it) => it.inc !== 'No' && it.vals[2] === 'M030201' && Math.abs(it.td) > 0.5);
+      return {
+        sell: __ST.res.sell,
+        mv: C.mv,
+        sv: C.sv,
+        ovm: C.ovm,
+        unit: st.unit,
+        bq: st.q,
+        av: st.av,
+        act: steel.reduce((s, it) => s + it.td, 0),
+        aq: st.aq,
+        actq: steel.filter((it) => it.vals[5] === 'TO').reduce((s, it) => s + it.qtd, 0),
+        U: C.U.map((a) => a.k),
+      };
+    });
+    eq('…selling = the BOQ lines', T.sell, 530000, 0.01);
+    eq('…material budget', T.mv, 310000, 0.01);
+    eq('…subcontractor budget (OVM apart)', T.sv, 100000, 0.01);
+    eq('…OVM (overhead + margin) apart', T.ovm, 120000, 0.01);
+    ok('…steel: budget 10 TO', T.unit === 'TO' && T.bq === 10, JSON.stringify(T));
+    eq('…steel: actual value = the Material items of group M030201', T.av, T.act, 0.01);
+    eq('…steel: actual quantity in TO', T.aq, T.actq, 0.001);
+    // an actual group with no budget: point it to a budget group, then Undo
+    const k = T.U.find((x) => x.startsWith('S|'));
+    ok('…actual groups without a budget are listed for Mapping', !!k, JSON.stringify(T.U.slice(0, 5)));
+    if (k) {
+      await q.click('#res [data-rest="x"]');
+      await q.waitForTimeout(300);
+      const v0 = await q.evaluate(() => __RES.data().B.get('S|S0302').av);
+      await q.selectOption(`#res select[data-resmap="${k}"]`, 'S|S0302');
+      await q.waitForTimeout(400);
+      const M = await q.evaluate((k) => {
+        const C = __RES.data();
+        return { av: C.B.get('S|S0302').av, from: [...C.B.get('S|S0302').from], a: C.A.get(k).v };
+      }, k);
+      eq('…mapped: the budget row takes the actual of the group pointed to it', M.av, v0 + M.a, 0.01);
+      ok('…and shows where it came from', M.from.includes(k));
+      await q.evaluate(() => __WB.undo());
+      await q.waitForTimeout(300);
+      eq('…Undo takes the mapping back', await q.evaluate(() => __RES.data().B.get('S|S0302').av), v0, 0.01);
+    }
+    {
+      const later = await q.$('#asLater');
+      if (later && (await later.isVisible())) await later.click(); // the auto-save question after the first change
+    }
+    await q.click('#res [data-rest="m"]');
+    await q.waitForTimeout(200);
+    await q.click('#res [data-res="open"]');
+    await q.waitForTimeout(200);
+    await q.click('#res tr.resr[data-resk="M|M030201"]');
+    await q.waitForTimeout(300);
+    ok(
+      'a row opens its budget lines and its actual items',
+      await q.$eval(
+        '#drawer',
+        (e) => e.classList.contains('open') && /Budget – the BOQ lines/.test(e.textContent) && /Actual/.test(e.textContent)
+      )
+    );
+    await q.click('#dClose');
+    ok('the difference to CJI3 stays 0', await q.evaluate(() => Math.abs(R.diff) < 0.01));
+    await c22.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);

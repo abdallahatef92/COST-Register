@@ -12,11 +12,12 @@ const SECS = [
   ['rul', 'Mapping rules', ['rules']],
   ['cli', 'Reports', ['cinv']],
   ['mon', 'Reports', ['mon']],
+  ['res', 'Reports', ['res']],
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
 const STEPS = ['chk', 'cod', 'adj', 'bud'],
-  REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon'];
+  REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon', 'res'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
 const SUBSEC = { po: 'cod', pkg: 'dash', reg: 'reg', bridge: 'chk' };
 const secOf = (t) => (t === 'sub' ? SUBSEC[ST.sub] || 'dash' : (SECS.find((x) => x[2].includes(t)) || SECS[0])[0]),
@@ -186,6 +187,7 @@ function leftStats() {
 const PGNAME = {
   sum: 'Summary',
   mon: 'Month',
+  res: 'Resources',
   more: 'More',
   flow: 'Cost flow',
   drv: 'Cost drivers',
@@ -210,6 +212,7 @@ const PGLINE = {
   bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
   sum: 'the month on one screen',
   mon: 'one month: what accrued, where its codes come from, what is left to code',
+  res: 'the resource budget (ZSDPS) against the actuals – quantity and rate, by material group and service group',
   last: 'what came in with the last SAP files – and that it ties to CJI3',
   more: 'data, codes, VAT, help and a new project',
   flow: 'where the cost goes: bucket › PKG',
@@ -487,13 +490,14 @@ function repMenu() {
     g(
       'BUDGET',
       '#2E7D32',
-      ST.bud
+      (ST.bud
         ? [
             a('bsum', 'All PKGs', 'Civil · Arch · MEP', ST.tab === 'bsum'),
             a('bpkg', 'PKG pages', 'EVM · ETC · EAC', ST.tab === 'bpkg'),
             a('bca', 'Cost Analysis', 'BOQ items · resources', ST.tab === 'bca'),
           ]
         : [a('bsum', 'Budget', 'read the cost report first', ST.tab === 'bsum')]
+      ).concat([a('res', 'Resources', 'ZSDPS budget vs actual · qty and rate', ST.tab === 'res')])
     ) +
     (SUBI >= 0 ? g('SUBCONTRACT', '#E07B39', [a('sub:reg', 'PO register', 'every PO and its status', isSub('reg'))]) : '') +
     (MATI >= 0
@@ -825,7 +829,7 @@ function renderSide() {
         undefined,
         'Rat',
       ]);
-  } else if (sec !== 'reg' && sec !== 'mon' && sec !== 'more') {
+  } else if (sec !== 'reg' && sec !== 'mon' && sec !== 'more' && sec !== 'res') {
     head = 'Reports';
     [['psum', 'PKG summary', 'Direct by PKG · Indirect by cost element']].forEach(([k, l, d], i) =>
       items.push([`data-gt="${k}"`, ST.tab === k, PAL[i], l, '', d, '', undefined, l.slice(0, 3)])
@@ -1172,7 +1176,7 @@ function render() {
     isPk = (ST.tab === 'sub' && ST.sub === 'pkg') || isOv;
   $('pg-pkg').classList.toggle('on', isPk && !isOv);
   $('pg-sov').classList.toggle('on', isOv);
-  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon', 'last', 'more'].forEach((p) =>
+  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon', 'last', 'more', 'res'].forEach((p) =>
     $('pg-' + p).classList.toggle(
       'on',
       !isPk &&
@@ -1188,6 +1192,7 @@ function render() {
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
           (p === 'last' && ST.tab === 'last') ||
+          (p === 'res' && ST.tab === 'res') ||
           (p === 'more' && ST.tab === 'more') ||
           (p === 'mr' && ST.tab === 'mrate') ||
           (p === 'tbl' &&
@@ -1196,6 +1201,7 @@ function render() {
               'mon',
               'last',
               'more',
+              'res',
               'chk',
               'rules',
               'cinv',
@@ -1226,6 +1232,7 @@ function render() {
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();
   else if (ST.tab === 'last') renderLast();
+  else if (ST.tab === 'res') renderRes();
   else if (ST.tab === 'more') renderMore();
   else if (ST.tab === 'mrate') renderMRate();
   else if (ST.tab === 'log') renderLog();

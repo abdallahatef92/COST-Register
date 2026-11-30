@@ -8,6 +8,7 @@ const KINDS = {
   zintc1: 'ZINTC1 – order charges (equipment, fuel, fleet, house rent)',
   mb52: 'MB52 – stock (material groups)',
   me2n: 'ME2N – purchase orders (material groups)',
+  zsdps: 'ZSDPS – selling BOQ with cost estimates (resource budget)',
   prev: 'Last report (codes)',
   ignore: 'Ignore',
 };
@@ -47,7 +48,9 @@ function sniffInfo(src) {
     head = rows.slice(0, 30),
     has = (t) => head.some((x) => x && x.some((c) => String(c ?? '').trim() === t));
   let kind = 'ignore';
-  if (has('SC Work Current Cost')) kind = 'zscprg01';
+  if (has('Cost Estimate Number') && has('Sales Document'))
+    kind = 'zsdps'; // before MB52: it has Material and Material Group too
+  else if (has('SC Work Current Cost')) kind = 'zscprg01';
   else if (has('PO Service Code')) kind = 'zscsrv1';
   else if (has('Order Type Description') && has('Order') && (has('Activity Type') || has('Actual'))) kind = 'zintc1';
   else if (has('Document Number') && (has('Val/COArea Crcy') || has('Cost Element'))) kind = 'cji3';

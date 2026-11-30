@@ -137,7 +137,7 @@ function showStart(canCancel) {
         const data = new Uint8Array(await f.arrayBuffer()),
           o = { name: f.name, data };
         const si = Engine.sniffInfo(o);
-        o.kind = si.kind;
+        o.kind = si.kind === 'zsdps' ? 'ignore' : si.kind; // the resource budget is read later: Reports › Resources (or on Update)
         o.proj = si.proj;
         picked.push(o);
       }

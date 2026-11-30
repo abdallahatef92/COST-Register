@@ -183,6 +183,8 @@ function applySnap(s, replaceLines) {
   if (Array.isArray(s.ownGl)) ST.ownGl = s.ownGl.map(String);
   if (s.indgl && typeof s.indgl === 'object') ST.indgl = { ...s.indgl };
   if (s.bud && Array.isArray(s.bud.res)) ST.bud = s.bud;
+  if (s.res && Array.isArray(s.res.r)) ST.res = s.res;
+  ST.resmap = s.resmap && typeof s.resmap === 'object' ? { ...s.resmap } : {};
   if (s.bdone && typeof s.bdone === 'object') ST.bdone = s.bdone;
   if (s.bx && typeof s.bx === 'object') ST.bx = s.bx;
   if (s.budMaps && typeof s.budMaps === 'object') ST.budMaps = s.budMaps;

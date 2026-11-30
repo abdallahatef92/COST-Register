@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.22",
+    "n": [
+      "New: Reports › Resources – your ZSDPS (selling BOQ with cost estimates) against the actuals: budget quantity, rate and value per material group and per service group, beside actual quantity, rate and value, % used and the rate effect",
+      "Grouped by division (M03 Concrete, M26 Electrical, S03 …) – open a division for its groups; a row opens its BOQ lines and its actual items; OVM (overhead + margin) is shown apart",
+      "Mapping tab: point an actual group with no budget (e.g. the S0301 concrete subcontract) to the budget group it uses – one budget row then takes all actuals pointed to it; with a cost report read, the earned quantity at its progress",
+      "Drop the ZSDPS on ⇪ Update SAP files (or read it on the page) – it is no longer taken for an MB52"
+    ]
+  },
+  {
     "v": "5.21",
     "n": [
       "Mapping rules › WBS rules: PKG · MNL · Cost element boxes beside the bucket – a code typed there codes every line of that WBS at once (over the item's code); a line you typed over yourself keeps yours; Undo takes it back",

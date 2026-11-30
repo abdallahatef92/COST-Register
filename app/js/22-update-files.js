@@ -176,8 +176,22 @@ function updShow() {
 }
 
 async function updStart(fileList) {
-  const list = [...fileList];
+  let list = [...fileList];
   if (!list.length) return;
+  // a ZSDPS (selling BOQ + cost estimates) is the resource budget: read it here, not into the build
+  const zs = [];
+  for (const f of list)
+    if (/\.xlsx?$/i.test(f.name))
+      try {
+        if (Engine.sniffInfo({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }).kind === 'zsdps') zs.push(f);
+      } catch (e) {
+        /* the update reads it again and says what it is */
+      }
+  if (zs.length) {
+    await resFile(zs[zs.length - 1]);
+    list = list.filter((f) => !zs.includes(f));
+    if (!list.length) return;
+  }
   if (list.some((f) => /\.db$/i.test(f.name))) {
     toast('To open another data file: Side navigation › Data file › Open another data file…');
     return;
