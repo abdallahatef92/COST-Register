@@ -2172,8 +2172,8 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.waitForTimeout(900);
     ok(
-      'Summary chart: a month opens the SAP CJI3 lines of that month only',
-      await q.evaluate(() => __ST.xpPage === 'lines' && R.rows.length > 0 && R.rows.every((r) => R.per[r.i] === R.rep))
+      'Summary chart: a month opens Reports › Month on that month',
+      await q.evaluate(() => __ST.tab === 'mon' && __ST.monM === R.rep && document.querySelectorAll('#mon .moncard').length === 5)
     );
     // Orders not settled: one month for one bucket
     if (await q.evaluate(() => __SECS().includes('adj'))) {

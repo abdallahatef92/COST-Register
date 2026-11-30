@@ -1,5 +1,11 @@
 [
   {
+    "v": "5.195",
+    "n": [
+      "Summary: a click on a month in the chart opens Reports › Month on that month – its accrual, its codes and what is left to code; its lines are one click further"
+    ]
+  },
+  {
     "v": "5.194",
     "n": [
       "New: Reports › Month – pick any month: what accrued in it (CJI3 posted + added − taken out), compared with the month before and the average",
