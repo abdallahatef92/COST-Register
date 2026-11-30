@@ -2,9 +2,9 @@
   {
     "v": "5.22",
     "n": [
-      "New: Reports › Resources – your ZSDPS (selling BOQ with cost estimates) against the actuals: budget quantity, rate and value per material group and per service group, beside actual quantity, rate and value, % used and the rate effect",
-      "Grouped by division (M03 Concrete, M26 Electrical, S03 …) – open a division for its groups; a row opens its BOQ lines and its actual items; OVM (overhead + margin) is shown apart",
-      "Mapping tab: point an actual group with no budget (e.g. the S0301 concrete subcontract) to the budget group it uses – one budget row then takes all actuals pointed to it; with a cost report read, the earned quantity at its progress",
+      "New: Reports › Resources – your ZSDPS (selling BOQ with cost estimates) against the actuals, per material group and service group: quantity (budget · actual · used), rate (budget · actual) and value (budget · forecast · VAC)",
+      "Forecast = budget quantity × the average actual rate to date (once 5% of the quantity is used); an overrun shows in red brackets – grouped by division (M03 Concrete, M26 Electrical, S03 …), a row opens its BOQ lines, actual items, rate effect and earned quantity",
+      "Mapping tab: point an actual group with no budget (e.g. the S0301 concrete subcontract) to the budget group it uses; OVM (overhead + margin) is shown apart",
       "Drop the ZSDPS on ⇪ Update SAP files (or read it on the page) – it is no longer taken for an MB52"
     ]
   },

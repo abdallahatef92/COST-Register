@@ -254,6 +254,19 @@ function resData() {
     sv = [...B.values()].filter((e) => e.cat === 'S').reduce((x, e) => x + e.v, 0);
   return { B, A, U: U.sort((x, y) => y.v - x.v), out, ovm, mv, sv, P };
 }
+// ---------------------------------------------------------------- the figures of a row
+// rate = in the group's unit; forecast = budget qty × average actual rate to date (+ the budget in other units as it is);
+// no actual rate (no actual, lump sum, mixed or another unit): the budget, or the actual when that is higher
+const RES_MIN = 0.05; // the actual rate forecasts once 5% of the budget quantity is used
+function resFig(e) {
+  const unit = !!e.unit,
+    br = unit && e.q ? e.uv / e.q : 0,
+    ar = unit && e.aq ? (e.av - e.ux) / e.aq : 0,
+    used = unit && e.q && e.aq ? e.aq / e.q : null,
+    rate = !!(br && ar) && used >= RES_MIN, // a rate from a few first purchases is not a forecast yet
+    fc = rate ? e.q * ar + (e.v - e.uv) : Math.max(e.v, e.av);
+  return { br, ar, used, rate, fc, vac: e.v - fc };
+}
 // ---------------------------------------------------------------- the page
 function renderRes() {
   const el = $('res');
@@ -270,7 +283,7 @@ function renderRes() {
     cat = RESV.tab === 's' ? 'S' : 'M';
   const kp = (l, v, c) => `<div><span>${l}</span><b class="${c || ''}">${v}</b></div>`;
   let h = `<div class="reshd"><div class="r1"><span class="help">budget: ${esc(ST.res.file)} · read ${esc(String(ST.res.at).slice(0, 10))} · actuals: this register to ${esc(ST.cut)}</span><span class="sp"></span><input type="search" data-resq="1" value="${esc(RESV.q)}" placeholder="Search…  group, item, service"><button data-res="open">+ Open all</button><button data-res="fold">− Fold all</button><button data-res="read">Read again…</button></div>
-  <div class="resk">${kp('Resource budget', fmtM(C.mv + C.sv))}${kp('Material', fmtM(C.mv))}${kp('Subcontractor', fmtM(C.sv))}${kp('Overhead + margin (OVM)', fmtM(C.ovm), 'mu')}${kp('Selling', fmtM(ST.res.sell))}${kp('Progress (cost report)', P === null ? 'not read' : (100 * P).toFixed(0) + '%', P === null ? 'mu' : '')}</div>
+  <div class="resk">${kp('Resource budget', fmtM(C.mv + C.sv))}${kp('Material', fmtM(C.mv))}${kp('Subcontractor', fmtM(C.sv))}${kp('Overhead + margin (OVM)', fmtM(C.ovm), 'mu')}${kp('Selling', fmtM(ST.res.sell))}</div>
   <div class="restabs"><button data-rest="m" class="${RESV.tab === 'm' ? 'on' : ''}">Material<small>by material group</small></button><button data-rest="s" class="${RESV.tab === 's' ? 'on' : ''}">Subcontractor<small>by service group</small></button><button data-rest="x" class="${RESV.tab === 'x' ? 'on' : ''}">Mapping<small>${C.U.length ? `<b>${C.U.length} actual group${C.U.length === 1 ? '' : 's'} without a budget</b>` : 'every actual group has a budget'}</small></button></div></div>`;
   if (RESV.tab === 'x') {
     const opts = [...C.B.values()]
@@ -300,47 +313,40 @@ function renderRes() {
     ),
     divs = new Map();
   list.forEach((e) => (divs.get(e.div) || divs.set(e.div, []).get(e.div)).push(e));
-  const hd = `<tr><th>Group</th><th>Largest budget item</th><th>Unit</th><th class="n b">Budget qty</th><th class="n b">Budget rate</th><th class="n b">Budget value</th><th class="n a">Actual qty</th><th class="n a">Actual rate</th><th class="n a">Actual value</th><th>Qty used</th>${P === null ? '' : `<th class="n">Earned qty (${(100 * P).toFixed(0)}%)</th><th class="n">Qty variance</th>`}<th class="n">Rate var.</th><th class="n">Rate effect</th></tr>`;
-  const bar = (pc) =>
-    `<span class="rbar"><i class="${pc > (P === null ? 1 : P) ? 'o' : ''}" style="width:${Math.min(100, 100 * pc).toFixed(0)}%"></i>${P === null ? '' : `<u style="left:${(100 * Math.min(1, P)).toFixed(0)}%"></u>`}</span>`;
+  // an overrun in red brackets, the rest plain (no + / − signs)
+  const fv = (v) => (Math.abs(v) < 0.5 ? '–' : v < 0 ? `<span class="neg">(${fmt(-v)})</span>` : fmt(v));
+  const hd = `<tr class="rh1"><th colspan="3"></th><th class="gp sep" colspan="3">Quantity</th><th class="gp sep" colspan="2">Rate</th><th class="gp sep" colspan="3">Value</th></tr>
+    <tr class="rh2"><th>Group</th><th>Item</th><th>Unit</th><th class="n sep">Budget</th><th class="n">Actual</th><th>Used</th><th class="n sep">Budget</th><th class="n">Actual</th><th class="n sep">Budget</th><th class="n">Forecast</th><th class="n">VAC</th></tr>`;
   const row = (e) => {
-    const lump = e.unit === '',
-      mix = e.unit === null,
-      br = !lump && !mix && e.q ? e.uv / e.q : 0,
-      ar = e.aq ? (e.av - e.ux) / e.aq : 0,
-      used = !lump && !mix && e.q ? e.aq / e.q : null,
-      ear = used !== null && P !== null ? e.q * P : null,
-      rv = br && ar ? ar / br - 1 : null,
-      eff = br && ar ? e.aq * (ar - br) : null,
+    const f = resFig(e),
       from = [...e.from].filter((k) => k !== e.k);
-    const note = lump
-      ? '<span class="help">lump sum – value only</span>'
-      : mix
-        ? '<span class="help">more than one unit – value only</span>'
-        : !e.av
-          ? '<span class="w">no actual yet</span>'
-          : e.ux && !e.aq
-            ? '<span class="w">units differ – value only</span>'
-            : `${bar(used)}<span class="${used > (P === null ? 1 : P) ? 'r' : ''}">${(100 * used).toFixed(0)}%</span>${e.ux ? ' <span class="w" title="part of the actual has another unit">+ other unit</span>' : ''}`;
-    return `<tr class="resr" data-resk="${esc(e.k)}"><td><b>${esc(e.grp)}</b>${from.length ? ` <span class="resfrom" title="actual groups pointed here">+ ${from.map((k) => esc(k.slice(2))).join(', ')}</span>` : ''}</td><td dir="auto">${esc(e.desc)}</td><td>${lump ? 'lump sum' : mix ? 'mixed' : esc(e.unit)}</td><td class="n b">${lump || mix ? '' : fq(e.q)}</td><td class="n b">${fr(br)}</td><td class="n b">${f0(e.v)}</td><td class="n a">${fq(e.aq)}</td><td class="n a">${fr(ar)}</td><td class="n a">${f0(e.av)}</td><td class="ru">${note}</td>${P === null ? '' : `<td class="n">${ear === null ? '' : fq(ear)}</td><td class="n ${ear === null ? '' : sg(e.aq - ear)}">${ear === null || !e.aq ? '' : (e.aq - ear > 0 ? '+' : '') + fq(e.aq - ear)}</td>`}<td class="n ${rv === null ? '' : sg(rv)}">${rv === null ? '' : (rv > 0 ? '+' : '') + (100 * rv).toFixed(1) + '%'}</td><td class="n ${eff === null ? '' : sg(eff)}">${eff === null ? '' : (eff > 0 ? '+' : '') + fmt(eff)}</td></tr>`;
+    const used =
+      f.used === null
+        ? `<span class="mu">${e.unit === '' ? 'lump sum' : e.unit === null ? 'mixed units' : !e.av ? 'no actual' : 'other unit'}</span>`
+        : `<span class="rbar"><i class="${f.used > 1 ? 'o' : ''}" style="width:${Math.min(100, 100 * f.used).toFixed(0)}%"></i></span><span class="${f.used > 1 ? 'neg' : ''}">${(100 * f.used).toFixed(0)}%</span>`;
+    const dot =
+      f.br && f.ar
+        ? `<i class="rdot ${f.ar > f.br * 1.0005 ? 'up' : 'dn'}" title="actual rate ${f.ar > f.br ? 'above' : 'below'} budget: ${(100 * (f.ar / f.br - 1)).toFixed(1)}%"></i>`
+        : '';
+    return `<tr class="resr" data-resk="${esc(e.k)}"><td><b>${esc(e.grp)}</b>${from.length ? ` <span class="resfrom" title="actual groups pointed here">+ ${from.map((k) => esc(k.slice(2))).join(', ')}</span>` : ''}</td><td dir="auto">${esc(e.desc)}</td><td>${e.unit === '' ? 'LS' : e.unit === null ? 'mixed' : esc(e.unit)}</td><td class="n sep">${e.unit ? fq(e.q) : ''}</td><td class="n">${f.used === null && !e.aq ? '<span class="mu">–</span>' : fq(e.aq)}</td><td class="ru">${used}</td><td class="n sep">${fr(f.br)}</td><td class="n">${f.ar ? fr(f.ar) + dot : '<span class="mu">–</span>'}</td><td class="n sep">${f0(e.v)}</td><td class="n${f.rate ? '' : ' mu'}">${f0(f.fc)}</td><td class="n">${fv(f.vac)}</td></tr>`;
   };
-  const cols = P === null ? 13 : 15;
-  let tb = 0,
-    ta = 0;
+  const T = { b: 0, a: 0, fc: 0 };
   const body = [...divs]
     .sort((a, b) => (a[0] < b[0] ? -1 : 1))
     .map(([d, es]) => {
       es.sort((a, b) => b.v - a.v);
-      const bv = es.reduce((x, e) => x + e.v, 0),
-        av = es.reduce((x, e) => x + e.av, 0),
+      const s = es.reduce((x, e) => ((x.b += e.v), (x.a += e.av), (x.fc += resFig(e).fc), x), { b: 0, a: 0, fc: 0 }),
         op = RESV.open.has(cat + d) || !!q;
-      tb += bv;
-      ta += av;
-      return `<tr class="resd" data-resd="${esc(cat + d)}"><td colspan="5"><span class="fx">${op ? '▾' : '▸'}</span> <b>${esc(d)}</b> ${esc(resDivName(d))} <span class="help">${es.length} group${es.length === 1 ? '' : 's'}</span></td><td class="n b">${f0(bv)}</td><td colspan="2" class="a"></td><td class="n a">${f0(av)}</td><td>${bv ? `<span class="help">value ${((100 * av) / bv).toFixed(0)}% of budget</span>` : ''}</td><td colspan="${cols - 10}"></td></tr>${op ? es.map(row).join('') : ''}`;
+      T.b += s.b;
+      T.a += s.a;
+      T.fc += s.fc;
+      return `<tr class="resd" data-resd="${esc(cat + d)}"><td colspan="3"><span class="fx">${op ? '▾' : '▸'}</span> <b>${esc(d)}</b> ${esc(resDivName(d))} <span class="help">${es.length} group${es.length === 1 ? '' : 's'}</span></td><td colspan="3" class="sep"></td><td colspan="2" class="sep"></td><td class="n sep">${f0(s.b)}</td><td class="n">${f0(s.fc)}</td><td class="n">${fv(s.b - s.fc)}</td></tr>${op ? es.map(row).join('') : ''}`;
     })
     .join('');
-  h += `<div class="rescard"><table class="st rest">${hd}${body || `<tr><td colspan="${cols}" class="help">Nothing matches.</td></tr>`}<tr class="rest-t"><td colspan="5">Σ ${list.length} ${cat === 'M' ? 'material' : 'service'} groups</td><td class="n b">${f0(tb)}</td><td colspan="2" class="a"></td><td class="n a">${f0(ta)}</td><td colspan="${cols - 9}"></td></tr></table>
-    <div class="resnote">Qty used = actual ÷ budget quantity${P === null ? ' (read the cost report in 4 Forecast for the earned quantity)' : `, the gold tick = progress ${(100 * P).toFixed(0)}% – a red bar uses more than earned; earned qty = budget qty × progress`} · rate effect = actual qty × (actual rate − budget rate) · a unit that differs or a lump sum: value only · click a row for its budget lines and its actual items · ${C.U.length ? `<a class="lk" data-rest="x">${C.U.length} actual group${C.U.length === 1 ? '' : 's'} without a budget – Mapping ›</a>` : 'every actual group has a budget group'}</div></div>`;
+  const over = list.filter((e) => resFig(e).vac < -0.5).length;
+  h += `<div class="rescard"><div class="resk resk2">${kp('Budget (BAC)', fmtM(T.b))}${kp('Actual to date', fmtM(T.a))}${kp('Forecast (EAC)', fmtM(T.fc))}${kp('VAC', T.b - T.fc < -0.5 ? `(${fmtM(T.fc - T.b)})` : fmtM(T.b - T.fc), T.b - T.fc < -0.5 ? 'neg' : '')}${kp('Groups over budget', String(over), over ? 'neg' : '')}</div>
+    <table class="st rest">${hd}${body || `<tr><td colspan="11" class="help">Nothing matches.</td></tr>`}<tr class="rest-t"><td colspan="3">Σ ${list.length} ${cat === 'M' ? 'material' : 'service'} groups</td><td colspan="3" class="sep"></td><td colspan="2" class="sep"></td><td class="n sep">${f0(T.b)}</td><td class="n">${f0(T.fc)}</td><td class="n">${fv(T.b - T.fc)}</td></tr></table>
+    <div class="resnote">Forecast = budget quantity × average actual rate to date · VAC = budget − forecast · a group with no actual rate yet (no actual, under 5% of its quantity used, lump sum, mixed or other unit) is forecast at its budget, or at its actual when that is higher (grey) · the dot: actual rate above (red) or below (green) budget · click a row for its BOQ lines, its actual items, earned quantity and the rate effect · ${C.U.length ? `<a class="lk" data-rest="x">${C.U.length} actual group${C.U.length === 1 ? '' : 's'} without a budget – Mapping ›</a>` : 'every actual group has a budget group'}</div></div>`;
   $('res').innerHTML = h;
 }
 // a row: its budget lines (which BOQ lines use it) and its actual items
@@ -351,10 +357,15 @@ function resDrill(k) {
     S0 = D.s,
     bl = e.lines.map((i) => D.r[i]).sort((a, b) => b[7] - a[7]),
     ac = e.act.slice().sort((a, b) => (b.it.td || 0) - (a.it.td || 0));
+  const f = resFig(e),
+    P = RESC.P,
+    kv = (l, v) => `<div><span>${l}</span><b>${v}</b></div>`,
+    fr = (v) => (v ? fmt2(v) : '–');
   drill(
     `${e.grp} – ${e.desc}`,
     `budget ${fmt(e.v)} in ${bl.length} cost estimate lines · actual ${fmt(e.av)} in ${ac.length} items`,
-    `<h4 style="margin:4px 0">Budget – the BOQ lines that use it</h4><table class="s"><tr><th style="text-align:left">Sales doc.</th><th style="text-align:left">Div.</th><th style="text-align:left">BOQ line</th><th style="text-align:left">Resource</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th>Value</th></tr>${bl
+    `<div class="resdk">${kv('Unit', e.unit === '' ? 'lump sum' : e.unit === null ? 'mixed' : esc(e.unit))}${kv('Budget qty · rate', e.unit ? fmt2(e.q) + ' · ' + fr(f.br) : '–')}${kv('Actual qty · rate', e.aq ? fmt2(e.aq) + ' · ' + fr(f.ar) : '–')}${kv('Actual rate against budget', f.br && f.ar ? `${Math.abs(100 * (f.ar / f.br - 1)).toFixed(1)}% ${f.ar > f.br ? 'above' : 'below'}` : '–')}${kv('Rate effect so far (actual qty × rate difference)', f.br && f.ar ? `${fmt(Math.abs(e.aq * (f.ar - f.br)))} ${f.ar > f.br ? 'more' : 'less'}` : '–')}${kv(P === null ? 'Earned qty (read the cost report)' : `Earned qty at ${(100 * P).toFixed(0)}%`, P !== null && e.unit ? fmt2(e.q * P) : '–')}${kv('Forecast · VAC', fmt(f.fc) + ' · ' + (f.vac < -0.5 ? `(${fmt(-f.vac)})` : fmt(f.vac)))}${f.used !== null && f.used < RES_MIN ? `<div class="help" style="grid-column:1/-1">Only ${(100 * f.used).toFixed(1)}% of the budget quantity is used – the forecast stays at the budget until 5% is used.</div>` : ''}</div>
+    <h4 style="margin:10px 0 4px">Budget – the BOQ lines that use it</h4><table class="s"><tr><th style="text-align:left">Sales doc.</th><th style="text-align:left">Div.</th><th style="text-align:left">BOQ line</th><th style="text-align:left">Resource</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th>Value</th></tr>${bl
       .slice(0, 400)
       .map((x) => {
         const b = D.boq[x[0]];
