@@ -728,3 +728,29 @@ td.c input.wbc{color:#2563EB;font-weight:600;border-color:#9DB8EA;background:#F3
 .rsp{display:inline-block;margin-left:6px;font-size:10.5px;font-weight:700;border-radius:8px;padding:0 6px;background:#FFF1D6;color:#8A5A00;cursor:help}
 .resit tr.out td{color:#9CA3AF} .resit tr.out td:not(:first-child){text-decoration:line-through}
 .rib{display:inline-block;height:8px;border-radius:3px;vertical-align:middle} .rib.up{background:#C0504D} .rib.dn{background:#3FA65C}
+
+/* Data: every table behind the register */
+#data{padding:0}
+.dxp{display:flex;height:calc(100vh - 170px);min-height:420px;background:#fff;border-top:1px solid #DCE3EE}
+.dxl{width:240px;flex:none;border-right:1px solid #DCE3EE;background:#F7F8FA;padding:10px 8px;overflow:auto}
+.dxl input{width:100%;box-sizing:border-box;border:1px solid #C9D3E3;border-radius:7px;padding:5px 8px;margin-bottom:6px}
+.dxg{font-size:10.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6B7280;margin:10px 6px 3px}
+.dxt{display:flex;align-items:center;gap:7px;padding:5px 8px;border-radius:6px;cursor:pointer;color:#1F2937;text-decoration:none}
+.dxt:hover{background:#EEF1F5} .dxt span{color:#6B7280;width:14px} .dxt b{flex:1;font-weight:500;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dxt small{color:#6B7280;font-size:11.5px}
+.dxt.on{background:#fff;box-shadow:inset 3px 0 0 #2563EB,0 1px 2px rgba(0,0,0,.06)} .dxt.on b{font-weight:700}
+.dxn{font-size:11.5px;color:#6B7280;margin:12px 6px;line-height:1.4}
+.dxm{flex:1;min-width:0;display:flex;flex-direction:column}
+.dxb{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid #DCE3EE}
+.dxb b{font-size:15px;color:#14254A;white-space:nowrap} .dxb .help{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .dxb .sp{flex:1}
+.dxb input{border:1px solid #C9D3E3;border-radius:7px;padding:4px 8px;width:200px}
+.dxb button{border:1px solid #C9D3E3;background:#fff;border-radius:7px;padding:4px 10px;font-weight:600;cursor:pointer;white-space:nowrap} .dxb button.pri{background:#2563EB;color:#fff;border-color:#2563EB}
+.dxw{flex:1;overflow:auto;position:relative}
+.dxbusy{padding:30px;color:#6B7280}
+.dxtb{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:100%}
+.dxtb th{position:sticky;top:0;background:#F3F5F9;font-size:11.5px;color:#374151;font-weight:600;padding:6px 8px;text-align:left;border-bottom:1px solid #DCE3EE;border-right:1px solid #E5E9F0;white-space:nowrap;cursor:pointer;z-index:2}
+.dxtb th.n{text-align:right} .dxtb th.reg{background:#EAF0F8;color:#1F4E9A}
+.dxtb tr.dxfr th{top:29px;padding:3px 4px;cursor:default;background:#F8F9FB}
+.dxtb tr.dxfr input{width:100%;min-width:60px;box-sizing:border-box;border:1px solid #DCE3EE;border-radius:5px;padding:2px 5px;font-size:11.5px}
+.dxtb td{height:27px;padding:0 8px;border-bottom:1px solid #F0F2F6;border-right:1px solid #F3F4F6;white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
+.dxtb td.n{text-align:right;font-variant-numeric:tabular-nums} .dxtb td.reg{background:#F7FAFE}
+.dxtb tfoot td{position:sticky;bottom:0;background:#F3F5F9;font-weight:700;border-top:1px solid #C9D3E3;z-index:2}

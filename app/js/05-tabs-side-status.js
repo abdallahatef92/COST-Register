@@ -13,6 +13,7 @@ const SECS = [
   ['cli', 'Reports', ['cinv']],
   ['mon', 'Reports', ['mon']],
   ['res', 'Reports', ['res']],
+  ['data', 'Data', ['data']], // every table behind the register – its own page
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
@@ -188,6 +189,7 @@ const PGNAME = {
   sum: 'Summary',
   mon: 'Month',
   res: 'Resources',
+  data: 'Data',
   more: 'More',
   flow: 'Cost flow',
   drv: 'Cost drivers',
@@ -212,6 +214,7 @@ const PGLINE = {
   bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
   sum: 'the month on one screen',
   mon: 'one month: what accrued, where its codes come from, what is left to code',
+  data: 'every table behind the register – the SAP files as uploaded, the register with your codes, the budget',
   res: 'the resource budget (ZSDPS) against the actuals – quantity and rate, by material group and service group',
   last: 'what came in with the last SAP files – and that it ties to CJI3',
   more: 'data, codes, VAT, help and a new project',
@@ -240,7 +243,7 @@ function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
     stepName = n >= 0 ? n + 1 + ' ' + SECS.find((x) => x[0] === sec)[1] : '',
-    grp = n >= 0 ? 'Month close' : ['rul', 'codes', 'more'].includes(sec) ? 'Settings' : 'Reports';
+    grp = n >= 0 ? 'Month close' : sec === 'data' ? 'Data' : ['rul', 'codes', 'more'].includes(sec) ? 'Settings' : 'Reports';
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
@@ -466,6 +469,11 @@ $('bPkl').onclick = () => {
   render();
 };
 // ⋯ More: its own page (data, codes, VAT, help, new project)
+$('bDx').onclick = () => {
+  ST.tab = 'data';
+  sel.clear();
+  render();
+};
 $('bMore').onclick = () => {
   ST.tab = 'more';
   sel.clear();
@@ -829,7 +837,7 @@ function renderSide() {
         undefined,
         'Rat',
       ]);
-  } else if (sec !== 'reg' && sec !== 'mon' && sec !== 'more' && sec !== 'res') {
+  } else if (sec !== 'reg' && sec !== 'mon' && sec !== 'more' && sec !== 'res' && sec !== 'data') {
     head = 'Reports';
     [['psum', 'PKG summary', 'Direct by PKG · Indirect by cost element']].forEach(([k, l, d], i) =>
       items.push([`data-gt="${k}"`, ST.tab === k, PAL[i], l, '', d, '', undefined, l.slice(0, 3)])
@@ -1167,6 +1175,7 @@ function render() {
     if (ST.tab === 'sub') LASTS[secOf('sub')] = ST.sub;
   }
   $('bMore').classList.toggle('on', ST.tab === 'more');
+  $('bDx').classList.toggle('on', ST.tab === 'data');
   /* Dashboard reopens its own pages, not the packages */ renderGuide();
   renderCodMiss();
   navBadges();
@@ -1176,48 +1185,51 @@ function render() {
     isPk = (ST.tab === 'sub' && ST.sub === 'pkg') || isOv;
   $('pg-pkg').classList.toggle('on', isPk && !isOv);
   $('pg-sov').classList.toggle('on', isOv);
-  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon', 'last', 'more', 'res'].forEach((p) =>
-    $('pg-' + p).classList.toggle(
-      'on',
-      !isPk &&
-        ((p === 'dlog' && ST.tab === 'dlog') ||
-          (p === 'bud' && ['bsum', 'bca', 'bprog', 'bpkg'].includes(ST.tab)) ||
-          (p === 'sum' && ST.tab === 'sum') ||
-          (p === 'flow' && ST.tab === 'flow') ||
-          (p === 'drv' && ST.tab === 'drv') ||
-          (p === 'psum' && (ST.tab === 'psum' || ST.tab === 'pkl')) ||
-          (p === 'chk' && ST.tab === 'chk') ||
-          (p === 'log' && ST.tab === 'log') ||
-          (p === 'rul' && ST.tab === 'rules') ||
-          (p === 'cli' && ST.tab === 'cinv') ||
-          (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ST.tab === 'last') ||
-          (p === 'res' && ST.tab === 'res') ||
-          (p === 'more' && ST.tab === 'more') ||
-          (p === 'mr' && ST.tab === 'mrate') ||
-          (p === 'tbl' &&
-            ![
-              'sum',
-              'mon',
-              'last',
-              'more',
-              'res',
-              'chk',
-              'rules',
-              'cinv',
-              'mrate',
-              'log',
-              'drv',
-              'psum',
-              'pkl',
-              'flow',
-              'dlog',
-              'bsum',
-              'bca',
-              'bprog',
-              'bpkg',
-            ].includes(ST.tab)))
-    )
+  ['sum', 'tbl', 'chk', 'rul', 'mr', 'log', 'drv', 'psum', 'flow', 'dlog', 'bud', 'cli', 'mon', 'last', 'more', 'res', 'data'].forEach(
+    (p) =>
+      $('pg-' + p).classList.toggle(
+        'on',
+        !isPk &&
+          ((p === 'dlog' && ST.tab === 'dlog') ||
+            (p === 'bud' && ['bsum', 'bca', 'bprog', 'bpkg'].includes(ST.tab)) ||
+            (p === 'sum' && ST.tab === 'sum') ||
+            (p === 'flow' && ST.tab === 'flow') ||
+            (p === 'drv' && ST.tab === 'drv') ||
+            (p === 'psum' && (ST.tab === 'psum' || ST.tab === 'pkl')) ||
+            (p === 'chk' && ST.tab === 'chk') ||
+            (p === 'log' && ST.tab === 'log') ||
+            (p === 'rul' && ST.tab === 'rules') ||
+            (p === 'cli' && ST.tab === 'cinv') ||
+            (p === 'mon' && ST.tab === 'mon') ||
+            (p === 'last' && ST.tab === 'last') ||
+            (p === 'res' && ST.tab === 'res') ||
+            (p === 'data' && ST.tab === 'data') ||
+            (p === 'more' && ST.tab === 'more') ||
+            (p === 'mr' && ST.tab === 'mrate') ||
+            (p === 'tbl' &&
+              ![
+                'sum',
+                'mon',
+                'last',
+                'more',
+                'res',
+                'data',
+                'chk',
+                'rules',
+                'cinv',
+                'mrate',
+                'log',
+                'drv',
+                'psum',
+                'pkl',
+                'flow',
+                'dlog',
+                'bsum',
+                'bca',
+                'bprog',
+                'bpkg',
+              ].includes(ST.tab)))
+      )
   );
   $('bUndo').disabled = !undo.length;
   $('bRedo').disabled = !redo.length;
@@ -1233,6 +1245,7 @@ function render() {
   else if (ST.tab === 'mon') renderMonth();
   else if (ST.tab === 'last') renderLast();
   else if (ST.tab === 'res') renderRes();
+  else if (ST.tab === 'data') renderData();
   else if (ST.tab === 'more') renderMore();
   else if (ST.tab === 'mrate') renderMRate();
   else if (ST.tab === 'log') renderLog();

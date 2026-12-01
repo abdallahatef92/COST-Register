@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.231",
+    "n": [
+      "New: Data in the menu – every table behind the register: the SAP files as uploaded (every column, from your data file), the register's Lines and Items with your codes, your rules, and the budget (ZSDPS, cost report)",
+      "A filter on each column (numbers take > 100000), search, sort by a header, Σ of every number column that follows the filter",
+      "⇩ Export to Excel: the table as shown · ⇪ Update this file: a newer SAP download through the usual Update – the SAP rows stay read-only"
+    ]
+  },
+  {
     "v": "5.23",
     "n": [
       "Resources: ↕ beside the actual rate when the items of a material group have very different rates (e.g. cable sizes) – the group's average rate and VAC are then only indicative",

@@ -2609,6 +2609,63 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('the difference to CJI3 stays 0', await q.evaluate(() => Math.abs(R.diff) < 0.01));
     await c22.close();
   }
+  if (RUN('7u')) {
+    head('7u. Data: every table behind the register – filter, Σ, export to Excel');
+    const { ctx: c23, p: q } = await open(APP);
+    await navClick(q, '#bDx');
+    await q.waitForTimeout(600);
+    const D = await q.evaluate(() => {
+      const T = __DX.T();
+      return {
+        tab: __ST.tab,
+        t: __DX.V.t,
+        rows: T.rows.length,
+        n: __D.N,
+        shown: T.idx.length,
+        sum: T.rows.reduce((s, r) => s + r[14], 0),
+        amt: Array.from(__D.L.amt).reduce((s, v) => s + v, 0),
+        tables: __DX.list().map((x) => x.k),
+      };
+    });
+    ok(
+      'the Data tab opens on Lines: every line of the register',
+      D.tab === 'data' && D.t === 'lines' && D.rows === D.n && D.shown === D.n,
+      JSON.stringify(D)
+    );
+    eq('…Σ Amount = every line', D.sum, D.amt, 0.01);
+    // a column filter on a number: "> 100000"
+    const ai = await q.evaluate(() => __DX.T().cols.findIndex((c) => c.h === 'Amount'));
+    await q.fill(`#dxm input[data-dxf="${ai}"]`, '> 100000');
+    await q.waitForTimeout(600);
+    const F = await q.evaluate((ai) => {
+      const T = __DX.T();
+      return {
+        shown: T.idx.length,
+        want: T.rows.filter((r) => r[ai] > 100000).length,
+        foot: document.querySelector('.dxtb tfoot').innerText,
+      };
+    }, ai);
+    ok(
+      '…a number filter (> 100000) keeps those lines, the Σ row follows',
+      F.shown === F.want && F.shown > 0 && /rows/.test(F.foot),
+      JSON.stringify(F)
+    );
+    const [d] = await Promise.all([q.waitForEvent('download'), q.click('#dxm [data-dx="xl"]')]);
+    const xp = path.join(OUT, 'data_export.xlsx');
+    await d.saveAs(xp);
+    const ExcelJS = require('exceljs'),
+      wb = new ExcelJS.Workbook();
+    await wb.xlsx.readFile(xp);
+    eq('…⇩ Export to Excel: the table as shown (header + the filtered rows)', wb.worksheets[0].rowCount, F.shown + 1);
+    await q.click('#data [data-dxt="items"]');
+    await q.waitForTimeout(400);
+    ok('Items: every item of every bucket', await q.evaluate(() => __DX.T().rows.length === __BK.reduce((s, b) => s + b.items.length, 0)));
+    ok(
+      'the SAP file view asks for a data file when there is none',
+      await q.evaluate(() => /data file/.test(document.querySelector('.dxl').textContent))
+    );
+    await c23.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);
@@ -3540,6 +3597,24 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         () => document.querySelectorAll('#dlog .bfs').length === 2 && /replaced/.test(document.getElementById('dlog').textContent)
       )
     );
+    // Data: the SAP files as uploaded, from the data file
+    await q.evaluate(() => document.getElementById('bDx').click());
+    await q.waitForTimeout(400);
+    const fk = await q.evaluate(() => (__DX.list().find((x) => x.k.startsWith('f:') && /CJI3/.test(x.name)) || {}).k);
+    ok('Data lists the SAP files kept in the data file', !!fk);
+    if (fk) {
+      await q.click(`#data [data-dxt="${fk}"]`);
+      await q.waitForFunction(() => document.querySelector('.dxtb'), null, { timeout: 60000 });
+      const S = await q.evaluate(() => {
+        const T = __DX.T();
+        return { cols: T.cols.length, rows: T.rows.length, upd: !!document.querySelector('#dxm [data-dx="upd"]') };
+      });
+      ok(
+        '…a CJI3 opens as uploaded: every column and its rows, with ⇪ Update this file',
+        S.cols > 20 && S.rows > 100 && S.upd,
+        JSON.stringify(S)
+      );
+    }
     {
       const [fc2] = await Promise.all([q.waitForEvent('filechooser'), more(q).then(() => q.click('#bAdd'))]);
       await fc2.setFiles([F1]);
