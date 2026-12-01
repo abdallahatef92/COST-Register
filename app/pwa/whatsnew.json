@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.23",
+    "n": [
+      "Resources: ↕ beside the actual rate when the items of a material group have very different rates (e.g. cable sizes) – the group's average rate and VAC are then only indicative",
+      "A row's side panel opens on the actual rate by item, each against the budget rate; untick an item to leave it out of the rate (it stays in the value) – undo works, kept with your codes",
+      "Data log and Last update: the sources in three groups – SAP actuals · SAP lookups · budget & your work (ZSDPS, cost report, last month's codes) – only what is in use"
+    ]
+  },
+  {
     "v": "5.22",
     "n": [
       "New: Reports › Resources – your ZSDPS (selling BOQ with cost estimates) against the actuals, per material group and service group: quantity (budget · actual · used), rate (budget · actual) and value (budget · forecast · VAC)",

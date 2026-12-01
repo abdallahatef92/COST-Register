@@ -16,13 +16,14 @@ function renderLast() {
       ? `${fmt(c.n)} certificate${c.n === 1 ? '' : 's'} · ${fmt(c.amt)}`
       : `${fmt(c.n)} line${c.n === 1 ? '' : 's'} · ${fmt(c.amt)}`;
   };
-  const rows = (D.files || [])
-    .filter((f) => f.src !== 'prev')
-    .map(
-      (f) =>
-        `<tr><td class="src">${DLSRC[f.src] || esc(f.src)}</td><td dir="auto">${esc(f.name)}</td><td>${covers(f)}</td><td class="n">${f.rows == null ? '–' : fmt(f.rows)}</td><td class="n">${inCut(f)}</td><td>${chk(f)}</td></tr>`
-    )
-    .join('');
+  const rows = dlFlow(
+    D,
+    (f) =>
+      `<tr><td class="src">${DLSRC[f.src] || esc(f.src)}</td><td dir="auto">${esc(f.name)}</td><td>${f.src === 'prev' ? '<span class="help">your codes of last month</span>' : covers(f)}</td><td class="n">${f.rows == null ? '–' : fmt(f.rows)}</td><td class="n">${f.src === 'prev' ? '<span class="help">–</span>' : inCut(f)}</td><td>${chk(f)}</td></tr>`,
+    (o) =>
+      `<tr><td class="src">${esc(o.src)}</td><td dir="auto">${esc(o.file)}</td><td>${esc(o.covers)}</td><td class="n">${fmt(o.rows)}</td><td class="n"><span class="help">–</span></td><td>${o.chk}</td></tr>`,
+    6
+  );
   const c0 = cov('cji3'),
     kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b></div>`;
   let h = `<div class="dlcard lu"><div class="dlh"><h3>Last update</h3><span class="help">what the SAP files brought · ${esc(DBF.name || 'no data file yet')}</span><span class="sp"></span><a class="lk" data-lgo="dlog">Full data log ›</a></div>

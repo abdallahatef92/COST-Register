@@ -140,6 +140,8 @@ function resData() {
         av: 0,
         an: 0,
         ux: 0,
+        xv: 0, // the value of items you left out of the rate
+        xq: 0,
         act: [],
         from: new Set(),
       }).get(k);
@@ -200,7 +202,8 @@ function resData() {
     });
   }
   // each actual group → a budget group: your mapping, else the same group, else the longest budget group it starts with
-  const keys = [...B.keys()],
+  const XO = ST.resx || {},
+    keys = [...B.keys()],
     M = ST.resmap || {},
     U = [];
   let out = 0;
@@ -228,9 +231,22 @@ function resData() {
     e.from.add(a.k);
     a.its.forEach((x) => {
       e.act.push(x);
-      if (e.unit && x.unit === e.unit) e.aq += x.it.qtd || 0;
-      else if (e.unit !== '') e.ux += x.it.td || 0; // a unit that differs: value only
+      x.out = !!XO[resXK(x.it)];
+      if (e.unit && x.unit === e.unit) {
+        if (x.out) {
+          e.xv += x.it.td || 0; // left out of the rate: in the value only
+          e.xq += x.it.qtd || 0;
+        } else e.aq += x.it.qtd || 0;
+      } else if (e.unit !== '') e.ux += x.it.td || 0; // a unit that differs: value only
     });
+  });
+  // the spread of the item rates in a group (same unit, items in the rate): highest ÷ lowest
+  B.forEach((e) => {
+    const rs = e.act.filter((x) => !x.out && e.unit && x.unit === e.unit && x.it.qtd > 0 && x.it.td > 0).map((x) => x.it.td / x.it.qtd);
+    e.spn = rs.length;
+    e.lo = rs.length ? Math.min(...rs) : 0;
+    e.hi = rs.length ? Math.max(...rs) : 0;
+    e.sp = e.lo > 0 ? e.hi / e.lo : 1;
   });
   // the progress of the cost report (earned ÷ budget), when one is read
   let P = null;
@@ -257,11 +273,14 @@ function resData() {
 // ---------------------------------------------------------------- the figures of a row
 // rate = in the group's unit; forecast = budget qty × average actual rate to date (+ the budget in other units as it is);
 // no actual rate (no actual, lump sum, mixed or another unit): the budget, or the actual when that is higher
+// an item left out of the rate (Resources › a row › Actual rate by item): '<bucket>:<item key>'
+const resXK = (it) => it.bi + ':' + it.k;
+const RES_SP = 1.5; // a group whose highest item rate is above 1.5× its lowest is a mix: the spread mark
 const RES_MIN = 0.05; // the actual rate forecasts once 5% of the budget quantity is used
 function resFig(e) {
   const unit = !!e.unit,
     br = unit && e.q ? e.uv / e.q : 0,
-    ar = unit && e.aq ? (e.av - e.ux) / e.aq : 0,
+    ar = unit && e.aq ? (e.av - e.ux - e.xv) / e.aq : 0,
     used = unit && e.q && e.aq ? e.aq / e.q : null,
     rate = !!(br && ar) && used >= RES_MIN, // a rate from a few first purchases is not a forecast yet
     fc = rate ? e.q * ar + (e.v - e.uv) : Math.max(e.v, e.av);
@@ -328,7 +347,11 @@ function renderRes() {
       f.br && f.ar
         ? `<i class="rdot ${f.ar > f.br * 1.0005 ? 'up' : 'dn'}" title="actual rate ${f.ar > f.br ? 'above' : 'below'} budget: ${(100 * (f.ar / f.br - 1)).toFixed(1)}%"></i>`
         : '';
-    return `<tr class="resr" data-resk="${esc(e.k)}"><td><b>${esc(e.grp)}</b>${from.length ? ` <span class="resfrom" title="actual groups pointed here">+ ${from.map((k) => esc(k.slice(2))).join(', ')}</span>` : ''}</td><td dir="auto">${esc(e.desc)}</td><td>${e.unit === '' ? 'LS' : e.unit === null ? 'mixed' : esc(e.unit)}</td><td class="n sep">${e.unit ? fq(e.q) : ''}</td><td class="n">${f.used === null && !e.aq ? '<span class="mu">–</span>' : fq(e.aq)}</td><td class="ru">${used}</td><td class="n sep">${fr(f.br)}</td><td class="n">${f.ar ? fr(f.ar) + dot : '<span class="mu">–</span>'}</td><td class="n sep">${f0(e.v)}</td><td class="n${f.rate ? '' : ' mu'}">${f0(f.fc)}</td><td class="n">${fv(f.vac)}</td></tr>`;
+    const spm =
+      f.ar && e.sp > RES_SP
+        ? `<span class="rsp" title="${e.spn} items · rates ${fr(e.lo)} – ${fr(e.hi)} per ${esc(e.unit)} – a mix: the average rate and VAC are indicative · click for the rate by item">↕ ${e.sp < 10 ? e.sp.toFixed(1) : Math.round(e.sp)}×</span>`
+        : '';
+    return `<tr class="resr" data-resk="${esc(e.k)}"><td><b>${esc(e.grp)}</b>${from.length ? ` <span class="resfrom" title="actual groups pointed here">+ ${from.map((k) => esc(k.slice(2))).join(', ')}</span>` : ''}</td><td dir="auto">${esc(e.desc)}</td><td>${e.unit === '' ? 'LS' : e.unit === null ? 'mixed' : esc(e.unit)}</td><td class="n sep">${e.unit ? fq(e.q) : ''}</td><td class="n">${f.used === null && !e.aq ? '<span class="mu">–</span>' : fq(e.aq)}</td><td class="ru">${used}</td><td class="n sep">${fr(f.br)}</td><td class="n">${f.ar ? fr(f.ar) + dot + spm : '<span class="mu">–</span>'}</td><td class="n sep">${f0(e.v)}</td><td class="n${f.rate ? '' : ' mu'}">${f0(f.fc)}</td><td class="n">${fv(f.vac)}</td></tr>`;
   };
   const T = { b: 0, a: 0, fc: 0 };
   const body = [...divs]
@@ -346,12 +369,15 @@ function renderRes() {
   const over = list.filter((e) => resFig(e).vac < -0.5).length;
   h += `<div class="rescard"><div class="resk resk2">${kp('Budget (BAC)', fmtM(T.b))}${kp('Actual to date', fmtM(T.a))}${kp('Forecast (EAC)', fmtM(T.fc))}${kp('VAC', T.b - T.fc < -0.5 ? `(${fmtM(T.fc - T.b)})` : fmtM(T.b - T.fc), T.b - T.fc < -0.5 ? 'neg' : '')}${kp('Groups over budget', String(over), over ? 'neg' : '')}</div>
     <table class="st rest">${hd}${body || `<tr><td colspan="11" class="help">Nothing matches.</td></tr>`}<tr class="rest-t"><td colspan="3">Σ ${list.length} ${cat === 'M' ? 'material' : 'service'} groups</td><td colspan="3" class="sep"></td><td colspan="2" class="sep"></td><td class="n sep">${f0(T.b)}</td><td class="n">${f0(T.fc)}</td><td class="n">${fv(T.b - T.fc)}</td></tr></table>
-    <div class="resnote">Forecast = budget quantity × average actual rate to date · VAC = budget − forecast · a group with no actual rate yet (no actual, under 5% of its quantity used, lump sum, mixed or other unit) is forecast at its budget, or at its actual when that is higher (grey) · the dot: actual rate above (red) or below (green) budget · click a row for its BOQ lines, its actual items, earned quantity and the rate effect · ${C.U.length ? `<a class="lk" data-rest="x">${C.U.length} actual group${C.U.length === 1 ? '' : 's'} without a budget – Mapping ›</a>` : 'every actual group has a budget group'}</div></div>`;
+    <div class="resnote">Forecast = budget quantity × average actual rate to date · VAC = budget − forecast · a group with no actual rate yet (no actual, under 5% of its quantity used, lump sum, mixed or other unit) is forecast at its budget, or at its actual when that is higher (grey) · the dot: actual rate above (red) or below (green) budget · ↕ = the item rates in the group differ by more than 1.5× (a mix – open the row for the rate by item and leave out what does not belong) · click a row for its BOQ lines, its actual items, earned quantity and the rate effect · ${C.U.length ? `<a class="lk" data-rest="x">${C.U.length} actual group${C.U.length === 1 ? '' : 's'} without a budget – Mapping ›</a>` : 'every actual group has a budget group'}</div></div>`;
   $('res').innerHTML = h;
 }
 // a row: its budget lines (which BOQ lines use it) and its actual items
+let RES_OPEN = null;
 function resDrill(k) {
+  if (ST.tab === 'res') RESC = resData();
   const e = RESC && RESC.B.get(k);
+  RES_OPEN = k;
   if (!e) return;
   const D = ST.res,
     S0 = D.s,
@@ -365,22 +391,24 @@ function resDrill(k) {
     `${e.grp} – ${e.desc}`,
     `budget ${fmt(e.v)} in ${bl.length} cost estimate lines · actual ${fmt(e.av)} in ${ac.length} items`,
     `<div class="resdk">${kv('Unit', e.unit === '' ? 'lump sum' : e.unit === null ? 'mixed' : esc(e.unit))}${kv('Budget qty · rate', e.unit ? fmt2(e.q) + ' · ' + fr(f.br) : '–')}${kv('Actual qty · rate', e.aq ? fmt2(e.aq) + ' · ' + fr(f.ar) : '–')}${kv('Actual rate against budget', f.br && f.ar ? `${Math.abs(100 * (f.ar / f.br - 1)).toFixed(1)}% ${f.ar > f.br ? 'above' : 'below'}` : '–')}${kv('Rate effect so far (actual qty × rate difference)', f.br && f.ar ? `${fmt(Math.abs(e.aq * (f.ar - f.br)))} ${f.ar > f.br ? 'more' : 'less'}` : '–')}${kv(P === null ? 'Earned qty (read the cost report)' : `Earned qty at ${(100 * P).toFixed(0)}%`, P !== null && e.unit ? fmt2(e.q * P) : '–')}${kv('Forecast · VAC', fmt(f.fc) + ' · ' + (f.vac < -0.5 ? `(${fmt(-f.vac)})` : fmt(f.vac)))}${f.used !== null && f.used < RES_MIN ? `<div class="help" style="grid-column:1/-1">Only ${(100 * f.used).toFixed(1)}% of the budget quantity is used – the forecast stays at the budget until 5% is used.</div>` : ''}</div>
-    <h4 style="margin:10px 0 4px">Budget – the BOQ lines that use it</h4><table class="s"><tr><th style="text-align:left">Sales doc.</th><th style="text-align:left">Div.</th><th style="text-align:left">BOQ line</th><th style="text-align:left">Resource</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th>Value</th></tr>${bl
+    <h4 style="margin:10px 0 4px">Actual rate by item${e.from.size > 1 || (e.from.size === 1 && !e.from.has(e.k)) ? ' (groups ' + [...e.from].map((x) => esc(x.slice(2))).join(', ') + ')' : ''}</h4><div class="help" style="margin-bottom:4px">${e.spn > 1 ? `${e.spn} items · rates ${fr(e.lo)} – ${fr(e.hi)} per ${esc(e.unit || '')}${e.sp > RES_SP ? ' – a mix' : ''} · ` : ''}untick an item to leave it out of the rate (it stays in the value)</div><table class="s resit"><tr><th></th><th style="text-align:left">Item</th><th style="text-align:left">Description</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th style="text-align:left">vs budget ${fr(f.br)}</th><th>To date</th></tr>${
+      ac
+        .slice(0, 400)
+        .map((x) => {
+          const r = x.it.qtd ? x.it.td / x.it.qtd : 0,
+            same = e.unit && x.unit === e.unit,
+            m = same && f.br && r ? r / f.br : 0;
+          return `<tr class="${x.out ? 'out' : ''}"><td>${same ? `<input type="checkbox" data-resx="${esc(resXK(x.it))}"${x.out ? '' : ' checked'} title="${x.out ? 'left out of the rate – tick to count it' : 'in the rate – untick to leave it out'}">` : ''}</td><td style="text-align:left">${esc(x.code)}</td><td style="text-align:left" dir="auto">${esc(x.desc)}</td><td>${fmt2(x.it.qtd || 0)}</td><td style="text-align:left">${esc(x.unit)}${same ? '' : ' <span class="help">other unit</span>'}</td><td>${r ? fmt2(r) : ''}</td><td style="text-align:left">${m ? `<span class="rib ${m > 1.0005 ? 'up' : 'dn'}" style="width:${Math.min(90, Math.max(3, 30 * m)).toFixed(0)}px"></span> ${m < 10 ? m.toFixed(1) : Math.round(m)}×` : ''}</td><td>${fmt(x.it.td || 0)}</td></tr>`;
+        })
+        .join('') || '<tr><td colspan="8" style="text-align:left" class="help">No actual yet.</td></tr>'
+    }</table>
+    <h4 style="margin:14px 0 4px">Budget – the BOQ lines that use it</h4><table class="s"><tr><th style="text-align:left">Sales doc.</th><th style="text-align:left">Div.</th><th style="text-align:left">BOQ line</th><th style="text-align:left">Resource</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th>Value</th></tr>${bl
       .slice(0, 400)
       .map((x) => {
         const b = D.boq[x[0]];
         return `<tr><td style="text-align:left">${esc(S0[b[0]])}</td><td style="text-align:left">${esc(S0[b[2]])}</td><td style="text-align:left" dir="auto">${esc(S0[b[3]])}</td><td style="text-align:left" dir="auto">${esc(S0[x[2]])} ${esc(S0[x[3]])}</td><td>${fmt2(x[6])}</td><td style="text-align:left">${esc(S0[x[5]] || 'LS')}</td><td>${x[6] ? fmt2(x[7] / x[6]) : ''}</td><td>${fmt(x[7])}</td></tr>`;
       })
-      .join('')}</table>
-    <h4 style="margin:12px 0 4px">Actual – the register's items${e.from.size > 1 || (e.from.size === 1 && !e.from.has(e.k)) ? ' (groups ' + [...e.from].map((x) => esc(x.slice(2))).join(', ') + ')' : ''}</h4><table class="s"><tr><th style="text-align:left">Item</th><th style="text-align:left">Description</th><th>Qty</th><th style="text-align:left">Unit</th><th>Rate</th><th>To date</th></tr>${
-      ac
-        .slice(0, 400)
-        .map(
-          (x) =>
-            `<tr><td style="text-align:left">${esc(x.code)}</td><td style="text-align:left" dir="auto">${esc(x.desc)}</td><td>${fmt2(x.it.qtd || 0)}</td><td style="text-align:left">${esc(x.unit)}</td><td>${x.it.qtd ? fmt2(x.it.td / x.it.qtd) : ''}</td><td>${fmt(x.it.td || 0)}</td></tr>`
-        )
-        .join('') || '<tr><td colspan="6" style="text-align:left" class="help">No actual yet.</td></tr>'
-    }</table>`
+      .join('')}</table>`
   );
 }
 $('res').addEventListener('click', (ev) => {
@@ -415,6 +443,20 @@ $('res').addEventListener('click', (ev) => {
   }
   const r = t.closest('[data-resk]');
   if (r) resDrill(r.dataset.resk);
+});
+document.addEventListener('change', (ev) => {
+  const x = ev.target.closest('#drawer [data-resx]');
+  if (!x) return;
+  const n = { ...(ST.resx || {}) },
+    k = x.dataset.resx,
+    row = RES_OPEN;
+  if (x.checked) delete n[k];
+  else n[k] = 1;
+  change(
+    [{ t: 'resx', v: JSON.stringify(n) }],
+    `Resources: item ${k.split(':').slice(1).join(':')} ${x.checked ? 'back in' : 'left out of'} the rate`
+  );
+  if (row) resDrill(row);
 });
 $('res').addEventListener('change', (ev) => {
   const m = ev.target.closest('[data-resmap]');

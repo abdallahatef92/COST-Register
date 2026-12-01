@@ -296,7 +296,7 @@ const bfSum = (id) => {
 // the Data log's words for a file: its cut type, the months it covers, and its check (overlap / after the cut / ✓)
 function dlHelp(D, cutYm) {
   const tag = (c) =>
-    `<span class="dtg ${/^Cumulative/.test(c) ? 'cum' : /^Fiscal/.test(c) ? 'fy' : /^One month/.test(c) ? 'mon' : 'snap'}">${esc(c)}</span>`;
+    `<span class="dtg ${/^Cumulative/.test(c) ? 'cum' : /^Fiscal/.test(c) ? 'fy' : /^One month/.test(c) ? 'mon' : /^Budget/.test(c) ? 'bud' : 'snap'}">${esc(c)}</span>`;
   const covers = (f) =>
     f.src === 'zscprg01'
       ? `${ymLbl(f.first)} – ${ymLbl(f.last)} · ${fmt(f.pos)} POs · ${fmt(f.certs)} certificates`
@@ -397,26 +397,67 @@ function dlAgainst(full) {
   }
   return h;
 }
+// the data flow in three groups – SAP actuals (built into the register) · SAP lookups · budget and your work (read in the
+// register, kept in the data file with your codes); only what is in use, as on the start page
+const DLGRP = [
+  ['SAP – actuals', 'built into the register', ['cji3', 'zscprg01', 'zintc1']],
+  ['SAP – lookups', 'names, groups and types of works', ['mb52', 'me2n', 'zscsrv1']],
+  ['Budget & your work', 'read in the register, kept in the data file with your codes', ['zsdps', 'bud', 'prev']],
+];
+// ex(o) draws a budget row from { src, file, covers, cut, rows, amt, merge, chk }
+function dlFlow(D, row, ex, cols = 9) {
+  const extra = [];
+  if (ST.res)
+    extra.push(
+      ex({
+        src: 'ZSDPS',
+        file: ST.res.file,
+        covers: `${[...new Set(ST.res.boq.map((b) => ST.res.s[b[0]]))].map((d) => 'sales doc. ' + d).join(' · ')} · ${fmt(ST.res.boq.length)} BOQ lines`,
+        cut: 'Budget · selling BOQ + cost estimates',
+        rows: ST.res.r.length,
+        amt: ST.res.sell,
+        merge: 'Latest read wins · Reports › Resources · read ' + String(ST.res.at).slice(0, 10),
+        chk: '<span class="help">OVM apart</span>',
+      })
+    );
+  if (ST.bud)
+    extra.push(
+      ex({
+        src: 'Cost report',
+        file: ST.bud.file || '',
+        covers: `${fmt((ST.bud.items || []).length)} BOQ items · ${fmt((ST.bud.res || []).length)} resources`,
+        cut: 'Budget · cost report',
+        rows: (ST.bud.res || []).length,
+        amt: (ST.bud.res || []).reduce((x, r) => x + (r.bac || 0), 0),
+        merge: 'Latest read wins · 4 Forecast · read ' + String(ST.bud.at || '').slice(0, 10),
+        chk: '<span class="ok">✓</span>',
+      })
+    );
+  return DLGRP.map(([t, d, ks]) => {
+    const r = [
+      ...(D.files || []).filter((f) => ks.includes(f.src) && f.src !== 'prev').map(row),
+      ...(ks.includes('zsdps') ? extra : []),
+      ...(D.files || []).filter((f) => ks.includes(f.src) && f.src === 'prev').map(row),
+    ];
+    return r.length ? `<tr class="dlsec"><td colspan="${cols}">${esc(t)} <span>${esc(d)}</span></td></tr>${r.join('')}` : '';
+  }).join('');
+}
 function renderDlog() {
   const D = META.dlog || { files: [], cov: {}, ovl: [] },
     el = $('dlog'),
     cutYm = String(ST.cut).slice(0, 7),
     { tag, covers, chk } = dlHelp(D, cutYm);
-  const rows = D.files.map(
-    (f) =>
-      `<tr><td class="src">${DLSRC[f.src] || esc(f.src)}</td><td dir="auto">${esc(f.name)}</td><td>${covers(f)}</td><td>${tag(f.cut)}</td><td class="n">${f.rows == null ? '–' : fmt(f.rows)}</td><td class="n">${f.used == null ? '–' : fmt(f.used)}</td><td class="n">${f.amt == null ? '–' : fmt(f.amt)}</td><td class="mg">${esc(f.merge)}</td><td>${chk(f)}</td></tr>`
+  const row = (f) =>
+    `<tr><td class="src">${DLSRC[f.src] || esc(f.src)}</td><td dir="auto">${esc(f.name)}</td><td>${covers(f)}</td><td>${tag(f.cut)}</td><td class="n">${f.rows == null ? '–' : fmt(f.rows)}</td><td class="n">${f.used == null ? '–' : fmt(f.used)}</td><td class="n">${f.amt == null ? '–' : fmt(f.amt)}</td><td class="mg">${esc(f.merge)}</td><td>${chk(f)}</td></tr>`;
+  const rows = dlFlow(
+    D,
+    row,
+    (o) =>
+      `<tr><td class="src">${esc(o.src)}</td><td dir="auto">${esc(o.file)}</td><td>${esc(o.covers)}</td><td>${tag(o.cut)}</td><td class="n">${fmt(o.rows)}</td><td class="n">${fmt(o.rows)}</td><td class="n">${fmt(o.amt)}</td><td class="mg">${esc(o.merge)}</td><td>${o.chk}</td></tr>`
   );
-  const have = new Set(D.files.map((f) => f.src));
-  ['zscprg01', 'zscsrv1', 'zintc1', 'mb52', 'me2n', 'prev']
-    .filter((k) => !have.has(k))
-    .forEach((k) =>
-      rows.push(
-        `<tr class="nl"><td class="src">${DLSRC[k]}</td><td>not loaded</td><td colspan="6" class="help">${DLWHAT[k]}</td><td class="help">optional</td></tr>`
-      )
-    );
   const ok = Math.abs(R.diff) < 0.01;
   let h = `<div class="dlcard"><div class="dlh"><h3>This update – ${esc(META.built)}</h3><span class="help">which file gave what · how each source is cut and merged</span><span class="sp"></span><b class="${ok ? 'ok' : 'bad'}">Difference to CJI3: ${ok ? '0.00' : fmt2(R.diff)}</b></div>
-    <table class="dlt"><tr><th>Source</th><th>File</th><th>Covers</th><th>Cut type (found)</th><th class="n">Rows</th><th class="n">Used</th><th class="n">Amount</th><th>How it is merged</th><th>Check</th></tr>${rows.join('')}</table></div>`;
+    <table class="dlt"><tr><th>Source</th><th>File</th><th>Covers</th><th>Cut type (found)</th><th class="n">Rows</th><th class="n">Used</th><th class="n">Amount</th><th>How it is merged</th><th>Check</th></tr>${rows}</table></div>`;
   // coverage by month
   const srcs = ['cji3', 'zscprg01', 'zintc1'].filter((k) => D.cov && D.cov[k] && Object.keys(D.cov[k]).length);
   if (srcs.length) {

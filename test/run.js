@@ -2576,6 +2576,36 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.click('#dClose');
+    // a group that mixes items: the rate by item, and an item left out of the rate (it stays in the value)
+    const X = await q.evaluate(() => {
+      const C0 = __RES.data(),
+        e0 = C0.B.get('M|M030201'),
+        x = e0.act.filter((a) => a.unit === e0.unit && a.it.qtd > 0).sort((a, b) => a.it.qtd - b.it.qtd)[0];
+      if (!x) return null;
+      __WB.change([{ t: 'resx', v: JSON.stringify({ [x.it.bi + ':' + x.it.k]: 1 }) }], 'test: leave one item out of the rate');
+      const e1 = __RES.data().B.get('M|M030201');
+      return { aq0: e0.aq, aq1: e1.aq, q: x.it.qtd, av0: e0.av, av1: e1.av, xv: e1.xv, td: x.it.td, sp: e0.sp };
+    });
+    ok('…the spread of the item rates is known per group', !!X && X.sp >= 1, JSON.stringify(X));
+    if (X) {
+      eq('…an item left out of the rate leaves the actual quantity', X.aq1, X.aq0 - X.q, 0.001);
+      eq('…but stays in the actual value', X.av1, X.av0, 0.01);
+      eq('…its value is kept apart from the rate', X.xv, X.td, 0.01);
+      await q.evaluate(() => __WB.undo());
+    }
+    // Data log: the data flow in groups, only what is in use, the ZSDPS with it
+    await q.evaluate(() => {
+      __ST.tab = 'dlog';
+      document.getElementById('bDlog').click();
+    });
+    await q.waitForTimeout(400);
+    ok(
+      'Data log: SAP actuals · lookups · budget & your work, the ZSDPS listed, nothing "not loaded"',
+      await q.evaluate(() => {
+        const t = document.querySelector('#dlog .dlt').innerText;
+        return /SAP – actuals/i.test(t) && /Budget & your work/i.test(t) && /ZSDPS/.test(t) && !/not loaded/.test(t);
+      })
+    );
     ok('the difference to CJI3 stays 0', await q.evaluate(() => Math.abs(R.diff) < 0.01));
     await c22.close();
   }

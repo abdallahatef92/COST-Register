@@ -185,6 +185,7 @@ function applySnap(s, replaceLines) {
   if (s.bud && Array.isArray(s.bud.res)) ST.bud = s.bud;
   if (s.res && Array.isArray(s.res.r)) ST.res = s.res;
   ST.resmap = s.resmap && typeof s.resmap === 'object' ? { ...s.resmap } : {};
+  ST.resx = s.resx && typeof s.resx === 'object' ? { ...s.resx } : {};
   if (s.bdone && typeof s.bdone === 'object') ST.bdone = s.bdone;
   if (s.bx && typeof s.bx === 'object') ST.bx = s.bx;
   if (s.budMaps && typeof s.budMaps === 'object') ST.budMaps = s.budMaps;

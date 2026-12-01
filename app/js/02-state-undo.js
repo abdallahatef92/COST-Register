@@ -16,6 +16,7 @@ const ST = {
   unsc: META.unscState || { mode: 'none', pick: [] },
   unsView: 'o',
   rules: (META.rules || []).map((r) => ({ ...r })),
+  resx: {}, // Reports › Resources: items left out of the group rate ('<bucket>:<item key>' → 1)
   resmap: {}, // Reports › Resources: actual group → budget group ('M|M0302' → 'M|M0303', '-' = not a resource)
   wbsc: {}, // codes per WBS rule (Mapping rules › WBS rules): 'WBS|GL name' → { pkg, mnl, ce }
   xbk: -1,
@@ -66,6 +67,7 @@ function getC(c) {
   if (c.t === 'indgl') return JSON.stringify(ST.indgl || null);
   if (c.t === 'wbsc') return JSON.stringify(ST.wbsc || {});
   if (c.t === 'resmap') return JSON.stringify(ST.resmap || {});
+  if (c.t === 'resx') return JSON.stringify(ST.resx || {});
   if (c.t === 'uns') return JSON.stringify(ST.uns);
   if (c.t === 'unsc') return JSON.stringify(ST.unsc);
   if (c.t === 'depx') return JSON.stringify(ST.depx);
@@ -94,6 +96,10 @@ function setC(c, v) {
   }
   if (c.t === 'resmap') {
     ST.resmap = JSON.parse(v);
+    return;
+  }
+  if (c.t === 'resx') {
+    ST.resx = JSON.parse(v);
     return;
   }
   if (c.t === 'own') {
@@ -239,6 +245,7 @@ function snapshot() {
     rules: ST.rules,
     wbsc: ST.wbsc,
     resmap: ST.resmap,
+    resx: ST.resx,
     res: ST.res || null, // the resource budget read from the ZSDPS (Reports › Resources)
     uns: ST.uns,
     unsc: ST.unsc,
