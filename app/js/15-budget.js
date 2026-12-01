@@ -416,6 +416,50 @@ function renderBudget() {
 function budHead(title, sub) {
   return `<div class="bd-hd"><h2>${title}</h2><span class="bd-sub">${sub}</span><span class="bd-sp"></span><input type="search" class="bd-srch" data-bsr="1" value="${esc(ST.bsr || '')}" placeholder="Search…  code, resource, item"><span class="bd-sub">cost report: ${esc(ST.bud.file || '')} · read ${esc(String(ST.bud.at).slice(0, 10))}</span><button data-bud="read">Read again…</button><button data-bud="read" data-ask="1" title="Read the cost report and check which column the tool takes for each field">Check the columns…</button></div>`;
 }
+// the PKG navigation: the groups as chips (Civil · Arch · MEP …), the PKGs of the group picked as tabs that wrap (no sideways
+// scroll), and for a long list a picker with search and ‹ › to step PKG by PKG
+function budNav(C, p) {
+  const G = budGroups(budPkgs(C)),
+    all = G.flatMap((g) => g.p),
+    cur = G.find((g) => g.p.includes(p)),
+    gn = ST.bgrp === '*' ? '*' : ST.bgrp && G.some((g) => g.n === ST.bgrp) ? ST.bgrp : cur ? cur.n : '*',
+    shown = gn === '*' ? all : (G.find((g) => g.n === gn) || { p: all }).p,
+    i = all.indexOf(p),
+    eac = (x) => bK(budSum([...C.pk.get(x).values()]).eac),
+    chip = (n, k, c) => `<button class="bdn-c${gn === k ? ' on' : ''}" data-bng="${esc(k)}">${esc(n)}<small>${c}</small></button>`;
+  const pick =
+    all.length > 12
+      ? `<span class="bdn-p"><button data-bnstep="-1" title="Previous PKG"${i <= 0 ? ' disabled' : ''}>‹</button><input list="dl-bnp" data-bnpick="1" placeholder="Go to a PKG…  code or name" value=""><button data-bnstep="1" title="Next PKG"${i < 0 || i >= all.length - 1 ? ' disabled' : ''}>›</button><span class="bd-sub">${i + 1} of ${all.length}</span><datalist id="dl-bnp">${all.map((x) => `<option value="${esc(x)} · ${esc(budName(x))}">`).join('')}</datalist></span>`
+      : '';
+  return `<div class="bdn"><div class="bdn-r">${chip('All PKGs', '*', all.length)}${G.map((g) => chip(g.n, g.n, g.p.length)).join('')}${pick}</div>
+    <div class="bdn-t">${shown.map((x) => `<button class="${x === p ? 'on' : ''}" data-bnp="${esc(x)}" style="--bc:${budPkgColor(x)}"><b>${esc(x)}</b> ${esc(budName(x))}<small>EAC ${eac(x)}</small></button>`).join('')}</div></div>`;
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#bud [data-bnp],#bud [data-bng],#bud [data-bnstep]');
+  if (!t) return;
+  const C = budCalc(),
+    all = budGroups(budPkgs(C)).flatMap((g) => g.p);
+  if (t.dataset.bng !== undefined) {
+    ST.bgrp = t.dataset.bng;
+    const g = budGroups(budPkgs(C)).find((x) => x.n === ST.bgrp);
+    if (g && !g.p.includes(ST.bpk)) ST.bpk = g.p[0];
+  } else if (t.dataset.bnstep) ST.bpk = all[Math.max(0, Math.min(all.length - 1, all.indexOf(ST.bpk) + +t.dataset.bnstep))];
+  else ST.bpk = t.dataset.bnp;
+  ST.tab = 'bpkg';
+  render();
+});
+document.addEventListener('change', (e) => {
+  const t = e.target.closest('#bud [data-bnpick]');
+  if (!t) return;
+  const c = String(t.value).split('·')[0].trim(),
+    all = budGroups(budPkgs(budCalc())).flatMap((g) => g.p),
+    p = all.find((x) => x === c) || all.find((x) => (x + ' ' + budName(x)).toLowerCase().includes(String(t.value).toLowerCase()));
+  if (!p) return toast('No PKG ' + t.value);
+  ST.bpk = p;
+  ST.bgrp = '';
+  ST.tab = 'bpkg';
+  render();
+});
 // the PKG groups of the report (Civil · Arch · MEP …, from its Summary sheet); PKGs in no group come last
 function budGroups(ps) {
   const B = ST.bud,
@@ -615,6 +659,7 @@ function budPkgPage(el, C, p) {
       sumRow('Sum ' + BUD_GN[g], budSum(rs), 'bd-sum bd-gend', bc);
   }
   el.innerHTML =
+    budNav(C, p) +
     budHead(`${esc(p)} · ${esc(budName(p))}`, 'PKG · resource-wise · amounts in thousands (EGP 000) · yellow = you type it' + bfNote(pg)) +
     budKpi(T) +
     `<div class="bd-wrap"><table class="bd-t bd-pkg">${head}${body}${sumRow('TOTAL ' + esc(p), T, 'bd-tot')}</table></div>
@@ -776,23 +821,20 @@ function budSide(items) {
     'CA',
   ]);
   items.push(['data-gt="bprog"', ST.tab === 'bprog', '#2E7D32', 'Progress', '', 'done qty per BOQ item', '', undefined, 'Prg']);
-  const C = budCalc();
-  budGroups(budPkgs(C)).forEach((g, gi) =>
-    g.p.forEach((p) => {
-      const t = budSum([...C.pk.get(p).values()]);
-      items.push([
-        `data-gt="bpkg" data-bp="${esc(p)}"`,
-        ST.tab === 'bpkg' && ST.bpk === p,
-        PAL[gi % PAL.length],
-        p + ' ' + budName(p),
-        t.bac ? `<span${bCol(t.vac)}>${bK(t.vac)}</span>` : '',
-        g.n + ' · EAC ' + bK(t.eac),
-        '',
-        undefined,
-        p.replace(/^[A-Z]+-/, ''),
-      ]);
-    })
-  );
+  const C = budCalc(),
+    ps = budPkgs(C);
+  if (ps.length)
+    items.push([
+      `data-gt="bpkg" data-bp="${esc(ST.bpk && ps.includes(ST.bpk) ? ST.bpk : ps[0])}"`,
+      ST.tab === 'bpkg',
+      '#1F4E9A',
+      'PKG pages',
+      String(ps.length),
+      'EVM · ETC · EAC per PKG – pick a group, then a PKG',
+      '',
+      undefined,
+      'PKG',
+    ]);
 }
 
 // ---------------------------------------------------------------- reading the file, typing, pasting

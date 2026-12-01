@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.232",
+    "n": [
+      "4 Forecast › PKG pages: one tab instead of a long sideways row – the page starts with your groups as chips (All · Civil · Arch · MEP …) and the PKGs of that group as tabs that wrap",
+      "A long project (more than 12 PKGs) also gets a PKG picker with search and ‹ › to step PKG by PKG"
+    ]
+  },
+  {
     "v": "5.231",
     "n": [
       "New: Data in the menu – every table behind the register: the SAP files as uploaded (every column, from your data file), the register's Lines and Items with your codes, your rules, and the budget (ZSDPS, cost report)",

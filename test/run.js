@@ -1831,6 +1831,15 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.$eval('#side [data-gt="bpkg"]', (x) => x.click());
     await q.waitForTimeout(500);
     ok(
+      'PKG pages: one side tab; the page starts with the group chips and the PKGs as tabs that wrap, this PKG lit',
+      await q.evaluate(
+        () =>
+          document.querySelectorAll('#side [data-gt="bpkg"]').length === 1 &&
+          !!document.querySelector('#bud .bdn [data-bng="*"]') &&
+          !!document.querySelector('#bud .bdn-t [data-bnp="TST-01"].on')
+      )
+    );
+    ok(
       'PKG page: the groups Material and Subcontractor, the no-budget tag, the TOTAL row',
       await q.evaluate(
         () =>

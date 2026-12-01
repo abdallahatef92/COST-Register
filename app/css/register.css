@@ -754,3 +754,15 @@ td.c input.wbc{color:#2563EB;font-weight:600;border-color:#9DB8EA;background:#F3
 .dxtb td{height:27px;padding:0 8px;border-bottom:1px solid #F0F2F6;border-right:1px solid #F3F4F6;white-space:nowrap;max-width:360px;overflow:hidden;text-overflow:ellipsis}
 .dxtb td.n{text-align:right;font-variant-numeric:tabular-nums} .dxtb td.reg{background:#F7FAFE}
 .dxtb tfoot td{position:sticky;bottom:0;background:#F3F5F9;font-weight:700;border-top:1px solid #C9D3E3;z-index:2}
+
+/* Budget: PKG navigation – group chips, wrapping PKG tabs, a picker for long lists */
+.bdn{background:#fff;border:1px solid #DCE3EE;border-radius:10px;padding:8px 10px;margin:0 0 8px}
+.bdn-r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.bdn-c{border:1px solid #C9D3E3;background:#fff;border-radius:16px;padding:3px 12px;font-size:12.5px;cursor:pointer}
+.bdn-c small{margin-left:5px;opacity:.65} .bdn-c.on{background:#14254A;color:#fff;border-color:#14254A}
+.bdn-p{margin-left:auto;display:flex;align-items:center;gap:4px} .bdn-p input{width:230px;border:1px solid #C9D3E3;border-radius:7px;padding:3px 8px;font-size:12.5px}
+.bdn-p button{border:1px solid #C9D3E3;background:#fff;border-radius:6px;padding:2px 9px;font-weight:700;cursor:pointer} .bdn-p button:disabled{opacity:.35;cursor:default}
+.bdn-t{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px;border-top:1px solid #EEF1F5;padding-top:6px}
+.bdn-t button{border:0;background:none;border-radius:7px 7px 0 0;padding:5px 11px;text-align:left;cursor:pointer;font-size:12.5px;color:#1F2937;box-shadow:inset 0 -2px 0 transparent}
+.bdn-t button b{font-weight:700} .bdn-t button small{display:block;color:#6B7280;font-size:11px}
+.bdn-t button:hover{background:#F5F7FA} .bdn-t button.on{background:#F3F5F9;box-shadow:inset 0 3px 0 var(--bc,#2563EB);font-weight:700}
