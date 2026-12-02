@@ -21,16 +21,17 @@ const MODS = [
     ],
   },
   {
+    k: 'cod',
+    n: 'Coding',
+    g: [
+      ['Buckets', []], // filled from the register: one item per bucket ('bk:<i>'), with what is left to code
+      ['Decide', [['sec:adj', 'Decide', '↳', 'what is not in CJI3 yet – add it to the cost or not']]],
+    ],
+  },
+  {
     k: 'act',
     n: 'Actual',
     g: [
-      [
-        'Month close',
-        [
-          ['sec:cod', 'Code', '◫', 'give the new items their PKG, MNL and cost element'],
-          ['sec:adj', 'Decide', '↳', 'what is not in CJI3 yet – add it to the cost or not'],
-        ],
-      ],
       [
         'Overview',
         [
@@ -114,6 +115,7 @@ const MODI = ((d) =>
     ])
   ))({
   data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12"/>',
+  cod: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
   act: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   bud: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3"/><circle cx="16" cy="13.5" r="1.3"/>',
   fc: '<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M19 6h-4M19 6v4"/>',
@@ -122,11 +124,21 @@ const MODI = ((d) =>
 });
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
-const modItems = (m) => m.g.flatMap(([, its]) => its);
+// the groups of a module – Coding lists the buckets of the register
+const modGroups = (m) =>
+  m.k === 'cod'
+    ? m.g.map(([g, its]) =>
+        g === 'Buckets'
+          ? [g, BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element'])]
+          : [g, its]
+      )
+    : m.g;
+const modItems = (m) => modGroups(m).flatMap(([, its]) => its);
 // does a go spec match the page on screen?
 function modIs(go) {
   const t = ST.tab,
     rv = typeof RESV !== 'undefined' ? RESV.tab : 'm';
+  if (go.startsWith('bk:')) return secOf(t) === 'cod' && (t === 'sub' ? SUBI : ST.bk) === +go.slice(3);
   if (go.startsWith('sec:')) return secOf(t) === go.slice(4) && !(t === 'sub' && ST.sub !== 'bridge' && go === 'sec:chk');
   if (go.startsWith('rules:')) return t === 'rules' && (typeof MRV !== 'undefined' ? MRV.tab : 'g') === go.slice(6);
   if (go === 'res:x') return t === 'res' && rv === 'x';
@@ -147,6 +159,14 @@ function modNow() {
 function modGo(go) {
   sel.clear();
   if (go.startsWith('sec:')) return goSec(go.slice(4));
+  if (go.startsWith('bk:')) {
+    // a bucket: its Items (or SAP lines, if you were on them)
+    ST.bk = +go.slice(3);
+    ST.tab = ST.tab === 'lines' ? 'lines' : 'cod';
+    render();
+    $('wrap').scrollTop = 0;
+    return;
+  }
   if (go.startsWith('rules:')) {
     MRV.tab = go.slice(6);
     ST.tab = 'rules';
@@ -188,6 +208,10 @@ function modBadge(go) {
     const o = stepTasks('adj').filter((x) => !x.ok && !x.info).length;
     return o ? [String(o), 'w'] : ['✓', 'ok'];
   }
+  if (go.startsWith('bk:')) {
+    const x = leftStats().bk[+go.slice(3)];
+    return x && x.n ? [String(x.n), 'w'] : ['✓', 'ok'];
+  }
   if (go === 'bsum' || go === 'bpkg') return go === 'bsum' ? (ST.bud ? null : ['!', 'bad']) : null;
   if (go === 'rules:g') {
     const um = mapUnmapped();
@@ -203,7 +227,7 @@ function modBadge(go) {
   }
   return null;
 }
-const MODB = { data: 'sec:chk', act: 'sec:cod', fc: 'bsum', map: 'rules:g' };
+const MODB = { data: 'sec:chk', cod: 'sec:cod', fc: 'bsum', map: 'rules:g' };
 function renderMods() {
   const m = modNow();
   CURMOD = m.k;
@@ -215,7 +239,7 @@ function renderMods() {
   }).join('');
   $('nmod').innerHTML =
     `<div class="nmh"><small>${esc(m.n.toUpperCase())}</small></div>` +
-    m.g
+    modGroups(m)
       .map(
         ([g, its]) =>
           `<div class="ng">${esc(g.toUpperCase())}</div>${its
@@ -226,6 +250,7 @@ function renderMods() {
             .join('')}`
       )
       .join('');
+  document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
   // the month-close strip: which step you are on
   const mon = new Date(String(ST.cut) + 'T00:00:00');
   $('mcsT').textContent = 'Month close' + (isNaN(mon) ? '' : ' · ' + MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2));
@@ -235,7 +260,7 @@ document.addEventListener('click', (e) => {
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);
     CURMOD = m.k;
-    modGo(LASTM[m.k] || modItems(m)[0][0]);
+    modGo(LASTM[m.k] || (m.k === 'cod' ? 'sec:cod' : modItems(m)[0][0])); // Coding opens on the bucket with the most left
     return;
   }
   const it = e.target.closest('#nmod [data-mgo]');

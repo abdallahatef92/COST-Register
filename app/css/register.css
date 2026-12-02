@@ -804,3 +804,7 @@ header.top .mods{margin-left:10px;gap:5px}
 header.top .mod{padding:6px 12px;font-size:13.5px;gap:7px}
 @media (max-width:1500px){header.top .mod{padding:6px 10px;gap:6px} header.top .mod svg{width:16px;height:16px}}
 @media (max-width:1280px){header.top .mod span{display:none} header.top .mod.on span{display:inline}}
+/* no month-close strip and no Update button on every page (Update is in Data); in Coding the buckets are on the left */
+#mcs,#cUpd{display:none !important}
+body.modcod #side.tabs .ls{display:none}
+body.modcod #side.tabs{justify-content:flex-end;min-height:0}

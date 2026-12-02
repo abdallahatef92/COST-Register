@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.242",
+    "n": [
+      "Coding is its own module: the buckets (Material, Subcontractor, …) are in the left pane with what is left to code in each – no bucket tabs on top any more; Decide is under them",
+      "The month-close strip and ⇪ Update SAP files are no longer on every page – Update is in Data, and each module's badge shows what is open"
+    ]
+  },
+  {
     "v": "5.241",
     "n": [
       "Top bar: the modules stand out – each with its icon, the one you are in in white with a gold line; Mapping sits apart on the far right",

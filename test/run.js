@@ -58,7 +58,7 @@ const files = () =>
 // a choice in the menu: the mouse on the menu slides it open first (unpinned it is a strip of icons), as a user does
 const navClick = async (q, sel) => {
   // the menu of before (Reports, Mapping rules, Data …) is kept hidden behind the modules: its buttons still open their pages
-  if (await q.evaluate((s) => !!document.querySelector(s) && !!document.querySelector(s).closest('.nold,#nft'), sel))
+  if (await q.evaluate((s) => !!document.querySelector(s) && !!document.querySelector(s).closest('.nold,#nft,#mcs'), sel))
     return q.evaluate((s) => document.querySelector(s).click(), sel);
   await q.hover('#bPin');
   await q.waitForTimeout(400);
@@ -308,8 +308,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       for (const k of side) {
         const [gt, bk, uv, sv] = k.split('|');
         const n0 = errs.length;
-        await p.click(
-          `#side [data-gt="${gt}"]${bk ? `[data-bk="${bk}"]` : ''}${uv ? `[data-uv="${uv}"]` : ''}${sv ? `[data-sv="${sv}"]` : ''}`
+        await p.$eval(
+          `#side [data-gt="${gt}"]${bk ? `[data-bk="${bk}"]` : ''}${uv ? `[data-uv="${uv}"]` : ''}${sv ? `[data-sv="${sv}"]` : ''}`,
+          (x) => x.click()
         );
         await p.waitForTimeout(250);
         const filled = await p.evaluate(() => {
@@ -325,7 +326,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     }
     // Check page: every reconciliation check OK
     await p.evaluate(() => __GO('chk'));
-    await p.click('#side [data-gt="chk"]');
+    await p.$eval('#side [data-gt="chk"]', (x) => x.click());
     await p.waitForTimeout(300);
     eq('Check › no reconciliation line asks for a look', await p.$$eval('#chk .chk', (x) => x.length), 0, 0);
   }
@@ -333,7 +334,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   if (RUN('7')) {
     head('7. Coding, undo, Lines');
     await p.evaluate(() => __GO('cod'));
-    await p.click('#side [data-gt="cod"][data-bk="0"]');
+    await p.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
     await p.waitForTimeout(400);
     ok(
       'Code page: the guide is there (Start here, or the keys behind ⌨ Keys)',
@@ -383,7 +384,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       }
     }
     await p.evaluate(() => __GO('dash'));
-    await p.click('#side [data-rates]'); // Rates (Material first)
+    await p.$eval('#side [data-rates]', (x) => x.click()); // Rates (Material first)
     await p.waitForTimeout(800);
     ok('Code › Rate analysis (Material) opens', await p.$eval('#pg-mr', (e) => e.classList.contains('on') && e.innerText.length > 100));
     await p.evaluate(() => __GO('cod'));
@@ -396,7 +397,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     {
       const { ctx: c5, p: p5 } = await open(APP);
       await p5.evaluate(() => __GO('cod'));
-      await p5.click('#side [data-gt="cod"][data-bk="0"]');
+      await p5.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
       await p5.waitForTimeout(300);
       await p5.click('[data-cm="all"]:visible');
       await p5.waitForTimeout(400);
@@ -458,7 +459,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       ok('Ctrl+D copies the code from the row above', await p5.evaluate(() => __BK[0].items.filter((x) => x.pkg === 'T06').length === 2));
       // Subcontractor: same PO
       const si = await p5.evaluate(() => __BK.findIndex((b) => b.id === 'Subcontractor'));
-      await p5.click(`#side [data-gt="cod"][data-bk="${si}"]`);
+      await p5.$eval(`#side [data-gt="cod"][data-bk="${si}"]`, (x) => x.click());
       await p5.waitForTimeout(600);
       const sp = await p5.evaluate((si) => {
         const { L, S, N } = __D,
@@ -509,7 +510,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     {
       const { ctx: c6, p: p6 } = await open(APP);
       await p6.evaluate(() => __GO('cod'));
-      await p6.click('#side [data-gt="cod"][data-bk="0"]');
+      await p6.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
       await p6.waitForTimeout(300);
       const ks = await p6.$$eval('#tb tr.it', (x) => x.slice(0, 2).map((tr) => tr.dataset.k));
       const i1 = (await p6.$$('#tb input[data-f="ce"]'))[0];
@@ -549,7 +550,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         'SP-17'
       );
       await p6.evaluate(() => __GO('chk'));
-      await p6.click('#side [data-gt="log"]');
+      await p6.$eval('#side [data-gt="log"]', (x) => x.click());
       await p6.waitForTimeout(400);
       ok('…and it is in the Changes log', /Codes in capitals/.test(await p6.$eval('#pages .page.on', (e) => e.innerText)));
       eq('difference stays 0', await p6.evaluate(() => R.diff), 0);
@@ -581,7 +582,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         '…under the mouse it slides open over the page with its words, the page does not move',
         (await navW()) > 200 &&
           (await mainL()) < 90 &&
-          (await p7.$eval('#nav', (e) => /MONTH CLOSE/.test(e.innerText) && /REPORTS/.test(e.innerText)))
+          (await p7.$eval('#nav', (e) => /OVERVIEW/.test(e.innerText) && /REPORTS/.test(e.innerText)))
       );
       await p7.mouse.move(900, 500);
       await p7.waitForTimeout(450);
@@ -590,17 +591,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p7.mouse.move(900, 500);
       await p7.waitForTimeout(450);
       ok(
-        '📌 pins it open: the pages of the module in groups (Actual: MONTH CLOSE · OVERVIEW · ANALYSIS · REPORTS), the page moves over',
+        '📌 pins it open: the pages of the module in groups (Actual: OVERVIEW · ANALYSIS · REPORTS), the page moves over',
         (await navW()) > 200 &&
           (await mainL()) > 200 &&
-          (await p7.$eval(
-            '#nav',
-            (e) =>
-              /MONTH CLOSE/.test(e.textContent) &&
-              /OVERVIEW/.test(e.textContent) &&
-              /ANALYSIS/.test(e.textContent) &&
-              /REPORTS/.test(e.textContent)
-          ))
+          (await p7.$eval('#nav', (e) => /OVERVIEW/.test(e.textContent) && /ANALYSIS/.test(e.textContent) && /REPORTS/.test(e.textContent)))
       );
       await p7.evaluate(() => __GO('cod'));
       await p7.waitForTimeout(450);
@@ -643,7 +637,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p7.evaluate(() => __GO('dash'));
       await p7.waitForTimeout(300);
       // Cost flow: the bands (plus the credits that cannot be drawn) are the cost to date
-      await p7.click('#side [data-gt="flow"]');
+      await p7.$eval('#side [data-gt="flow"]', (x) => x.click());
       await p7.waitForTimeout(700);
       const fl = await p7.evaluate(() => {
         const t = document.querySelector('#flow .flh').textContent,
@@ -850,7 +844,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p8.click('[data-xsm=""]');
       await p8.waitForTimeout(500);
       // 2 Expenses per month
-      await p8.click('#side [data-xp="month"]');
+      await p8.$eval('#side [data-xp="month"]', (x) => x.click());
       await p8.waitForTimeout(1000);
       ok(
         'Per month: grouped by bucket (+ / −)',
@@ -958,7 +952,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         ok('…its To date amounts add up to the cost to date', Math.abs(last - td8) <= 5, String(last));
       }
       // 3 Indirect per month
-      await p8.click('#side [data-xp="ind"]');
+      await p8.$eval('#side [data-xp="ind"]', (x) => x.click());
       await p8.waitForTimeout(1000);
       {
         const g = await p8.evaluate(() => {
@@ -1021,7 +1015,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               R.D.cols.some((c) => c.k === 'pkg')
           )
         );
-        await p8.click('#side [data-xp="ind"]');
+        await p8.$eval('#side [data-xp="ind"]', (x) => x.click());
         await p8.waitForTimeout(600);
       }
       {
@@ -1058,7 +1052,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         });
         await p8.evaluate(() => __GO('cod'));
         await p8.waitForTimeout(400);
-        await p8.click(`#side [data-gt="cod"][data-bk="${it0.b}"]`);
+        await p8.$eval(`#side [data-gt="cod"][data-bk="${it0.b}"]`, (x) => x.click());
         await p8.waitForTimeout(400);
         await p8.click('[data-cm="all"]:visible');
         await p8.waitForTimeout(300);
@@ -1079,7 +1073,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await lp.press('Tab');
         await p8.waitForTimeout(500);
         await p8.evaluate(() => __GO('xp'));
-        await p8.click('#side [data-xp="month"]');
+        await p8.$eval('#side [data-xp="month"]', (x) => x.click());
         await p8.waitForTimeout(800);
         eq(
           "Per month respects a hand-coded line: its own row with the line's code",
@@ -1093,7 +1087,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           ),
           ['T31', 'T32']
         );
-        await p8.click('#side [data-xp="month"]');
+        await p8.$eval('#side [data-xp="month"]', (x) => x.click());
         await p8.waitForTimeout(800);
         await p8.fill('#q', it0.code);
         await p8.waitForTimeout(700);
@@ -1116,7 +1110,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         ok('…and the two rows add up to the item', Math.abs(t2 - w2) <= 1, t2 + ' vs ' + w2);
       }
       await p8.evaluate(() => __GO('xp'));
-      await p8.click('#side [data-xp="month"]');
+      await p8.$eval('#side [data-xp="month"]', (x) => x.click());
       await p8.waitForTimeout(800);
       await p8.evaluate(() => document.querySelector('#th .fb').click());
       await p8.waitForTimeout(300);
@@ -1131,7 +1125,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         const si = await p8.evaluate(() => __BK.findIndex((x) => x.id === 'Subcontractor'));
         await p8.evaluate(() => __GO('cod'));
         await p8.waitForTimeout(300);
-        await p8.click(`#side .rh[data-bk="${si}"]`);
+        await p8.$eval(`#side .rh[data-bk="${si}"]`, (x) => x.click());
         await p8.waitForTimeout(400);
         await p8.click('.ctabs [data-cv="subpo"]');
         await p8.waitForTimeout(800);
@@ -1142,7 +1136,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           )
         );
         await p8.evaluate(() => __GO('dash'));
-        await p8.click('#side [data-rates]');
+        await p8.$eval('#side [data-rates]', (x) => x.click());
         await p8.waitForTimeout(500);
         await p8.click('[data-rt="s"]'); // Rates › Subcontractor
         await p8.waitForTimeout(800);
@@ -1157,7 +1151,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           )
         );
         await p8.evaluate(() => __GO('chk'));
-        await p8.click('#side [data-sv="bridge"]');
+        await p8.$eval('#side [data-sv="bridge"]', (x) => x.click());
         await p8.waitForTimeout(600);
         ok('Check › Bridge to CJI3', await p8.evaluate(() => __ST.sub === 'bridge' && __SEC() === 'chk'));
         await navClick(p8, '#nrep [data-ngo="sub:reg"]'); // its one home: the Reports menu
@@ -1197,7 +1191,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       else {
         await p10.evaluate(() => __GO('adj'));
         await p10.waitForTimeout(300);
-        await p10.click('#side [data-gt="own"]');
+        await p10.$eval('#side [data-gt="own"]', (x) => x.click());
         await p10.waitForTimeout(700);
         ok(
           'Adjust › Owner-supplied material lists every material with quantity and no amount',
@@ -1209,12 +1203,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             __GO('chk');
             return true;
           })) &&
-            (await p10.click('#side [data-gt="chk"]'),
+            (await p10.$eval('#side [data-gt="chk"]', (x) => x.click()),
             await p10.waitForTimeout(400),
             await p10.evaluate(() => /Owner-supplied material/.test(document.querySelector('#pages .page.on').innerText)))
         );
         await p10.evaluate(() => __GO('adj'));
-        await p10.click('#side [data-gt="own"]');
+        await p10.$eval('#side [data-gt="own"]', (x) => x.click());
         await p10.waitForTimeout(500);
         const k = await p10.$eval('#tb input.ownr', (x) => x.dataset.k),
           td0 = await p10.evaluate(() => R.toDate),
@@ -1564,7 +1558,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await q.evaluate(() => __GO('adj'));
         await q.waitForTimeout(300);
         if (await q.$('#side [data-gt="own"]')) {
-          await q.click('#side [data-gt="own"]');
+          await q.$eval('#side [data-gt="own"]', (x) => x.click());
           await q.waitForTimeout(500);
           const ow = await q.$('#ownAll');
           if (ow) {
@@ -1579,7 +1573,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       }
       await q.evaluate(() => __GO('adj'));
       await q.waitForTimeout(300);
-      await q.click('#side [data-gt="adjl"]');
+      await q.$eval('#side [data-gt="adjl"]', (x) => x.click());
       await q.waitForTimeout(900);
       const g = await q.evaluate(() => ({
         diff: R.diff,
@@ -1636,7 +1630,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       // Expenses › Per month: Source filter
       await q.evaluate(() => __GO('xp'));
       await q.waitForTimeout(300);
-      await q.click('#side [data-xp="month"]');
+      await q.$eval('#side [data-xp="month"]', (x) => x.click());
       await q.waitForTimeout(800);
       const tdSum = () =>
         q.evaluate(() => {
@@ -2258,7 +2252,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => __GO('adj'));
       await q.waitForTimeout(400);
       if (await q.$('#side [data-gt="uns"][data-uv="o"]')) {
-        await q.click('#side [data-gt="uns"][data-uv="o"]');
+        await q.$eval('#side [data-gt="uns"][data-uv="o"]', (x) => x.click());
         await q.waitForTimeout(500);
         await q.evaluate(() => document.getElementById('uNone').click());
         await q.waitForTimeout(400);
@@ -2683,12 +2677,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await c23.close();
   }
   if (RUN('7v')) {
-    head('7v. Two-layer navigation: modules on top, their pages on the left, the month-close strip, the footer bar');
+    head('7v. Two-layer navigation: modules on top, their pages on the left, Coding with the buckets on the left, the footer bar');
     const { ctx: c24, p: q } = await open(APP);
     eq(
-      'the top bar: Data · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
+      'the top bar: Data · Coding · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.textContent.replace(/[\d✓!.k]+$/, '').trim())),
-      ['Data', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
+      ['Data', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
     );
     ok(
       '…it opens on Actual (the Summary), the Actual pages on the left',
@@ -2718,21 +2712,33 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       'Mapping › WBS rules opens the WBS rules tab',
       await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul [data-mrt="w"].on'))
     );
-    // the strip: a step opens its page in its module
-    await q.click('#tabs [data-s="cod"]');
+    // Coding: the buckets on the left (not as tabs on top), each with what is left to code
+    await q.click('#mods [data-mod="cod"]');
     await q.waitForTimeout(500);
+    const K = await q.evaluate(() => ({
+      m: __MOD.now(),
+      tab: __ST.tab,
+      items: document.querySelectorAll('#nmod [data-mgo^="bk:"]').length,
+      bk: __BK.length,
+      lit: !!document.querySelector('#nmod [data-mgo^="bk:"].on'),
+      topTabs: getComputedStyle(document.querySelector('#side .ls') || document.body).display,
+    }));
     ok(
-      'the month-close strip: 2 Code opens Actual › Code',
+      'Coding: every bucket on the left, one lit; no bucket tabs on top',
+      K.m === 'cod' && K.tab === 'cod' && K.items === K.bk && K.lit && K.topTabs === 'none',
+      JSON.stringify(K)
+    );
+    await q.click('#nmod [data-mgo="bk:0"]');
+    await q.waitForTimeout(400);
+    ok('…a bucket on the left opens its items', await q.evaluate(() => __ST.tab === 'cod' && __ST.bk === 0));
+    ok(
+      'the month-close strip and ⇪ Update SAP files are not on the pages',
       await q.evaluate(
         () =>
-          __MOD.now() === 'act' &&
-          ['cod', 'lines'].includes(__ST.tab) &&
-          document.querySelector('#nmod [data-mgo="sec:cod"]').classList.contains('on')
+          getComputedStyle(document.getElementById('mcs')).display === 'none' &&
+          getComputedStyle(document.getElementById('cUpd')).display === 'none'
       )
     );
-    await q.click('#tabs [data-s="chk"]');
-    await q.waitForTimeout(400);
-    ok('…1 Update opens Data › Update', await q.evaluate(() => __MOD.now() === 'data' && __ST.tab === 'last'));
     ok(
       'the footer bar stays (CJI3 · To date · Difference)',
       await q.evaluate(
@@ -3048,7 +3054,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const { ctx: c11, p: p11 } = await open(APP);
       await p11.evaluate(() => __GO('chk'));
       await p11.waitForTimeout(300);
-      await p11.click('#side [data-gt="dlog"]');
+      await p11.$eval('#side [data-gt="dlog"]', (x) => x.click());
       await p11.waitForTimeout(700);
       ok(
         'Check › Data log: this build, coverage by month',
@@ -3360,7 +3366,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       'T77'
     );
     await q.evaluate(() => __GO('chk'));
-    await q.click('#side [data-gt="dlog"]');
+    await q.$eval('#side [data-gt="dlog"]', (x) => x.click());
     await q.waitForTimeout(800);
     ok(
       'Data log compares with the last update: the CJI3 grew by the month the first file did not have',
@@ -3666,7 +3672,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     eq('…your code came along', await q.evaluate((kk) => __BK.flatMap((b) => b.items).find((x) => x.k === kk).pkg, k), 'T66');
     await q.evaluate(() => __GO('chk'));
-    await q.click('#side [data-gt="dlog"]');
+    await q.$eval('#side [data-gt="dlog"]', (x) => x.click());
     await q.waitForTimeout(800);
     ok(
       'Data log › Updates: both updates with their SAP files',
