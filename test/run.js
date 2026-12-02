@@ -2686,9 +2686,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7v. Two-layer navigation: modules on top, their pages on the left, the month-close strip, the footer bar');
     const { ctx: c24, p: q } = await open(APP);
     eq(
-      'the top bar: Data · Mapping · Actual · Budget · Forecast · Client Invoice',
+      'the top bar: Data · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.textContent.replace(/[\d✓!.k]+$/, '').trim())),
-      ['Data', 'Mapping', 'Actual', 'Budget', 'Forecast', 'Client Invoice']
+      ['Data', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
     );
     ok(
       '…it opens on Actual (the Summary), the Actual pages on the left',

@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.241",
+    "n": [
+      "Top bar: the modules stand out – each with its icon, the one you are in in white with a gold line; Mapping sits apart on the far right",
+      "More room for the modules: the tool name and version are on the logo (hover it)"
+    ]
+  },
+  {
     "v": "5.24",
     "n": [
       "New layout in two layers: the modules on top – Data · Mapping · Actual · Budget · Forecast · Client Invoice – each with its badge; the left pane lists the pages and reports of the module you are in",

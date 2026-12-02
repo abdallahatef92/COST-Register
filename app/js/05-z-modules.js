@@ -21,30 +21,6 @@ const MODS = [
     ],
   },
   {
-    k: 'map',
-    n: 'Mapping',
-    g: [
-      [
-        'Mapping rules',
-        [
-          ['rules:g', 'GL list', '◎', 'GL → bucket · group · indirect'],
-          ['rules:d', 'Document types', '↳', 'checked first'],
-          ['rules:w', 'WBS rules', '↳', 'one WBS per line – its bucket and its codes'],
-          ['rules:s', 'Special rules', '↳', 'the few exceptions'],
-          ['rules:i', 'Indirect', '↳', 'heads and cost elements'],
-          ['rules:y', 'Your rules', '↳', 'your own rules · settings'],
-        ],
-      ],
-      [
-        'Codes',
-        [
-          ['pkl', 'PKG names', '▦', 'the name of every PKG'],
-          ['res:x', 'Resources mapping', '↳', 'actual groups → budget groups'],
-        ],
-      ],
-    ],
-  },
-  {
     k: 'act',
     n: 'Actual',
     g: [
@@ -104,7 +80,46 @@ const MODS = [
     ],
   },
   { k: 'inv', n: 'Client Invoice', g: [['Billing', [['cinv', 'Client invoices', '▤', 'invoice register · WBS × month · margin']]]] },
+  {
+    k: 'map',
+    n: 'Mapping',
+    g: [
+      [
+        'Mapping rules',
+        [
+          ['rules:g', 'GL list', '◎', 'GL → bucket · group · indirect'],
+          ['rules:d', 'Document types', '↳', 'checked first'],
+          ['rules:w', 'WBS rules', '↳', 'one WBS per line – its bucket and its codes'],
+          ['rules:s', 'Special rules', '↳', 'the few exceptions'],
+          ['rules:i', 'Indirect', '↳', 'heads and cost elements'],
+          ['rules:y', 'Your rules', '↳', 'your own rules · settings'],
+        ],
+      ],
+      [
+        'Codes',
+        [
+          ['pkl', 'PKG names', '▦', 'the name of every PKG'],
+          ['res:x', 'Resources mapping', '↳', 'actual groups → budget groups'],
+        ],
+      ],
+    ],
+  },
 ];
+// the module icons (line icons, as the menu's)
+const MODI = ((d) =>
+  Object.fromEntries(
+    Object.entries(d).map(([k, v]) => [
+      k,
+      `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${v}</svg>`,
+    ])
+  ))({
+  data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12"/>',
+  act: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  bud: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3"/><circle cx="16" cy="13.5" r="1.3"/>',
+  fc: '<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M19 6h-4M19 6v4"/>',
+  inv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
+  map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
+});
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
 const modItems = (m) => m.g.flatMap(([, its]) => its);
@@ -196,7 +211,7 @@ function renderMods() {
   if (on) LASTM[m.k] = on[0];
   $('mods').innerHTML = MODS.map((x) => {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
-    return `<button class="mod${x.k === m.k ? ' on' : ''}" data-mod="${x.k}">${esc(x.n)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+    return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span>${esc(x.n)}</span>${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
   $('nmod').innerHTML =
     `<div class="nmh"><small>${esc(m.n.toUpperCase())}</small></div>` +
