@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.24",
+    "n": [
+      "New layout in two layers: the modules on top – Data · Mapping · Actual · Budget · Forecast · Client Invoice – each with its badge; the left pane lists the pages and reports of the module you are in",
+      "The month close stays in view as a strip under the top bar: 1 Update › 2 Code › 3 Decide › 4 Forecast – each step opens its page in its module",
+      "Mapping is its own module: GL list, document types, WBS rules, special rules, indirect, your rules, PKG names and the resources mapping",
+      "The pages, the 📌 pin and the footer bar are unchanged"
+    ]
+  },
+  {
     "v": "5.232",
     "n": [
       "4 Forecast › PKG pages: one tab instead of a long sideways row – the page starts with your groups as chips (All · Civil · Arch · MEP …) and the PKGs of that group as tabs that wrap",

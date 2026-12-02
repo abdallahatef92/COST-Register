@@ -1,0 +1,232 @@
+// =====================================================================================  two-layer navigation: the modules on top, the module's pages on the left
+// Top bar = the main modules (Data · Mapping · Actual · Budget · Forecast · Client Invoice). Left pane = the pages and reports of
+// the module picked, in groups. The month close (1 Update › 2 Code › 3 Decide › 4 Forecast) is a strip under the top bar –
+// each step opens its page in its module. The pages themselves (and their own tabs) are unchanged.
+// A left item is a "go" spec: a page id, 'sec:<step>' (a month-close step), 'rules:<tab>', 'res:x', 'sub:reg', 'rates', 'gl'.
+const MODS = [
+  {
+    k: 'data',
+    n: 'Data',
+    g: [
+      ['Month close', [['sec:chk', 'Update', '◎', 'the SAP files are in and every line ties to CJI3']]],
+      [
+        'Data',
+        [
+          ['data', 'Data explorer', '▦', 'every table behind the register – filter and export'],
+          ['dlog', 'Data log', '▤', 'every file read, what it covers and how it is merged'],
+          ['log', 'Changes', '▤', 'every change you made, with time'],
+          ['more', 'Files & settings', '⋯', 'data file · import / save codes · VAT · monthly job · new project'],
+        ],
+      ],
+    ],
+  },
+  {
+    k: 'map',
+    n: 'Mapping',
+    g: [
+      [
+        'Mapping rules',
+        [
+          ['rules:g', 'GL list', '◎', 'GL → bucket · group · indirect'],
+          ['rules:d', 'Document types', '↳', 'checked first'],
+          ['rules:w', 'WBS rules', '↳', 'one WBS per line – its bucket and its codes'],
+          ['rules:s', 'Special rules', '↳', 'the few exceptions'],
+          ['rules:i', 'Indirect', '↳', 'heads and cost elements'],
+          ['rules:y', 'Your rules', '↳', 'your own rules · settings'],
+        ],
+      ],
+      [
+        'Codes',
+        [
+          ['pkl', 'PKG names', '▦', 'the name of every PKG'],
+          ['res:x', 'Resources mapping', '↳', 'actual groups → budget groups'],
+        ],
+      ],
+    ],
+  },
+  {
+    k: 'act',
+    n: 'Actual',
+    g: [
+      [
+        'Month close',
+        [
+          ['sec:cod', 'Code', '◫', 'give the new items their PKG, MNL and cost element'],
+          ['sec:adj', 'Decide', '↳', 'what is not in CJI3 yet – add it to the cost or not'],
+        ],
+      ],
+      [
+        'Overview',
+        [
+          ['sum', 'Summary', '▤', 'the month on one screen'],
+          ['mon', 'Month', '▤', 'one month: what accrued, its codes, what is left'],
+          ['xpm', 'Expenses', '▤', 'every item by month'],
+        ],
+      ],
+      [
+        'Analysis',
+        [
+          ['flow', 'Cost flow', '↳', 'bucket › PKG'],
+          ['drv', 'Cost drivers', '↳', 'rates and monthly costs'],
+          ['psum', 'PKG summary', '↳', 'Direct by PKG · Indirect by cost element'],
+          ['gl', 'GL · WBS', '↳', 'by cost element or WBS'],
+          ['rates', 'Rates', '↳', 'rate per unit by month'],
+        ],
+      ],
+      ['Reports', [['sub:reg', 'PO register', '▤', 'every PO and its status']]],
+    ],
+  },
+  {
+    k: 'bud',
+    n: 'Budget',
+    g: [
+      [
+        'Cost report',
+        [
+          ['bca', 'Cost Analysis', '◫', 'BOQ items and their resources'],
+          ['bprog', 'Progress', '↳', 'done qty per BOQ item'],
+        ],
+      ],
+      ['Analysis', [['res', 'Resources', '▤', 'ZSDPS budget against the actuals – qty and rate']]],
+    ],
+  },
+  {
+    k: 'fc',
+    n: 'Forecast',
+    g: [
+      [
+        'Month close',
+        [
+          ['bsum', 'All PKGs', '◫', 'EAC per PKG, grouped as your report'],
+          ['bpkg', 'PKG pages', '↳', 'EVM · ETC · EAC per PKG'],
+        ],
+      ],
+    ],
+  },
+  { k: 'inv', n: 'Client Invoice', g: [['Billing', [['cinv', 'Client invoices', '▤', 'invoice register · WBS × month · margin']]]] },
+];
+let CURMOD = '';
+const LASTM = {}; // the last page opened in each module (a module opens where you left it)
+const modItems = (m) => m.g.flatMap(([, its]) => its);
+// does a go spec match the page on screen?
+function modIs(go) {
+  const t = ST.tab,
+    rv = typeof RESV !== 'undefined' ? RESV.tab : 'm';
+  if (go.startsWith('sec:')) return secOf(t) === go.slice(4) && !(t === 'sub' && ST.sub !== 'bridge' && go === 'sec:chk');
+  if (go.startsWith('rules:')) return t === 'rules' && (typeof MRV !== 'undefined' ? MRV.tab : 'g') === go.slice(6);
+  if (go === 'res:x') return t === 'res' && rv === 'x';
+  if (go === 'res') return t === 'res' && rv !== 'x';
+  if (go === 'sub:reg') return t === 'sub' && ST.sub === 'reg';
+  if (go === 'rates') return t === 'mrate' || (t === 'sub' && ST.sub === 'pkg');
+  if (go === 'gl') return t === 'gl' || t === 'wbs';
+  if (go === 'bpkg') return t === 'bpkg';
+  return t === go;
+}
+// the module of the page on screen: the one picked if the page is in it, else the first module that has it
+function modNow() {
+  const cur = MODS.find((m) => m.k === CURMOD);
+  if (cur && modItems(cur).some(([go]) => modIs(go))) return cur;
+  return MODS.find((m) => modItems(m).some(([go]) => modIs(go))) || cur || MODS[2];
+}
+// open a go spec
+function modGo(go) {
+  sel.clear();
+  if (go.startsWith('sec:')) return goSec(go.slice(4));
+  if (go.startsWith('rules:')) {
+    MRV.tab = go.slice(6);
+    ST.tab = 'rules';
+  } else if (go === 'res:x') {
+    RESV.tab = 'x';
+    ST.tab = 'res';
+  } else if (go === 'res') {
+    if (RESV.tab === 'x') RESV.tab = 'm';
+    ST.tab = 'res';
+  } else if (go === 'sub:reg') {
+    ST.tab = 'sub';
+    return goSub('reg');
+  } else if (go === 'rates') {
+    if (ST.rates === 's' || MATI < 0) {
+      ST.tab = 'sub';
+      return goSub('rate');
+    }
+    ST.tab = 'mrate';
+    ST.bk = MATI;
+  } else if (go === 'gl') ST.tab = ST.glw || 'gl';
+  else if (go === 'bpkg') {
+    ST.tab = 'bpkg';
+    if (ST.bud) {
+      const ps = budPkgs(budCalc());
+      if (!ST.bpk || !ps.includes(ST.bpk)) ST.bpk = ps[0];
+    }
+  } else ST.tab = go;
+  render();
+  $('wrap').scrollTop = 0;
+}
+// the badge of a left item / a module
+function modBadge(go) {
+  if (go === 'sec:chk') return Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale() ? ['✓', 'ok'] : ['!', 'bad'];
+  if (go === 'sec:cod') {
+    const n = leftStats().n;
+    return n ? [n > 999 ? Math.round(n / 100) / 10 + 'k' : String(n), 'w'] : ['✓', 'ok'];
+  }
+  if (go === 'sec:adj') {
+    const o = stepTasks('adj').filter((x) => !x.ok && !x.info).length;
+    return o ? [String(o), 'w'] : ['✓', 'ok'];
+  }
+  if (go === 'bsum' || go === 'bpkg') return go === 'bsum' ? (ST.bud ? null : ['!', 'bad']) : null;
+  if (go === 'rules:g') {
+    const um = mapUnmapped();
+    return um ? [String(um), 'bad'] : ['✓', 'ok'];
+  }
+  if (go === 'pkl') {
+    const nn = pkNoName().length;
+    return nn ? [String(nn), 'w'] : null;
+  }
+  if (go === 'res:x' && ST.res && typeof resData === 'function') {
+    const u = (resData() || { U: [] }).U.length;
+    return u ? [String(u), 'w'] : null;
+  }
+  return null;
+}
+const MODB = { data: 'sec:chk', act: 'sec:cod', fc: 'bsum', map: 'rules:g' };
+function renderMods() {
+  const m = modNow();
+  CURMOD = m.k;
+  const on = modItems(m).find(([go]) => modIs(go));
+  if (on) LASTM[m.k] = on[0];
+  $('mods').innerHTML = MODS.map((x) => {
+    const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
+    return `<button class="mod${x.k === m.k ? ' on' : ''}" data-mod="${x.k}">${esc(x.n)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+  }).join('');
+  $('nmod').innerHTML =
+    `<div class="nmh"><small>${esc(m.n.toUpperCase())}</small></div>` +
+    m.g
+      .map(
+        ([g, its]) =>
+          `<div class="ng">${esc(g.toUpperCase())}</div>${its
+            .map(([go, l, ic, d]) => {
+              const b = modBadge(go);
+              return `<button class="nlk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"><span class="ni">${ic || '▤'}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`;
+            })
+            .join('')}`
+      )
+      .join('');
+  // the month-close strip: which step you are on
+  const mon = new Date(String(ST.cut) + 'T00:00:00');
+  $('mcsT').textContent = 'Month close' + (isNaN(mon) ? '' : ' · ' + MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2));
+}
+document.addEventListener('click', (e) => {
+  const md = e.target.closest('#mods [data-mod]');
+  if (md) {
+    const m = MODS.find((x) => x.k === md.dataset.mod);
+    CURMOD = m.k;
+    modGo(LASTM[m.k] || modItems(m)[0][0]);
+    return;
+  }
+  const it = e.target.closest('#nmod [data-mgo]');
+  if (it) {
+    CURMOD = modNow().k;
+    modGo(it.dataset.mgo);
+  }
+});
+globalThis.__MOD = { now: () => modNow().k, go: modGo, MODS }; // for the checks (test/run.js)

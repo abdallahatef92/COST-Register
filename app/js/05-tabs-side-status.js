@@ -243,7 +243,7 @@ function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
     stepName = n >= 0 ? n + 1 + ' ' + SECS.find((x) => x[0] === sec)[1] : '',
-    grp = n >= 0 ? 'Month close' : sec === 'data' ? 'Data' : ['rul', 'codes', 'more'].includes(sec) ? 'Settings' : 'Reports';
+    grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoice)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
@@ -1179,6 +1179,7 @@ function render() {
   /* Dashboard reopens its own pages, not the packages */ renderGuide();
   renderCodMiss();
   navBadges();
+  renderMods();
   renderProg();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.s === secOf(ST.tab)));
   const isOv = ST.tab === 'sub' && ST.sub === 'ov',

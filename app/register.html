@@ -16,6 +16,7 @@
   <span class="brand" title="Cost Register __VER__"><img class="bl1" src="__LOGO__" alt="Alshorouk Construction Company"><img class="bl2" src="__MARK__" alt=""></span>
   <span class="tname">Cost Register <small>__VER__</small></span>
   <div class="crumb"><span id="hsub"></span><span class="cs">›</span><span id="hgrp"></span><span class="cs" id="hgs">›</span><b id="hpage"></b></div>
+  <div class="mods" id="mods"></div>
   <div class="sp"></div>
   <label class="cut" title="Cut date – the month you are closing. Click to change"><span><small>CUT</small><select id="cut"></select></span></label>
   <span id="hasv"></span>
@@ -24,8 +25,8 @@
 <nav id="nav"><div class="nin">
   <button id="bPin" title="Pin the menu open – unpinned it folds to a strip and slides open under the mouse"><span class="ni">📌</span><span class="tx">Pin</span></button>
   <div class="nprj" id="nprj"></div>
-  <div class="ng">MONTH CLOSE</div>
-  <div class="secs" id="tabs"></div>
+  <div id="nmod"></div>
+  <div class="nold" hidden>
   <div class="ng">REPORTS</div>
   <div class="nrep" id="nrep"></div>
   <button id="bReports" class="nlk" title="Every report: cost, budget, client, subcontract, material"><span class="ni">⋯</span><span class="tx">All reports</span></button>
@@ -35,14 +36,15 @@
   <button id="bRules" class="nlk" title="How every CJI3 line gets its bucket and its indirect cost element"><span class="ni">◎</span><span class="tx">Mapping rules</span><span class="nst" id="rulSt"></span></button>
   <button id="bData" class="nlk" title="The SAP files in this register and the months they cover"><span class="ni">⇅</span><span class="tx">Data files</span><span class="nst" id="dataSt"></span></button>
   <button id="bPkl" class="nlk nfo" title="Your PKG list: the name of every PKG"><span class="ni">▦</span><span class="tx">PKG names</span><span class="nst" id="pklSt"></span></button>
+  </div>
   <div class="nsp"></div>
-  <div class="nft" id="nft">
+  <div class="nft" id="nft" hidden>
     <button id="bMore" class="nlk" title="Data log, data file, import / save codes, VAT, monthly job, new project"><span class="ni">⋯</span><span class="tx">More</span></button>
   </div></div>
   <div class="din" id="din" hidden></div></nav>
 <div id="repm" class="repm" hidden></div>
 <div id="repm" class="repm" hidden></div>
-<div id="mainrow"><div id="cmdbar" class="cmdbar"><button id="cUpd" class="pri" title="Update the register with the new SAP files">⇪ Update SAP files</button><button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">↷</button><i class="sep"></i><button id="bExport" title="Light Excel report: values, formatted, cut date as now">⇩ Export Excel</button><span class="sp"></span><span id="cmdNav"></span></div>
+<div id="mainrow"><div id="mcs" class="mcs"><b id="mcsT">Month close</b><div class="secs" id="tabs"></div><span class="mcsh">each step opens its page in its module</span></div><div id="cmdbar" class="cmdbar"><button id="cUpd" class="pri" title="Update the register with the new SAP files">⇪ Update SAP files</button><button id="bUndo" title="Undo (Ctrl+Z)">↶ Undo</button><button id="bRedo" title="Redo (Ctrl+Y)">↷</button><i class="sep"></i><button id="bExport" title="Light Excel report: values, formatted, cut date as now">⇩ Export Excel</button><span class="sp"></span><span id="cmdNav"></span></div>
 <div id="phd" class="phd"></div><aside id="side"></aside><div id="pages">
 <!-- Summary -->
 <div class="page" id="pg-sum"><div class="dash" id="sum"></div></div>

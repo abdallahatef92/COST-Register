@@ -57,6 +57,9 @@ const files = () =>
 // the data file, import / save codes, VAT and the monthly job are on the ⋯ More page: open it first, as a user does
 // a choice in the menu: the mouse on the menu slides it open first (unpinned it is a strip of icons), as a user does
 const navClick = async (q, sel) => {
+  // the menu of before (Reports, Mapping rules, Data …) is kept hidden behind the modules: its buttons still open their pages
+  if (await q.evaluate((s) => !!document.querySelector(s) && !!document.querySelector(s).closest('.nold,#nft'), sel))
+    return q.evaluate((s) => document.querySelector(s).click(), sel);
   await q.hover('#bPin');
   await q.waitForTimeout(400);
   await q.click(sel);
@@ -572,7 +575,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         (await navW()) < 90 && (await mainL()) < 90,
         String(await navW())
       );
-      await p7.hover('#tabs [data-s="cod"]');
+      await p7.hover('#nmod');
       await p7.waitForTimeout(450);
       ok(
         '…under the mouse it slides open over the page with its words, the page does not move',
@@ -587,12 +590,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p7.mouse.move(900, 500);
       await p7.waitForTimeout(450);
       ok(
-        '📌 pins it open: MONTH CLOSE · REPORTS · SETTINGS, the page moves over',
+        '📌 pins it open: the pages of the module in groups (Actual: MONTH CLOSE · OVERVIEW · ANALYSIS · REPORTS), the page moves over',
         (await navW()) > 200 &&
           (await mainL()) > 200 &&
           (await p7.$eval(
             '#nav',
-            (e) => /MONTH CLOSE/.test(e.textContent) && /REPORTS/.test(e.textContent) && /SETTINGS/.test(e.textContent)
+            (e) =>
+              /MONTH CLOSE/.test(e.textContent) &&
+              /OVERVIEW/.test(e.textContent) &&
+              /ANALYSIS/.test(e.textContent) &&
+              /REPORTS/.test(e.textContent)
           ))
       );
       await p7.evaluate(() => __GO('cod'));
@@ -2674,6 +2681,67 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => /data file/.test(document.querySelector('.dxl').textContent))
     );
     await c23.close();
+  }
+  if (RUN('7v')) {
+    head('7v. Two-layer navigation: modules on top, their pages on the left, the month-close strip, the footer bar');
+    const { ctx: c24, p: q } = await open(APP);
+    eq(
+      'the top bar: Data · Mapping · Actual · Budget · Forecast · Client Invoice',
+      await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.textContent.replace(/[\d✓!.k]+$/, '').trim())),
+      ['Data', 'Mapping', 'Actual', 'Budget', 'Forecast', 'Client Invoice']
+    );
+    ok(
+      '…it opens on Actual (the Summary), the Actual pages on the left',
+      await q.evaluate(() => __MOD.now() === 'act' && /OVERVIEW/.test(document.getElementById('nmod').textContent))
+    );
+    for (const [m, page] of [
+      ['data', 'last'],
+      ['map', 'rules'],
+      ['bud', 'bsum'],
+      ['inv', 'cinv'],
+    ]) {
+      await q.click(`#mods [data-mod="${m}"]`);
+      await q.waitForTimeout(400);
+      const r = await q.evaluate(() => ({ m: __MOD.now(), tab: __ST.tab, on: !!document.querySelector('#nmod .nlk.on') }));
+      ok(
+        `…${m}: the module opens on its first page, lit on the left`,
+        r.m === m && (r.tab === page || m === 'bud') && r.on,
+        JSON.stringify(r)
+      );
+    }
+    // a Mapping page keeps the Mapping module, even when it is the Resources page
+    await q.click('#mods [data-mod="map"]');
+    await q.waitForTimeout(300);
+    await q.click('#nmod [data-mgo="rules:w"]');
+    await q.waitForTimeout(400);
+    ok(
+      'Mapping › WBS rules opens the WBS rules tab',
+      await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul [data-mrt="w"].on'))
+    );
+    // the strip: a step opens its page in its module
+    await q.click('#tabs [data-s="cod"]');
+    await q.waitForTimeout(500);
+    ok(
+      'the month-close strip: 2 Code opens Actual › Code',
+      await q.evaluate(
+        () =>
+          __MOD.now() === 'act' &&
+          ['cod', 'lines'].includes(__ST.tab) &&
+          document.querySelector('#nmod [data-mgo="sec:cod"]').classList.contains('on')
+      )
+    );
+    await q.click('#tabs [data-s="chk"]');
+    await q.waitForTimeout(400);
+    ok('…1 Update opens Data › Update', await q.evaluate(() => __MOD.now() === 'data' && __ST.tab === 'last'));
+    ok(
+      'the footer bar stays (CJI3 · To date · Difference)',
+      await q.evaluate(
+        () =>
+          /Difference/.test(document.getElementById('sbar').innerText) &&
+          document.getElementById('sbar').getBoundingClientRect().height > 10
+      )
+    );
+    await c24.close();
   }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
