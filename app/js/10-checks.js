@@ -56,7 +56,7 @@ function checkRows() {
       'Owner-supplied material: materials with quantity and no amount, still without a rate',
       o.noRate,
       'info',
-      `${o.n} owner-supplied materials${o.out ? ` · ${o.out} set as not owner-supplied` : ''} · valued so far ${fmt(R.ownIn)} – 3 Decide › Owner-supplied material.`
+      `${o.n} owner-supplied materials${o.out ? ` · ${o.out} set as not owner-supplied` : ''} · valued so far ${fmt(R.ownIn)} – Data adjustment › Owner-supplied material.`
     );
   }
   add(

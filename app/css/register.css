@@ -808,3 +808,18 @@ header.top .mod{padding:6px 12px;font-size:13.5px;gap:7px}
 #mcs,#cUpd{display:none !important}
 body.modcod #side.tabs .ls{display:none}
 body.modcod #side.tabs{justify-content:flex-end;min-height:0}
+
+/* Coding and Data adjustment: their pages are on the left – no tab row on top (the Group filter sits in the title line) */
+body.modcod #side.tabs,body.modadj #side.tabs{display:none}
+#phd .r1 .sgrp-up{margin-left:auto;flex:none;font-size:12.5px;font-weight:600;color:#374151;white-space:nowrap}
+#phd .r1 .sgrp-up select{font-size:12.5px;border:1px solid #C9D3E3;border-radius:7px;padding:3px 6px;max-width:300px;margin-left:4px}
+/* eight modules: tighter so Mapping stays in view at 1440 px; shorter labels below 1600 px */
+header.top .mods{gap:4px;margin-left:8px}
+header.top .mod{padding:6px 10px;font-size:13px;gap:6px}
+@media (max-width:1600px){header.top .mod{padding:6px 8px} header.top .mod svg{width:15px;height:15px}}
+@media (max-width:1600px){header.top .mod:not(.on) span{display:none} header.top .mod{padding:6px 9px}}
+header.top .mod span{white-space:nowrap}
+/* the module names: full on a wide screen, short below 1600 px – always a word next to the icon */
+header.top .mod .ms{display:none}
+@media (max-width:1600px){header.top .mod:not(.on) span{display:none} header.top .mod .ml{display:none !important} header.top .mod .ms{display:inline !important} header.top .mod{padding:6px 9px}}
+@media (max-width:1180px){header.top .mod:not(.on) .ms{display:none !important}}

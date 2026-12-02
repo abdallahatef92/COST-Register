@@ -40,7 +40,7 @@ function renderLast() {
   // what is next: the coding and the decisions of the month
   const ls = leftStats(),
     dec = stepTasks('adj').filter((t) => !t.ok && !t.info).length;
-  h += `<a class="lurow" data-lgo="${ls.n ? 'cod' : 'adj'}"><b>What's next</b><span>${ls.n ? `${ls.n.toLocaleString('en-US')} item${ls.n === 1 ? '' : 's'} to code · ${fmtM(ls.l)}` : 'everything is coded'}${dec ? ` · ${dec} to decide` : ''}</span><span class="sp"></span><span class="lk">${ls.n ? '2 Code' : '3 Decide'} ›</span></a>`;
+  h += `<a class="lurow" data-lgo="${ls.n ? 'cod' : 'adj'}"><b>What's next</b><span>${ls.n ? `${ls.n.toLocaleString('en-US')} item${ls.n === 1 ? '' : 's'} to code · ${fmtM(ls.l)}` : 'everything is coded'}${dec ? ` · ${dec} to decide` : ''}</span><span class="sp"></span><span class="lk">${ls.n ? 'Coding' : 'Data adjustment'} ›</span></a>`;
   $('last').innerHTML = h;
 }
 $('last').addEventListener('click', (e) => {

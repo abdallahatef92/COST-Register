@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.243",
+    "n": [
+      "Data adjustment is its own module, right after Data (it was Decide, under Coding): adjustment lines, orders and certificates not in CJI3 yet, owner material, depreciation – on the left",
+      "Coding gives the table the whole screen: no tab row on top – the Group filter moved into the title line",
+      "The top bar fits all modules on a laptop: short names (Adjust, Invoice) below 1600 px"
+    ]
+  },
+  {
     "v": "5.242",
     "n": [
       "Coding is its own module: the buckets (Material, Subcontractor, …) are in the left pane with what is left to code in each – no bucket tabs on top any more; Decide is under them",

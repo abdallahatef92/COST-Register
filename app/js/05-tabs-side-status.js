@@ -3,7 +3,7 @@
 const SECS = [
   ['chk', 'Update', ['last', 'chk', 'log', 'dlog']],
   ['cod', 'Code', ['cod', 'lines']],
-  ['adj', 'Decide', ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : [])]],
+  ['adj', 'Data adjustment', ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : [])]],
   ['bud', 'Forecast', ['bsum', 'bca', 'bprog', 'bpkg']],
   ['dash', 'Reports', ['sum', 'flow', 'drv', ...(MATI >= 0 ? ['mrate'] : [])]],
   ['xp', 'Reports', ['xpm']],
@@ -242,7 +242,7 @@ const pgName = () =>
 function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
-    stepName = n >= 0 ? n + 1 + ' ' + SECS.find((x) => x[0] === sec)[1] : '',
+    stepName = n >= 0 ? SECS.find((x) => x[0] === sec)[1] : '',
     grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoice)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
@@ -304,7 +304,7 @@ function renderProg() {
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML =
     n >= 0
-      ? `${n ? `<button data-stp="${STEPS[n - 1]}">‹ ${n} ${esc(SECS.find((x) => x[0] === STEPS[n - 1])[1])}</button>` : ''}${n < STEPS.length - 1 ? `<button class="nx" data-stp="${STEPS[n + 1]}">Next: ${n + 2} ${esc(SECS.find((x) => x[0] === STEPS[n + 1])[1])} ›</button>` : '<button class="nx" data-stp="rep">Reports ›</button>'}`
+      ? `${n ? `<button data-stp="${STEPS[n - 1]}">‹ ${esc(SECS.find((x) => x[0] === STEPS[n - 1])[1])}</button>` : ''}${n < STEPS.length - 1 ? `<button class="nx" data-stp="${STEPS[n + 1]}">Next: ${esc(SECS.find((x) => x[0] === STEPS[n + 1])[1])} ›</button>` : '<button class="nx" data-stp="rep">Reports ›</button>'}`
       : '';
 }
 $('cmdNav').onclick = (e) => {
@@ -648,7 +648,7 @@ function renderSide() {
     el.innerHTML = `<div class="ls">${ps.body}${more.map(([k, l, d]) => sdi(`data-gt="sub" data-sv="${k}"`, ST.sub === k, '#C9CED6', l, '', d, '')).join('')}</div><div class="ft">${ps.foot}</div>`;
     return;
   } else if (sec === 'adj') {
-    head = '3 Decide';
+    head = 'Data adjustment';
     {
       const ar = adjRows().filter((r) => r.on);
       items.push([
@@ -1237,6 +1237,7 @@ function render() {
   lists();
   renderStatus();
   renderSide();
+  modTidy();
   if (isOv) renderSov();
   else if (isPk) renderPkg();
   else if (ST.tab === 'sum') renderSummary();

@@ -1972,7 +1972,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq(
       'the menu: the 4 steps of the month',
       await q.$$eval('#tabs button', (b) => b.map((x) => x.querySelector('.ni').textContent + ' ' + x.querySelector('.tx').textContent)),
-      ['1 Update', '2 Code', '3 Decide', '4 Forecast']
+      ['1 Update', '2 Code', '3 Data adjustment', '4 Forecast']
     );
     ok(
       'Data in: CJI3 with the months it covers and the cut line',
@@ -2680,9 +2680,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7v. Two-layer navigation: modules on top, their pages on the left, Coding with the buckets on the left, the footer bar');
     const { ctx: c24, p: q } = await open(APP);
     eq(
-      'the top bar: Data · Coding · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
-      await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.textContent.replace(/[\d✓!.k]+$/, '').trim())),
-      ['Data', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
+      'the top bar: Data · Data adjustment · Coding · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
+      await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.querySelector('.ml').textContent.trim())),
+      ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
     );
     ok(
       '…it opens on Actual (the Summary), the Actual pages on the left',
@@ -2721,13 +2721,22 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       items: document.querySelectorAll('#nmod [data-mgo^="bk:"]').length,
       bk: __BK.length,
       lit: !!document.querySelector('#nmod [data-mgo^="bk:"].on'),
-      topTabs: getComputedStyle(document.querySelector('#side .ls') || document.body).display,
+      topTabs: getComputedStyle(document.getElementById('side')).display,
+      grpUp: !!document.querySelector('#phd .r1 [data-grpsel]'),
     }));
     ok(
-      'Coding: every bucket on the left, one lit; no bucket tabs on top',
-      K.m === 'cod' && K.tab === 'cod' && K.items === K.bk && K.lit && K.topTabs === 'none',
+      'Coding: every bucket on the left, one lit; no tab row on top – the Group filter is in the title line',
+      K.m === 'cod' && K.tab === 'cod' && K.items === K.bk && K.lit && K.topTabs === 'none' && K.grpUp,
       JSON.stringify(K)
     );
+    await q.click('#mods [data-mod="adj"]');
+    await q.waitForTimeout(400);
+    ok(
+      'Data adjustment (after Data): adjustment lines and the questions of the month on the left',
+      await q.evaluate(() => __MOD.now() === 'adj' && __ST.tab === 'adjl' && !!document.querySelector('#nmod [data-mgo="adjl"].on'))
+    );
+    await q.click('#mods [data-mod="cod"]');
+    await q.waitForTimeout(400);
     await q.click('#nmod [data-mgo="bk:0"]');
     await q.waitForTimeout(400);
     ok('…a bucket on the left opens its items', await q.evaluate(() => __ST.tab === 'cod' && __ST.bk === 0));

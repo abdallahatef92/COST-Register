@@ -21,11 +21,15 @@ const MODS = [
     ],
   },
   {
+    k: 'adj',
+    n: 'Data adjustment',
+    g: [], // filled from the register: adjustment lines, what is not in CJI3 yet, owner material, depreciation
+  },
+  {
     k: 'cod',
     n: 'Coding',
     g: [
       ['Buckets', []], // filled from the register: one item per bucket ('bk:<i>'), with what is left to code
-      ['Decide', [['sec:adj', 'Decide', '↳', 'what is not in CJI3 yet – add it to the cost or not']]],
     ],
   },
   {
@@ -116,28 +120,46 @@ const MODI = ((d) =>
   ))({
   data: '<ellipse cx="12" cy="5.5" rx="7.5" ry="2.8"/><path d="M4.5 5.5v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V5.5"/><path d="M4.5 12v6.5c0 1.5 3.4 2.8 7.5 2.8s7.5-1.3 7.5-2.8V12"/>',
   cod: '<path d="M4 20h4l10-10-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+  adj: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   act: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   bud: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4z"/><path d="M4 7V6a2 2 0 0 1 2-2h10v3"/><circle cx="16" cy="13.5" r="1.3"/>',
   fc: '<path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/><path d="M19 6h-4M19 6v4"/>',
   inv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
   map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
 });
+const MODS_SHORT = { adj: 'Adjust', inv: 'Invoice' }; // short names for a narrower screen
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
 // the groups of a module – Coding lists the buckets of the register
+function modAdj() {
+  const G = [['Adjustments', [['adjl', 'Adjustment lines', '◫', 'every adjustment, line by line · CJI3 → To date']]]];
+  if (HASUNS) {
+    const it = [];
+    if (R.unsMk && R.unsMk.o.size) it.push(['uns:o', 'Orders not settled', '↳', 'ZINTC1 charges not yet in CJI3 – add to the cost?']);
+    if (R.unsMk && R.unsMk.c.size)
+      it.push(['uns:c', 'Certificates not in CJI3', '↳', 'approved certificates not yet in CJI3 – add to the cost?']);
+    if (it.length) G.push(['Not in CJI3 yet', it]);
+  }
+  if (HASOWN) G.push(['Quantity only', [['own', 'Owner-supplied material', '↳', 'materials with a quantity and no amount – value them']]]);
+  if (DEPI >= 0) G.push(['In CJI3', [['dep', 'Asset depreciation', '↳', 'take months of depreciation out of the cost?']]]);
+  return G;
+}
 const modGroups = (m) =>
-  m.k === 'cod'
-    ? m.g.map(([g, its]) =>
-        g === 'Buckets'
-          ? [g, BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element'])]
-          : [g, its]
-      )
-    : m.g;
+  m.k === 'adj'
+    ? modAdj()
+    : m.k === 'cod'
+      ? m.g.map(([g, its]) =>
+          g === 'Buckets'
+            ? [g, BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element'])]
+            : [g, its]
+        )
+      : m.g;
 const modItems = (m) => modGroups(m).flatMap(([, its]) => its);
 // does a go spec match the page on screen?
 function modIs(go) {
   const t = ST.tab,
     rv = typeof RESV !== 'undefined' ? RESV.tab : 'm';
+  if (go.startsWith('uns:')) return t === 'uns' && ST.unsView === go.slice(4);
   if (go.startsWith('bk:')) return secOf(t) === 'cod' && (t === 'sub' ? SUBI : ST.bk) === +go.slice(3);
   if (go.startsWith('sec:')) return secOf(t) === go.slice(4) && !(t === 'sub' && ST.sub !== 'bridge' && go === 'sec:chk');
   if (go.startsWith('rules:')) return t === 'rules' && (typeof MRV !== 'undefined' ? MRV.tab : 'g') === go.slice(6);
@@ -159,6 +181,13 @@ function modNow() {
 function modGo(go) {
   sel.clear();
   if (go.startsWith('sec:')) return goSec(go.slice(4));
+  if (go.startsWith('uns:')) {
+    ST.tab = 'uns';
+    ST.unsView = go.slice(4);
+    render();
+    $('wrap').scrollTop = 0;
+    return;
+  }
   if (go.startsWith('bk:')) {
     // a bucket: its Items (or SAP lines, if you were on them)
     ST.bk = +go.slice(3);
@@ -208,6 +237,14 @@ function modBadge(go) {
     const o = stepTasks('adj').filter((x) => !x.ok && !x.info).length;
     return o ? [String(o), 'w'] : ['✓', 'ok'];
   }
+  if (go.startsWith('uns:')) {
+    const m = (go === 'uns:o' ? ST.uns : ST.unsc).mode;
+    return m && m !== 'none' ? ['✓', 'ok'] : ['?', 'w'];
+  }
+  if (go === 'own') {
+    const o = ownStats();
+    return o.noRate ? [String(o.noRate), 'w'] : ['✓', 'ok'];
+  }
   if (go.startsWith('bk:')) {
     const x = leftStats().bk[+go.slice(3)];
     return x && x.n ? [String(x.n), 'w'] : ['✓', 'ok'];
@@ -227,7 +264,7 @@ function modBadge(go) {
   }
   return null;
 }
-const MODB = { data: 'sec:chk', cod: 'sec:cod', fc: 'bsum', map: 'rules:g' };
+const MODB = { data: 'sec:chk', adj: 'sec:adj', cod: 'sec:cod', fc: 'bsum', map: 'rules:g' };
 function renderMods() {
   const m = modNow();
   CURMOD = m.k;
@@ -235,7 +272,7 @@ function renderMods() {
   if (on) LASTM[m.k] = on[0];
   $('mods').innerHTML = MODS.map((x) => {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
-    return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span>${esc(x.n)}</span>${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+    return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
   $('nmod').innerHTML =
     `<div class="nmh"><small>${esc(m.n.toUpperCase())}</small></div>` +
@@ -251,6 +288,7 @@ function renderMods() {
       )
       .join('');
   document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
+  document.body.classList.toggle('modadj', m.k === 'adj'); // Data adjustment: its pages are on the left too
   // the month-close strip: which step you are on
   const mon = new Date(String(ST.cut) + 'T00:00:00');
   $('mcsT').textContent = 'Month close' + (isNaN(mon) ? '' : ' · ' + MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2));
@@ -268,5 +306,22 @@ document.addEventListener('click', (e) => {
     CURMOD = modNow().k;
     modGo(it.dataset.mgo);
   }
+});
+// Coding: the Group filter goes up into the title line – no row of its own, every line of the screen for the table
+function modTidy() {
+  const g = document.querySelector('#side .sgrp'),
+    r1 = document.querySelector('#phd .r1');
+  if (document.body.classList.contains('modcod') && g && r1) {
+    g.classList.add('sgrp-up');
+    r1.appendChild(g);
+  }
+}
+document.addEventListener('change', (e) => {
+  const g = e.target.closest('#phd [data-grpsel]');
+  if (!g) return;
+  ST.grpSel[ST.bk] = g.value;
+  sel.clear();
+  render();
+  $('wrap').scrollTop = 0;
 });
 globalThis.__MOD = { now: () => modNow().k, go: modGo, MODS }; // for the checks (test/run.js)
