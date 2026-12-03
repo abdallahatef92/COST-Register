@@ -104,6 +104,7 @@ const MODS = [
         'Codes',
         [
           ['pkl', 'PKG names', '▦', 'the name of every PKG'],
+          ['rlist', 'Resource List', '▦', 'the SAP resource codes – names the material groups'],
           ['res:x', 'Resources mapping', '↳', 'actual groups → budget groups'],
         ],
       ],

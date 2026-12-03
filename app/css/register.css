@@ -862,3 +862,14 @@ body.navfold header.top .brand{width:56px;justify-content:center;padding:0 !impo
 body.navfold header.top .brand .bl2{height:28px !important;width:auto}
 .bkdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle}
 #tb tr.grp{cursor:pointer} #tb tr.grp .tg{display:inline-block;margin-left:6px;padding:0 4px}
+
+/* Mapping › Resource List */
+#rlist{padding:10px 14px}
+.rlp{background:#fff;border:1px solid #DCE3EE;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.rlh{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .rlh h3{margin:0;font-size:16px;color:#14254A} .rlh .sp{flex:1}
+.rlh input{border:1px solid #C9D3E3;border-radius:7px;padding:4px 8px;width:240px} .rlh button{border:1px solid #C9D3E3;background:#fff;border-radius:7px;padding:4px 10px;font-weight:600;cursor:pointer}
+.rlf{display:flex;gap:4px;flex-wrap:wrap;align-items:center} .rlf button{border:1px solid #C9D3E3;background:#fff;border-radius:16px;padding:3px 12px;cursor:pointer;font-size:12.5px} .rlf button small{margin-left:5px;opacity:.65} .rlf button.on{background:#14254A;color:#fff;border-color:#14254A}
+.rlw{max-height:calc(100vh - 290px);overflow:auto;border:1px solid #EEF1F5;border-radius:8px}
+.rlt{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px} .rlt th{position:sticky;top:0;background:#F3F5F9;text-align:left;font-size:11.5px;color:#374151;padding:6px 8px;border-bottom:1px solid #DCE3EE} .rlt th.n,.rlt td.n{text-align:right}
+.rlt td{padding:4px 8px;border-bottom:1px solid #F3F4F6} .rlt tr.l0 td,.rlt tr.l1 td{background:#EEF3FB;font-weight:700} .rlt tr.l2 td{background:#F7F9FC;font-weight:600}
+.rlt .rlfam{font-size:10.5px;border-radius:6px;padding:0 5px;background:#EEF0F3;color:#374151;font-weight:700}

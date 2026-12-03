@@ -246,6 +246,7 @@ function snapshot() {
     wbsc: ST.wbsc,
     resmap: ST.resmap,
     resx: ST.resx,
+    rlist: ST.rlist || null, // a newer Resource List you read (Mapping › Resource List)
     res: ST.res || null, // the resource budget read from the ZSDPS (Reports › Resources)
     uns: ST.uns,
     unsc: ST.unsc,

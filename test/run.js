@@ -2779,6 +2779,32 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await c24.close();
   }
+  if (RUN('7w')) {
+    head('7w. Resource List: built in, names the material groups (Material only), Mapping › Resource List');
+    const { ctx: c25, p: q } = await open(APP);
+    const nm = await q.evaluate(() => {
+      const n = __RL.names();
+      return { m: n.M0302, mm: n.M030201, c: Object.keys(__RL.list()).length };
+    });
+    ok('the list is built in (' + nm.c + ' codes)', nm.c > 3000);
+    eq('…M0302 and M030201 take their names from it', [nm.m, nm.mm], ['Concrete Reinforcing', 'Steel Bars']);
+    ok(
+      '…Subcontractor is not grouped by it (S0302 takes no name from the list)',
+      await q.evaluate(() => __RL.names().S0302 !== (__RL.list().S0302 || [])[0])
+    );
+    await q.click('#mods [data-mod="map"]');
+    await q.waitForTimeout(300);
+    await q.click('#nmod [data-mgo="rlist"]');
+    await q.waitForTimeout(500);
+    ok(
+      'Mapping › Resource List opens with the Material codes',
+      await q.evaluate(() => __ST.tab === 'rlist' && document.querySelectorAll('#rlist .rlt tbody tr').length > 100)
+    );
+    await q.fill('#rlist [data-rlq]', 'steel bars');
+    await q.waitForTimeout(600);
+    ok('…search finds M030201', await q.evaluate(() => /M030201/.test(document.querySelector('#rlist .rlt tbody').textContent)));
+    await c25.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);
