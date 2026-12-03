@@ -2823,6 +2823,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       '…picking one shows only its items',
       await q.evaluate((c) => R.rows.length > 0 && R.rows.every((r) => String(r.it.vals[2]).startsWith(c)), o3[0].slice(3))
     );
+    await q.evaluate(() => document.querySelector('[data-cv="lines"]').click());
+    await q.waitForTimeout(500);
+    ok('…and SAP transaction lines shows that group’s lines', await q.evaluate(() => R.rows.length > 0));
+    await q.evaluate(() => document.querySelector('[data-cv="cod"]').click());
+    await q.waitForTimeout(400);
     await q.selectOption('#phd [data-grpsel]', '');
     await q.waitForTimeout(400);
     await q.evaluate(() => document.querySelector('[data-zm="l3"]').click());

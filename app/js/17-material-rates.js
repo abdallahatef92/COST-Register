@@ -26,7 +26,7 @@ function renderMRateG() {
     last = R.rep > 0 ? R.rep : NM,
     op = ST.mgOpen,
     GN = META.grpNames || {};
-  const its = b.items.filter((it) => it.inc !== 'No' && (!gs || (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : it.grp === gs)));
+  const its = b.items.filter((it) => it.inc !== 'No' && grpOk(it, gs));
   const G = new Map();
   for (const it of its) {
     let qq = 0,
@@ -110,7 +110,7 @@ function renderMRateG() {
     );
   rows.sort((x, y) => y.a - x.a);
   R.mgRows = new Map(rows.map((r) => [r.k, r]));
-  const ttl = gs ? (gs.startsWith('F:') ? gs.slice(2) : grpTail(gs)) : 'All materials';
+  const ttl = gs ? grpTitle(gs) : 'All materials';
   const rng = (r) => {
     const lo = r.mn,
       hi = r.mx > r.mn ? r.mx : r.mn * 1.01 + 1,
@@ -206,7 +206,7 @@ function renderMRate() {
     f = ST.mrF || 'all',
     last = R.rep > 0 ? R.rep : NM,
     op = ST.mrOpen;
-  const its = b.items.filter((it) => it.inc !== 'No' && (!gs || (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : it.grp === gs)));
+  const its = b.items.filter((it) => it.inc !== 'No' && grpOk(it, gs));
   let rows = [];
   for (const it of its) {
     const ms = [];
@@ -248,7 +248,7 @@ function renderMRate() {
   rows.sort((x, y) => y.it.td - x.it.td);
   R.mrRows = rows;
   const shown = rows.slice(0, ST.mrAll ? rows.length : 300);
-  const ttl = gs ? (gs.startsWith('F:') ? gs.slice(2) : grpTail(gs)) : 'All materials';
+  const ttl = gs ? grpTitle(gs) : 'All materials';
   const rng = (r) => {
     const lo = r.mn,
       hi = r.mx > r.mn ? r.mx : r.mn * 1.01 + 1,

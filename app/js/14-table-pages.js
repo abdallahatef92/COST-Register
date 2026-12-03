@@ -359,9 +359,7 @@ function pageDef() {
     );
     SUG = null;
     const gs = ST.grpSel[bi] || '',
-      inG = (it) =>
-        !gs ||
-        (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : gs.startsWith('L3:') ? rlL3(it.vals[2]) === gs.slice(3) : it.grp === gs),
+      inG = (it) => grpOk(it, gs),
       inB = b.items.filter(inG);
     const cm = {
       todo: inB.filter((it) => it.inc !== 'No' && statusOf(it) !== 'Coded').length,
@@ -875,11 +873,7 @@ function pageDef() {
       all = XL || bi < 0,
       idx = [],
       gs = all ? '' : ST.grpSel[bi] || '',
-      gOk = (i) => {
-        if (!gs) return true;
-        const g = BK[bi].items[L.it[i]].grp;
-        return gs.startsWith('F:') ? famOf(g) === gs.slice(2) : g === gs;
-      }; // the side list's group / family, as on Coding
+      gOk = (i) => grpOk(BK[bi].items[L.it[i]], gs); // the side list's group / family, as on Coding
     const lfOk = (i) => {
       if (!LF) return true;
       if (L.b[i] !== LF.b || L.it[i] !== LF.ii) return false;

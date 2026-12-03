@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.2471",
+    "n": [
+      "Coding: a material group picked in the Group filter (M0302 …) now shows its lines on SAP transaction lines too",
+      "Material rates follows the same pick, with the group's name as the title"
+    ]
+  },
+  {
     "v": "5.247",
     "n": [
       "Your SAP team's Resource List is built in: every material group is named at every level (M03 Concrete › M0302 Concrete Reinforcing › M030201 Steel Bars); Subcontractor keeps its own grouping",

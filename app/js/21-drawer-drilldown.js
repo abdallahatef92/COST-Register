@@ -144,7 +144,7 @@ document.addEventListener('dblclick', (e) => {
   }
   const g = tr.dataset.g;
   if (g !== undefined) {
-    const its = R.rows.filter((r) => (g.startsWith('F:') ? famOf(r.g) === g.slice(2) : r.g === g)).map((r) => r.it);
+    const its = gRows(R.rows, g).map((r) => r.it);
     R.drillCtx = { bi: ST.bk, pidx: c.pidx, label: perLab(c.pidx) };
     drillItems(ST.bk, c.pidx, its, (g.startsWith('F:') ? g.slice(2) : grpTail(g)) + ' · ' + perLab(c.pidx));
   }

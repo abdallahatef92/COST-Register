@@ -56,6 +56,10 @@ const rlL3 = (code) => {
   const c = String(code || '');
   return /^M\d{4}/.test(c) ? c.slice(0, 5) : '';
 };
+// the Group filter's pick (a family F:…, a level-3 group L3:…, or a division) – one test for every page that reads it
+const grpOk = (it, gs) =>
+  !gs || (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : gs.startsWith('L3:') ? rlL3(it.vals[2]) === gs.slice(3) : it.grp === gs);
+const grpTitle = (gs) => (gs.startsWith('F:') ? gs.slice(2) : gs.startsWith('L3:') ? rlL3Name(gs.slice(3)) : tcase(grpTail(gs)));
 const rlL3Name = (l3) => (l3 ? l3 + ' · ' + ((META.grpNames || {})[l3] || '') : '');
 // the material names into the group names (what the register already names stays)
 var RL_BASE = null; // var: the autosave restore can call rlApply before this file runs
