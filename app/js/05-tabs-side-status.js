@@ -1092,12 +1092,14 @@ function renderCodMiss() {
   }
   const keys = `<span class="sp"></span><span id="nxbar"></span>${ST.next ? `<button class="mkeys${KEYS_ON ? ' on' : ''}" data-keys title="The keyboard keys for coding">⌨ Keys</button>` : ''}`;
   const fs = codeF(ST.bk),
-    its = b.items.filter((it) => it.inc !== 'No' && statusOf(it) !== 'Coded'),
+    gs = ST.grpSel[ST.bk] || '', // the group picked in the Group filter: the banner counts only it
+    its = b.items.filter((it) => it.inc !== 'No' && statusOf(it) !== 'Coded' && grpOk(it, gs)),
+    inG = gs ? ' in ' + esc(grpTitle(gs)) : '',
     cnt = fs.map((f) => [f, its.filter((it) => !it[f]).length]).filter(([, n]) => n);
   if (!its.length || !cnt.length) {
     el.hidden = !ST.next;
     el.className = 'codmiss ok';
-    el.innerHTML = `<span>✓ Everything in this bucket is coded</span>${keys}`;
+    el.innerHTML = `<span>✓ Everything ${gs ? 'in ' + esc(grpTitle(gs)) : 'in this bucket'} is coded</span>${keys}`;
     return;
   }
   el.className = 'codmiss';
@@ -1108,8 +1110,8 @@ function renderCodMiss() {
   el.hidden = false;
   el.innerHTML = `<span class="ic">⚠</span><span>${
     cnt.length === 1
-      ? `<b>${n} item${its.length === 1 ? '' : 's'} still need${its.length === 1 ? 's' : ''} ${nm(cnt[0][0])}</b>${full.length ? ` – ${full.join(', ').replace(/, ([^,]*)$/, ' and $1')} already filled` : ''}`
-      : `<b>${n} item${its.length === 1 ? '' : 's'} still to code</b> – empty: ${cnt.map(([f, k]) => `${FN[f]} ${k.toLocaleString('en-US')}`).join(' · ')}`
+      ? `<b>${n} item${its.length === 1 ? '' : 's'} still need${its.length === 1 ? 's' : ''} ${nm(cnt[0][0])}${inG}</b>${full.length ? ` – ${full.join(', ').replace(/, ([^,]*)$/, ' and $1')} already filled` : ''}`
+      : `<b>${n} item${its.length === 1 ? '' : 's'} still to code${inG}</b> – empty: ${cnt.map(([f, k]) => `${FN[f]} ${k.toLocaleString('en-US')}`).join(' · ')}`
   }</span><a class="lk" data-cmgo="${cnt[0][0]}">Show the ${FN[cnt[0][0]]} column ›</a>${keys}`;
 }
 document.addEventListener('click', (e) => {

@@ -2823,6 +2823,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       '…picking one shows only its items',
       await q.evaluate((c) => R.rows.length > 0 && R.rows.every((r) => String(r.it.vals[2]).startsWith(c)), o3[0].slice(3))
     );
+    ok(
+      '…the "still to code" banner counts only that group',
+      await q.evaluate(() => /M0\d{3} · /.test(document.getElementById('codmiss').textContent))
+    );
     await q.evaluate(() => document.querySelector('[data-cv="lines"]').click());
     await q.waitForTimeout(500);
     ok('…and SAP transaction lines shows that group’s lines', await q.evaluate(() => R.rows.length > 0));
