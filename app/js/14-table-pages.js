@@ -1023,13 +1023,37 @@ function pageDef() {
       );
       cols.splice(cols.findIndex((c) => c.k === 'name') + 1, 0, ...mv);
     } // WBS and document header text right after the name
+    // Coding › All buckets › SAP lines: a head row per bucket (click it to fold or open), the lines in bucket order, then by posting date
+    const byB = bi < 0 && !XL;
+    if (byB) idx.sort((x, y) => L.b[x] - L.b[y] || L.d[x] - L.d[y]);
+    if (byB) {
+      // the head row names the bucket: its column narrows to the colour dot (and the OB tag)
+      const c = cols.find((x) => x.k === 'bk');
+      if (c)
+        Object.assign(c, {
+          l: '',
+          w: 34,
+          fixW: 1,
+          noI: 1,
+          h: (r) =>
+            `<td title="${esc(BK[L.b[r.i]].id)}">${isOB(r.i) ? OBTAG + ' ' : ''}<i class="bkdot" style="background:${bkColor(L.b[r.i])}"></i></td>`,
+        });
+    }
     return {
       cols,
-      rows: idx.map((i) => ({ i, it: it(i), g: '' })),
+      rows: idx.map((i) => ({ i, it: it(i), g: byB ? BK[L.b[i]].id : '' })),
       lines: true,
       sel: true,
       status: true,
-      groups: false,
+      groups: byB,
+      ...(byB
+        ? {
+            gLabel: (g, rs) =>
+              `<b>${esc(g)}</b> <span class="gm">${rs.length.toLocaleString('en-US')} line${rs.length === 1 ? '' : 's'} · ${fmt(rs.reduce((x, r) => x + (R.inc[r.i] ? R.amt[r.i] : 0), 0))}</span>`,
+            gCells: (g, rs) => ({ amt: fmt2(rs.reduce((x, r) => x + (R.inc[r.i] ? R.amt[r.i] : 0), 0)) }),
+            gSpanK: 'auto',
+          }
+        : {}),
       extraTools: '',
       rpt: XL
         ? {
