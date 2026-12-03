@@ -572,37 +572,33 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const navW = () => p7.$eval('#nav', (e) => e.getBoundingClientRect().width),
         mainL = () => p7.$eval('#mainrow', (e) => e.getBoundingClientRect().left);
       ok(
-        'the menu starts unpinned: a strip of icons, the page gets the width',
-        (await navW()) < 90 && (await mainL()) < 90,
+        'the menu starts open: the pages of the module in groups (Actual: OVERVIEW · ANALYSIS · REPORTS), the page beside it',
+        (await navW()) > 200 &&
+          (await mainL()) > 200 &&
+          (await p7.$eval('#nav', (e) => /OVERVIEW/.test(e.innerText) && /ANALYSIS/.test(e.innerText) && /REPORTS/.test(e.innerText))),
         String(await navW())
+      );
+      ok(
+        'one control only: no ☰ on the top bar; the project and the « Fold button in one line at the bottom of the menu',
+        (await p7.$eval('#bNavFold', (e) => getComputedStyle(e).display === 'none')) &&
+          (await p7.$eval('#bPin', (e) => !!e.closest('.nfoot') && !!document.querySelector('.nfoot #nprj')))
       );
       await p7.hover('#nmod');
       await p7.waitForTimeout(450);
-      ok(
-        '…under the mouse it slides open over the page with its words, the page does not move',
-        (await navW()) > 200 &&
-          (await mainL()) < 90 &&
-          (await p7.$eval('#nav', (e) => /OVERVIEW/.test(e.innerText) && /REPORTS/.test(e.innerText)))
-      );
-      await p7.mouse.move(900, 500);
-      await p7.waitForTimeout(450);
-      ok('…and slides back when the mouse leaves', (await navW()) < 90);
       await p7.click('#bPin');
       await p7.mouse.move(900, 500);
       await p7.waitForTimeout(450);
-      ok(
-        '📌 pins it open: the pages of the module in groups (Actual: OVERVIEW · ANALYSIS · REPORTS), the page moves over',
-        (await navW()) > 200 &&
-          (await mainL()) > 200 &&
-          (await p7.$eval('#nav', (e) => /OVERVIEW/.test(e.textContent) && /ANALYSIS/.test(e.textContent) && /REPORTS/.test(e.textContent)))
-      );
-      await p7.evaluate(() => __GO('cod'));
+      ok('« Fold folds it to icons, the page gets the width', (await navW()) < 90 && (await mainL()) < 90);
+      await p7.hover('#nmod');
       await p7.waitForTimeout(450);
-      ok('…pinned, it stays open in 2 Code too', (await navW()) > 200);
-      await p7.click('#bNavFold');
+      ok('…and it does not slide open under the mouse any more', (await navW()) < 90);
+      await p7.click('#bPin');
       await p7.mouse.move(900, 500);
       await p7.waitForTimeout(450);
-      ok('☰ unpins it again', (await navW()) < 90);
+      ok('» opens it again', (await navW()) > 200);
+      await p7.evaluate(() => __GO('cod'));
+      await p7.waitForTimeout(450);
+      ok('…and it stays open in Coding too', (await navW()) > 200);
       // 1 Update opens on Last update: what the files brought, difference 0, the checks on one line
       await p7.evaluate(() => __GO('chk'));
       await p7.waitForTimeout(400);
@@ -2318,18 +2314,23 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         one: rs.every((r) => R.per[r.i] === m),
         sum: rs.reduce((s, r) => s + R.amt[r.i], 0),
         bar: !document.getElementById('monf').hidden,
+        mod: __MOD.now(),
+        allLit: !!document.querySelector('#nmod [data-mgo="bk:-1"].on'),
         largest: rs.length < 2 || Math.abs(R.amt[rs[0].i]) >= Math.abs(R.amt[rs[rs.length - 1].i]),
       };
     }, M.m);
     ok(
-      'Start with the largest › 2 Code › SAP lines of that month only, largest first, with the Month bar',
-      P2.tab === 'lines' && P2.one && P2.bar && P2.largest,
+      'Start with the largest › Coding (top bar) › SAP lines of that month only, largest first, with the Month bar, All buckets lit',
+      P2.tab === 'lines' && P2.one && P2.bar && P2.largest && P2.mod === 'cod' && P2.allLit,
       JSON.stringify(P2)
     );
     eq('…its lines add up to what is still to code', Math.round(P2.sum), Math.round(M.todo), 1);
     await q.click('[data-monback]');
     await q.waitForTimeout(500);
-    ok('‹ month goes back to Month', await q.evaluate(() => __ST.tab === 'mon' && document.getElementById('monf').hidden));
+    ok(
+      '‹ month goes back to Actual › Month',
+      await q.evaluate(() => __ST.tab === 'mon' && __MOD.now() === 'act' && document.getElementById('monf').hidden)
+    );
     await c20.close();
   }
   if (RUN('7s')) {

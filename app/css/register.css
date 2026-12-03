@@ -823,3 +823,28 @@ header.top .mod span{white-space:nowrap}
 header.top .mod .ms{display:none}
 @media (max-width:1600px){header.top .mod:not(.on) span{display:none} header.top .mod .ml{display:none !important} header.top .mod .ms{display:inline !important} header.top .mod{padding:6px 9px}}
 @media (max-width:1180px){header.top .mod:not(.on) .ms{display:none !important}}
+
+/* edit 2: one even top bar – the module tabs and the logo fill its full height, no blank band */
+header.top{height:52px !important;padding:0 14px 0 0 !important;gap:0 !important;align-items:stretch}
+header.top .hb{display:none}
+header.top .brand{height:52px !important;border-radius:0 !important;padding:0 14px !important;align-self:stretch}
+header.top .brand img{height:42px !important}
+header.top .mods{align-self:stretch;align-items:stretch !important;gap:0 !important;margin-left:0 !important;flex:1}
+header.top .mod{height:52px;border:0 !important;border-radius:0 !important;border-right:1px solid rgba(255,255,255,.12) !important;background:transparent !important;padding:0 14px !important;box-shadow:none !important}
+header.top .mod:hover{background:rgba(255,255,255,.09) !important}
+header.top .mod.on{background:#F3F5F9 !important;color:#14254A !important;box-shadow:inset 0 3px 0 #E9B949 !important}
+header.top .mod.right{border-left:1px solid rgba(255,255,255,.12) !important}
+header.top .mods + .sp{flex:0 0 0 !important}
+header.top label.cut{align-self:center;margin-left:12px;height:40px;box-sizing:border-box}
+header.top #hasv{align-self:center;margin-left:10px}
+#nav{top:52px !important} .mjob{top:52px}
+@media (max-width:1600px){header.top .mod{padding:0 10px !important}}
+/* edits 1 + 3: the project and the one fold button sit in a slim line at the bottom of the left pane */
+#nav .nfoot{display:flex;align-items:center;gap:6px;border-top:1px solid #E4E8EF;padding:8px 4px 2px;margin-top:6px;flex:none}
+#nav .nfoot .nprj{flex:1;min-width:0;border:0;background:none;padding:0 6px;margin:0;cursor:default}
+#nav .nfoot .nprj b{display:inline;font-size:12.5px} #nav .nfoot .nprj small{display:block;font-size:11px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nav #bPin{flex:none;align-self:center;margin:0 !important;padding:3px 9px !important;border:1px solid #C9D3E3 !important;background:#fff !important;color:#374151 !important;border-radius:7px;font-size:12px;font-weight:600}
+#nav #bPin .ni{filter:none !important;opacity:1 !important;font-size:13px;width:auto}
+#nav #bPin.on{background:#fff !important;color:#374151 !important}
+body.navfold #nav:not(.nopen) .nfoot{flex-direction:column;padding:6px 0 2px} body.navfold #nav:not(.nopen) .nfoot .nprj{display:none}
+body.navfold #nav:not(.nopen) #bPin .tx{display:none}

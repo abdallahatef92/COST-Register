@@ -85,9 +85,9 @@ $('nrep').onclick = (e) => {
   render();
 };
 // the menu: 📌 pinned = open on every page; unpinned = a strip of icons that slides open over the page under the mouse
-let NAVPIN = false;
+let NAVPIN = true;
 try {
-  NAVPIN = localStorage.getItem('cr-navpin') === '1';
+  NAVPIN = localStorage.getItem('cr-navpin') !== '0';
 } catch (e) {
   /* per-viewer only */
 }
@@ -96,7 +96,9 @@ const navFold = () => {
     was = document.body.classList.contains('navfold');
   document.body.classList.toggle('navfold', f);
   $('bPin').classList.toggle('on', NAVPIN);
-  $('bPin').querySelector('.tx').textContent = NAVPIN ? 'Pinned' : 'Pin';
+  $('bPin').querySelector('.ni').textContent = NAVPIN ? '«' : '»';
+  $('bPin').querySelector('.tx').textContent = NAVPIN ? 'Fold' : 'Open';
+  $('bPin').title = NAVPIN ? 'Fold the menu to icons' : 'Open the menu';
   if (was !== f) setTimeout(() => window.dispatchEvent(new Event('resize')), 230); // after the 0.2 s slide
 };
 navFold();
@@ -115,10 +117,7 @@ $('bNavFold').onclick = navPin;
 {
   let tm = 0;
   const nv = $('nav');
-  nv.addEventListener('mouseenter', () => {
-    clearTimeout(tm);
-    if (!NAVPIN) tm = setTimeout(() => nv.classList.add('nopen'), 140);
-  });
+  // the menu no longer slides open under the mouse: the one button at its bottom folds and opens it
   nv.addEventListener('mouseleave', () => {
     clearTimeout(tm);
     tm = setTimeout(() => nv.classList.remove('nopen'), 120);
@@ -419,7 +418,7 @@ function navBadges() {
   {
     const mon = new Date(String(ST.cut) + 'T00:00:00');
     $('nprj').innerHTML =
-      `<b>${esc(META.project || '')}</b><small>${esc(DBF.name || 'no data file')} · ${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)}</small>`;
+      `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || 'no data file')}</small>`;
   }
   $('din').innerHTML = dataIn();
   const warn = (META.dlog && (META.dlog.files || []).some((f) => f.last && f.last < String(ST.cut).slice(0, 7))) || !ST.bud;

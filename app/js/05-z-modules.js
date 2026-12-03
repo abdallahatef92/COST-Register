@@ -150,7 +150,16 @@ const modGroups = (m) =>
     : m.k === 'cod'
       ? m.g.map(([g, its]) =>
           g === 'Buckets'
-            ? [g, BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element'])]
+            ? [
+                g,
+                [
+                  // lines of every bucket (Month › a part, WBS rules › Lines): "All buckets" on top, lit
+                  ...(ST.tab === 'lines' && ST.bk < 0
+                    ? [['bk:-1', 'All buckets', '▦', 'the SAP lines of every bucket – the filter you came with']]
+                    : []),
+                  ...BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element']),
+                ],
+              ]
             : [g, its]
         )
       : m.g;
@@ -191,7 +200,7 @@ function modGo(go) {
   if (go.startsWith('bk:')) {
     // a bucket: its Items (or SAP lines, if you were on them)
     ST.bk = +go.slice(3);
-    ST.tab = ST.tab === 'lines' ? 'lines' : 'cod';
+    ST.tab = ST.tab === 'lines' || ST.bk < 0 ? 'lines' : 'cod';
     render();
     $('wrap').scrollTop = 0;
     return;
@@ -245,6 +254,7 @@ function modBadge(go) {
     const o = ownStats();
     return o.noRate ? [String(o.noRate), 'w'] : ['✓', 'ok'];
   }
+  if (go === 'bk:-1') return null;
   if (go.startsWith('bk:')) {
     const x = leftStats().bk[+go.slice(3)];
     return x && x.n ? [String(x.n), 'w'] : ['✓', 'ok'];
