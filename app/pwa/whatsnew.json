@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.245",
+    "n": [
+      "Top bar: the separate rounded module buttons are back, taller so they fill the bar evenly",
+      "The logo sits in a white tile of the same height – the full logo with the menu open, the mark when it is folded"
+    ]
+  },
+  {
     "v": "5.244",
     "n": [
       "Top bar is one even strip: the module tabs and the logo fill its full height",
