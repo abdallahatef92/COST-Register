@@ -2726,8 +2726,8 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       grpUp: !!document.querySelector('#phd .r1 [data-grpsel]'),
     }));
     ok(
-      'Coding: every bucket on the left, one lit; no tab row on top – the Group filter is in the title line',
-      K.m === 'cod' && K.tab === 'cod' && K.items === K.bk && K.lit && K.topTabs === 'none' && K.grpUp,
+      'Coding: All buckets and every bucket on the left, one lit; no tab row on top – the Group filter is in the title line',
+      K.m === 'cod' && K.tab === 'cod' && K.items === K.bk + 1 && K.lit && K.topTabs === 'none' && K.grpUp,
       JSON.stringify(K)
     );
     await q.click('#mods [data-mod="adj"]');
@@ -2741,6 +2741,26 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.click('#nmod [data-mgo="bk:0"]');
     await q.waitForTimeout(400);
     ok('…a bucket on the left opens its items', await q.evaluate(() => __ST.tab === 'cod' && __ST.bk === 0));
+    await q.click('#nmod [data-mgo="bk:-1"]');
+    await q.waitForTimeout(500);
+    ok(
+      '…All buckets › Items: every item still to code, of every bucket, in one list',
+      await q.evaluate(
+        () =>
+          __ST.tab === 'cod' &&
+          __ST.bk === -1 &&
+          R.rows.length ===
+            __BK
+              .flatMap((b) => b.items)
+              .filter(
+                (it) =>
+                  it.inc !== 'No' && it.pkg !== undefined && !['pkg', 'mnl', 'ce'].every((f) => it[f]) && !(it.n > 0 && it.nw === it.n)
+              ).length
+      )
+    );
+    await q.evaluate(() => document.querySelector('[data-cv="lines"]').click());
+    await q.waitForTimeout(500);
+    ok('…its SAP transaction lines tab stays on All buckets', await q.evaluate(() => __ST.tab === 'lines' && __ST.bk === -1));
     ok(
       'the month-close strip and ⇪ Update SAP files are not on the pages',
       await q.evaluate(

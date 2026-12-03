@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.246",
+    "n": [
+      "Coding: All buckets is always at the top of the left pane, with what is left to code",
+      "All buckets › Items: every item of every bucket in one list, grouped by bucket, largest first – code on the row as on a bucket page; All buckets › SAP transaction lines: every CJI3 line"
+    ]
+  },
+  {
     "v": "5.245",
     "n": [
       "Top bar: the separate rounded module buttons are back, taller so they fill the bar evenly",
