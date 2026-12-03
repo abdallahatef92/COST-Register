@@ -545,7 +545,8 @@ const codedOf = (bi) => {
   return (t ? Math.round((100 * f) / t) : 0) + '% coded';
 };
 // a tick box on a group row: ticks every item (or line) of that group / family that passes the filters
-const gRows = (rows, k) => rows.filter((r) => (k.startsWith('F:') ? famOf(r.g) === k.slice(2) : r.g === k));
+const gRows = (rows, k) =>
+  rows.filter((r) => (k.startsWith('F:') ? famOf(r.g) === k.slice(2) : k.startsWith('L3:') ? 'L3:' + r.g + '|' + r.g2 === k : r.g === k));
 function gck(D, rows, k) {
   if (!D.sel) return '';
   const rs = gRows(rows, k),
@@ -869,6 +870,24 @@ function renderTable() {
         if (folded) continue;
         let lastB = null;
         for (const r of rs) {
+          if (D.l3 && r.g2 !== lastB) {
+            lastB = r.g2;
+            if (r.g2) {
+              const bs = rs.filter((x) => x.g2 === r.g2),
+                k3 = 'L3:' + g + '|' + r.g2,
+                f3 = S0.fold.has(k3),
+                cells = D.gCells(r.g2, bs),
+                span = spanOf();
+              tb.push(
+                () =>
+                  `<tr class="grp l3" data-g="${esc(k3)}" style="--gc:${gc}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${gck(D, rows, k3)}<span class="tg">${f3 ? '+' : '−'}</span>${D.l3(r.g2, bs)}</span></td>${cols
+                    .slice(span - (D.sel ? 1 : 0))
+                    .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
+                    .join('')}</tr>`
+              );
+            }
+          }
+          if (D.l3 && r.g2 && S0.fold.has('L3:' + g + '|' + r.g2)) continue;
           if (D.sub2 && r.g2 !== lastB) {
             const bs = rs.filter((x) => x.g2 === r.g2),
               t2 = fmt(bs.reduce((s, x) => s + x.e.p.slice(0, NP - 1).reduce((a, v) => a + v, 0), 0)),
@@ -1270,6 +1289,7 @@ $('tools').addEventListener('click', (e) => {
     S0.fold.clear();
     if (z === 'fam') new Set(D.rows.map((r) => D.fam(r.g))).forEach((f) => S0.fold.add('F:' + f));
     if (z === 'grp') D.rows.forEach((r) => S0.fold.add(r.g));
+    if (z === 'l3') D.rows.forEach((r) => r.g2 && S0.fold.add('L3:' + r.g + '|' + r.g2));
     render();
     return;
   }

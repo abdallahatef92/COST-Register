@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.247",
+    "n": [
+      "Your SAP team's Resource List is built in: every material group is named at every level (M03 Concrete › M0302 Concrete Reinforcing › M030201 Steel Bars); Subcontractor keeps its own grouping",
+      "Coding › Material: a third level – the material groups (M0302 …) fold and open under each division, with their total; the Group filter lists them under their divisions, and Zoom › Groups folds the table to them",
+      "Mapping › Resource List: look any code up by code or name; Read a newer list… when your SAP team sends one",
+      "All buckets › SAP transaction lines: sorted by bucket, then posting date, with a head per bucket that folds or opens on a click"
+    ]
+  },
+  {
     "v": "5.246",
     "n": [
       "Coding: All buckets is always at the top of the left pane, with what is left to code",

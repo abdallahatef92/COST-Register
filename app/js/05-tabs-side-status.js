@@ -570,15 +570,22 @@ try {
 const zoomSeg = (b) => {
   if (!b.tree) return '';
   const S1 = vs(),
-    zm = !S1.fold.size ? 'it' : [...S1.fold].every((k) => k.startsWith('F:')) ? 'fam' : 'grp';
-  return `<span class="seg" title="Zoom: families › groups › items">${hasFam(b) ? `<button data-zm="fam" class="${zm === 'fam' ? 'on' : ''}">Families</button>` : ''}<button data-zm="grp" class="${zm === 'grp' ? 'on' : ''}">Groups</button><button data-zm="it" class="${zm === 'it' ? 'on' : ''}">Items</button></span>`;
+    m3 = b === BK[MATI],
+    zm = !S1.fold.size
+      ? 'it'
+      : [...S1.fold].every((k) => k.startsWith('F:'))
+        ? 'fam'
+        : m3 && [...S1.fold].every((k) => k.startsWith('L3:'))
+          ? 'l3'
+          : 'grp';
+  return `<span class="seg" title="Zoom: families › ${m3 ? 'divisions › groups' : 'groups'} › items">${hasFam(b) ? `<button data-zm="fam" class="${zm === 'fam' ? 'on' : ''}">Families</button>` : ''}<button data-zm="grp" class="${zm === 'grp' ? 'on' : ''}">${m3 ? 'Divisions' : 'Groups'}</button>${m3 ? `<button data-zm="l3" class="${zm === 'l3' ? 'on' : ''}" title="the Resource List's level 3 – M0302 Concrete Reinforcing …">Groups</button>` : ''}<button data-zm="it" class="${zm === 'it' ? 'on' : ''}">Items</button></span>`;
 };
 const famLabel = (f, rs) => {
   const its = rs.map((r) => r.it),
     c = its.filter((x) => statusOf(x) === 'Coded'),
     td = its.reduce((x, y) => x + y.td, 0),
     tdc = c.reduce((x, y) => x + y.td, 0);
-  return `<span dir="auto" style="unicode-bidi:isolate">${esc(f)}</span><span class="gm">${((n) => n + (n === 1 ? ' group' : ' groups'))(new Set(its.map((x) => x.grp)).size)} · ${its.length} items · coded ${c.length}/${its.length}</span><span class="gb"><i style="width:${td ? ((100 * tdc) / td).toFixed(0) : 0}%"></i></span>`;
+  return `<span dir="auto" style="unicode-bidi:isolate">${esc(f)}</span><span class="gm">${((n, w) => n + ' ' + w + (n === 1 ? '' : 's'))(new Set(its.map((x) => x.grp)).size, rs.some((r) => r.g2) ? 'division' : 'group')} · ${its.length} items · coded ${c.length}/${its.length}</span><span class="gb"><i style="width:${td ? ((100 * tdc) / td).toFixed(0) : 0}%"></i></span>`;
 };
 const famOf = (g) => (String(g).includes('›') ? String(g).split('›')[0].trim() : String(g)),
   grpTail = (g) => (String(g).includes('›') ? String(g).split('›').slice(1).join('›').trim() : String(g)),
@@ -630,13 +637,31 @@ function renderSide() {
         if (it.inc !== 'No' && statusOf(it) !== 'Coded') e.c++;
       });
       const cur = ST.grpSel[ST.bk] || '';
+      // the material bucket: each division with its level-3 groups (Resource List) under it
+      const l3 = new Map();
+      if (ST.bk === MATI)
+        b.items.forEach((it) => {
+          const c = rlL3(it.vals[2]);
+          if (!c) return;
+          const m = l3.get(it.grp) || l3.set(it.grp, new Map()).get(it.grp),
+            e = m.get(c) || m.set(c, { t: 0, c: 0 }).get(c);
+          e.t += it.td;
+          if (it.inc !== 'No' && statusOf(it) !== 'Coded') e.c++;
+        });
       grp = `<label class="sgrp">Group <select data-grpsel="1"><option value="">All groups · ${LS[ST.bk].n.toLocaleString('en-US')} to code</option>${[
         ...g,
       ]
         .sort((x1, y) => y[1].t - x1[1].t)
         .map(
           ([k, v]) =>
-            `<option value="${esc(k)}" ${cur === k ? 'selected' : ''}>${esc(String(grpTail(k)).trim() || '(none)')} · ${v.c ? v.c + ' to code' : '✓'}</option>`
+            `<option value="${esc(k)}" ${cur === k ? 'selected' : ''}>${esc(tcase(String(grpTail(k)).trim()) || '(none)')} · ${v.c ? v.c + ' to code' : '✓'}</option>` +
+            [...(l3.get(k) || [])]
+              .sort((x1, y) => y[1].t - x1[1].t)
+              .map(
+                ([c, e]) =>
+                  `<option value="L3:${esc(c)}" ${cur === 'L3:' + c ? 'selected' : ''}>\u2003\u2003${esc(rlL3Name(c))} · ${e.c ? e.c + ' to code' : '✓'}</option>`
+              )
+              .join('')
         )
         .join('')}</select></label>`;
     }
@@ -866,6 +891,7 @@ $('side').addEventListener('change', (e) => {
   const g = e.target.closest('[data-grpsel]');
   if (!g) return;
   ST.grpSel[ST.bk] = g.value;
+  if (g.value.startsWith('L3:')) vs().fold.clear(); // one level-3 group: open, its items in view
   sel.clear();
   render();
   $('wrap').scrollTop = 0;

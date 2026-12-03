@@ -12,6 +12,51 @@ const RLFAM = [
   ['*', 'Other'],
 ];
 const rlFam = (c) => (/^[MLPS](\d|$)/.test(c) ? c[0] : '*');
+// SAP writes some names in capitals (CONCRETE, SAND): show them in title case, keeping the short trade words (HVAC, PVC …)
+const RL_ACR = new Set([
+  'HVAC',
+  'PVC',
+  'UPVC',
+  'CPVC',
+  'HDPE',
+  'PPR',
+  'PE',
+  'GRP',
+  'GRC',
+  'ACP',
+  'IT',
+  'MEP',
+  'AC',
+  'LV',
+  'MV',
+  'HV',
+  'CCTV',
+  'UPS',
+  'RC',
+  'R.C',
+  'GI',
+  'MDF',
+  'LED',
+  'FCU',
+  'AHU',
+  'DB',
+  'SS',
+  'BMS',
+  'EPS',
+  'XPS',
+  'GRE',
+]);
+function tcase(s) {
+  s = String(s == null ? '' : s);
+  if (!/[A-Z]{2}/.test(s) || /[a-z]/.test(s)) return s;
+  return s.replace(/[A-Z][A-Z0-9.'’]*/g, (w) => (RL_ACR.has(w) ? w : w[0] + w.slice(1).toLowerCase()));
+}
+// the level-3 group of a material code (M030201 → M0302), named from the Resource List
+const rlL3 = (code) => {
+  const c = String(code || '');
+  return /^M\d{4}/.test(c) ? c.slice(0, 5) : '';
+};
+const rlL3Name = (l3) => (l3 ? l3 + ' · ' + ((META.grpNames || {})[l3] || '') : '');
 // the material names into the group names (what the register already names stays)
 var RL_BASE = null; // var: the autosave restore can call rlApply before this file runs
 function rlApply() {
@@ -21,6 +66,9 @@ function rlApply() {
     if (rlFam(c) === 'M' && c.length > 1 && v[0]) add[c] = v[0];
   });
   META.grpNames = { ...add, ...RL_BASE };
+  Object.keys(META.grpNames).forEach((c) => {
+    if (c[0] === 'M') META.grpNames[c] = tcase(META.grpNames[c]);
+  });
 }
 rlApply();
 // how many of the register's material items sit under a code (the group or one of its parents)

@@ -359,7 +359,9 @@ function pageDef() {
     );
     SUG = null;
     const gs = ST.grpSel[bi] || '',
-      inG = (it) => !gs || (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : it.grp === gs),
+      inG = (it) =>
+        !gs ||
+        (gs.startsWith('F:') ? famOf(it.grp) === gs.slice(2) : gs.startsWith('L3:') ? rlL3(it.vals[2]) === gs.slice(3) : it.grp === gs),
       inB = b.items.filter(inG);
     const cm = {
       todo: inB.filter((it) => it.inc !== 'No' && statusOf(it) !== 'Coded').length,
@@ -487,7 +489,23 @@ function pageDef() {
       };
     }
     const fam = hasFam(b),
-      rows = inB.map((it) => ({ it, g: b.tree ? it.grp : '' }));
+      m3 = bi === MATI && b.tree;
+    let rows = inB.map((it, i) => ({ it, g: b.tree ? it.grp : '', g2: m3 ? rlL3(it.vals[2]) : '', i0: i }));
+    if (m3) {
+      // inside a division: its level-3 groups, the largest first; the items keep their order
+      const gt = new Map(),
+        k = (r) => r.g + '|' + r.g2;
+      rows.forEach((r) => gt.set(k(r), (gt.get(k(r)) || 0) + Math.abs(r.it.td)));
+      const go = [...new Set(rows.map((r) => r.g))];
+      rows = rows.sort(
+        (x, y) =>
+          go.indexOf(x.g) - go.indexOf(y.g) ||
+          !x.g2 - !y.g2 ||
+          gt.get(k(y)) - gt.get(k(x)) ||
+          (x.g2 < y.g2 ? -1 : x.g2 > y.g2 ? 1 : 0) ||
+          x.i0 - y.i0
+      );
+    }
     const zoom = zoomSeg(b);
     const sumC = (rs) => ({
       td: fmt(rs.reduce((x, r) => x + r.it.td, 0)),
@@ -506,6 +524,13 @@ function pageDef() {
       extraTools: zoom,
       fam: fam ? famOf : null,
       gCells: b.tree ? (g, rs) => sumC(rs) : null,
+      l3: m3
+        ? (c, rs) => {
+            const its = rs.map((r) => r.it),
+              cd = its.filter((x) => statusOf(x) === 'Coded').length;
+            return `<span dir="auto" style="unicode-bidi:isolate">${esc(rlL3Name(c))}</span><span class="gm">${its.length} item${its.length === 1 ? '' : 's'} · coded ${cd}/${its.length} · to date ${fmtM(its.reduce((s, x) => s + x.td, 0))}</span>`;
+          }
+        : null,
       gSpanK: 'auto',
       fLabel: famLabel,
       rowCls: (r) => (r.it.uns && !r.it.td && r.it.exc ? 'uns exc' : ''),
@@ -516,7 +541,7 @@ function pageDef() {
           tdc = c.reduce((s, x) => s + x.td, 0),
           un = its.filter((x) => x.uns),
           unx = un.reduce((s, x) => s + x.exc, 0);
-        return `<span dir="auto" style="unicode-bidi:isolate">${esc(fam ? grpTail(g) : g)}</span><span class="gm">${its.length} items · coded ${c.length}/${its.length}${b.tree ? '' : ' · to date ' + fmt(td)}${un.length ? ` · not settled, left out ${fmt(unx)}` : ''}</span><span class="gb"><i style="width:${td ? ((100 * tdc) / td).toFixed(0) : 0}%"></i></span>`;
+        return `<span dir="auto" style="unicode-bidi:isolate">${esc(tcase(fam ? grpTail(g) : g))}</span><span class="gm">${its.length} items · coded ${c.length}/${its.length}${b.tree ? (m3 ? ' · to date ' + fmtM(td) : '') : ' · to date ' + fmt(td)}${un.length ? ` · not settled, left out ${fmt(unx)}` : ''}</span><span class="gb"><i style="width:${td ? ((100 * tdc) / td).toFixed(0) : 0}%"></i></span>`;
       },
       foot: (rs) => {
         const o = {};

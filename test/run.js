@@ -2803,6 +2803,38 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.fill('#rlist [data-rlq]', 'steel bars');
     await q.waitForTimeout(600);
     ok('…search finds M030201', await q.evaluate(() => /M030201/.test(document.querySelector('#rlist .rlt tbody').textContent)));
+    // Coding › Material: the level-3 heads (M0302 …) under each division, the multi-level Group filter, the Groups zoom
+    await q.click('#mods [data-mod="cod"]');
+    await q.waitForTimeout(300);
+    await q.evaluate(() => [...document.querySelectorAll('#nmod [data-mgo^="bk:"]')].find((x) => /Material/.test(x.textContent)).click());
+    await q.waitForTimeout(400);
+    await q.evaluate(() => document.querySelector('[data-cm="all"]').click());
+    await q.waitForTimeout(500);
+    const l3 = await q.evaluate(() => [...document.querySelectorAll('#tb tr.grp.l3')].map((x) => x.textContent));
+    ok(
+      'Coding › Material › All shows level-3 heads (' + l3.length + ')',
+      l3.length > 0 && l3.every((t) => /^[−+]\s*M\d{4} · /.test(t.trim()))
+    );
+    const o3 = await q.$$eval('#phd [data-grpsel] option', (o) => o.filter((x) => x.value.startsWith('L3:')).map((x) => x.value));
+    ok('…the Group filter lists the level-3 groups under their divisions (' + o3.length + ')', o3.length > 0);
+    await q.selectOption('#phd [data-grpsel]', o3[0]);
+    await q.waitForTimeout(500);
+    ok(
+      '…picking one shows only its items',
+      await q.evaluate((c) => R.rows.length > 0 && R.rows.every((r) => String(r.it.vals[2]).startsWith(c)), o3[0].slice(3))
+    );
+    await q.selectOption('#phd [data-grpsel]', '');
+    await q.waitForTimeout(400);
+    await q.evaluate(() => document.querySelector('[data-zm="l3"]').click());
+    await q.waitForTimeout(400);
+    ok(
+      '…Zoom › Groups folds to level 3 (no item rows open)',
+      await q.evaluate(
+        () =>
+          document.querySelectorAll('#tb tr.grp.l3').length > 0 &&
+          ![...document.querySelectorAll('#tb tr.it')].some((r) => /^M\d{5}/.test(r.textContent.trim()))
+      )
+    );
     await c25.close();
   }
   if (RUN('7o')) {
