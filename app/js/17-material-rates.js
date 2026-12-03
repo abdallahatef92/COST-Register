@@ -329,7 +329,7 @@ document.addEventListener('click', (e) => {
   }
   if (v === ST.tab) return;
   if (v === 'mrate') ST.bk = MATI;
-  if (ST.bk < 0) ST.bk = Math.max(0, MATI);
+  if (ST.bk < 0 && v !== 'cod' && v !== 'lines') ST.bk = Math.max(0, MATI); // All buckets keeps both its tabs (Items · SAP lines)
   XB.clear();
   ST.tab = v;
   sel.clear();

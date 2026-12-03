@@ -860,3 +860,4 @@ header.top .brand{height:40px !important;align-self:center !important;border-rad
 header.top .brand img.bl1{height:32px !important;width:auto}
 body.navfold header.top .brand{width:56px;justify-content:center;padding:0 !important}
 body.navfold header.top .brand .bl2{height:28px !important;width:auto}
+.bkdot{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:7px;vertical-align:middle}

@@ -156,16 +156,118 @@ let PCT_TOT = 1; // the bucket total behind the % of a group row (2 Code)
 const codTabs = (cur) =>
   `<div class="ctabs">${[
     ['cod', 'Items', 'one row per item – code here'],
-    ['lines', 'SAP transaction lines', 'the CJI3 lines of this bucket, with their codes'],
+    [
+      'lines',
+      'SAP transaction lines',
+      ST.bk < 0 ? 'the CJI3 lines of every bucket, with their codes' : 'the CJI3 lines of this bucket, with their codes',
+    ],
     ...(ST.bk === SUBI && SUBI >= 0 ? [['subpo', 'POs', 'the items of every PO, with their certificates – code by PO']] : []),
   ]
     .map(([k, l, h]) => `<button data-cv="${k}" class="${cur === k ? 'on' : ''}"><b>${l}</b><small>${h}</small></button>`)
     .join('')}</div>`;
+// Coding › All buckets › Items: every item of every bucket in one list, grouped by bucket, with the columns all buckets share;
+// To code = largest first (as in a bucket); a code typed here codes the item, as on its bucket's page
+function codAllDef() {
+  const uc = (it) => {
+      const j = (BK[it.bi].cols || []).indexOf('Unit');
+      return j >= 0 ? it.vals[j] || '' : '';
+    },
+    all = BK.flatMap((bk) => bk.items),
+    inc = all.filter((it) => it.inc !== 'No'),
+    cm = {
+      todo: inc.filter((it) => statusOf(it) !== 'Coded').length,
+      coded: all.filter((it) => statusOf(it) === 'Coded').length,
+      all: all.length,
+    };
+  pinSync();
+  const list = ST.next ? inc.filter((it) => statusOf(it) !== 'Coded' || pinIt(it)) : all,
+    gt = new Map();
+  list.forEach((it) => gt.set(it.bi, (gt.get(it.bi) || 0) + Math.abs(it.td)));
+  const rows = list
+    .slice()
+    .sort((x, y) => (ST.next ? gt.get(y.bi) - gt.get(x.bi) || x.bi - y.bi : x.bi - y.bi) || Math.abs(y.td) - Math.abs(x.td))
+    .map((it, i) => ({ it, g: BK[it.bi].id, rk: i + 1 }));
+  const cols = [
+    { k: 'rk', l: '#', w: 52, num: 1, fixW: 1, v: (r) => r.rk, h: (r) => `<td class="num help">${r.rk}</td>` },
+    {
+      k: 'it',
+      l: 'Item',
+      w: 124,
+      fixW: 1,
+      fz: 1,
+      v: (r) => itemCode(r.it),
+      h: (r) =>
+        `<td title="${esc(BK[r.it.bi].id + ' · ' + itemCode(r.it))}"><i class="bkdot" style="background:${bkColor(r.it.bi)}"></i><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+    },
+    {
+      k: 'ds',
+      l: 'Description',
+      w: 300,
+      fixW: 1,
+      v: (r) => itemDesc(r.it),
+      h: (r) => `<td dir="auto" title="${esc(itemDesc(r.it))}">${esc(itemDesc(r.it))}</td>`,
+    },
+    {
+      k: 'un',
+      l: 'Unit',
+      w: 58,
+      fixW: 1,
+      v: (r) => uc(r.it),
+      h: (r) => `<td>${uc(r.it) ? `<span class="u" style="background:${unitCol(uc(r.it))}">${esc(uc(r.it))}</span>` : ''}</td>`,
+    },
+    ...['pkg', 'mnl', 'ce'].map((f) => ({
+      k: f,
+      l: f === 'pkg' ? 'PKG' : f === 'ce' ? 'Cost el.' : 'MNL',
+      tip: CTIP[f],
+      w: f === 'ce' ? 112 : f === 'mnl' ? 74 : 96,
+      fixW: 1,
+      noI: f === 'mnl' ? 1 : 0,
+      code: 1,
+      v: (r) => r.it[f] || '(blank)',
+      h: (r) => codeInput(r.it, f),
+    })),
+    numC('td', 'To date', 110, (r) => r.it.td, { h: (r) => `<td class="num"><b>${fmt(r.it.td)}</b></td>` }),
+    numC('pct', '%', 64, (r) => Math.abs(r.it.td) / (gt.get(r.it.bi) || 1), { f: (x) => (100 * x).toFixed(1) + '%' }),
+    { k: 'st', l: 'Status', tip: CTIP.st, w: 110, v: (r) => statusOf(r.it), h: (r) => stCell(r.it) },
+    {
+      k: 'inc',
+      l: 'Incl.',
+      tip: CTIP.inc,
+      w: 66,
+      noI: 1,
+      v: (r) => r.it.inc,
+      h: (r) => `<td><button class="incb ${r.it.inc === 'No' ? 'no' : ''}">${r.it.inc === 'No' ? 'No' : 'Yes'}</button></td>`,
+    },
+    numC('qty', 'Qty', 88, (r) => r.it.qtd, { f: fq }),
+    numC('rate', 'Rate', 82, (r) => (Math.abs(r.it.qtd) > 1e-9 ? r.it.td / r.it.qtd : 0), { f: fmt2 }),
+    numC('tm', R.repLab, 100, (r) => r.it.tm),
+    numC('n', 'Lines', 62, (r) => r.it.n),
+  ];
+  cols.forEach((c) => {
+    if (['qty', 'rate', 'tm', 'td', 'pct'].includes(c.k)) c.fixW = 1;
+  });
+  return {
+    cols,
+    rows,
+    sel: true,
+    status: true,
+    groups: true,
+    cm,
+    extraTools: '',
+    gSpanK: 'ce',
+    gCells: (g, rs) => ({ td: fmt(rs.reduce((x, r) => x + r.it.td, 0)) }),
+    gLabel: (g, rs) =>
+      `<b>${esc(g)}</b> <span class="gm">${rs.length.toLocaleString('en-US')} item${rs.length === 1 ? '' : 's'}${ST.next ? ' to code' : ''} · ${fmtM(rs.reduce((x, r) => x + Math.abs(r.it.td), 0))}</span>`,
+    rowCls: () => '',
+    foot: (rs) => ({ td: fmt(rs.reduce((s, r) => s + r.it.td, 0)), tm: fmt(rs.reduce((s, r) => s + r.it.tm, 0)) }),
+  };
+}
 function pageDef() {
-  if (ST.tab !== 'lines' && ST.tab !== 'xpm' && ST.bk < 0) ST.bk = Math.max(0, MATI);
+  if (ST.tab !== 'lines' && ST.tab !== 'xpm' && ST.tab !== 'cod' && ST.bk < 0) ST.bk = Math.max(0, MATI);
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
     rep = R.rep;
+  if (ST.tab === 'cod' && bi < 0) return codAllDef();
   if (ST.tab === 'cod') {
     const GN = META.grpNames || {},
       gName = (g) => (GN[g] ? g + ' · ' + GN[g] : g || ''),
