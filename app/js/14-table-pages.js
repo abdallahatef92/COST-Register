@@ -1741,7 +1741,12 @@ function unsTick(key) {
       : n.leaf && V === 'o'
         ? n.label + ' (order ' + R.unsPath(V, n.idx[0], '')[2].split('|')[2] + ')'
         : n.label + ' · ' + unsLab(key.split('|')[0].replace(/^L:.*/, 'a'));
-  unsSet(pick.length ? 'pick' : 'none', pick, (turnOn ? 'Added ' : 'Left out ') + what, back);
+  unsSet(
+    pick.length ? 'pick' : 'none',
+    pick,
+    (turnOn ? 'Added ' : 'Left out ') + what + (vis ? ' – only the ' + plural(vis.length, 'line') + ' shown' : ''),
+    back
+  );
 }
 // for the checks (test/run.js): a tick on a folded row; a column filter (null clears it)
 globalThis.__UNS = {

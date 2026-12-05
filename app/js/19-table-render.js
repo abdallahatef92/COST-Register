@@ -450,7 +450,7 @@ function fitCols(D) {
   {
     const avail = ($('wrap').clientWidth || 1500) - (D.sel ? 34 : 0) - 4,
       tot = D.cols.reduce((t, c) => t + c.w, 0),
-      wide = D.cols.filter((c) => c.fit && !c.num && c.w > 170); // too wide for the screen: long text columns give way first
+      wide = D.cols.filter((c) => c.fit && !c.num && !c.noShrink && c.w > 170); // too wide for the screen: long text columns give way first
     if (tot > avail && wide.length) {
       const over = tot - avail,
         room = wide.reduce((t, c) => t + c.w - 170, 0),

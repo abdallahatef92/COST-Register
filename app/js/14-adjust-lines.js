@@ -123,7 +123,7 @@ function adjCards(s) {
     .map((x) => {
       const out = ADJOUT.has(x.k),
         on = cur === x.k;
-      return `<button class="akc ${out ? 'out' : 'add'}${on ? ' on' : ''}${x.n ? '' : ' zero'}" data-adjk="${on ? '' : esc(x.k)}"${x.n ? '' : ' data-adjnx="1"'} aria-pressed="${on}" title="${on ? 'Show every kind again' : 'Show only the ' + esc(ADJPL[x.k].toLowerCase()) + ' lines'}"><small>${out ? '−' : '+'} ${esc(ADJPL[x.k])}</small><b>${adjSg(x.a)}</b><i>${plural(x.n, 'line')}${x.nx ? ` · ${x.nx.toLocaleString('en-US')} not added (${fmtM(Math.abs(x.ax))})` : ''}</i></button>`;
+      return `<button class="akc ${out ? 'out' : 'add'}${on ? ' on' : ''}${x.n ? '' : ' zero'}" data-adjk="${on ? '' : esc(x.k)}"${x.n || on ? '' : ' data-adjnx="1"'} aria-pressed="${on}" title="${on ? 'Show every kind again' : 'Show only the ' + esc(ADJPL[x.k].toLowerCase()) + ' lines'}"><small>${out ? '−' : '+'} ${esc(ADJPL[x.k])}</small><b>${adjSg(x.a)}</b><i>${plural(x.n, 'line')}${x.nx ? ` · ${x.nx.toLocaleString('en-US')} not added (${fmtM(Math.abs(x.ax))})` : ''}</i></button>`;
     })
     .join('');
   return `<div class="akr"><div class="akc cj"><small>CJI3</small><b>${fmt(META.cost)}</b><i>the SAP actual cost</i></div>${kc}<div class="akc td"><small>= To date${Math.abs(R.pend) >= 0.5 ? ' + Pending' : ''}</small><b>${fmt(s.to)}</b><i class="${s.ok ? 'pos' : 'neg'}">${s.ok ? '✓ ties to CJI3' : '✗ off by ' + fmt2(s.diff)}</i></div></div>`;
@@ -136,8 +136,8 @@ function adjDef() {
     {
       k: 'kind',
       l: 'Adjustment',
-      w: 206,
-      fixW: 1,
+      w: 150,
+      noShrink: 1,
       fz: 1,
       v: (r) => r.g,
       h: (r) => `<td><span class="srct ${ADJCLS[r.g]}">${esc(r.g)}</span></td>`,
@@ -172,8 +172,7 @@ function adjDef() {
     {
       k: 'oi',
       l: 'Order / invoice',
-      w: 230,
-      fixW: 1,
+      w: 150,
       v: adjOI,
       h: (r) => `<td class="uwrap" dir="auto" title="${esc(adjOI(r))}">${esc(adjOI(r))}</td>`,
     },

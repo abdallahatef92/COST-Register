@@ -263,7 +263,9 @@ function modBadge(go) {
   }
   if (go === 'own') {
     const o = ownStats();
-    return o.noRate ? [String(o.noRate), 'w'] : ['✓', 'ok'];
+    return o.noRate
+      ? [String(o.noRate), 'w', o.noRate + ' owner-supplied item' + (o.noRate === 1 ? '' : 's') + ' without your rate yet']
+      : ['✓', 'ok'];
   }
   if (go === 'bk:-1') {
     const n = leftStats().n;
