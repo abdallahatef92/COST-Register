@@ -936,3 +936,18 @@ body.peek #drawer{top:var(--pkb,0)}
 body.peek #phd,body.peek #side.tabs{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A}
 body.peek #pages{margin:0 10px 10px;border:3px solid #14254A;border-top:0;border-radius:0 0 10px 10px;box-shadow:0 10px 30px rgba(20,37,74,.25)}
 #peekback{background:#EAF1FD;border:1px solid #9CB8EE;color:#1E40AF;border-radius:16px;padding:4px 12px;font-weight:600;cursor:pointer;margin-left:8px}
+
+/* 5.33 one header row: the page title on the left, Undo · Redo · Export · ‹ Back / Next › on the right (owner) – the table starts ~38px higher */
+#phrow{display:flex;align-items:flex-start;background:#fff;flex:none;min-width:0}
+#phrow #phd{flex:1 1 auto;min-width:0}
+#phrow .cmdbar{flex:none;border-bottom:0;padding:10px 18px 8px 8px;gap:6px;background:none}
+#phrow .cmdbar button{height:32px;box-sizing:border-box;border:1px solid #C9D3E3;background:#fff;border-radius:7px;padding:0 11px;color:#14254A}
+#phrow .cmdbar button:hover:not(:disabled){background:#F3F6FA}
+#phrow .cmdbar button.ic{width:32px;padding:0;font-size:15px}
+#phrow .cmdbar button.ic:disabled{border-color:transparent;background:none;opacity:.35}
+#phrow .cmdbar button.nx{background:#2563EB;border-color:#2563EB;color:#fff}
+#phrow .cmdbar button.nx:hover{background:#1D4ED8}
+#phrow .cmdbar .sp{display:none}
+#cmdNav{display:flex;gap:6px} #cmdNav:not(:empty)::before{content:'';width:1px;height:20px;background:#DCE3EE;margin:6px 4px 0}
+#phrow .phd .r1{align-items:center;min-height:32px}
+body.peek #phrow{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A} body.peek #phrow #phd{margin:0;border:0}

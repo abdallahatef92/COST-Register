@@ -302,11 +302,11 @@ function renderProg() {
               : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   $('phd').innerHTML =
-    `<div class="r1"><h2>${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span>${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`;
+    `<div class="r1"><h2>${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML =
     n >= 0
-      ? `${n ? `<button data-stp="${STEPS[n - 1]}">‹ ${esc(SECS.find((x) => x[0] === STEPS[n - 1])[1])}</button>` : ''}${n < STEPS.length - 1 ? `<button class="nx" data-stp="${STEPS[n + 1]}">Next: ${esc(SECS.find((x) => x[0] === STEPS[n + 1])[1])} ›</button>` : '<button class="nx" data-stp="rep">Reports ›</button>'}`
+      ? `${n ? `<button data-stp="${STEPS[n - 1]}">‹ Back: ${esc(SECS.find((x) => x[0] === STEPS[n - 1])[1])}</button>` : ''}${n < STEPS.length - 1 ? `<button class="nx" data-stp="${STEPS[n + 1]}">Next: ${esc(SECS.find((x) => x[0] === STEPS[n + 1])[1])} ›</button>` : '<button class="nx" data-stp="rep">Reports ›</button>'}`
       : '';
 }
 $('cmdNav').onclick = (e) => {

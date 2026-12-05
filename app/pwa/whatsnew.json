@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.33",
+    "n": [
+      "One header row: Undo, Redo, Export to Excel and ‹ Back / Next › sit on the right of the page title – the table starts about 38px higher",
+      "Next is the one blue button; ‹ Back: … names the step it goes back to",
+      "A long page description ends in … – hover it for the whole sentence",
+      "1 Update: its ✓ in the menu now shows only when every reconciliation check is OK; otherwise the number to look at"
+    ]
+  },
+  {
     "v": "5.32",
     "n": [
       "PO register and Bridge to CJI3 without ZSCPRG01: the page says which file to add, with an ⇪ Update SAP files button – before, it kept the last page's table under the new title",

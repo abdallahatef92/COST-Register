@@ -251,7 +251,7 @@ function peekUI() {
       b.id = 'peekbar';
       b.setAttribute('role', 'region');
       b.setAttribute('aria-label', 'Drill-down pop-up');
-      $('phd').before(b);
+      $('phrow').before(b);
     }
     const o = PEEK.stack[0],
       crumbs = PEEK.stack.map(
