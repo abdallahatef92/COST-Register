@@ -181,7 +181,9 @@ function compute() {
     return [k, k + '|' + g, k + '|' + g + '|' + o, p3, p3 + '|' + itemCode(it)];
   };
   R.unsPath = unsPath;
-  const keyOnL = (v, i, k) => (stK[v].mode === 'pick' ? unsPath(v, i, k).some((x) => pkK[v].has(x)) : keyOnK(v, k));
+  // 'Add all' on the subcontractor invoices takes the approved certificates only (owner, 5.26); a not-approved one you tick yourself
+  const keyOnL = (v, i, k) =>
+    stK[v].mode === 'pick' ? unsPath(v, i, k).some((x) => pkK[v].has(x)) : keyOnK(v, k) && !(v === 'c' && SRC[i] === 'Not approved');
   R.keyOnL = keyOnL;
   R.exp = new Map();
   R.expPo = new Map();

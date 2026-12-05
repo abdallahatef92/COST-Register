@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.26",
+    "n": [
+      "Pending subcontractor invoices: \"Add approved to <cut month>\" adds the approved certificates only – tick a not-approved one yourself if you want it in the cost",
+      "Not in CJI3 yet: the month rows stand out in dark blue, every level under a month steps in, a bucket (orders) and a type of works (subcontractors) keep their colours",
+      "Qty, Unit and Rate have their own columns on a service (and an order line), next to the Amount"
+    ]
+  },
+  {
     "v": "5.25",
     "n": [
       "Data adjustment: Orders not settled and Pending subcontractor invoices (the new name of Certificates not in CJI3) are now a tree you tick at any level – month, bucket or type of works, order or subcontractor, certificate, one line",

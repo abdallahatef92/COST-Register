@@ -892,3 +892,13 @@ td.uadd{color:#375623}
 td.uckc{cursor:pointer}
 #bkbar .uage{flex:1;width:auto;max-width:none;margin-left:10px} #bkbar .ulate{margin-left:12px}
 #bkbar .uage span{min-width:max-content}
+/* v5.26: the month row stands out, the levels under it step in, a type of works keeps its colour */
+.uind{display:inline-block;flex-shrink:0}
+.t tr.ulvr0 td{background:#1F3864;color:#fff;font-weight:700;font-size:13.5px;border-top:2px solid #0F1F3D;height:34px}
+.t tr.ulvr0 td.num,.t tr.uoff.ulvr0 td.num,.t tr.uoff.ulvr0 td.ulv0{color:#fff}
+.t tr.ulvr0 td.uadd{color:#B7E4C7}
+.t tr.ulvr0 .utg{background:#2F4A7E;color:#fff;border-color:#6F86B5}
+.t tr.ulvr0 .utk:not(.y){border-color:#fff}
+.t tr.ulvr0 .ulate.u0{background:#E5E7EB}
+.t tr.ulvr1 td{background:var(--gc,#F8FAFD);font-weight:600}
+.t tr.ulvr1 td:first-child,.t tr.ulvr2 td:first-child,.t tr.ulvr3 td:first-child,.t tr.ulvr4 td:first-child{border-left:5px solid var(--gc,#fff)}

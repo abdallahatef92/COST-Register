@@ -2315,6 +2315,35 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             })
           );
           ok('…the difference to CJI3 stays 0', await q.evaluate(() => Math.abs(R.diff) < 0.005));
+          // Pending subcontractor invoices: "Add approved" leaves the not-approved certificates out
+          await q.evaluate(() => {
+            const x = document.querySelector('#side [data-gt="uns"][data-uv="c"]');
+            if (x) x.click();
+          });
+          await q.waitForTimeout(400);
+          if (await q.evaluate(() => __ST.unsView === 'c' && R.unsMk.c.size > 0 && !!document.getElementById('uCut'))) {
+            await q.evaluate(() => document.getElementById('uCut').click());
+            await q.waitForTimeout(500);
+            ok(
+              'Pending subcontractor invoices: "Add approved" adds the approved certificates up to the cut date, never the not-approved ones',
+              await q.evaluate(() => {
+                let want = 0;
+                for (let i = 0; i < __D.N; i++)
+                  if (
+                    __D.L.uns[i] &&
+                    __BK[__D.L.b[i]].id === 'Subcontractor' &&
+                    __D.L.m[i] > 0 &&
+                    __D.L.m[i] <= R.rep &&
+                    __D.S[__D.L.src[i]] !== 'Not approved'
+                  )
+                    want += R.amt[i];
+                return Math.abs(R.unsInK.c - want) < 0.01;
+              })
+            );
+            await q.evaluate(() => document.getElementById('uNone').click());
+            await q.waitForTimeout(300);
+            await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
+          }
           await q.evaluate(() => document.getElementById('uNone').click());
           await q.waitForTimeout(300);
         }

@@ -1637,24 +1637,26 @@ function unsTree(V) {
     const n0 = node(P[0], 0, null, { k, label: unsLab(k), late: unsLate(k) });
     let n1, n2, n3;
     if (V === 'o') {
-      n1 = node(P[1], 1, n0, { label: BK[L.b[i]].id });
-      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x) });
+      n1 = node(P[1], 1, n0, { label: BK[L.b[i]].id, gc: tint(bkColor(L.b[i]), 0.8) }); // the bucket's colour, as everywhere
+      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), gc: n1.gc });
       n3 = node(P[3], 3, n2, {
         leaf: 1,
+        gc: n1.gc,
         label: L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$3.$2.$1') : unsLab(k),
-        desc:
-          [S[L.cen[i]], S[L.name[i]], L.qty[i] ? fq(L.qty[i]) + ' ' + (itemUnit(x) || '') : ''].filter(Boolean).join(' · ') || S[L.desc[i]],
+        desc: [S[L.cen[i]], S[L.name[i]]].filter(Boolean).join(' · ') || S[L.desc[i]],
+        qty: L.qty[i],
+        unit: L.qty[i] ? itemUnit(x) || '' : '',
       });
       [n0, n1, n2, n3].forEach((n) => {
         n.idx.push(i);
         n.tot += R.amt[i];
       });
     } else {
-      n1 = node(P[1], 1, n0, { label: P[1].split('|')[1] });
-      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2] });
-      n3 = node(P[3], 3, n2, { label: 'certificate ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set() });
+      n1 = node(P[1], 1, n0, { label: P[1].split('|')[1], gc: grpCol(P[1].split('|')[1]) });
+      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], gc: n1.gc });
+      n3 = node(P[3], 3, n2, { label: 'certificate ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set(), gc: n1.gc });
       n3.src.add(SRC[i]);
-      const n4 = node(P[4], 4, n3, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '' });
+      const n4 = node(P[4], 4, n3, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '', gc: n1.gc });
       n4.qty += L.qty[i];
       [n0, n1, n2, n3, n4].forEach((n) => {
         n.idx.push(i);
@@ -1780,7 +1782,7 @@ function unsDef() {
                 : r.lv === 2
                   ? `<b dir="auto">${esc(r.label)}</b>`
                   : esc(r.label);
-        return `<td class="ulv${r.lv}" title="${esc(r.label)}" style="padding-left:${6 + r.lv * 18}px">${tg}${lab}</td>`;
+        return `<td class="ulv${r.lv}" title="${esc(r.label)}"><span class="uind" style="width:${r.lv * 22}px"></span>${tg}${lab}</td>`;
       },
     },
     {
@@ -1793,13 +1795,24 @@ function unsDef() {
           const a = r.src.size === 1 ? [...r.src][0] : 'Mixed';
           return `<td style="color:${a === 'Not approved' ? '#B45309' : a === 'Mixed' ? '#7f6000' : '#375623'}">${a === 'Approved, not in CJI3' ? 'Approved' : esc(a)}${r.po ? ` <span class="help">· PO ${esc(r.po)}</span>` : ''}</td>`;
         }
-        return `<td dir="auto" title="${esc(r.desc || '')}" style="color:#4b5563;text-align:left">${esc(r.desc || '')}${r.leaf && r.qty ? ` <span class="help">· ${fq(r.qty)} ${esc(r.unit)}</span>` : ''}</td>`;
+        return `<td dir="auto" title="${esc(r.desc || '')}" style="color:#4b5563;text-align:left">${esc(r.desc || '')}</td>`;
       },
     },
     numC(V === 'o' ? 'nOrd' : 'nCert', V === 'o' ? 'Orders' : 'Certificates', 92, (r) => (V === 'o' ? r.nOrd : r.nCert), {
       h: (r) => `<td class="num">${(r.lv < (V === 'o' ? 3 : 4) && (V === 'o' ? r.nOrd : r.nCert)) || ''}</td>`,
     }),
     numC('ln', 'Lines', 70, (r) => r.idx.length),
+    numC('qty', 'Qty', 96, (r) => (r.leaf ? r.qty || 0 : 0), { h: (r) => `<td class="num">${r.leaf && r.qty ? fq(r.qty) : ''}</td>` }),
+    {
+      k: 'unit',
+      l: 'Unit',
+      w: 64,
+      v: (r) => (r.leaf ? r.unit || '' : ''),
+      h: (r) => `<td>${r.leaf && r.qty ? esc(r.unit || '') : ''}</td>`,
+    },
+    numC('rate', 'Rate', 96, (r) => (r.leaf && r.qty ? r.tot / r.qty : 0), {
+      h: (r) => `<td class="num">${r.leaf && r.qty ? fmt2(r.tot / r.qty) : ''}</td>`,
+    }),
     numC('tot', 'Amount', 118, (r) => r.tot, { h: (r) => `<td class="num"><b>${fmt(r.tot)}</b></td>` }),
     numC('in', 'Added', 118, (r) => r.on, { h: (r) => `<td class="num uadd">${r.on ? `<b>${fmt(r.on)}</b>` : '0'}</td>` }),
   ];
@@ -1816,7 +1829,7 @@ function unsDef() {
       .map((l, i) => `<button data-ulv="${i}" class="${S0.ulv === i ? 'on' : ''}">${l}</button>`)
       .join('');
   const tools =
-    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every certificate up to the cut date'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add all to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
+    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every approved certificate up to the cut date – the not-approved ones you tick yourself'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add approved to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Open to</span><span class="seg" title="Open the tree down to this level">${lvB}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
   const chips = () =>
@@ -1898,7 +1911,12 @@ document.addEventListener('click', (e) => {
   const t = e.target.closest('#uNone,#uCut');
   if (!t || ST.tab !== 'uns') return;
   if (t.id === 'uNone') unsSet('none', [], unsTitle(ST.unsView) + ': all left out');
-  else unsSet('cut', [], unsTitle(ST.unsView) + ': ' + (ST.unsView === 'o' ? 'added before the cut month' : 'added up to the cut date'));
+  else
+    unsSet(
+      'cut',
+      [],
+      unsTitle(ST.unsView) + ': ' + (ST.unsView === 'o' ? 'added before the cut month' : 'approved added up to the cut date')
+    );
 });
 // ---- Depreciation: the CJI3 depreciation per cost element × month; one click (or month by month) takes it out of the counted cost
 const depLab = (k) => (k === 'a' ? 'No month' : PER[+k]);
