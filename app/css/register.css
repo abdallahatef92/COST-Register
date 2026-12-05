@@ -950,4 +950,8 @@ body.peek #pages{margin:0 10px 10px;border:3px solid #14254A;border-top:0;border
 #phrow .cmdbar .sp{display:none}
 #cmdNav{display:flex;gap:6px} #cmdNav:not(:empty)::before{content:'';width:1px;height:20px;background:#DCE3EE;margin:6px 4px 0}
 #phrow .phd .r1{align-items:center;min-height:32px}
+#phrow .cmdbar button.ic{font-size:17px} #phrow .cmdbar button.ic:disabled{border-color:#E5EAF2;background:#fff;opacity:.5;cursor:not-allowed}
+#cmdNav button:not(.nx){border-color:transparent;background:none;color:#2563EB} #cmdNav button:not(.nx):hover{background:#EEF3FD}
+#phrow .cmdbar button:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+#phrow #phd .r1 .sgrp-up select{max-width:240px}
 body.peek #phrow{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A} body.peek #phrow #phd{margin:0;border:0}
