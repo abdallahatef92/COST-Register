@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.34",
+    "n": [
+      "The top bar names the tool and the open project: Cost Register, with the project in gold under it (on a small screen only the project)",
+      "The browser tab reads the project too – e.g. SUTH – Cost Register – so two projects in two tabs are easy to tell apart",
+      "Not saved to a file is now a ⚠ button beside the cut date; hover it for the details, click it to choose the file"
+    ]
+  },
+  {
     "v": "5.33",
     "n": [
       "One header row: Undo, Redo, Export to Excel and ‹ Back / Next › sit on the right of the page title – the table starts about 38px higher",

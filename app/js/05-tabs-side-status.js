@@ -422,6 +422,9 @@ function navBadges() {
     const mon = new Date(String(ST.cut) + 'T00:00:00');
     $('nprj').innerHTML =
       `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || 'no data file')}</small>`;
+    // the tool and the open project in the top bar and the browser tab, as every program does (owner, 5.34)
+    $('hproj').textContent = META.project || '';
+    document.title = (META.project ? META.project + ' – ' : '') + 'Cost Register';
   }
   $('din').innerHTML = dataIn();
   const warn = (META.dlog && (META.dlog.files || []).some((f) => f.last && f.last < String(ST.cut).slice(0, 7))) || !ST.bud;
@@ -1041,7 +1044,7 @@ function renderStatus() {
           ? `<span class="asv ok" title="Every change is saved to ${esc(asName())} by itself">✓ Auto-saved${AS.at ? ' · ' + AS.at : ''}</span>`
           : AS.h
             ? `<a class="asv amb" data-asgo="allow" title="The browser asks again after the Tool is reopened – one click">⟳ Click to keep auto-saving</a>`
-            : `<a class="asv red" data-asgo="pick" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠ Not saved to a file · <u>${AS.ok ? 'Choose file' : 'Save'}</u></a>`;
+            : `<a class="asv red" data-asgo="pick" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠<span class="asl"> Not saved to a file · <u>${AS.ok ? 'Choose file' : 'Save'}</u></span></a>`;
 }
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-asgo]');

@@ -802,7 +802,6 @@ header.top .mod.on svg{color:#2563EB;opacity:1}
 header.top .mod.right{margin-left:auto}
 header.top .crumb{display:none}
 /* room for the modules: the name and version go into the logo's tooltip; tighter spacing on smaller screens */
-header.top .tname{display:none}
 header.top .mods{margin-left:10px;gap:5px}
 header.top .mod{padding:6px 12px;font-size:13.5px;gap:7px}
 @media (max-width:1500px){header.top .mod{padding:6px 10px;gap:6px} header.top .mod svg{width:16px;height:16px}}
@@ -955,3 +954,12 @@ body.peek #pages{margin:0 10px 10px;border:3px solid #14254A;border-top:0;border
 #phrow .cmdbar button:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 #phrow #phd .r1 .sgrp-up select{max-width:240px}
 body.peek #phrow{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A} body.peek #phrow #phd{margin:0;border:0}
+
+/* 5.34 the tool and the open project beside the logo; the red save warning is an icon – its text on hover (owner) */
+header.top .tname{display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.1;margin:0 2px 0 10px;padding-right:10px;border-right:1px solid rgba(255,255,255,.18);flex:none;white-space:nowrap}
+header.top .tname b{font-size:15px;color:#fff;font-weight:700}
+header.top .tname small{margin:0;font-size:12.5px;color:#FFD966;font-weight:700}
+header.top .mods{margin-left:8px}
+header.top .asv.red .asl{display:none}
+header.top .asv.red{padding:4px 9px;font-size:15px;max-width:none}
+@media (max-width:1320px){header.top .tname b{display:none} header.top .tname small{font-size:14px} header.top .brand{padding:0 4px} header.top .mod{padding:6px 7px;gap:5px}}
