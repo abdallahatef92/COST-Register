@@ -392,7 +392,7 @@ function navBadges() {
   const cur = secOf(ST.tab),
     ls = leftStats();
   const badge = {
-    chk: Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale() ? ['✓', 'ok'] : ['!', 'bad'],
+    chk: chkBadge(),
     cod: ls.n ? [ls.n > 999 ? Math.round(ls.n / 100) / 10 + 'k' : String(ls.n), 'w'] : ['✓', 'ok'],
     adj: (() => {
       const o = stepTasks('adj').filter((x) => !x.ok && !x.info).length;
@@ -751,9 +751,7 @@ function renderSide() {
   } else if (sec === 'chk') {
     head = '1 Update';
     const ok = Math.abs(R.diff) < 0.01,
-      nBad = checkRows() // the same checks the Reconciliation card counts – the tab ticks only when all are OK (5.32)
-        .filter((x) => x[2] !== 'info')
-        .filter(checkBad).length;
+      nBad = nChkBad(); // the same checks the Reconciliation card counts – the tab ticks only when all are OK (5.32)
     items.push([
       'data-gt="last"',
       ST.tab === 'last',

@@ -241,7 +241,7 @@ function modGo(go) {
 }
 // the badge of a left item / a module
 function modBadge(go) {
-  if (go === 'sec:chk') return Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale() ? ['✓', 'ok'] : ['!', 'bad'];
+  if (go === 'sec:chk') return chkBadge();
   if (go === 'sec:cod') {
     const n = leftStats().n;
     return n ? [n > 999 ? Math.round(n / 100) / 10 + 'k' : String(n), 'w'] : ['✓', 'ok'];

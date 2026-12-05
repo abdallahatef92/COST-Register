@@ -4,11 +4,16 @@ function stepTasks(k) {
   const T = [],
     t = (ok, title, sub, go, info) => T.push({ ok, title, sub, go, info });
   if (k === 'chk') {
-    const ok = Math.abs(R.diff) < 0.01;
+    const ok = Math.abs(R.diff) < 0.01,
+      nb = ok ? nChkBad() : 0;
     t(
-      ok,
-      ok ? 'Difference to CJI3: 0.00' : 'Difference to CJI3: ' + fmt2(R.diff),
-      ok ? 'every reconciliation check is OK' : 'open the checks',
+      ok && !nb,
+      !ok
+        ? 'Difference to CJI3: ' + fmt2(R.diff)
+        : nb
+          ? `Reconciliation: ${nb} check${nb === 1 ? '' : 's'} to look at`
+          : 'Difference to CJI3: 0.00',
+      ok && !nb ? 'every reconciliation check is OK' : 'open the checks',
       'chk'
     );
     const un = META.unclassified || 0,

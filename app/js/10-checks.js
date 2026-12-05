@@ -105,7 +105,14 @@ function checkRows() {
   }
   return rows;
 }
-const checkBad = (x) => (x[2] === 'abs' ? Math.abs(x[1]) >= 0.01 : x[2] === 'zero' ? x[1] !== 0 : false);
+const checkBad = (x) => (x[2] === 'abs' ? Math.abs(x[1]) >= 0.01 : x[2] === 'zero' ? x[1] !== 0 : false),
+  nChkBad = () => checkRows().filter((x) => x[2] !== 'info' && checkBad(x)).length; // the reconciliation checks to look at (5.32)
+// 1 Update's badge: ! when it does not tie or a line has no bucket, else the checks to look at, else ✓ (owner, 5.32)
+const chkBadge = () => {
+  if (!(Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale())) return ['!', 'bad'];
+  const n = nChkBad();
+  return n ? [String(n), 'bad'] : ['✓', 'ok'];
+};
 const checkTr = (rs) =>
   rs
     .map(([n, v, k, note]) => {
