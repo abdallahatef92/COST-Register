@@ -1343,6 +1343,8 @@ function budExport(wb) {
 }
 globalThis.__BUD = {
   calc: budCalc,
+  pkgLabel: (p) => pkgLabel(p), // tests: the PKG name the reports show
+
   sum: budSum,
   exp: budExport,
   pick: () => budPick(),

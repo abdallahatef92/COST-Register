@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.248",
+    "n": [
+      "PKG names: when you read the cost report, the PKG names on its Summary sheet fill the PKG names page and every report",
+      "A name you typed yourself always wins; hover a name to see it came from the cost report"
+    ]
+  },
+  {
     "v": "5.2472",
     "n": [
       "Coding: with a group picked in the Group filter, the red 'still to code' banner counts only that group (e.g. 7 items still to code in M0302 · Concrete Reinforcing)",

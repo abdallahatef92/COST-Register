@@ -1778,6 +1778,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ca.addRow(['R-TST-01-1-01', 3, 'TST-01', '', '', 'Test concrete', '', 100, '', '']);
     ca.addRow(['R-TST-01-1-01', 4, 'TST-01', 'M', 'M-100', 'Ready mix test', '/m3', 100, 100000, 100]);
     ca.addRow(['R-TST-01-1-01', 4, 'TST-01', 'S', 'S-50', 'Pouring test', '/m3', 100, 5000, 100]);
+    const sm = cw.addWorksheet('Summary');
+    sm.addRow(['Direct']);
+    sm.addRow(['', 'Test work Packages']);
+    sm.addRow(['TST-01', 'Test package']);
     const crf = path.join(OUT, 'cost_report_test.xlsx');
     await cw.xlsx.writeFile(crf);
     const { ctx: c16, p: q } = await open(APP);
@@ -1802,6 +1806,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     });
     eq('All PKGs: TST-01 with BAC 105,000 (Cost Analysis)', Math.round(T0.bac), 105000);
     eq('…EV = done 40 of 100 m3 × the resources = 42,000', Math.round(T0.ev), 42000);
+    eq(
+      'PKG names: the name from the cost report Summary sheet fills TST-01',
+      await q.evaluate(() => __BUD.pkgLabel('TST-01')),
+      'Test package'
+    );
     // code two items of the register to the PKG: one on a budget resource (by the division code T91), one on a cost element not in the budget
     const pick = await q.evaluate(() => {
       const mi = __BK.findIndex((b) => b.id === 'Material'),

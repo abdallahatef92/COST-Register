@@ -96,7 +96,9 @@ const psPk = () => {
 const psEdit = () => ST.tab === 'pkl';
 // PKGs used in your coding that have no name yet (the reports would show the bare code)
 const pkNoName = () => [...new Set([...R.exp.values()].map((e) => e.pkg))].filter((p) => p && !isIndPkg(p) && !pkgLabel(p));
-const pkgLabel = (p) => (psPk()[p] || {}).n || (psCfg().names || {})[p] || PS_NAMES[p] || '';
+// the name you typed wins, then the cost report's Summary sheet (Budget), then the built-in names
+const pkgRep = (p) => (ST.bud && ST.bud.names && ST.bud.names[p]) || '';
+const pkgLabel = (p) => (psPk()[p] || {}).n || (psCfg().names || {})[p] || pkgRep(p) || PS_NAMES[p] || '';
 const ceLabel = (p, c) =>
   (psCe()[(isIndPkg(p) ? IND_PKG : p) + '|' + c] || {}).n || (isIndPkg(p) ? PS_NAMES[c] || (psCfg().names || {})[c] : '') || '';
 function psData() {
@@ -217,7 +219,7 @@ function renderPsum() {
   const rowE = (sec, code, r) => {
     const dir = secOf(sec) === 'direct',
       nm = dir ? pkgLabel(code) : ceLabel(IND_PKG, code);
-    return `<tr class="row${r ? '' : ' zero'}"><td class="pi1"><span class="tg"></span><span class="code">${esc(code)}</span></td><td dir="auto"><input class="psin${nm || !dir ? '' : ' miss'}" data-psn="${secOf(sec)}|${esc(code)}" value="${esc(nm)}" placeholder="type the name">${nm || !dir ? '' : '<span class="psno">No name yet</span>'}</td><td class="psgc">${gSelE(sec, code)}</td><td><b>${r ? fA(r.a) : '-'}</b></td><td>${r ? sh(r.a) : '-'}</td><td></td></tr>`;
+    return `<tr class="row${r ? '' : ' zero'}"><td class="pi1"><span class="tg"></span><span class="code">${esc(code)}</span></td><td dir="auto"><input class="psin${nm || !dir ? '' : ' miss'}" data-psn="${secOf(sec)}|${esc(code)}" value="${esc(nm)}" placeholder="type the name"${dir && nm && !(psPk()[code] || {}).n && nm === pkgRep(code) ? ' title="from the cost report (Summary sheet) – type to change it"' : ''}>${nm || !dir ? '' : '<span class="psno">No name yet</span>'}</td><td class="psgc">${gSelE(sec, code)}</td><td><b>${r ? fA(r.a) : '-'}</b></td><td>${r ? sh(r.a) : '-'}</td><td></td></tr>`;
   };
   const rowH = (sec, code, r, name) => {
     if (ED) return rowE(sec, code, r);
