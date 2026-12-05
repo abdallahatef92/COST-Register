@@ -1603,8 +1603,8 @@ function subDef() {
     { l: '= Register without VAT', a: reg - vatC, b: 1 },
     { l: 'Subcontractor bucket in CJI3 (the file)', a: SUB.cjiTotal },
     { l: 'Difference (must be 0)', a: r2(reg - vatC - SUB.cjiTotal), b: 1 },
-    { l: 'Approved certificates not yet in CJI3 (information)', a: SUB.unposted, n: SUB.unpostedN },
-    { l: 'Certificates not approved (information)', a: SUB.notApproved, n: SUB.notApprovedN },
+    { l: 'Pending subcontractor invoices, approved – not yet in CJI3 (information)', a: SUB.unposted, n: SUB.unpostedN },
+    { l: 'Pending subcontractor invoices, not approved (information)', a: SUB.notApproved, n: SUB.notApprovedN },
     { l: 'VAT on the certificates posted in CJI3', a: SUB.vatOnPosted },
     { l: 'VAT on the opening certificates', a: SUB.vatOnOpening },
     { l: 'WBS repeats removed', a: SUB.dupAmt, n: SUB.dupRows }
@@ -1632,7 +1632,25 @@ function unsSet(mode, pick, label, extra) {
     label
   );
 }
-// the tree of what is not in CJI3 yet, for the view open now
+// the status of a pending invoice line, as the Status column says it
+const unsSt = (s) => (s === 'Approved, not in CJI3' ? 'Approved' : s || '');
+// a pastel → the same colour, deeper, for the dot of a type of works
+const ucDeep = (hex) => {
+  const h = String(hex || '#999999').replace('#', ''),
+    [r, g, b] = [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16) / 255),
+    mx = Math.max(r, g, b),
+    mn = Math.min(r, g, b),
+    d = mx - mn;
+  let H = 0;
+  if (d) H = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+  return `hsl(${Math.round(H < 0 ? H + 360 : H)} ${d ? 55 : 0}% 50%)`;
+};
+// how far the tree opens at first: down to the order (orders) / the invoice (subcontractors)
+const unsDepth = (V) => (V === 'o' ? 1 : 2);
+// the tree of what is not in CJI3 yet, for the view open now (owner, 5.28): invoices month › subcontractor › invoice › service,
+// orders month › order › line. The type of works / bucket, the PO and the status are columns you filter, not levels.
+// Every node keeps the values of its lines in each filter column (a month: every type of works in it …), so a filter keeps a
+// month or a subcontractor that holds what you picked.
 function unsTree(V) {
   const it = (i) => BK[L.b[i]].items[L.it[i]],
     nodes = new Map(),
@@ -1640,57 +1658,57 @@ function unsTree(V) {
   const node = (key, lv, par, x) => {
     let n = nodes.get(key);
     if (!n) {
-      nodes.set(key, (n = { key, lv, kids: [], idx: [], tot: 0, ...x }));
+      nodes.set(key, (n = { key, lv, kids: [], idx: [], tot: 0, cat: {}, ...x }));
       (par ? par.kids : roots).push(n);
     }
     return n;
   };
+  const tag = (ns, c) => ns.forEach((n) => Object.entries(c).forEach(([k, v]) => (n.cat[k] = n.cat[k] || new Set()).add(v)));
   for (let i = 0; i < N; i++) {
     if (!UNS[i] || (L.b[i] === SUBI) !== (V === 'c')) continue;
     const k = L.m[i] > 0 ? String(L.m[i]) : 'a',
       P = R.unsPath(V, i, k),
       x = it(i);
     const n0 = node(P[0], 0, null, { k, label: unsLab(k), late: unsLate(k) });
-    let n1, n2, n3;
+    let ns;
     if (V === 'o') {
-      n1 = node(P[1], 1, n0, { label: BK[L.b[i]].id, gc: tint(bkColor(L.b[i]), 0.8) }); // the bucket's colour, as everywhere
-      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), gc: n1.gc });
-      n3 = node(P[3], 3, n2, {
+      const n1 = node(P[2], 1, n0, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), b: L.b[i] });
+      const n2 = node(P[3], 2, n1, {
         leaf: 1,
-        gc: n1.gc,
+        b: L.b[i],
         label: L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$3.$2.$1') : unsLab(k),
         desc: [S[L.cen[i]], S[L.name[i]]].filter(Boolean).join(' · ') || S[L.desc[i]],
         qty: L.qty[i],
         unit: L.qty[i] ? itemUnit(x) || '' : '',
       });
-      [n0, n1, n2, n3].forEach((n) => {
-        n.idx.push(i);
-        n.tot += R.amt[i];
-      });
+      ns = [n0, n1, n2];
+      tag(ns, { m: n0.label, g: BK[L.b[i]].id, o: n1.label });
     } else {
-      n1 = node(P[1], 1, n0, { label: P[1].split('|')[1], gc: grpCol(P[1].split('|')[1]) });
-      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], gc: n1.gc });
-      n3 = node(P[3], 3, n2, { label: 'Invoice ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set(), gc: n1.gc });
-      n3.src.add(SRC[i]);
-      const n4 = node(P[4], 4, n3, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '', gc: n1.gc });
-      n4.qty += L.qty[i];
-      [n0, n1, n2, n3, n4].forEach((n) => {
-        n.idx.push(i);
-        n.tot += R.amt[i];
-      });
+      const g = P[1].split('|')[1];
+      const n1 = node(P[2], 1, n0, { label: P[2].split('|')[2], g });
+      const n2 = node(P[3], 2, n1, { label: 'Invoice ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set(), g });
+      n2.src.add(SRC[i]);
+      const n3 = node(P[4], 3, n2, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '', g });
+      n3.qty += L.qty[i];
+      ns = [n0, n1, n2, n3];
+      tag(ns, { m: n0.label, g, s: n1.label, inv: n2.label, po: S[L.po[i]] || '', st: unsSt(SRC[i]) });
     }
+    ns.forEach((n) => {
+      n.idx.push(i);
+      n.tot += R.amt[i];
+    });
   }
   const ord = (a, b) => Math.abs(b.tot) - Math.abs(a.tot);
   roots.sort((a, b) => (a.k === 'a' ? 1 : b.k === 'a' ? -1 : +a.k - +b.k));
   const fin = (n) => {
-    n.kids.sort(n.lv === 2 && V === 'o' ? (a, b) => L.d[a.idx[0]] - L.d[b.idx[0]] || ord(a, b) : ord);
+    n.kids.sort(n.lv === 1 && V === 'o' ? (a, b) => L.d[a.idx[0]] - L.d[b.idx[0]] || ord(a, b) : ord);
     n.kids.forEach(fin);
     n.on = n.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
     const y = n.idx.filter((i) => R.inc[i]).length;
     n.st = y === 0 ? 'n' : y === n.idx.length ? 'y' : 'p';
-    n.nOrd = n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
-    n.nCert = n.lv === 3 && V === 'c' ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
-    n.sq = [n.label, n.desc || '', n.po || ''].join(' ').toLowerCase();
+    n.nOrd = V === 'o' && n.lv === 1 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
+    n.nCert = V === 'c' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
+    n.sq = [n.label, n.desc || '', n.po || '', n.lv ? [...(n.cat.g || [])].join(' ') : ''].join(' ').toLowerCase();
   };
   roots.forEach(fin);
   return { nodes, roots };
@@ -1701,8 +1719,9 @@ function unsTick(key) {
     T = R.unsT,
     n = T && T.nodes.get(key);
   if (!n) return;
-  const turnOn = n.st !== 'y',
-    mine = new Set(n.idx),
+  const vis = R.unsVis && R.unsVis.get(key), // a filter is on: only the lines that pass it
+    turnOn = vis ? vis.some((i) => !R.inc[i]) : n.st !== 'y',
+    mine = new Set(vis || n.idx),
     inD = (i) => (mine.has(i) ? turnOn : !!R.inc[i]),
     pick = [];
   const walk = (x) => {
@@ -1719,11 +1738,21 @@ function unsTick(key) {
   const what =
     n.lv === 0
       ? n.label
-      : n.lv === 3 && V === 'o'
-        ? n.label + ' (' + key.split('|')[2] + ')'
+      : n.leaf && V === 'o'
+        ? n.label + ' (order ' + R.unsPath(V, n.idx[0], '')[2].split('|')[2] + ')'
         : n.label + ' · ' + unsLab(key.split('|')[0].replace(/^L:.*/, 'a'));
   unsSet(pick.length ? 'pick' : 'none', pick, (turnOn ? 'Added ' : 'Left out ') + what, back);
 }
+// for the checks (test/run.js): a tick on a folded row; a column filter (null clears it)
+globalThis.__UNS = {
+  tick: (k) => unsTick(k),
+  filter: (k, v) => {
+    const f = vs().f;
+    if (v == null) delete f[k];
+    else f[k] = { set: new Set(v) };
+    render();
+  },
+};
 // the header month switch (Data adjustment grids elsewhere still call it)
 const unsToggle = (k) => unsTick(String(k));
 function unsDef() {
@@ -1731,7 +1760,7 @@ function unsDef() {
   const V = ST.unsView,
     T = (R.unsT = unsTree(V)),
     S0 = vs(),
-    D = V === 'o' ? 2 : 3; // opens down to the order (orders) / the certificate (subcontractors)
+    D = unsDepth(V); // opens down to the order (orders) / the invoice (subcontractors)
   if (!S0.uf) {
     S0.uf = new Set(); // folded, above the default depth
     S0.uo = new Set(); // opened, at or below the default depth
@@ -1760,78 +1789,180 @@ function unsDef() {
     p: 'Partly added – click to add all of it',
     n: 'Left out – click to add it to the cost',
   };
-  const lvName = V === 'o' ? ['month', 'bucket', 'order', 'line'] : ['month', 'type of works', 'subcontractor', 'invoice', 'service'];
+  const C = V === 'c',
+    lvName = C ? ['month', 'subcontractor', 'invoice', 'service'] : ['month', 'order', 'line'],
+    leafLv = C ? 3 : 2,
+    cv = (k) => (r) => [...(r.cat[k] || [])], // a row's values for a filter: a month holds every subcontractor in it …
+    own = (r, lv, html) => (r.lv === lv ? html : ''), // a level's own value is shown on its own row only (a staircase, like a pivot)
+    fOn = () => Object.values(S0.f || {}).some((f) => f && f.set),
+    fig = (r, k) => (r.vis ? r.vis[k] : r[k]); // with a filter on, a row's figures count only the lines that pass it
+  const tgl = (r) =>
+    r.leaf || r.kids.length === 0
+      ? '<span class="tgl0"></span>'
+      : `<button class="tgl utg" data-unode="${esc(r.key)}" aria-expanded="${hit || isOpen(r) ? 'true' : 'false'}" aria-label="${hit || isOpen(r) ? 'Fold' : 'Open'} ${esc(r.label)}">${!hit && !isOpen(r) ? '+' : '−'}</button>`;
+  const chip = (r) => {
+    if (C) {
+      const g = r.g || '';
+      return `<span class="ugc" style="--ub:${grpCol(g)};--ud:${ucDeep(grpCol(g))}" title="${esc(g)}"><i></i><span dir="auto">${esc(g)}</span></span>`;
+    }
+    return `<span class="ugc" style="--ub:${tint(bkColor(r.b), 0.85)};--ud:${bkColor(r.b)}" title="${esc(BK[r.b].id)}"><i></i>${esc(BK[r.b].id)}</span>`;
+  };
+  const stOf = (r) => (r.src.size === 1 ? unsSt([...r.src][0]) : 'Mixed');
+  // the service of an invoice / the line of an order: its text runs across the columns above it (a row of its own, like a detail line)
+  const shown = (ks) => {
+    const on = new Set(((R.D && R.D.tree && R.D.cols) || cols).map((c) => c.k));
+    return ks.filter((k) => on.has(k)).length; // a column you hid is not spanned
+  };
+  const leafTxt = (r, ks) =>
+    `<td class="uleaf" colspan="${shown(ks)}" dir="auto" title="${esc(r.label + ' · ' + (r.desc || ''))}"><b>${esc(r.label)}</b> <span class="help">·</span> ${esc(r.desc || '')}</td>`;
   const cols = [
     {
       k: 'ck',
       l: 'Add',
       w: 52,
       fz: 1,
-      tip:
-        'Tick to add to the cost – a month, a ' +
-        lvName[1] +
-        ', ' +
-        (V === 'o' ? 'an order or one line' : 'a subcontractor, an invoice or one service') +
-        '; the levels below follow',
       noI: 1,
-      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[r.st],
-      h: (r) =>
-        `<td class="uckc" data-utk="${esc(r.key)}" title="${ckL[r.st]}"><button class="utk ${r.st}" data-utk="${esc(r.key)}" role="checkbox" aria-checked="${r.st === 'y' ? 'true' : r.st === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[r.lv] + ' ' + r.label)}" title="${ckL[r.st]}"></button></td>`,
+      tip:
+        'Tick to add to the cost – a month, ' +
+        (C ? 'a subcontractor, an invoice or one service' : 'an order or one line') +
+        '; the levels below follow. With a filter on, a tick adds only the lines you see',
+      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[fig(r, 'st')],
+      h: (r) => {
+        const s = fig(r, 'st');
+        return `<td class="uckc" data-utk="${esc(r.key)}" title="${ckL[s]}"><button class="utk ${s}" data-utk="${esc(r.key)}" role="checkbox" aria-checked="${s === 'y' ? 'true' : s === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[r.lv] + ' ' + r.label)}" title="${ckL[s]}"></button></td>`;
+      },
     },
     {
-      k: 'nm',
-      l: V === 'o' ? 'Month › bucket › order' : 'Month › type › subcontractor › invoice',
-      tip: V === 'o' ? 'Month › bucket › order › line' : 'Month › type of works › subcontractor › invoice › service',
-      w: V === 'o' ? 340 : 420,
+      k: 'm',
+      l: 'Month',
+      w: 128,
+      fixW: 1, // the month name spans Month and the next column on its dark row
       fz: 1,
-      v: (r) => r.label,
-      h: (r) => {
-        const tg =
-            r.leaf || r.kids.length === 0
-              ? '<span class="tgl0"></span>'
-              : `<button class="tgl utg" data-unode="${esc(r.key)}" aria-expanded="${hit || isOpen(r) ? 'true' : 'false'}" aria-label="${hit || isOpen(r) ? 'Fold' : 'Open'} ${esc(r.label)}">${!hit && !isOpen(r) ? '+' : '−'}</button>`,
-          lab =
-            r.lv === 0
-              ? `<b>${esc(r.label)}</b><span class="ulate ${unsLateC(r.late)}">${unsLateL(r.late)}</span>`
-              : r.lv === 1
-                ? `<b dir="auto">${esc(r.label)}</b>`
-                : r.lv === 2
-                  ? `<b dir="auto">${esc(r.label)}</b>`
-                  : esc(r.label);
-        return `<td class="ulv${r.lv}" title="${esc(r.label)}"><span class="uind" style="width:${r.lv * 22}px"></span>${tg}${lab}</td>`;
-      },
+      tip: C ? 'Month › subcontractor › invoice › service: + opens a row, − folds it' : 'Month › order › line: + opens a row, − folds it',
+      v: cv('m'),
+      h: (r) =>
+        r.lv === 0
+          ? `<td class="ulv0" colspan="${shown(['m', 'g'])}"><span class="uind"></span>${tgl(r)}<b>${esc(r.label)}</b><span class="ulate ${unsLateC(r.late)}">${unsLateL(r.late)}</span></td>`
+          : `<td class="ulv${r.lv}"><span class="uind" style="width:${r.lv * 14}px"></span>${tgl(r)}</td>`,
     },
     {
-      k: 'desc',
-      l: V === 'o' ? 'Description' : 'Status / description',
-      w: 300,
-      v: (r) => r.desc || '',
-      h: (r) => {
-        if (V === 'c' && r.lv === 3) {
-          const a = r.src.size === 1 ? [...r.src][0] : 'Mixed';
-          return `<td style="color:${a === 'Not approved' ? '#B45309' : a === 'Mixed' ? '#7f6000' : '#375623'}">${a === 'Approved, not in CJI3' ? 'Approved' : esc(a)}${r.po ? ` <span class="help">· PO ${esc(r.po)}</span>` : ''}</td>`;
-        }
-        return `<td dir="auto" title="${esc(r.desc || '')}" style="color:#4b5563;text-align:left">${esc(r.desc || '')}</td>`;
-      },
+      k: 'g',
+      l: C ? 'Type of works' : 'Bucket',
+      w: 180,
+      v: cv('g'),
+      h: (r) => (r.lv === 0 ? '' : `<td class="uwrap">${own(r, 1, chip(r))}</td>`),
     },
-    numC(V === 'o' ? 'nOrd' : 'nCert', V === 'o' ? 'Orders' : 'Invoices', 92, (r) => (V === 'o' ? r.nOrd : r.nCert), {
-      h: (r) => `<td class="num">${(r.lv < (V === 'o' ? 3 : 4) && (V === 'o' ? r.nOrd : r.nCert)) || ''}</td>`,
+  ];
+  if (C)
+    cols.push(
+      {
+        k: 's',
+        l: 'Subcontractor',
+        w: 270,
+        v: cv('s'),
+        h: (r) =>
+          r.leaf
+            ? leafTxt(r, ['s', 'inv', 'po', 'st'])
+            : `<td class="uwrap" dir="auto" title="${esc(own(r, 1, r.label))}">${own(r, 1, `<b>${esc(r.label)}</b>`)}</td>`,
+      },
+      {
+        k: 'inv',
+        l: 'Invoice',
+        w: 100,
+        v: cv('inv'),
+        h: (r) =>
+          r.leaf
+            ? ''
+            : `<td>${own(r, 2, `<b>${esc(r.label)}</b>`)}${r.lv === 1 ? `<span class="help">${r.nCert} invoice${r.nCert === 1 ? '' : 's'}</span>` : ''}</td>`,
+      },
+      { k: 'po', l: 'PO', w: 104, v: cv('po'), h: (r) => (r.leaf ? '' : `<td>${own(r, 2, esc(r.po || ''))}</td>`) },
+      {
+        k: 'st',
+        l: 'Status',
+        w: 108,
+        v: cv('st'),
+        h: (r) => {
+          if (r.leaf) return '';
+          if (r.lv !== 2) return '<td></td>';
+          const a = stOf(r);
+          return `<td class="ust ${a === 'Not approved' ? 'na' : a === 'Mixed' ? 'mx' : 'ap'}">${esc(a)}</td>`;
+        },
+      }
+    );
+  else
+    cols.push(
+      {
+        k: 'o',
+        l: 'Order',
+        w: 112,
+        v: cv('o'),
+        h: (r) => (r.leaf ? leafTxt(r, ['o', 'desc']) : `<td>${own(r, 1, `<b>${esc(r.label)}</b>`)}</td>`),
+      },
+      {
+        k: 'desc',
+        l: 'Description',
+        w: 330,
+        noI: 1,
+        v: (r) => r.desc || '',
+        h: (r) => (r.leaf ? '' : `<td dir="auto" class="uwrap" title="${esc(r.desc || '')}">${own(r, 1, esc(r.desc || ''))}</td>`),
+      }
+    );
+  cols.push(
+    numC('qty', 'Qty', 88, (r) => (r.leaf ? r.qty || 0 : 0), {
+      noI: 1,
+      h: (r) => `<td class="num">${r.leaf && r.qty ? fq(r.qty) : ''}</td>`,
     }),
-    numC('ln', 'Lines', 70, (r) => r.idx.length),
-    numC('qty', 'Qty', 96, (r) => (r.leaf ? r.qty || 0 : 0), { h: (r) => `<td class="num">${r.leaf && r.qty ? fq(r.qty) : ''}</td>` }),
     {
       k: 'unit',
       l: 'Unit',
-      w: 64,
+      w: 52,
+      noI: 1,
       v: (r) => (r.leaf ? r.unit || '' : ''),
       h: (r) => `<td>${r.leaf && r.qty ? esc(r.unit || '') : ''}</td>`,
     },
-    numC('rate', 'Rate', 96, (r) => (r.leaf && r.qty ? r.tot / r.qty : 0), {
+    numC('rate', 'Rate', 90, (r) => (r.leaf && r.qty ? r.tot / r.qty : 0), {
+      noI: 1,
       h: (r) => `<td class="num">${r.leaf && r.qty ? fmt2(r.tot / r.qty) : ''}</td>`,
     }),
-    numC('tot', 'Amount', 118, (r) => r.tot, { h: (r) => `<td class="num"><b>${fmt(r.tot)}</b></td>` }),
-    numC('in', 'Added', 118, (r) => r.on, { h: (r) => `<td class="num uadd">${r.on ? `<b>${fmt(r.on)}</b>` : '0'}</td>` }),
-  ];
+    numC(C ? 'nCert' : 'ln', C ? 'Invoices' : 'Lines', 74, (r) => (C ? r.nCert : r.idx.length), {
+      noI: 1,
+      h: (r) => `<td class="num">${r.leaf ? '' : C ? (r.lv === 0 ? r.nCert : '') : r.lv === 0 ? r.idx.length : r.idx.length}</td>`,
+    }),
+    numC('tot', 'Amount', 114, (r) => fig(r, 'tot'), { noI: 1, h: (r) => `<td class="num"><b>${fmt(fig(r, 'tot'))}</b></td>` }),
+    numC('in', 'Added', 114, (r) => fig(r, 'on'), {
+      noI: 1,
+      h: (r) => `<td class="num uadd">${fig(r, 'on') ? `<b>${fmt(fig(r, 'on'))}</b>` : '0'}</td>`,
+    })
+  );
+  // with a filter on: every row's figures and tick count only the lines that pass every filter (a tick adds what you see)
+  R.unsVis = null;
+  T.nodes.forEach((n) => delete n.vis);
+  if (fOn()) {
+    R.unsVis = new Map();
+    const pass = (n) => cols.every((c) => passF(c, n, S0.f[c.k]));
+    const mark = (n, up) => {
+      if (n.leaf) {
+        if (!pass(n)) return;
+        [...up, n].forEach((a) => {
+          const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0 });
+          n.idx.forEach((i) => {
+            v.idx.push(i);
+            v.tot += R.amt[i];
+            if (R.inc[i]) v.on += R.amt[i];
+          });
+        });
+        return;
+      }
+      n.kids.forEach((c) => mark(c, [...up, n]));
+    };
+    T.roots.forEach((n) => mark(n, []));
+    T.nodes.forEach((n) => {
+      const v = n.vis || (n.vis = { idx: [], tot: 0, on: 0 });
+      const y = v.idx.filter((i) => R.inc[i]).length;
+      v.st = y === 0 ? 'n' : y === v.idx.length ? 'y' : 'p';
+      R.unsVis.set(n.key, v.idx);
+    });
+  }
   // how late: the amount by age against the cut month, and the oldest month still left out
   const age = [0, 0, 0];
   T.roots.forEach((n) => {
@@ -1840,12 +1971,12 @@ function unsDef() {
   });
   const oldOut = T.roots.find((n) => n.late > 0 && n.st !== 'y');
   const allT = T.roots.reduce((s, n) => s + n.tot, 0),
-    m = (V === 'c' ? ST.unsc : ST.uns).mode,
-    lvB = (V === 'o' ? ['Months', 'Buckets', 'Orders', 'Lines'] : ['Months', 'Types', 'Subcontractors', 'Invoices', 'Services'])
+    m = (C ? ST.unsc : ST.uns).mode,
+    lvB = (C ? ['Months', 'Subcontractors', 'Invoices', 'Services'] : ['Months', 'Orders', 'Lines'])
       .map((l, i) => `<button data-ulv="${i}" class="${S0.ulv === i ? 'on' : ''}">${l}</button>`)
       .join('');
   const tools =
-    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add approved to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
+    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Open to</span><span class="seg" title="Open the tree down to this level">${lvB}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
   const chips = () =>
@@ -1863,21 +1994,20 @@ function unsDef() {
           .map((x) => `<span class="${x[0]}" style="flex:${Math.max(Math.abs(x[2]), allT * 0.18)}">${x[1]} · ${fmtM(x[2])}</span>`)
           .join('')}</span>`
       : '');
+  const sumR = (k) => T.roots.reduce((s, n) => s + fig(n, k), 0);
   return {
     cols,
     rows,
-    noFilter: true,
     search: true,
     tree: true,
     extraTools: tools,
     chips,
-    rowCls: (r) => 'ulvr' + r.lv + (r.st === 'n' ? ' uoff' : ''),
+    rowCls: (r) => 'ulvr' + r.lv + (r.leaf ? ' uleafr' : '') + (fig(r, 'st') === 'n' ? ' uoff' : ''),
     foot: () => ({
-      nm: 'TOTAL',
-      [V === 'o' ? 'nOrd' : 'nCert']: fmt(T.roots.reduce((s, n) => s + (V === 'o' ? n.nOrd : n.nCert), 0)),
-      ln: fmt(T.roots.reduce((s, n) => s + n.idx.length, 0)),
-      tot: fmt(allT),
-      in: fmt(T.roots.reduce((s, n) => s + n.on, 0)),
+      m: 'TOTAL',
+      [C ? 'nCert' : 'ln']: fmt(T.roots.reduce((s, n) => s + (C ? n.nCert : n.idx.length), 0)),
+      tot: fmt(sumR('tot')),
+      in: fmt(sumR('on')),
     }),
   };
 }
@@ -1896,7 +2026,7 @@ document.addEventListener(
     if (!f && !lv) return;
     e.stopPropagation();
     const S0 = vs(),
-      D = ST.unsView === 'o' ? 2 : 3;
+      D = unsDepth(ST.unsView);
     if (f) {
       const n = R.unsT.nodes.get(f.dataset.unode),
         s = n.lv < D ? S0.uf : S0.uo;

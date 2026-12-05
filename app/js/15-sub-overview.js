@@ -120,7 +120,7 @@ function renderSov() {
     ins.push([
       '€',
       'info',
-      `${fM(notIn)} certificates not in CJI3 yet`,
+      `${fM(notIn)} pending subcontractor invoices (not in CJI3 yet)`,
       `included by you ${fM(R.unsInK.c)} · left out ${fM(R.unsExcK.c)}`,
       'uns',
     ]);

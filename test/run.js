@@ -1578,7 +1578,8 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         cost: 0,
         vat: R.rows.filter((r) => r.g === 'VAT in').reduce((t, r) => t + r.a, 0),
         vatIn: R.vatIn,
-        ties: /✓ ties/.test(document.getElementById('tools').textContent),
+        ties: /✓ ties/.test(document.getElementById('bkbar').textContent), // the To date card (5.28)
+        cards: [...document.querySelectorAll('#bkbar .akc[data-adjk]')].length,
       }));
       const cost = await q.evaluate(() => {
         let t = 0;
@@ -1595,7 +1596,21 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         const [d] = await Promise.all([q.waitForEvent('download', { timeout: 120000 }), q.click('#bExport')]);
         const f = path.join(OUT, 'adjustment_lines.xlsx');
         await d.saveAs(f);
-        ok('…exports to Excel', require('xlsx').readFile(f).SheetNames[0] === 'Adjustment lines');
+        const wb = require('xlsx').readFile(f),
+          want = await q.evaluate(() => {
+            const s = __ADJ.sum();
+            return { names: s.ks.map((x) => __ADJ.pl[x.k]), n: s.ks.map((x) => x.n + x.nx), diff: s.diff };
+          });
+        ok('…exports to Excel: the summary sheet first', wb.SheetNames[0] === 'Adjustment lines');
+        ok(
+          '…then a sheet per kind with every line, counted or not (5.28)',
+          JSON.stringify(wb.SheetNames.slice(1)) === JSON.stringify(want.names) &&
+            want.names.every(
+              (s, j) => require('xlsx').utils.sheet_to_json(wb.Sheets[s], { range: 3, defval: '' }).length === want.n[j] + 1 // + the TOTAL row
+            ),
+          JSON.stringify([wb.SheetNames, want])
+        );
+        ok('…a KPI card per kind, a click shows only its lines', g.cards === want.names.length, String(g.cards));
       }
       // footer: an adjustment opens its lines; CJI3 opens the SAP CJI3 transactions
       if (await q.$('#sbar [data-sgo^="adj:VAT"]')) {
@@ -2261,9 +2276,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await q.waitForTimeout(500);
         await q.evaluate(() => document.getElementById('uNone').click());
         await q.waitForTimeout(400);
-        // the pivot (v5.25): tick one bucket of the first month – only its lines are added, the month shows a part tick
+        // the pivot (v5.28: month › order › line): tick one order of the first month – only its lines are added
         const T1 = await q.evaluate(() => {
-          const b = [...document.querySelectorAll('[data-utk]')].find((x) => x.dataset.utk.split('|').length === 2);
+          const b = [...document.querySelectorAll('button[data-utk]')].find((x) => x.dataset.utk.split('|').length === 3);
           if (!b) return null;
           const k = b.dataset.utk;
           b.click();
@@ -2272,7 +2287,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         if (T1) {
           await q.waitForTimeout(500);
           ok(
-            'Orders not settled: ticking one bucket of a month adds only its lines (the month shows a part or full tick)',
+            'Orders not settled: ticking one order of a month adds only its lines (the month shows a part or full tick)',
             await q.evaluate((k) => {
               const n = R.unsT.nodes.get(k),
                 m = R.unsT.nodes.get(k.split('|')[0]);
@@ -2281,16 +2296,20 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             }, T1),
             await q.evaluate(() => JSON.stringify(__ST.uns) + ' · added ' + R.unsInK.o)
           );
-          // one order of that bucket off again: the bucket becomes a part tick and the picks name the other orders
+          // one line of that order off again: the order becomes a part tick and the picks name the other lines
           const T2 = await q.evaluate((k) => {
             const n = R.unsT.nodes.get(k);
             return n.kids.length > 1 ? n.kids[0].key : null;
           }, T1);
           if (T2) {
-            await q.evaluate((k) => document.querySelector('[data-utk="' + CSS.escape(k) + '"]').click(), T2);
+            await q.evaluate((k) => {
+              const b = document.querySelector('button[data-utk="' + CSS.escape(k) + '"]');
+              if (b) b.click();
+              else __UNS.tick(k); // the order is folded: the tick works the same
+            }, T2);
             await q.waitForTimeout(500);
             ok(
-              '…one order of it unticked: the bucket shows a part tick and the cost drops by that order',
+              '…one line of it unticked: the order shows a part tick and the cost drops by that line',
               await q.evaluate(
                 ([k1, k2]) => {
                   const n = R.unsT.nodes.get(k1),
@@ -2342,6 +2361,35 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             );
             await q.evaluate(() => document.getElementById('uNone').click());
             await q.waitForTimeout(300);
+            // a filter on a column (Status), then a tick on a month: only the lines you see are added (5.28)
+            const FK = await q.evaluate(() => {
+              const m = R.unsT.roots.find((n) => n.cat.st && n.cat.st.size > 1);
+              if (!m) return null;
+              __UNS.filter('st', [[...m.cat.st][0]]);
+              return [m.key, [...m.cat.st][0]];
+            });
+            if (FK) {
+              await q.waitForTimeout(400);
+              await q.evaluate((k) => document.querySelector('button[data-utk="' + CSS.escape(k) + '"]').click(), FK[0]);
+              await q.waitForTimeout(500);
+              ok(
+                'Pending subcontractor invoices: with a Status filter on, a tick on the month adds only the lines you see',
+                await q.evaluate(([k, st]) => {
+                  const want = R.unsT.nodes
+                    .get(k)
+                    .idx.filter((i) => {
+                      const s = __D.S[__D.L.src[i]];
+                      return (s === 'Approved, not in CJI3' ? 'Approved' : s || '') === st;
+                    })
+                    .reduce((s, i) => s + R.amt[i], 0);
+                  return want > 0 && Math.abs(R.unsInK.c - want) < 0.01 && Math.abs(R.diff) < 0.005;
+                }, FK),
+                await q.evaluate(() => R.unsInK.c)
+              );
+              await q.evaluate(() => __UNS.filter('st', null));
+              await q.evaluate(() => document.getElementById('uNone').click());
+              await q.waitForTimeout(300);
+            }
             await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
           }
           await q.evaluate(() => document.getElementById('uNone').click());

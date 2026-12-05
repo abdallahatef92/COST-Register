@@ -1171,6 +1171,7 @@ $('bExport').onclick = async (ev) => {
 // A grouped page keeps its heads, each with its items below (outline levels, + / − in Excel); Expenses per month stays a flat list.
 document.addEventListener('click', async (e) => {
   if (!e.target.closest('#bXpX') || !(ST.tab === 'xpm' || ST.tab === 'sub' || ST.tab === 'own' || ST.tab === 'adjl')) return;
+  if (ST.tab === 'adjl') return adjExport(); // a summary sheet and a sheet per kind (owner, 5.28)
   const D = R.D,
     rows = R.rows || [];
   if (!D) return;

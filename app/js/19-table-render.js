@@ -431,7 +431,10 @@ function fitCols(D) {
         .replace(/&quot;/g, '"')
         .trim();
       if (!t) continue;
-      const box = (h.match(/<(button|a |span class="(u|st|tgl|pk)[^"]*")/g) || []).length * 12;
+      // a box around the text takes room: a button, a link, a tag; a chip (bucket / type of works / kind) its padding and dot
+      const box =
+        (h.match(/<(button|a |span class="(u|st|tgl|pk)[^"]*")/g) || []).length * 12 +
+        (h.match(/class="(ugc|srct|bkc)\b/g) || []).length * 22;
       const w =
         tw(
           t,
@@ -609,6 +612,7 @@ function renderTable() {
     $('bkbar').innerHTML = codTabs(ST.tab === 'sub' ? 'subpo' : ST.tab);
   } else $('bkbar').style.display = 'none';
   $('pg-tbl').classList.toggle('xpind', ST.tab === 'xpm' && xpPage() === 'ind');
+  $('pg-tbl').classList.toggle('darkg', !!D.darkGroups); // the group rows dark, like the months of Not in CJI3 yet
   $('bkbar').classList.toggle('tabbar', CODM || (ST.tab === 'sub' && ST.sub === 'po'));
   $('bkbar').classList.toggle('xpchips', !!D.chips);
   if (D.chips) {
@@ -713,7 +717,7 @@ function renderTable() {
       .filter(Boolean)
       .map((s) => ({ c: cols.find((x) => x.k === s.k), d: s.d }))
       .filter((x) => x.c); // sort, then by
-    if (keys.length)
+    if (keys.length && !D.tree)
       rows = rows.slice().sort((a, b) => {
         for (const { c, d } of keys) {
           const x = c.v(a),
