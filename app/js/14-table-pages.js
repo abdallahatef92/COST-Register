@@ -1830,7 +1830,8 @@ function unsDef() {
     tow = (g) => `${dot(ucDeep(grpCol(g)))}<span dir="auto">${esc(g)}</span>`,
     bkt = (b) => `${dot(bkColor(b))}${esc(BK[b].id)}`,
     late = (m) => `<span class="ulate ${unsLateC(m.late)}">${unsLateL(m.late)}</span>`,
-    sum = (rs, k) => rs.reduce((s, r) => s + r.n[k], 0);
+    sum = (rs, k) => rs.reduce((s, r) => s + r.n[k], 0),
+    stL = { y: 'Yes', p: 'Part', n: 'No' };
   const cols = [
     {
       k: 'ck',
@@ -1843,7 +1844,7 @@ function unsDef() {
         'Tick to add to the cost – one line, ' +
         (C ? 'an invoice (its row) or a month (the dark row)' : 'an order (its row) or a month (the dark row)') +
         '. With a filter or a search on, a tick adds only the lines you see',
-      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[r.n.st],
+      v: (r) => stL[r.n.st],
       h: (r) => `<td class="uckc">${tick(r.n)}</td>`,
     },
     {
@@ -2004,7 +2005,8 @@ function unsDef() {
     md = (C ? ST.unsc : ST.uns).mode;
   const tools =
     `<span class="seg"><button class="${md === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${md === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${md === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
-    ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
+    ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>` +
+    xpExport(); // the rows as filtered on screen, month › invoice / order › line (owner, 5.30)
   const chips = () =>
     `<span class="xpt">${esc(unsTitle(V))}</span>` +
     (oldOut
@@ -2036,6 +2038,32 @@ function unsDef() {
       return `<b>${esc(m.label)}</b>${late(m)}`;
     },
     gLabel: (g) => `<b>${esc(nodeOf(g).label)}</b>`,
+    // Excel: the month and the invoice / order rows fill their own columns, as on screen (5.30)
+    xfCells: (f, rs) => {
+      const m = nodeOf(f);
+      return {
+        ck: stL[fig(m, 'st')],
+        m: m.label,
+        [C ? 'inv' : 'o']: unsLateL(m.late),
+        [C ? 's' : 'g']: plural(new Set(rs.map((r) => r.g)).size, C ? 'invoice' : 'order'),
+      };
+    },
+    xgCells: (g, rs) => {
+      const n = nodeOf(g),
+        x = { ck: stL[fig(n, 'st')], m: rs[0].m.label, [C ? 'inv' : 'o']: n.label };
+      if (C) {
+        const st = new Set(rs.map((r) => r.st));
+        Object.assign(x, {
+          st: st.size === 1 ? [...st][0] : 'Mixed',
+          s: rs[0].s.label,
+          g: [...(n.cat.g || [n.g])].join(' · '),
+          po: n.po || '',
+          desc: plural(rs.length, 'service'),
+        });
+      } else Object.assign(x, { g: BK[n.b].id, otx: n.desc || '', chg: plural(rs.length, 'line') });
+      return x;
+    },
+    xHint: `Add = Yes: in the cost · added ${R.unsInK[V] ? fmt(R.unsInK[V]) : 0} of ${fmt(allT)} · the rows as filtered on screen`,
     gColor: (g) => {
       const n = nodeOf(g);
       return C ? grpCol(n.g) : tint(bkColor(n.b), 0.85);

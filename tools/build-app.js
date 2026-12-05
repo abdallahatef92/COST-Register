@@ -49,7 +49,11 @@ function page(dataJs) {
     /(\w=this\.map\.pageSetUpPr\.render\(\w,\w\.pageSetup\)\|\|\w),(\w=this\.map\.outlinePr\.render\(\w,\w\.outlineProperties\)\|\|\w)/;
   if (!XL_BAD.test(xl0))
     throw new Error('build-app: the ExcelJS sheetPr order fix no longer matches the library – check <sheetPr> order by hand');
-  const xl = xl0.replace(XL_BAD, '$2,$1');
+  // ExcelJS marks every grouped row collapsed="1" (its level ≥ the sheet's outlineLevelRow, 0 by default): Excel then shows "+" on open
+  // groups and LibreOffice hides lines. The rows are never hidden, so write them as open.
+  const XL_COLL = 'get collapsed(){return!!(this._outlineLevel&&this._outlineLevel>=this._worksheet.properties.outlineLevelRow)}';
+  if (!xl0.includes(XL_COLL)) throw new Error('build-app: the ExcelJS row "collapsed" fix no longer matches the library');
+  const xl = xl0.replace(XL_BAD, '$2,$1').replace(XL_COLL, 'get collapsed(){return!1}');
   // SQLite (sql.js, WebAssembly) for the data file on the user's computer: the library and its .wasm, inside the page (offline)
   const sqljs =
     fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.js'), 'utf8') +

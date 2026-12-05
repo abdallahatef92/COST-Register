@@ -304,7 +304,8 @@ $('bSave').onclick = () => {
 };
 // ---- light Excel report (values, formatted)
 // on a report page (Expenses 1–3, PO register) the top-bar button exports only that report; elsewhere the full register
-const isReportPage = () => ST.tab === 'xpm' || ST.tab === 'own' || ST.tab === 'adjl' || (ST.tab === 'sub' && ST.sub === 'reg');
+const isReportPage = () =>
+  ST.tab === 'xpm' || ST.tab === 'own' || ST.tab === 'adjl' || ST.tab === 'uns' || (ST.tab === 'sub' && ST.sub === 'reg');
 $('bExport').onclick = async (ev) => {
   if (isReportPage() && !(ev && ev.shiftKey)) {
     const b = $('bXpX');
@@ -1170,7 +1171,8 @@ $('bExport').onclick = async (ev) => {
 // Export to Excel of a report page (Expenses 1–4, PO register): the rows and columns as on screen, laid out to read and print.
 // A grouped page keeps its heads, each with its items below (outline levels, + / − in Excel); Expenses per month stays a flat list.
 document.addEventListener('click', async (e) => {
-  if (!e.target.closest('#bXpX') || !(ST.tab === 'xpm' || ST.tab === 'sub' || ST.tab === 'own' || ST.tab === 'adjl')) return;
+  if (!e.target.closest('#bXpX') || !(ST.tab === 'xpm' || ST.tab === 'sub' || ST.tab === 'own' || ST.tab === 'adjl' || ST.tab === 'uns'))
+    return;
   if (ST.tab === 'adjl') return adjExport(); // a summary sheet and a sheet per kind (owner, 5.28)
   const D = R.D,
     rows = R.rows || [];
@@ -1178,11 +1180,15 @@ document.addEventListener('click', async (e) => {
   const name =
       ST.tab === 'adjl'
         ? 'Adjustment lines'
-        : ST.tab === 'own'
-          ? 'Owner-supplied material'
-          : ST.tab === 'sub'
-            ? 'PO register'
-            : (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1],
+        : ST.tab === 'uns'
+          ? ST.unsView === 'c'
+            ? 'Pending subcontractor invoices'
+            : 'Orders not settled'
+          : ST.tab === 'own'
+            ? 'Owner-supplied material'
+            : ST.tab === 'sub'
+              ? 'PO register'
+              : (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1],
     tree = !!D.groups && !(ST.tab === 'xpm' && (xpPage() === 'month' || xpPage() === 'lines'));
   const cols = D.cols,
     nC = cols.length,
@@ -1195,7 +1201,11 @@ document.addEventListener('click', async (e) => {
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Cost Register · by A. Atef';
   const PM = ST.tab === 'xpm' && xpPage() === 'month',
-    nFz = PM ? cols.filter((c) => R.fzL && R.fzL[c.k] !== undefined).length || 1 : 1;
+    nFz = PM
+      ? cols.filter((c) => R.fzL && R.fzL[c.k] !== undefined).length || 1
+      : ST.tab === 'uns'
+        ? cols.filter((c) => c.fz).length // Add · Month · Invoice / Order stay in view
+        : 1;
   const ws = wb.addWorksheet(name.slice(0, 31), {
     views: [{ state: 'frozen', xSplit: nFz, ySplit: HR, showGridLines: false, zoomScale: PM ? 85 : 90 }],
     properties: { tabColor: { argb: NAV }, outlineProperties: { summaryBelow: false } },
@@ -1237,7 +1247,7 @@ document.addEventListener('click', async (e) => {
   ws.mergeCells(2, 1, 2, Math.min(nC, 8));
   const t2 = ws.getCell(2, 1);
   t2.value =
-    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${PM ? 'adjustments (not in CJI3 yet) in amber italics · the cut month in gold · To date shaded' : D.rpt && D.rpt.hint ? txt(D.rpt.hint) : ''}`.replace(
+    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${PM ? 'adjustments (not in CJI3 yet) in amber italics · the cut month in gold · To date shaded' : D.rpt && D.rpt.hint ? txt(D.rpt.hint) : D.xHint || ''}`.replace(
       /\s+·\s+$/,
       ''
     );
@@ -1291,10 +1301,10 @@ document.addEventListener('click', async (e) => {
       ? '0.0%;[Red]-0.0%;"–"'
       : c.sub === 'Qty' || c.k === 'qty'
         ? '#,##0.###;[Red]-#,##0.###;"–"'
-        : c.sub === 'Rate'
+        : c.sub === 'Rate' || c.k === 'rate'
           ? '#,##0.00;[Red]-#,##0.00;"–"'
           : '#,##0;[Red]-#,##0;"–"';
-  const adds = (c) => isNum(c) && c.sub !== 'Qty' && c.sub !== 'Rate' && c.k !== 'qty'; // quantities and rates of different units do not add up
+  const adds = (c) => isNum(c) && c.sub !== 'Qty' && c.sub !== 'Rate' && c.k !== 'qty' && c.k !== 'rate'; // quantities and rates of different units do not add up
   const wid = cols.map((c) => Math.min(48, Math.max(isNum(c) ? 11 : 9, String(c.l).length * 0.9 + 2)));
   let rn = HR + 1,
     zebra = 0;
@@ -1359,7 +1369,9 @@ document.addEventListener('click', async (e) => {
       }),
       { lvl, i: lvl ? lvl * 2 : 0, z: !tree && zebra++ % 2, adj: PM && r.e && r.e.src && r.e.src !== 'CJI3' }
     );
-  const sums = (rs, label) => cols.map((c, j) => (j === 0 ? label : adds(c) ? rs.reduce((t, r) => t + (Number(c.v(r)) || 0), 0) : ''));
+  // x: the page's own text per column for a month / group row (Pending invoices, Orders not settled), else the label in column 1
+  const sums = (rs, label, x) =>
+    cols.map((c, j) => (adds(c) ? rs.reduce((t, r) => t + (Number(c.v(r)) || 0), 0) : x ? (x[c.k] ?? '') : j === 0 ? label : ''));
   if (!tree) rows.forEach((r) => item(r, 0));
   else {
     const G = new Map();
@@ -1380,13 +1392,18 @@ document.addEventListener('click', async (e) => {
           put(
             sums(
               rows.filter((r) => D.fam(r.g) === f),
-              f
+              f,
+              D.xfCells &&
+                D.xfCells(
+                  f,
+                  rows.filter((r) => D.fam(r.g) === f)
+                )
             ),
             { b: 1, f: 'FFDCE5F2', fc: NAV, h: 20, top: 1 }
           );
         }
       }
-      put(sums(G.get(g), txt(D.gLabel ? D.gLabel(g, G.get(g)) : g)), {
+      put(sums(G.get(g), txt(D.gLabel ? D.gLabel(g, G.get(g)) : g), D.xgCells && D.xgCells(g, G.get(g))), {
         b: 1,
         f: D.fam ? 'FFF4F7FB' : 'FFE8EEF7',
         fc: NAV,
@@ -1398,6 +1415,7 @@ document.addEventListener('click', async (e) => {
       G.get(g).forEach((r) => item(r, D.fam ? 2 : 1));
     });
   }
+  if (tree) ws.properties.outlineLevelRow = D.fam ? 2 : 1; // the outline buttons 1 · 2 (· 3) in Excel
   // total
   const tr = ws.getRow(rn);
   tr.height = 22;

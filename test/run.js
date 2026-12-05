@@ -2478,6 +2478,57 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 await q.waitForTimeout(300);
               }
             }
+            // ⇩ Export (5.30): the rows you see, every column and the Added amount, month › invoice › service
+            const unsXl = async (file) => {
+              const [d] = await Promise.all([q.waitForEvent('download', { timeout: 120000 }), q.click('#bXpX')]);
+              const f = path.join(OUT, file);
+              await d.saveAs(f);
+              const X = require('xlsx'),
+                wb = X.readFile(f),
+                a = X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' }),
+                want = await q.evaluate(() => {
+                  const rs = R.rows.filter((r) => r.n && r.n.leaf);
+                  return {
+                    cols: R.D.cols.map((c) => c.l),
+                    n: rs.length + new Set(rs.map((r) => r.g)).size + new Set(rs.map((r) => r.m.key)).size,
+                    tot: rs.reduce((s, r) => s + r.n.tot, 0),
+                    add: rs.reduce((s, r) => s + r.n.on, 0),
+                    m: rs.length ? rs[0].m.label : '',
+                  };
+                });
+              const H = a[4] || [],
+                T = a.find((r) => r[0] === 'TOTAL') || [],
+                body = a.slice(5, a.indexOf(T)),
+                at = (l) => H.indexOf(l);
+              return {
+                name: d.suggestedFilename(),
+                sheet: wb.SheetNames[0],
+                cols: JSON.stringify(H) === JSON.stringify(want.cols),
+                rows: body.length === want.n,
+                tot: Math.abs(T[at('Amount')] - want.tot) < 0.02,
+                add: Math.abs((T[at('Added')] || 0) - want.add) < 0.02,
+                month: body.length > 0 && body[0][at('Month')] === want.m && ['Yes', 'Part', 'No'].includes(body[0][0]),
+                want: [want.n, want.tot, want.add, body.length, T[at('Amount')], T[at('Added')]],
+              };
+            };
+            await q.evaluate(() => document.getElementById('uCut').click());
+            await q.waitForTimeout(500);
+            {
+              const E = await unsXl('pending_invoices.xlsx');
+              ok(
+                'Pending subcontractor invoices › ⇩ Export: every column, a month row › an invoice row › its services, the Amount and the Added amount tie to the screen',
+                /^Pending_subcontractor_invoices_/.test(E.name) &&
+                  E.sheet === 'Pending subcontractor invoices' &&
+                  E.cols &&
+                  E.rows &&
+                  E.tot &&
+                  E.add &&
+                  E.month,
+                JSON.stringify(E)
+              );
+            }
+            await q.evaluate(() => document.getElementById('uNone').click());
+            await q.waitForTimeout(300);
             await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
             await q.waitForTimeout(500);
             ok(
@@ -2492,6 +2543,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 );
               })
             );
+            {
+              const E = await unsXl('orders_not_settled.xlsx');
+              ok(
+                'Orders not settled › ⇩ Export: Charge · Equipment / partner · Place on every line, the Amount ties to the screen',
+                /^Orders_not_settled_/.test(E.name) && E.sheet === 'Orders not settled' && E.cols && E.rows && E.tot && E.add && E.month,
+                JSON.stringify(E)
+              );
+            }
           }
           await q.evaluate(() => document.getElementById('uNone').click());
           await q.waitForTimeout(300);

@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.30",
+    "n": [
+      "⇩ Export on Pending subcontractor invoices and on Orders not settled: an Excel file of the rows you see (filters and search apply), every column, the Amount and the Added amount",
+      "In the file each month row says how late it is, each invoice / order row carries its status, subcontractor, PO or bucket; the lines sit under it, grouped (1 · 2 · 3 buttons to fold)",
+      "Grouped Excel files open with every line shown – no more “+” on a group that is already open; Rate keeps its 2 decimals and is no longer added up in the group rows"
+    ]
+  },
+  {
     "v": "5.29",
     "n": [
       "Pending subcontractor invoices looks like Coding: one row per service with every column filled – Month, Invoice, Status, Subcontractor, Type of works, PO, Service, Qty, Unit, Rate, Amount – and a ▾ filter on each; the invoice is the row above its services, the month the dark row above them",
