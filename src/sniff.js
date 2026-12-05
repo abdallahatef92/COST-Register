@@ -3,7 +3,7 @@
 const { XLSX, readBook, baseName } = require('./io');
 const KINDS = {
   cji3: 'CJI3 – actual cost line items',
-  zscprg01: 'ZSCPRG01 – subcontract certificates',
+  zscprg01: 'ZSCPRG01 – subcontractor invoices',
   zscsrv1: 'ZSCSRV1 – PO services',
   zintc1: 'ZINTC1 – order charges (equipment, fuel, fleet, house rent)',
   mb52: 'MB52 – stock (material groups)',

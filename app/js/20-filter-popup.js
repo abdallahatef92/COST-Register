@@ -17,7 +17,7 @@ function openPop(k, btn) {
       cnt.set(v, (cnt.get(v) || 0) + 1);
     });
   });
-  const vals = [...cnt.keys()].sort((a, b) => (c.num ? keyNum(a) - keyNum(b) : a.localeCompare(b))),
+  const vals = [...cnt.keys()].sort((a, b) => (c.num ? keyNum(a) - keyNum(b) : c.ord ? c.ord(a) - c.ord(b) : a.localeCompare(b))), // c.ord: a column's own order (months by date)
     shown = vals.slice(0, 2000);
   pop.innerHTML = `<div class="row"><button data-a="asc">${c.num ? 'Smallest → largest' : 'Sort A → Z'}</button><button data-a="desc">${c.num ? 'Largest → smallest' : 'Sort Z → A'}</button></div><input type="search" id="pS" placeholder="Search values"><div class="vals"><label><input type="checkbox" id="pAll" ${!f.set ? 'checked' : ''}> <b>(Select all)</b></label>${shown.map((v) => `<label data-v="${esc(v.toLowerCase())}"><input type="checkbox" class="pv" value="${esc(v)}" ${!f.set || f.set.has(v) ? 'checked' : ''}> <span dir="auto">${esc(v)}</span><span class="cn">${cnt.get(v)}</span></label>`).join('')}${vals.length > shown.length ? `<div class="help">… ${vals.length - shown.length} more – use the search box</div>` : ''}</div><div class="row" style="margin:0"><button class="pri" data-a="ok">OK</button><button class="clr" data-a="clr">✕ Clear filter</button></div>`;
   pop.classList.add('show');

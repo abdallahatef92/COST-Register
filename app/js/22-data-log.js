@@ -299,7 +299,7 @@ function dlHelp(D, cutYm) {
     `<span class="dtg ${/^Cumulative/.test(c) ? 'cum' : /^Fiscal/.test(c) ? 'fy' : /^One month/.test(c) ? 'mon' : /^Budget/.test(c) ? 'bud' : 'snap'}">${esc(c)}</span>`;
   const covers = (f) =>
     f.src === 'zscprg01'
-      ? `${ymLbl(f.first)} – ${ymLbl(f.last)} · ${fmt(f.pos)} POs · ${fmt(f.certs)} certificates`
+      ? `${ymLbl(f.first)} – ${ymLbl(f.last)} · ${fmt(f.pos)} POs · ${fmt(f.certs)} invoices`
       : f.first
         ? `${ymLbl(f.first)} – ${ymLbl(f.last)}`
         : f.src === 'prev'

@@ -2448,6 +2448,36 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 await q.waitForTimeout(300);
               }
             }
+            // one invoice is one row, even when its services have two types of works; its tick adds all of it (5.29)
+            {
+              const W = await q.evaluate(() => {
+                const want = new Set();
+                for (let i = 0; i < __D.N; i++)
+                  if (__D.L.uns[i] && __BK[__D.L.b[i]].id === 'Subcontractor')
+                    want.add([__D.L.m[i], __D.S[__D.L.sup[i]], __D.S[__D.L.cert[i]]].join('|'));
+                const inv = [...R.unsT.nodes.values()].filter((n) => n.lv === 2),
+                  two = inv.find((n) => n.cat.g && n.cat.g.size > 1);
+                return { want: want.size, got: inv.length, two: two ? two.key : null };
+              });
+              ok(
+                'Pending subcontractor invoices: one row per invoice, even when its services have two types of works',
+                W.want === W.got,
+                JSON.stringify(W)
+              );
+              if (W.two) {
+                await q.evaluate((k) => __UNS.tick(k), W.two);
+                await q.waitForTimeout(400);
+                ok(
+                  '…its tick adds the whole invoice, every type of works',
+                  await q.evaluate((k) => {
+                    const n = R.unsT.nodes.get(k);
+                    return n.st === 'y' && Math.abs(R.unsInK.c - n.tot) < 0.01 && Math.abs(R.diff) < 0.005;
+                  }, W.two)
+                );
+                await q.evaluate(() => document.getElementById('uNone').click());
+                await q.waitForTimeout(300);
+              }
+            }
             await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
             await q.waitForTimeout(500);
             ok(

@@ -724,7 +724,7 @@ function renderTable() {
         for (const { c, d } of keys) {
           const x = c.v(a),
             y = c.v(b),
-            o = (c.num ? x - y : String(x).localeCompare(String(y))) * d;
+            o = (c.num ? x - y : c.ord ? c.ord(x) - c.ord(y) : String(x).localeCompare(String(y))) * d;
           if (o) return o;
         }
         return 0;
