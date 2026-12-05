@@ -2,7 +2,7 @@
   {
     "v": "5.28",
     "n": [
-      "Pending subcontractor invoices is one flat table: Month › Subcontractor › Invoice › Service, with a column for Type of works, Subcontractor, Invoice, PO and Status – filter any of them with ▾, and a tick adds only the lines you see",
+      "Pending subcontractor invoices is one flat table: Month › Subcontractor › Invoice › Service, with a column for Type of works, Subcontractor, Invoice, PO and Status – filter any of them with ▾ or search – a tick then adds only the lines you see, and the totals and counts follow",
       "Orders not settled: Month › Order › Line, with the Bucket as a column; only the month rows are dark – no more colour bands, and names are shown in full",
       "Adjustment lines: a card per kind on top (CJI3 + orders + invoices + owner material + VAT − deductions − excluded − depreciation = To date); click a card to see only its lines",
       "⇩ Export to Excel on Adjustment lines: a summary sheet, then one sheet per kind with every line (added or not) to review"
