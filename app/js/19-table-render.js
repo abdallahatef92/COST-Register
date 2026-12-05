@@ -613,6 +613,7 @@ function renderTable() {
   } else $('bkbar').style.display = 'none';
   $('pg-tbl').classList.toggle('xpind', ST.tab === 'xpm' && xpPage() === 'ind');
   $('pg-tbl').classList.toggle('darkg', !!D.darkGroups); // the group rows dark, like the months of Not in CJI3 yet
+  $('pg-tbl').classList.toggle('wrapt', !!D.tree); // a narrow screen: the tool row goes on two lines, nothing hidden off the edge
   $('bkbar').classList.toggle('tabbar', CODM || (ST.tab === 'sub' && ST.sub === 'po'));
   $('bkbar').classList.toggle('xpchips', !!D.chips);
   if (D.chips) {

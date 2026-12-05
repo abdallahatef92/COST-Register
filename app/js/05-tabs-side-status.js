@@ -275,8 +275,8 @@ function renderProg() {
       open = T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
-      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0))) +
-      kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0))) +
+      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0))) +
+      kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdAll || 0))) + // as the cards on Adjustment lines (5.28)
       diff;
   } else if (sec === 'bud') {
     if (ST.bud) {

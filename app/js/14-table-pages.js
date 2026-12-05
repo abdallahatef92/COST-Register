@@ -1795,7 +1795,9 @@ function unsDef() {
     cv = (k) => (r) => [...(r.cat[k] || [])], // a row's values for a filter: a month holds every subcontractor in it …
     own = (r, lv, html) => (r.lv === lv ? html : ''), // a level's own value is shown on its own row only (a staircase, like a pivot)
     fOn = () => Object.values(S0.f || {}).some((f) => f && f.set),
-    fig = (r, k) => (r.vis ? r.vis[k] : r[k]); // with a filter on, a row's figures count only the lines that pass it
+    fig = (r, k) => (r.vis ? r.vis[k] : r[k]), // with a filter on, a row's figures count only the lines that pass it
+    nInv = (r) => (r.vis ? r.vis.inv.size : r.nCert), // …and so do the invoices
+    nLn = (r) => (r.vis ? r.vis.idx.length : r.idx.length);
   const tgl = (r) =>
     r.leaf || r.kids.length === 0
       ? '<span class="tgl0"></span>'
@@ -1873,7 +1875,7 @@ function unsDef() {
         h: (r) =>
           r.leaf
             ? ''
-            : `<td>${own(r, 2, `<b>${esc(r.label)}</b>`)}${r.lv === 1 ? `<span class="help">${r.nCert} invoice${r.nCert === 1 ? '' : 's'}</span>` : ''}</td>`,
+            : `<td>${own(r, 2, `<b>${esc(r.label)}</b>`)}${r.lv === 1 ? `<span class="help">${plural(nInv(r), 'invoice')}</span>` : ''}</td>`,
       },
       { k: 'po', l: 'PO', w: 104, v: cv('po'), h: (r) => (r.leaf ? '' : `<td>${own(r, 2, esc(r.po || ''))}</td>`) },
       {
@@ -1924,9 +1926,9 @@ function unsDef() {
       noI: 1,
       h: (r) => `<td class="num">${r.leaf && r.qty ? fmt2(r.tot / r.qty) : ''}</td>`,
     }),
-    numC(C ? 'nCert' : 'ln', C ? 'Invoices' : 'Lines', 74, (r) => (C ? r.nCert : r.idx.length), {
+    numC(C ? 'nCert' : 'ln', C ? 'Invoices' : 'Lines', 74, (r) => (C ? nInv(r) : nLn(r)), {
       noI: 1,
-      h: (r) => `<td class="num">${r.leaf ? '' : C ? (r.lv === 0 ? r.nCert : '') : r.lv === 0 ? r.idx.length : r.idx.length}</td>`,
+      h: (r) => `<td class="num">${r.leaf ? '' : C ? (r.lv === 0 ? nInv(r) : '') : nLn(r)}</td>`,
     }),
     numC('tot', 'Amount', 114, (r) => fig(r, 'tot'), { noI: 1, h: (r) => `<td class="num"><b>${fmt(fig(r, 'tot'))}</b></td>` }),
     numC('in', 'Added', 114, (r) => fig(r, 'on'), {
@@ -1934,17 +1936,20 @@ function unsDef() {
       h: (r) => `<td class="num uadd">${fig(r, 'on') ? `<b>${fmt(fig(r, 'on'))}</b>` : '0'}</td>`,
     })
   );
-  // with a filter on: every row's figures and tick count only the lines that pass every filter (a tick adds what you see)
+  // with a filter or a search on: every row's figures, counts and tick take only the lines that pass (a tick adds what you see);
+  // a search for a subcontractor / an invoice / an order takes all of its lines (5.28)
   R.unsVis = null;
   T.nodes.forEach((n) => delete n.vis);
-  if (fOn()) {
+  if (fOn() || q) {
     R.unsVis = new Map();
-    const pass = (n) => cols.every((c) => passF(c, n, S0.f[c.k]));
+    const pass = (n) => cols.every((c) => passF(c, n, S0.f[c.k])),
+      qOk = (n, up) => !q || n.sq.includes(q) || up.some((a) => a.sq.includes(q));
     const mark = (n, up) => {
       if (n.leaf) {
-        if (!pass(n)) return;
+        if (!pass(n) || !qOk(n, up)) return;
         [...up, n].forEach((a) => {
-          const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0 });
+          const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
+          if (C) v.inv.add(up[2] ? up[2].key : n.key);
           n.idx.forEach((i) => {
             v.idx.push(i);
             v.tot += R.amt[i];
@@ -1957,7 +1962,7 @@ function unsDef() {
     };
     T.roots.forEach((n) => mark(n, []));
     T.nodes.forEach((n) => {
-      const v = n.vis || (n.vis = { idx: [], tot: 0, on: 0 });
+      const v = n.vis || (n.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
       const y = v.idx.filter((i) => R.inc[i]).length;
       v.st = y === 0 ? 'n' : y === v.idx.length ? 'y' : 'p';
       R.unsVis.set(n.key, v.idx);
@@ -2005,7 +2010,7 @@ function unsDef() {
     rowCls: (r) => 'ulvr' + r.lv + (r.leaf ? ' uleafr' : '') + (fig(r, 'st') === 'n' ? ' uoff' : ''),
     foot: () => ({
       m: 'TOTAL',
-      [C ? 'nCert' : 'ln']: fmt(T.roots.reduce((s, n) => s + (C ? n.nCert : n.idx.length), 0)),
+      [C ? 'nCert' : 'ln']: fmt(T.roots.reduce((s, n) => s + (C ? nInv(n) : nLn(n)), 0)),
       tot: fmt(sumR('tot')),
       in: fmt(sumR('on')),
     }),

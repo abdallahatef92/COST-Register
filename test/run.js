@@ -1601,7 +1601,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             const s = __ADJ.sum();
             return { names: s.ks.map((x) => __ADJ.pl[x.k]), n: s.ks.map((x) => x.n + x.nx), diff: s.diff };
           });
-        ok('…exports to Excel: the summary sheet first', wb.SheetNames[0] === 'Adjustment lines');
+        ok('…exports to Excel: the Summary sheet first', wb.SheetNames[0] === 'Summary');
         ok(
           '…then a sheet per kind with every line, counted or not (5.28)',
           JSON.stringify(wb.SheetNames.slice(1)) === JSON.stringify(want.names) &&
@@ -2387,6 +2387,32 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 await q.evaluate(() => R.unsInK.c)
               );
               await q.evaluate(() => __UNS.filter('st', null));
+              await q.evaluate(() => document.getElementById('uNone').click());
+              await q.waitForTimeout(300);
+            }
+            // a search works like a filter: a tick on the month adds only what the search shows, and the totals follow (5.28)
+            const SK = await q.evaluate(() => {
+              const m = R.unsT.roots.find((n) => n.kids.length > 1);
+              return m ? [m.key, m.kids[0].label, m.tot] : null;
+            });
+            if (SK) {
+              await q.fill('#q', SK[1]);
+              await q.waitForTimeout(700);
+              await q.evaluate((k) => document.querySelector('button[data-utk="' + CSS.escape(k) + '"]').click(), SK[0]);
+              await q.waitForTimeout(500);
+              ok(
+                '…a search then a tick on the month adds only the lines the search shows; the totals follow the search',
+                await q.evaluate(([k, , tot]) => {
+                  const v = R.unsT.nodes.get(k).vis;
+                  return !!v && v.tot < tot && Math.abs(R.unsInK.c - v.tot) < 0.01 && Math.abs(R.diff) < 0.005;
+                }, SK),
+                await q.evaluate(
+                  (k) => JSON.stringify([R.unsInK.c, (R.unsT.nodes.get(k).vis || {}).tot, R.diff, __ST.tab, R.unsT.nodes.get(k).tot]),
+                  SK[0]
+                )
+              );
+              await q.fill('#q', '');
+              await q.waitForTimeout(500);
               await q.evaluate(() => document.getElementById('uNone').click());
               await q.waitForTimeout(300);
             }

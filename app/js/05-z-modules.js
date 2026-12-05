@@ -256,9 +256,10 @@ function modBadge(go) {
       old = [...(R.unsMk[v] || new Map())]
         .filter(([k, e]) => k !== 'a' && R.rep - +k > 0 && Math.abs(e.all - e.on) >= 0.5)
         .map(([k]) => R.rep - +k);
-    if (old.length) return [Math.max(...old) + ' mo late', 'w'];
+    if (old.length)
+      return [Math.max(...old) + ' mo late', 'w', 'the oldest month left out is ' + Math.max(...old) + ' months before the cut month'];
     const m = (go === 'uns:o' ? ST.uns : ST.unsc).mode;
-    return m && m !== 'none' ? ['✓', 'ok'] : ['?', 'w'];
+    return m && m !== 'none' ? ['✓', 'ok'] : ['?', 'w', 'not decided yet – open it, then add the lines or leave them out'];
   }
   if (go === 'own') {
     const o = ownStats();
@@ -305,7 +306,7 @@ function renderMods() {
           `<div class="ng">${esc(g.toUpperCase())}</div>${its
             .map(([go, l, ic, d]) => {
               const b = modBadge(go);
-              return `<button class="nlk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"><span class="ni">${ic || '▤'}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`;
+              return `<button class="nlk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"><span class="ni">${ic || '▤'}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"${b[2] ? ` title="${esc(b[2])}"` : ''}><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`;
             })
             .join('')}`
       )

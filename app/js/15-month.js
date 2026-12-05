@@ -130,7 +130,7 @@ function renderMonth() {
     .join('')}</span><button class="ar" data-monm="${m + 1}" ${ms.includes(m + 1) ? '' : 'disabled'}>▶</button></div>
   <div class="monk">
     <div class="sk"><span>CJI3 posted in ${esc(lab)}</span><b>${fmt(D.posted)}</b><i>${D.nL.toLocaleString('en-US')} lines counted</i></div>
-    <div class="sk"><span>+ added − taken out</span><b>${Math.abs(adj) < 0.5 ? '–' : (adj >= 0 ? '+' : '−') + fmt(Math.abs(adj))}</b><i>orders, certificates, owner material · VAT, depreciation</i></div>
+    <div class="sk"><span>+ added − taken out</span><b>${Math.abs(adj) < 0.5 ? '–' : (adj >= 0 ? '+' : '−') + fmt(Math.abs(adj))}</b><i>orders, pending invoices, owner material · VAT, depreciation</i></div>
     <div class="sk hl"><span>= Accrued in ${esc(lab)}</span><b>${fmt(D.acc)}</b><i>${prv ? pc(D.acc, prv) + ' vs ' + esc(PER[m - 1]) : ''}${avg ? ' · ' + pc(D.acc, avg) + ' vs the ' + six.length + '-month average' : ''}</i></div>
     <div class="sk"><span>Coded</span><b>${D.acc ? Math.round((100 * (D.acc - todoA)) / D.acc) : 100}%</b><i>${fmtM(todoA)} still to code · ${D.P.hand.n} hand-coded lines</i></div>
   </div>

@@ -133,7 +133,15 @@ function adjDef() {
     (x, y) => ADJORD.indexOf(x.g) - ADJORD.indexOf(y.g) || (adjDate(x) < adjDate(y) ? -1 : adjDate(x) > adjDate(y) ? 1 : 0)
   );
   const cols = [
-    { k: 'kind', l: 'Adjustment', w: 190, fz: 1, v: (r) => r.g, h: (r) => `<td><span class="srct ${ADJCLS[r.g]}">${esc(r.g)}</span></td>` },
+    {
+      k: 'kind',
+      l: 'Adjustment',
+      w: 206,
+      fixW: 1,
+      fz: 1,
+      v: (r) => r.g,
+      h: (r) => `<td><span class="srct ${ADJCLS[r.g]}">${esc(r.g)}</span></td>`,
+    },
     { k: 'per', l: 'Period', w: 72, v: adjPer, h: (r) => `<td><b>${adjPer(r)}</b></td>` },
     { k: 'date', l: 'Posting date', w: 96, v: adjDate, h: (r) => `<td>${adjDate(r)}</td>` },
     {
@@ -164,7 +172,8 @@ function adjDef() {
     {
       k: 'oi',
       l: 'Order / invoice',
-      w: 220,
+      w: 230,
+      fixW: 1,
       v: adjOI,
       h: (r) => `<td class="uwrap" dir="auto" title="${esc(adjOI(r))}">${esc(adjOI(r))}</td>`,
     },
@@ -200,10 +209,17 @@ function adjDef() {
       h: (r) => `<td dir="auto" title="${esc(adjS(r, L.desc))}">${esc(adjS(r, L.desc))}</td>`,
     },
   ];
-  const foot = (rs) => ({
-    amt: fmt2(rs.reduce((t, r) => t + (r.on ? r.a : 0), 0)),
-    qty: fq(rs.reduce((t, r) => t + (r.on && r.rv === undefined ? L.qty[r.i] : 0), 0)),
-  });
+  // the total counts the lines in the register; lines not added yet show their amount in brackets
+  const foot = (rs) => {
+    const on = rs.reduce((t, r) => t + (r.on ? r.a : 0), 0),
+      off = rs.reduce((t, r) => t + (r.on ? 0 : r.a), 0);
+    return {
+      amt:
+        (Math.abs(on) >= 0.005 || Math.abs(off) < 0.005 ? fmt2(on) : '') +
+        (Math.abs(off) >= 0.005 ? ` <i class="nadd" title="not added yet – not in the total">(${fmt2(off)})</i>` : ''),
+      qty: fq(rs.reduce((t, r) => t + (r.on && r.rv === undefined ? L.qty[r.i] : 0), 0)),
+    };
+  };
   // the KPI cards: CJI3 + each kind = To date + Pending (every counted line, so it ties to the footer)
   const sm = adjSum();
   const chips = `<span class="seg"><button data-adjall="0" class="${ST.adjAll ? '' : 'on'}">Counted</button><button data-adjall="1" class="${ST.adjAll ? 'on' : ''}">+ not added</button></span>
@@ -219,7 +235,7 @@ function adjDef() {
     foot,
     gCells: (g, rs) => foot(rs),
     gSpanK: 'auto',
-    rowCls: (r) => (r.on ? '' : 'exc'),
+    rowCls: (r) => (r.on ? '' : 'exc uns'), // not added yet: grey italics, as on Data adjustment
     gLabel: (g, rs) => {
       const nx = rs.filter((r) => !r.on).length,
         n = rs.length - nx;
@@ -236,13 +252,16 @@ document.addEventListener('click', (e) => {
   const k = e.target.closest('[data-adjk]');
   if (k) {
     ST.adjK0 = k.dataset.adjk;
-    if (k.dataset.adjnx) ST.adjAll = true; // nothing added yet: show the lines not added
+    if (k.dataset.adjnx)
+      ST.adjAll = ST.adjNx = true; // nothing added yet: show the lines not added
+    else if (ST.adjNx) ST.adjAll = ST.adjNx = false; // …and back
     render();
     return;
   }
   const a = e.target.closest('[data-adjall]');
   if (a) {
     ST.adjAll = a.dataset.adjall === '1';
+    ST.adjNx = false;
     render();
     return;
   }
@@ -300,7 +319,7 @@ async function adjExport() {
   const NF = '#,##0.00;[Red]-#,##0.00;"–"',
     QF = '#,##0.###;[Red]-#,##0.###;"–"';
   // 1. the summary
-  const ws = sheet('Adjustment lines'),
+  const ws = sheet('Summary'),
     SC = ['', 'Adjustment', 'Lines counted', 'Amount counted', 'Not added yet (lines)', 'Not added yet (amount)', 'Sheet'];
   title(ws, 'Adjustment lines', sub + '  ·  CJI3 + added − taken out = To date + Pending', SC.length);
   head(ws, SC, (j) => j >= 2 && j <= 5);
@@ -340,6 +359,7 @@ async function adjExport() {
     fc: sm.ok ? 'FF1E7B34' : 'FFB42318',
     b: 1,
   });
+  chk.getCell(1).value = { formula: `IF(ABS(D${rn - 1})<0.01,"✓","✗")`, result: sm.ok ? '✓' : '✗' };
   chk.getCell(4).value = {
     formula: last >= first ? `ROUND(D${first - 1}+SUM(D${first}:D${last})-D${last + 1},2)` : `ROUND(D${first - 1}-D${last + 1},2)`,
     result: sm.diff,
@@ -391,7 +411,7 @@ async function adjExport() {
         L1 = w2.getColumn(j + 1).letter,
         LO = w2.getColumn(oj + 1).letter;
       if (j === 0) x2.value = 'TOTAL counted';
-      else if (c.k === 'amt' || c.k === 'qty') {
+      else if (c.k === 'amt') {
         const t = rs.reduce((s2, r) => s2 + (r.on ? +c.v(r) || 0 : 0), 0);
         x2.value = n > 5 ? { formula: `SUMIFS(${L1}5:${L1}${n - 1},${LO}5:${LO}${n - 1},"In the register")`, result: t } : 0;
         x2.numFmt = c.k === 'qty' ? QF : NF;
