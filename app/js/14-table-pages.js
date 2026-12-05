@@ -2026,8 +2026,17 @@ function unsDef() {
           .join('')}</span>`
       : '');
   const nodeOf = (g) => T.nodes.get(String(g).replace(/^[FM]:/, '')),
+    // an invoice with services in two types of works: all its parts, so its row says it is a part (5.31)
+    ikAll = new Map(),
     nInv = (rs) => (C ? new Set(rs.map((r) => r.inv.ik)).size : new Set(rs.map((r) => r.o.label)).size), // an invoice in two types counts once
     tCol = (t) => (C ? ucDeep(grpCol(t.g)) : bkColor(t.b));
+  T.nodes.forEach((n) => {
+    if (n.lv !== 2 || !n.ik) return;
+    const a = ikAll.get(n.ik) || ikAll.set(n.ik, { s: 0, tot: 0, g: [] }).get(n.ik);
+    a.s += n.kids.length;
+    a.tot += n.tot;
+    a.g.push(n.g);
+  });
   return {
     cols,
     rows,
@@ -2117,7 +2126,11 @@ function unsDef() {
         x.s = `<b dir="auto">${esc(n.sup)}</b>`;
         x.g = `<span dir="auto">${esc(n.g)}</span>`;
         x.po = esc(n.po || '');
-        x.desc = `<span class="gm">${plural(rs.length, 'service')}</span>`;
+        const ia = ikAll.get(n.ik);
+        x.desc =
+          ia && ia.g.length > 1
+            ? `<span class="gm help" title="${esc(`One invoice in ${ia.g.length} types of works – ${ia.s} services, invoice total ${fmt(ia.tot)}. Also under: ${ia.g.filter((y) => y !== n.g).join(', ')}`)}">${rs.length} of ${ia.s} services · also under ${esc(ia.g.filter((y) => y !== n.g).join(', '))}</span>`
+            : `<span class="gm">${plural(rs.length, 'service')}</span>`;
       } else {
         x.g = esc(BK[n.b].id);
         x.otx = `<span dir="auto">${esc(n.desc || '')}</span>`;
