@@ -92,7 +92,7 @@ function stepTasks(k) {
           : 'keep it in the cost or take it out – not decided yet',
         'dep'
       );
-    if (!T.length) t(true, 'Nothing to decide this month', 'no orders, certificates, owner material or depreciation', 'adjl');
+    if (!T.length) t(true, 'Nothing to decide this month', 'no orders, pending invoices, owner material or depreciation', 'adjl');
   } else if (k === 'bud') {
     if (!ST.bud) t(false, 'Read the cost report', 'the budget, BOQ items and progress come from it', 'bsum');
     else {

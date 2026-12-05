@@ -138,7 +138,12 @@ function modAdj() {
     const it = [];
     if (R.unsMk && R.unsMk.o.size) it.push(['uns:o', 'Orders not settled', '↳', 'ZINTC1 charges not yet in CJI3 – add to the cost?']);
     if (R.unsMk && R.unsMk.c.size)
-      it.push(['uns:c', 'Pending subcontractor invoices', '↳', 'certificates not yet in CJI3 (approved or not) – add to the cost?']);
+      it.push([
+        'uns:c',
+        'Pending subcontractor invoices',
+        '↳',
+        'subcontractor invoices (ZSCPRG01) not yet in CJI3, approved or not – add to the cost?',
+      ]);
     if (it.length) G.push(['Not in CJI3 yet', it]);
   }
   if (HASOWN) G.push(['Quantity only', [['own', 'Owner-supplied material', '↳', 'materials with a quantity and no amount – value them']]]);

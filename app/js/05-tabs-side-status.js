@@ -984,7 +984,7 @@ function renderStatus() {
       ? [it('Orders in', fmt(uo), z(uo) || 'inc', 'adj:' + ADJK.ord, 'ZINTC1 orders not yet settled, included by you')]
       : []),
     ...(R.unsMk && R.unsMk.c.size && uc
-      ? [it('Certificates in', fmt(uc), z(uc) || 'inc', 'adj:' + ADJK.cert, 'Pending subcontractor invoices, included by you')]
+      ? [it('Pending invoices in', fmt(uc), z(uc) || 'inc', 'adj:' + ADJK.cert, 'Pending subcontractor invoices, included by you')]
       : []),
     ...(R.ownIn
       ? [

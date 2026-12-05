@@ -65,7 +65,7 @@ const ADJK = {
   vat: 'VAT in',
   own: 'Owner material',
   ord: 'Order not yet settled',
-  cert: 'Certificate not in CJI3',
+  cert: 'Pending subcontractor invoice',
   exc: 'Excluded',
   dep: 'Depreciation out',
   cd: 'Client deduction',

@@ -32,6 +32,13 @@ const xpGoLines = (it, e) => {
   $('wrap').scrollTop = 0;
 };
 document.addEventListener('click', (e) => {
+  // the item in the "Lines of …" chip opens the item (its column is gone from the lines of one item)
+  const o = e.target.closest('.xlf .open2');
+  if (o) {
+    e.preventDefault();
+    openDrawer(BK[+o.dataset.bi].items[+o.dataset.ii]);
+    return;
+  }
   const x = e.target.closest('[data-xlf]');
   if (x) {
     ST.xpLF = null;
@@ -41,9 +48,9 @@ document.addEventListener('click', (e) => {
 // Expenses opens on Per month (the Summary tab is gone – the Summary report has the month at a glance)
 const xpPage = () => (!ST.xpPage || ST.xpPage === 'sum' ? 'month' : ST.xpPage);
 // the source of an Expenses row: CJI3 (pure CJI3 amount) or an adjustment (its own row, in its month) – filter All / CJI3 only / Adjustments only
-const SRCS = ['CJI3', 'VAT in', 'Owner material', 'Order not yet settled', 'Certificate not in CJI3'],
+const SRCS = ['CJI3', 'VAT in', 'Owner material', 'Order not yet settled', 'Pending subcontractor invoice'],
   srcRank = (s) => SRCS.indexOf(s) + 1 || 9;
-const SRCC = { CJI3: 'cj', 'VAT in': 'vt', 'Owner material': 'ow', 'Order not yet settled': 'un', 'Certificate not in CJI3': 'un' };
+const SRCC = { CJI3: 'cj', 'VAT in': 'vt', 'Owner material': 'ow', 'Order not yet settled': 'un', 'Pending subcontractor invoice': 'un' };
 const srcTag = (s) => `<span class="srct ${SRCC[s] || 'un'}">${esc(s)}</span>`;
 const xpSrcOk = (e) => !ST.xsrc || (ST.xsrc === 'cji3' ? e.src === 'CJI3' : e.src !== 'CJI3');
 const srcCol = { k: 'src', l: 'Source', w: 150, v: (r) => r.e.src, h: (r) => `<td>${srcTag(r.e.src)}</td>` };

@@ -19,7 +19,7 @@ function adjRows() {
         b === SUBI ? ADJK.cert : ADJK.ord,
         R.amt[i],
         !!R.inc[i],
-        (b === SUBI ? 'ZSCPRG01 certificate' : 'ZINTC1 order charge') +
+        (b === SUBI ? 'ZSCPRG01 invoice' : 'ZINTC1 order charge') +
           ' – not in CJI3 yet · ' +
           (R.inc[i]
             ? 'included on Data adjustment › ' + (b === SUBI ? 'Pending subcontractor invoices' : 'Orders not settled')

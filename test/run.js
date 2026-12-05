@@ -2381,21 +2381,23 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         sum: rs.reduce((s, r) => s + R.amt[r.i], 0),
         bar: !document.getElementById('monf').hidden,
         mod: __MOD.now(),
-        allLit: !!document.querySelector('#nmod [data-mgo="bk:-1"].on'),
+        peek: __PEEK.stack.length === 1 && /Month/.test(__PEEK.stack[0].title),
         largest: rs.length < 2 || Math.abs(R.amt[rs[0].i]) >= Math.abs(R.amt[rs[rs.length - 1].i]),
       };
     }, M.m);
     ok(
-      'Start with the largest › Coding (top bar) › SAP lines of that month only, largest first, with the Month bar, All buckets lit',
-      P2.tab === 'lines' && P2.one && P2.bar && P2.largest && P2.mod === 'cod' && P2.allLit,
+      'Start with the largest › Coding › SAP lines of that month only, largest first, with the Month bar – as a pop-up over Month (5.27)',
+      P2.tab === 'lines' && P2.one && P2.bar && P2.largest && P2.mod === 'cod' && P2.peek,
       JSON.stringify(P2)
     );
     eq('…its lines add up to what is still to code', Math.round(P2.sum), Math.round(M.todo), 1);
     await q.click('[data-monback]');
     await q.waitForTimeout(500);
     ok(
-      '‹ month goes back to Actual › Month',
-      await q.evaluate(() => __ST.tab === 'mon' && __MOD.now() === 'act' && document.getElementById('monf').hidden)
+      '‹ month goes back to Actual › Month (and closes the pop-up)',
+      await q.evaluate(
+        () => __ST.tab === 'mon' && __MOD.now() === 'act' && document.getElementById('monf').hidden && __PEEK.stack.length === 0
+      )
     );
     await c20.close();
   }
@@ -2923,10 +2925,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.$eval('#side [data-gt="cod"][data-bk="' + si + '"]', (x) => x.click());
       await q.waitForTimeout(400);
       await q.evaluate(() => (document.getElementById('wrap').scrollTop = 90));
-      const r = (await q.$$('#tb tr.it'))[2];
-      const k = await r.getAttribute('data-k');
-      await r.$eval('td a.lk', (x) => x.click());
-      await q.waitForTimeout(400);
+      await q.waitForTimeout(300); // the table draws the rows of the new scroll
+      const k = await q.evaluate(() => {
+        const r = document.querySelectorAll('#tb tr.it')[2];
+        r.querySelector('td a.lk').click();
+        return r.dataset.k;
+      });
+      await q.waitForFunction(() => document.getElementById('drawer').classList.contains('open'));
+      await q.waitForTimeout(300);
       await q.click('#dBody .golines');
       await q.waitForTimeout(600);
       return k;
@@ -2969,9 +2975,32 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.waitForTimeout(600);
     eq('…‹ Back returns to the Code page', await at(), 'cod 0 false');
     await drill();
+    ok(
+      '…behind the pop-up the menu still shows where you came from (Coding)',
+      await q.evaluate(() => /Coding/.test(document.querySelector('#mods .mod.on').textContent))
+    );
+    await q.$eval('.xlf .open2', (x) => x.click()); // the item in the "Lines of …" chip opens it
+    await q.waitForTimeout(400);
+    ok(
+      '…the item in the "Lines of …" chip opens the item',
+      await q.evaluate(() => document.getElementById('drawer').classList.contains('open'))
+    );
+    await q.keyboard.press('Escape');
+    await q.waitForTimeout(400);
+    eq(
+      'Esc with the drawer open closes the drawer only',
+      [await at(), await q.evaluate(() => document.getElementById('drawer').classList.contains('open'))],
+      ['xpm 1 true', false]
+    );
     await q.$$eval('#tabs button', (a) => a[0].click());
     await q.waitForTimeout(500);
     ok('the main menu ends the pop-up', (await at()).endsWith(' 0 false'));
+    await drill();
+    await q.click('#peekbar [data-peek="page"]');
+    await q.waitForTimeout(400);
+    await q.$$eval('#mods [data-mod]', (a) => a[a.length - 1].click());
+    await q.waitForTimeout(400);
+    ok('…and the ‹ Back button goes with your next move in the menu', !(await q.$('#peekback')));
     await c26.close();
   }
   if (RUN('7o')) {

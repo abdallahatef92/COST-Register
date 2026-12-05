@@ -1051,6 +1051,13 @@ function pageDef() {
       );
       cols.splice(cols.findIndex((c) => c.k === 'name') + 1, 0, ...mv);
     } // WBS and document header text right after the name
+    // the lines of one item (a drill-down): its bucket, code and description are the same on every line and stand in the "Lines of …" chip –
+    // without them the codes (PKG · MNL · Cost element) are on the screen, so you code without scrolling sideways
+    if (XL && ST.xpLF && ST.xpLF.ii !== undefined && ST.xpLF.ii !== null)
+      for (const k of ['bk', 'item', 'idesc']) {
+        const j = cols.findIndex((c) => c.k === k);
+        if (j >= 0) cols.splice(j, 1);
+      }
     // Coding › All buckets › SAP lines: a head row per bucket (click it to fold or open), the lines in bucket order, then by posting date
     const byB = bi < 0 && !XL;
     if (byB) idx.sort((x, y) => L.b[x] - L.b[y] || L.d[x] - L.d[y]);
@@ -1087,7 +1094,7 @@ function pageDef() {
         ? {
             title: xpTitle(),
             lead: LF
-              ? `<span class="xlf">Lines of <b dir="auto">${esc(LF.label)}</b> <a data-xlf="1" title="Show every CJI3 line again">✕</a></span>`
+              ? `<span class="xlf">Lines of <b dir="auto">${LF.ii !== undefined && LF.ii !== null ? `<a class="lk open2" data-bi="${LF.b}" data-ii="${LF.ii}" title="Open the item">${esc(LF.label)}</a>` : esc(LF.label)}</b> <a data-xlf="1" title="Show every CJI3 line again">✕</a></span>`
               : '',
             hint: LF
               ? 'the CJI3 lines behind the row you clicked – the same amount'
@@ -1610,7 +1617,7 @@ function subDef() {
   return { cols, rows, extraTools: tools, noFilter: true };
 }
 // ---- Not in CJI3 yet (v5.25): a pivot you tick at any level – orders: month › bucket › order › line;
-// pending subcontractor invoices: month › type of works › subcontractor › certificate › service.
+// pending subcontractor invoices: month › type of works › subcontractor › invoice › service.
 // The tick sits in its own column (away from the fold), a month row shows how late it is against the cut month.
 const unsLab = (k) => (k === 'a' ? 'After the CJI3 data' : PER[+k]);
 const unsTitle = (v) => (v === 'c' ? 'Pending subcontractor invoices (not yet in CJI3)' : 'Orders not settled');
@@ -1663,7 +1670,7 @@ function unsTree(V) {
     } else {
       n1 = node(P[1], 1, n0, { label: P[1].split('|')[1], gc: grpCol(P[1].split('|')[1]) });
       n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], gc: n1.gc });
-      n3 = node(P[3], 3, n2, { label: 'certificate ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set(), gc: n1.gc });
+      n3 = node(P[3], 3, n2, { label: 'Invoice ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set(), gc: n1.gc });
       n3.src.add(SRC[i]);
       const n4 = node(P[4], 4, n3, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '', gc: n1.gc });
       n4.qty += L.qty[i];
@@ -1753,7 +1760,7 @@ function unsDef() {
     p: 'Partly added – click to add all of it',
     n: 'Left out – click to add it to the cost',
   };
-  const lvName = V === 'o' ? ['month', 'bucket', 'order', 'line'] : ['month', 'type of works', 'subcontractor', 'certificate', 'service'];
+  const lvName = V === 'o' ? ['month', 'bucket', 'order', 'line'] : ['month', 'type of works', 'subcontractor', 'invoice', 'service'];
   const cols = [
     {
       k: 'ck',
@@ -1764,7 +1771,7 @@ function unsDef() {
         'Tick to add to the cost – a month, a ' +
         lvName[1] +
         ', ' +
-        (V === 'o' ? 'an order or one line' : 'a subcontractor, a certificate or one service') +
+        (V === 'o' ? 'an order or one line' : 'a subcontractor, an invoice or one service') +
         '; the levels below follow',
       noI: 1,
       v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[r.st],
@@ -1773,8 +1780,8 @@ function unsDef() {
     },
     {
       k: 'nm',
-      l: V === 'o' ? 'Month › bucket › order' : 'Month › type › subcontractor › certificate',
-      tip: V === 'o' ? 'Month › bucket › order › line' : 'Month › type of works › subcontractor › certificate › service',
+      l: V === 'o' ? 'Month › bucket › order' : 'Month › type › subcontractor › invoice',
+      tip: V === 'o' ? 'Month › bucket › order › line' : 'Month › type of works › subcontractor › invoice › service',
       w: V === 'o' ? 340 : 420,
       fz: 1,
       v: (r) => r.label,
@@ -1807,7 +1814,7 @@ function unsDef() {
         return `<td dir="auto" title="${esc(r.desc || '')}" style="color:#4b5563;text-align:left">${esc(r.desc || '')}</td>`;
       },
     },
-    numC(V === 'o' ? 'nOrd' : 'nCert', V === 'o' ? 'Orders' : 'Certificates', 92, (r) => (V === 'o' ? r.nOrd : r.nCert), {
+    numC(V === 'o' ? 'nOrd' : 'nCert', V === 'o' ? 'Orders' : 'Invoices', 92, (r) => (V === 'o' ? r.nOrd : r.nCert), {
       h: (r) => `<td class="num">${(r.lv < (V === 'o' ? 3 : 4) && (V === 'o' ? r.nOrd : r.nCert)) || ''}</td>`,
     }),
     numC('ln', 'Lines', 70, (r) => r.idx.length),
@@ -1834,11 +1841,11 @@ function unsDef() {
   const oldOut = T.roots.find((n) => n.late > 0 && n.st !== 'y');
   const allT = T.roots.reduce((s, n) => s + n.tot, 0),
     m = (V === 'c' ? ST.unsc : ST.uns).mode,
-    lvB = (V === 'o' ? ['Months', 'Buckets', 'Orders', 'Lines'] : ['Months', 'Types', 'Subcontractors', 'Certificates', 'Services'])
+    lvB = (V === 'o' ? ['Months', 'Buckets', 'Orders', 'Lines'] : ['Months', 'Types', 'Subcontractors', 'Invoices', 'Services'])
       .map((l, i) => `<button data-ulv="${i}" class="${S0.ulv === i ? 'on' : ''}">${l}</button>`)
       .join('');
   const tools =
-    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every approved certificate up to the cut date – the not-approved ones you tick yourself'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add approved to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
+    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add approved to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Open to</span><span class="seg" title="Open the tree down to this level">${lvB}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
   const chips = () =>
