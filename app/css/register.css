@@ -903,3 +903,13 @@ td.uckc{cursor:pointer}
 .t tr.ulvr1 td{background:var(--gc,#F8FAFD);font-weight:600}
 .t tr.ulvr1 td:first-child,.t tr.ulvr2 td:first-child,.t tr.ulvr3 td:first-child,.t tr.ulvr4 td:first-child{border-left:5px solid var(--gc,#fff)}
 .incw{display:inline-block;background:#FEF0DC;color:#92400E;border-radius:10px;padding:0 8px;font-size:11.5px;font-weight:600;white-space:nowrap}
+/* v5.27 drill-down pop-up: the page you drilled to, framed; around it dimmed (a click there is normal navigation and ends it) */
+body.peek header.top,body.peek #nav,body.peek #mcs,body.peek #side:not(.tabs),body.peek #cmdbar{opacity:.38;transition:opacity .15s}
+body.peek header.top:hover,body.peek #nav:hover,body.peek #side:hover,body.peek #cmdbar:hover{opacity:.8}
+#peekbar{display:flex;align-items:center;gap:8px;padding:7px 12px;background:#14254A;color:#fff;flex:none;border-radius:10px 10px 0 0;margin:8px 10px 0;box-shadow:0 -2px 12px rgba(20,37,74,.25)}
+#peekbar button{background:#24365C;color:#fff;border:1px solid #4B5E85;border-radius:7px;padding:5px 11px;font-weight:600;cursor:pointer;min-height:30px}
+#peekbar button:hover{background:#2F4A7E} #peekbar button:disabled{opacity:.45;cursor:default} #peekbar button[data-peek="back"]{font-size:18px;line-height:16px;padding:4px 12px}
+#peekbar .pkc{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0} #peekbar .pkc a.lk{color:#BFD3FA;cursor:pointer} #peekbar .pkc a.lk:hover{text-decoration:underline;color:#fff} #peekbar .sp{flex:1}
+body.peek #phd,body.peek #side.tabs{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A}
+body.peek #pages{margin:0 10px 10px;border:3px solid #14254A;border-top:0;border-radius:0 0 10px 10px;box-shadow:0 10px 30px rgba(20,37,74,.25)}
+#peekback{background:#EAF1FD;border:1px solid #9CB8EE;color:#1E40AF;border-radius:16px;padding:4px 12px;font-weight:600;cursor:pointer;margin-left:8px}

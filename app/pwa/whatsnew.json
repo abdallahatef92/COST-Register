@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.27",
+    "n": [
+      "Drill-downs open as a pop-up: a link inside a page (an item's \"show lines\", a report figure, the footer) shows that page on top – filter and code inside it, then ✕ Close or Esc takes you back to the same page, scroll and row (lit yellow)",
+      "\"⤢ Open as a page\" keeps the page you drilled into; a \"‹ Back to …\" button in the top bar takes you back to where you stopped",
+      "SAP CJI3 lines show the Line text for Material, Subcontractor and every other bucket"
+    ]
+  },
+  {
     "v": "5.261",
     "n": [
       "SAP transaction lines: a pending invoice or order you have not added (struck out) now shows \"Not added\" under Include, not \"Yes\" – hover it to see where to add it",

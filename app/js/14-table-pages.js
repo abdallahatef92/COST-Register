@@ -1011,7 +1011,13 @@ function pageDef() {
       },
       { k: 'per', l: 'Period', w: 72, v: (r) => PER[R.per[r.i]], h: (r) => `<td><b>${PER[R.per[r.i]]}</b></td>` }
     ); // the posting date and period first
-    if (!isMat) cols.push(tx('desc', 'Line text', 220, L.desc));
+    // the line text, next to what the line is (owner, 5.27: on every bucket, material too)
+    {
+      const lt = tx('desc', 'Line text', 220, L.desc),
+        at = cols.findIndex((c) => c.k === 'idesc');
+      const at2 = at >= 0 ? at + 1 : cols.findIndex((c) => c.k === 'pkg');
+      at2 >= 0 ? cols.splice(at2, 0, lt) : cols.push(lt);
+    }
     if (isS || all)
       cols.push(
         { k: 'po', l: 'PO', w: 96, v: (r) => S[L.po[r.i]], h: (r) => `<td>${esc(S[L.po[r.i]])}</td>` },

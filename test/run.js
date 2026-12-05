@@ -2912,6 +2912,68 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await c25.close();
   }
+  if (RUN('7x')) {
+    head('7x. Drill-down pop-up: a link in a page opens the page framed; ‹ / Esc / ✕ / Open as a page bring you back');
+    const { ctx: c26, p: q } = await open(APP);
+    const at = () => q.evaluate(() => __ST.tab + ' ' + __PEEK.stack.length + ' ' + document.body.classList.contains('peek'));
+    const drill = async () => {
+      await q.evaluate(() => __GO('cod'));
+      await q.waitForTimeout(300);
+      const si = await q.evaluate(() => __BK.findIndex((x) => x.items && x.items.length > 3));
+      await q.$eval('#side [data-gt="cod"][data-bk="' + si + '"]', (x) => x.click());
+      await q.waitForTimeout(400);
+      await q.evaluate(() => (document.getElementById('wrap').scrollTop = 90));
+      const r = (await q.$$('#tb tr.it'))[2];
+      const k = await r.getAttribute('data-k');
+      await r.$eval('td a.lk', (x) => x.click());
+      await q.waitForTimeout(400);
+      await q.click('#dBody .golines');
+      await q.waitForTimeout(600);
+      return k;
+    };
+    const k = await drill();
+    ok(
+      'Code › an item › show lines opens the SAP lines as a pop-up (one level, the bar on top, Line text in the table)',
+      (await at()) === 'xpm 1 true' &&
+        (await q.evaluate(
+          () =>
+            !!document.querySelector('#peekbar [data-peek="close"]') &&
+            /Line text/.test(document.getElementById('tb').closest('table').textContent)
+        ))
+    );
+    await q.evaluate(() => document.querySelectorAll('#side [data-gt="xpm"]')[0].click());
+    await q.waitForTimeout(400);
+    eq('…a page tab inside it keeps the pop-up', await at(), 'xpm 1 true');
+    await q.click('#peekbar [data-peek="close"]');
+    await q.waitForTimeout(800);
+    eq('✕ Close: back on the Code page', await at(), 'cod 0 false');
+    ok(
+      '…on the same row, lit',
+      await q.evaluate(
+        (k) => getComputedStyle(document.querySelector('#tb tr[data-k="' + k + '"] td')).backgroundColor === 'rgb(255, 243, 196)',
+        k
+      )
+    );
+    await drill();
+    await q.keyboard.press('Escape');
+    await q.waitForTimeout(600);
+    eq('Esc: one level back', await at(), 'cod 0 false');
+    await drill();
+    await q.click('#peekbar [data-peek="page"]');
+    await q.waitForTimeout(400);
+    ok(
+      'Open as a page: the page stays, a ‹ Back button in the command bar',
+      (await at()) === 'xpm 0 false' && !!(await q.$('#cmdbar #peekback'))
+    );
+    await q.click('#peekback');
+    await q.waitForTimeout(600);
+    eq('…‹ Back returns to the Code page', await at(), 'cod 0 false');
+    await drill();
+    await q.$$eval('#tabs button', (a) => a[0].click());
+    await q.waitForTimeout(500);
+    ok('the main menu ends the pop-up', (await at()).endsWith(' 0 false'));
+    await c26.close();
+  }
   if (RUN('7o')) {
     head('7o. Reports › Client invoices: invoice register by month, WBS × month with cost and margin');
     const { ctx: c18, p: q } = await open(APP);
