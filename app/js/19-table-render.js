@@ -817,6 +817,12 @@ function renderTable() {
           ? ` class="fz fze" style="left:${D.sel ? 0 : fzL[cols[0].k]}px"`
           : '';
       };
+      // D.tickK (5.31): a group row's tick in its own cell of that column, in line with the ticks of the lines; the name after it
+      const gHead = (span, tk, inner) =>
+        D.tickK
+          ? `<td class="uckc fz" style="left:${fzL[cols[0].k] || 0}px">${tk}</td><td colspan="${span - 1}" dir="ltr" class="glc fz fze" style="left:${fzL[cols[1].k] || 0}px"><span class="gl">${inner}</span></td>`
+          : `<td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${tk}${inner}</span></td>`;
+      const spanK = (k) => cols.findIndex((x) => x.k === k) + (D.sel ? 1 : 0) + 1;
       const spanOf = () => {
         if (D.gSpanK === 'auto') {
           const fn = cols.findIndex((x) => x.num);
@@ -825,33 +831,61 @@ function renderTable() {
         return cols.findIndex((x) => x.k === (D.gSpanK || 'ce')) + (D.sel ? 1 : 0) + 1;
       };
       if (D.fam) {
-        const fo = [];
+        // the families in the order they come; with D.mid (5.31) the groups of one middle row together, in the order they come
+        const fo = new Map(),
+          mo = new Map();
         for (const g of groups.keys()) {
           const f = D.fam(g);
-          if (!fo.includes(f)) fo.push(f);
+          if (!fo.has(f)) fo.set(f, fo.size);
+          if (D.mid && !mo.has(D.mid(g))) mo.set(D.mid(g), mo.size);
         }
-        groups = new Map([...groups].sort((a, b) => fo.indexOf(D.fam(a[0])) - fo.indexOf(D.fam(b[0]))));
+        groups = new Map(
+          [...groups].sort((a, b) => fo.get(D.fam(a[0])) - fo.get(D.fam(b[0])) || (D.mid ? mo.get(D.mid(a[0])) - mo.get(D.mid(b[0])) : 0))
+        );
       }
-      let lastF = null;
+      let lastF = null,
+        lastM = null;
       for (const [g, rs] of groups) {
         if (D.fam) {
           const f = D.fam(g);
           if (f !== lastF) {
             lastF = f;
+            lastM = null;
             const frs = rows.filter((r) => D.fam(r.g) === f),
               ff = S0.fold.has('F:' + f),
               cells = D.gCells(f, frs),
-              span = spanOf(),
+              span = D.mSpanK ? spanK(D.mSpanK) : spanOf(), // with a middle level the month's name has the same room as it
               lab = D.fLabel(f, frs);
             tb.push(
               () =>
-                `<tr class="grp fam" data-g="F:${esc(f)}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${D.gTick ? D.gTick('F:' + f) : gck(D, rows, 'F:' + f)}<span class="tg">${ff ? '+' : '−'}</span>${lab}</span></td>${cols
+                `<tr class="grp fam" data-g="F:${esc(f)}">${gHead(span, D.gTick ? D.gTick('F:' + f) : gck(D, rows, 'F:' + f), `<span class="tg">${ff ? '+' : '−'}</span>${lab}`)}${cols
                   .slice(span - (D.sel ? 1 : 0))
                   .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
                   .join('')}</tr>`
             );
           }
           if (S0.fold.has('F:' + f)) continue;
+        }
+        // a middle row between the family and its groups (5.31: the type of works / the bucket of a month)
+        if (D.mid) {
+          const m = D.mid(g);
+          if (m !== lastM) {
+            lastM = m;
+            const mrs = rows.filter((r) => D.mid(r.g) === m),
+              fm = S0.fold.has('M:' + m),
+              cells = D.gCells(m, mrs),
+              span = D.mSpanK ? spanK(D.mSpanK) : spanOf(),
+              lab = D.mLabel(m, mrs),
+              mc = D.gColor(m);
+            tb.push(
+              () =>
+                `<tr class="grp mid" data-g="M:${esc(m)}" style="--gc:${mc}">${gHead(span, D.gTick('M:' + m), `<span class="tg">${fm ? '+' : '−'}</span>${lab}`)}${cols
+                  .slice(span - (D.sel ? 1 : 0))
+                  .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
+                  .join('')}</tr>`
+            );
+          }
+          if (S0.fold.has('M:' + m)) continue;
         }
         const folded = S0.fold.has(g),
           gc = D.pkgColor ? D.pkgColor(g) : D.gColor ? D.gColor(g) : grpCol(g);
@@ -861,7 +895,7 @@ function renderTable() {
             lab = D.gLabel(g, rs);
           tb.push(
             () =>
-              `<tr class="grp${D.fam ? ' sub' : ''}" data-g="${esc(g)}" style="--gc:${gc}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${D.gTick ? D.gTick(g) : gck(D, rows, g)}<span class="tg">${folded ? '+' : '−'}</span>${lab}</span></td>${cols
+              `<tr class="grp${D.fam ? ' sub' : ''}" data-g="${esc(g)}" style="--gc:${gc}">${gHead(span, D.gTick ? D.gTick(g) : gck(D, rows, g), `<span class="tg">${folded ? '+' : '−'}</span>${lab}`)}${cols
                 .slice(span - (D.sel ? 1 : 0))
                 .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
                 .join('')}</tr>`

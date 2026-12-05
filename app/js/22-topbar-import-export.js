@@ -1388,15 +1388,28 @@ document.addEventListener('click', async (e) => {
       });
     let lastF = null,
       fRow = 0,
-      fRs = [];
-    const closeF = () => lastF !== null && sub(fRow, fRow + 1, rn - 1, fRs);
-    const fo = [];
+      fRs = [],
+      lastM = null,
+      mRow = 0,
+      mRs = [];
+    const closeM = () => lastM !== null && sub(mRow, mRow + 1, rn - 1, mRs);
+    const closeF = () => {
+      closeM();
+      lastM = null;
+      if (lastF !== null) sub(fRow, fRow + 1, rn - 1, fRs);
+    };
+    // the families, and inside each the middle rows (D.mid, 5.31), in the order they come
+    const fo = new Map(),
+      mo = new Map();
     if (D.fam)
       for (const g of G.keys()) {
-        const f = D.fam(g);
-        if (!fo.includes(f)) fo.push(f);
+        if (!fo.has(D.fam(g))) fo.set(D.fam(g), fo.size);
+        if (D.mid && !mo.has(D.mid(g))) mo.set(D.mid(g), mo.size);
       }
-    const order = D.fam ? [...G.keys()].sort((a, b) => fo.indexOf(D.fam(a)) - fo.indexOf(D.fam(b))) : [...G.keys()];
+    const order = D.fam
+      ? [...G.keys()].sort((a, b) => fo.get(D.fam(a)) - fo.get(D.fam(b)) || (D.mid ? mo.get(D.mid(a)) - mo.get(D.mid(b)) : 0))
+      : [...G.keys()];
+    const L1 = D.fam ? (D.mid ? 2 : 1) : 0; // the outline level of a group row
     order.forEach((g) => {
       if (D.fam) {
         const f = D.fam(g);
@@ -1408,22 +1421,32 @@ document.addEventListener('click', async (e) => {
           put(sums(fRs, f, D.xfCells && D.xfCells(f, fRs)), { b: 1, f: 'FFDCE5F2', fc: NAV, h: 20, top: 1 });
         }
       }
+      if (D.mid) {
+        const m = D.mid(g);
+        if (m !== lastM) {
+          closeM();
+          lastM = m;
+          mRow = rn;
+          mRs = rows.filter((r) => D.mid(r.g) === m);
+          put(sums(mRs, m, D.xmCells && D.xmCells(m, mRs)), { b: 1, f: 'FFE8EEF7', fc: NAV, lvl: 1, i: 2, h: 19 });
+        }
+      }
       const gRow = rn;
       put(sums(G.get(g), txt(D.gLabel ? D.gLabel(g, G.get(g)) : g), D.xgCells && D.xgCells(g, G.get(g))), {
         b: 1,
         f: D.fam ? 'FFF4F7FB' : 'FFE8EEF7',
         fc: NAV,
-        lvl: D.fam ? 1 : 0,
-        i: D.fam ? 2 : 0,
+        lvl: L1,
+        i: L1 * 2,
         h: 19,
         top: !D.fam,
       });
-      G.get(g).forEach((r) => item(r, D.fam ? 2 : 1));
+      G.get(g).forEach((r) => item(r, L1 + 1));
       sub(gRow, gRow + 1, rn - 1, G.get(g));
     });
     closeF();
   }
-  if (tree) ws.properties.outlineLevelRow = D.fam ? 2 : 1; // the outline buttons 1 · 2 (· 3) in Excel
+  if (tree) ws.properties.outlineLevelRow = D.fam ? (D.mid ? 3 : 2) : 1; // the outline buttons 1 · 2 · 3 (· 4) in Excel
   // total
   const tr = ws.getRow(rn);
   tr.height = 22;

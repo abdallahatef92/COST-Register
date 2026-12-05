@@ -1645,8 +1645,9 @@ const ucDeep = (hex) => {
   if (d) H = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
   return `hsl(${Math.round(H < 0 ? H + 360 : H)} ${d ? 55 : 0}% 50%)`;
 };
-// the tree of what is not in CJI3 yet, for the view open now (owner, 5.28): invoices month › subcontractor › invoice › service,
-// orders month › order › line. The type of works / bucket, the PO and the status are columns you filter, not levels.
+// the tree of what is not in CJI3 yet, for the view open now (owner, 5.31): invoices month › type of works › invoice › service,
+// orders month › bucket › order › line. An invoice with services in two types of works sits under each, with that type's services.
+// The subcontractor, the PO and the status are columns you filter, not levels.
 // Every node keeps the values of its lines in each filter column (a month: every type of works in it …), so a filter keeps a
 // month or a subcontractor that holds what you picked.
 function unsTree(V) {
@@ -1670,7 +1671,8 @@ function unsTree(V) {
     const n0 = node(P[0], 0, null, { k, mk: k, label: unsLab(k), late: unsLate(k) });
     let ns;
     if (V === 'o') {
-      const n1 = node(P[2], 1, n0, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), b: L.b[i], mk: k });
+      const nB = node(P[1], 1, n0, { label: BK[L.b[i]].id, b: L.b[i], mk: k }),
+        n1 = node(P[2], 2, nB, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), b: L.b[i], mk: k, tk: P[1] });
       // the ZINTC1 detail of the line (owner, 5.29): the charge (its cost element), the equipment unit or the partner, the place
       const nm = String(S[L.name[i]] || '').split(' · '),
         chg = nm[0] || S[L.cen[i]] || '',
@@ -1679,7 +1681,7 @@ function unsTree(V) {
       if (eq === chg || eq === place) eq = '';
       if (!eq && !nm[1]) eq = (String(S[L.hdr[i]] || '').match(/\b[A-Z]{1,6}\d[A-Z0-9-]{2,}\b/) || [''])[0]; // a fuel order names its unit
       const who = [eq.replace(/^(\S+) \1(?= |$)/, '$1'), nm[1]].filter(Boolean).join(' · ');
-      const n2 = node(P[3], 2, n1, {
+      const n2 = node(P[3], 3, n1, {
         leaf: 1,
         mk: k,
         b: L.b[i],
@@ -1691,30 +1693,29 @@ function unsTree(V) {
         qty: L.qty[i],
         unit: L.qty[i] ? itemUnit(x) || '' : '',
       });
-      ns = [n0, n1, n2];
+      ns = [n0, nB, n1, n2];
       tag(ns, { m: n0.label, g: BK[L.b[i]].id, o: n1.label });
     } else {
       const g = P[1].split('|')[1],
         o = P[2].split('|')[2],
         c = P[3].split('|')[3];
-      // one subcontractor, one invoice, whatever types of works its services have (5.29): the rows are keyed without the type of
-      // works; a tick writes the keys the cost reads (R.unsPath, one per type of works) – pk
-      const n1 = node('S:' + k + '|' + o, 1, n0, { label: o, g, pk: new Set(), mk: k });
-      n1.pk.add(P[2]);
-      const n2 = node('I:' + k + '|' + o + '|' + c, 2, n1, {
+      // the type of works of the month, then the invoice (its services of that type) – the keys the cost reads (R.unsPath)
+      const n1 = node(P[1], 1, n0, { label: g, g, mk: k });
+      const n2 = node(P[3], 2, n1, {
         label: 'Invoice ' + (c === '(no certificate)' ? '(no number)' : c),
         po: S[L.po[i]],
         src: new Set(),
         g,
-        pk: new Set(),
+        sup: o,
+        ik: k + '|' + o + '|' + c, // the invoice, whatever type of works
         mk: k,
+        tk: P[1],
       });
-      n2.pk.add(P[3]);
       n2.src.add(SRC[i]);
       const n3 = node(P[4], 3, n2, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '', g, mk: k });
       n3.qty += L.qty[i];
       ns = [n0, n1, n2, n3];
-      tag(ns, { m: n0.label, g, s: n1.label, inv: n2.label, po: S[L.po[i]] || '', st: unsSt(SRC[i]) });
+      tag(ns, { m: n0.label, g, s: o, inv: n2.label, po: S[L.po[i]] || '', st: unsSt(SRC[i]) });
     }
     ns.forEach((n) => {
       n.idx.push(i);
@@ -1724,12 +1725,12 @@ function unsTree(V) {
   const ord = (a, b) => Math.abs(b.tot) - Math.abs(a.tot);
   roots.sort((a, b) => (a.k === 'a' ? 1 : b.k === 'a' ? -1 : +a.k - +b.k));
   const fin = (n) => {
-    n.kids.sort(n.lv === 1 && V === 'o' ? (a, b) => L.d[a.idx[0]] - L.d[b.idx[0]] || ord(a, b) : ord);
+    n.kids.sort(n.lv === 2 && V === 'o' ? (a, b) => L.d[a.idx[0]] - L.d[b.idx[0]] || ord(a, b) : ord);
     n.kids.forEach(fin);
     n.on = n.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
     const y = n.idx.filter((i) => R.inc[i]).length;
     n.st = y === 0 ? 'n' : y === n.idx.length ? 'y' : 'p';
-    n.nOrd = V === 'o' && n.lv === 1 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
+    n.nOrd = V === 'o' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
     n.nCert = V === 'c' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
     n.sq = [n.label, n.desc || '', n.po || '', n.lv ? [...(n.cat.g || [])].join(' ') : ''].join(' ').toLowerCase();
   };
@@ -1750,7 +1751,7 @@ function unsTick(key) {
   const walk = (x) => {
     const y = x.idx.filter(inD).length;
     if (y === 0) return;
-    if (y === x.idx.length || x.leaf) return pick.push(...(x.pk ? [...x.pk] : [x.key]));
+    if (y === x.idx.length || x.leaf) return pick.push(x.key);
     x.kids.forEach(walk);
   };
   T.roots.forEach(walk);
@@ -1791,28 +1792,29 @@ function unsDef() {
     S0 = vs(),
     q = S0.q.trim().toLowerCase();
   // a flat list like Coding (owner, 5.29): one row per service of an invoice (orders: per order line), every column filled and
-  // filtered with ▾; the invoice (order) is the group row above its lines, the month the dark row above them
+  // filtered with ▾; the invoice (order) is the group row above its lines, the type of works (bucket) above it (5.31), the month
+  // the dark row on top
   const rows = [];
   T.roots.forEach((m) =>
-    m.kids.forEach((a) =>
-      C
-        ? a.kids.forEach((inv) =>
-            inv.kids.forEach((n) => {
+    m.kids.forEach((t) =>
+      t.kids.forEach((a) =>
+        C
+          ? a.kids.forEach((n) => {
               const st = unsSt(SRC[n.idx[0]]);
               rows.push({
                 n,
                 m,
-                s: a,
-                inv,
+                t,
+                inv: a,
                 st,
-                g: inv.key,
-                sq: [m.label, inv.label, a.label, n.g, inv.po, n.label, n.desc, st].join(' ').toLowerCase(),
+                g: a.key,
+                sq: [m.label, a.label, a.sup, n.g, a.po, n.label, n.desc, st].join(' ').toLowerCase(),
               });
             })
-          )
-        : a.kids.forEach((n) =>
-            rows.push({ n, m, o: a, g: a.key, sq: [m.label, a.label, a.desc, BK[n.b].id, n.desc].join(' ').toLowerCase() })
-          )
+          : a.kids.forEach((n) =>
+              rows.push({ n, m, t, o: a, g: a.key, sq: [m.label, a.label, a.desc, BK[n.b].id, n.desc].join(' ').toLowerCase() })
+            )
+      )
     )
   );
   const ckL = {
@@ -1821,7 +1823,7 @@ function unsDef() {
     n: 'Left out – click to add it to the cost',
   };
   const fig = (n, k) => (n.vis ? n.vis[k] : n[k]), // with a filter or a search on, a month / an invoice counts only the lines you see
-    lvName = C ? ['month', 'subcontractor', 'invoice', 'service'] : ['month', 'order', 'line'],
+    lvName = C ? ['month', 'type of works', 'invoice', 'service'] : ['month', 'bucket', 'order', 'line'],
     tick = (n) => {
       const s = fig(n, 'st');
       return `<button class="utk ${s}" data-utk="${esc(n.key)}" role="checkbox" aria-checked="${s === 'y' ? 'true' : s === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[n.lv] + ' ' + n.label)}" title="${ckL[s]}"></button>`;
@@ -1878,8 +1880,8 @@ function unsDef() {
         l: 'Subcontractor',
         w: 130,
         fixW: 1,
-        v: (r) => r.s.label,
-        h: (r) => `<td class="help" dir="auto" title="${esc(r.s.label)}">${esc(r.s.label)}</td>`,
+        v: (r) => r.inv.sup,
+        h: (r) => `<td class="help" dir="auto" title="${esc(r.inv.sup)}">${esc(r.inv.sup)}</td>`,
       },
       {
         k: 'g',
@@ -1977,7 +1979,7 @@ function unsDef() {
     R.unsVis = new Map();
     rows.forEach((r) => {
       if (!cols.every((c) => passF(c, r, S0.f[c.k])) || (q && !r.sq.includes(q))) return;
-      [r.m, r.s, r.inv, r.o, r.n].forEach((a) => {
+      [r.m, r.t, r.inv, r.o, r.n].forEach((a) => {
         if (!a) return;
         const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
         if (C) v.inv.add(r.inv.key);
@@ -2023,7 +2025,9 @@ function unsDef() {
           .map((x) => `<span class="${x[0]}" style="flex:${Math.max(Math.abs(x[2]), allT * 0.18)}">${x[1]} · ${fmtM(x[2])}</span>`)
           .join('')}</span>`
       : '');
-  const nodeOf = (g) => T.nodes.get(String(g).replace(/^F:/, ''));
+  const nodeOf = (g) => T.nodes.get(String(g).replace(/^[FM]:/, '')),
+    nInv = (rs) => (C ? new Set(rs.map((r) => r.inv.ik)).size : new Set(rs.map((r) => r.o.label)).size), // an invoice in two types counts once
+    tCol = (t) => (C ? ucDeep(grpCol(t.g)) : bkColor(t.b));
   return {
     cols,
     rows,
@@ -2032,7 +2036,14 @@ function unsDef() {
     darkFam: true,
     wrapTools: true,
     gSpanK: C ? 'inv' : 'o',
+    tickK: 'ck', // every tick in the Add column, one under the other (owner, 5.31)
     fam: (g) => nodeOf(g).mk, // the month of an invoice / order row
+    mid: (g) => nodeOf(g).tk, // its type of works / bucket in that month (owner, 5.31)
+    mSpanK: C ? 'st' : 'g', // that row's name runs over the Status / Bucket column, so long Arabic names fit
+    mLabel: (m) => {
+      const t = nodeOf(m);
+      return `${dot(tCol(t))}<b dir="auto" class="help" title="${esc(t.label)}">${esc(t.label)}</b>`;
+    },
     gTick: (g) => tick(nodeOf(g)),
     fLabel: (f) => {
       const m = nodeOf(f);
@@ -2046,7 +2057,16 @@ function unsDef() {
         ck: stL[fig(m, 'st')],
         m: m.label,
         [C ? 'inv' : 'o']: unsLateL(m.late),
-        [C ? 's' : 'g']: plural(new Set(rs.map((r) => r.g)).size, C ? 'invoice' : 'order'),
+        [C ? 's' : 'otx']: plural(nInv(rs), C ? 'invoice' : 'order'),
+      };
+    },
+    xmCells: (m, rs) => {
+      const t = nodeOf(m);
+      return {
+        ck: stL[fig(t, 'st')],
+        m: rs[0].m.label,
+        g: t.label,
+        [C ? 's' : 'otx']: plural(nInv(rs), C ? 'invoice' : 'order'),
       };
     },
     xgCells: (g, rs) => {
@@ -2056,8 +2076,8 @@ function unsDef() {
         const st = new Set(rs.map((r) => r.st));
         Object.assign(x, {
           st: st.size === 1 ? [...st][0] : 'Mixed',
-          s: rs[0].s.label,
-          g: [...(n.cat.g || [n.g])].join(' · '),
+          s: n.sup,
+          g: n.g,
           po: n.po || '',
           desc: plural(rs.length, 'service'),
         });
@@ -2078,23 +2098,24 @@ function unsDef() {
     },
     gColor: (g) => {
       const n = nodeOf(g);
+      if (n.lv === 1) return `color-mix(in srgb, ${tCol(n)} 24%, white)`; // the type of works / bucket row: its colour, a shade deeper
       return C ? grpCol(n.g) : tint(bkColor(n.b), 0.85);
     },
     gCells: (g, rs) => {
       const n = nodeOf(g),
         on = sum(rs, 'on'),
         x = { tot: `<b>${fmt(sum(rs, 'tot'))}</b>`, in: on ? `<b>${fmt(on)}</b>` : '0' };
-      if (!n.lv) {
-        const ni = new Set(rs.map((r) => r.g)).size;
-        x[C ? 's' : 'g'] = `<span class="gm">${plural(ni, C ? 'invoice' : 'order')}</span>`;
+      if (n.lv < 2) {
+        // the month and the type of works / bucket: how many invoices / orders, in the first column after the name
+        x[C ? 's' : 'otx'] = `<span class="gm">${plural(nInv(rs), C ? 'invoice' : 'order')}</span>`;
         return x;
       }
       if (C) {
         const st = new Set(rs.map((r) => r.st)),
           a = st.size === 1 ? [...st][0] : 'Mixed';
         x.st = `<span class="ust ${a === 'Not approved' ? 'na' : a === 'Mixed' ? 'mx' : 'ap'}">${esc(a)}</span>`;
-        x.s = `<b dir="auto">${esc(rs[0].s.label)}</b>`;
-        x.g = `<span dir="auto">${esc([...(n.cat.g || [n.g])].join(' · '))}</span>`;
+        x.s = `<b dir="auto">${esc(n.sup)}</b>`;
+        x.g = `<span dir="auto">${esc(n.g)}</span>`;
         x.po = esc(n.po || '');
         x.desc = `<span class="gm">${plural(rs.length, 'service')}</span>`;
       } else {
@@ -2108,7 +2129,7 @@ function unsDef() {
     chips,
     rowCls: (r) => (r.n.st === 'n' ? 'uoff' : ''),
     foot: (rs) => ({
-      [C ? 's' : 'otx']: C ? plural(new Set(rs.map((r) => r.g)).size, 'invoice') : plural(new Set(rs.map((r) => r.o.label)).size, 'order'),
+      [C ? 's' : 'otx']: plural(nInv(rs), C ? 'invoice' : 'order'),
       [C ? 'desc' : 'chg']: plural(rs.length, C ? 'service' : 'line'),
       tot: fmt(sum(rs, 'tot')),
       in: fmt(sum(rs, 'on')),

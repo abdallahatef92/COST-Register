@@ -897,7 +897,10 @@ td.uckc{cursor:pointer}
 #pg-tbl.darkf .t tr.grp.fam td{background:#1F3864;color:#fff;font-weight:700;border-top:2px solid #0F1F3D}
 #pg-tbl.darkf .t tr.grp.fam .gm,#pg-tbl.darkf .t tr.grp.fam .tg{color:#DCE6F5} #pg-tbl.darkf .t tr.grp.fam td.num{color:#fff}
 #pg-tbl.darkf .t tr.grp.fam .utk:not(.y){border-color:#fff} #pg-tbl.darkf .t tr.grp.fam .ulate.u0{background:#E5E7EB}
-#pg-tbl.darkf .t tr.grp.sub td .gl{padding-left:0} #pg-tbl.darkf .t tr.grp .gl .utk{margin-right:2px}
+#pg-tbl.darkf .t tr.grp.sub td .gl{padding-left:28px} #pg-tbl.darkf .t tr.grp .gl .utk{margin-right:2px}
+/* v5.31: month › type of works (orders: bucket) › invoice (order); every tick in the Add column, one under the other – only the names step in */
+#pg-tbl.darkf .t tr.grp.mid td{background:var(--gc);font-weight:700;border-top:1px solid #C3CEDD} #pg-tbl.darkf .t tr.grp.mid td .gl{padding-left:14px} #pg-tbl.darkf .t tr.grp.mid .gl b{font-size:13.5px}
+#pg-tbl.darkf .t tr.grp>td.uckc{padding-left:11px} /* the lines' first cell has a 3px colour edge: the ticks line up */ #pg-tbl .t tr.grp>td.glc{overflow:hidden;max-width:0} #pg-tbl .t tr.grp>td.glc .gl{display:flex;align-items:center;overflow:hidden;white-space:nowrap} #pg-tbl .t tr.grp>td.glc .gl>*{flex:none} #pg-tbl .t tr.grp>td.glc .gl .help{flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #pg-tbl.darkf td.uckc{text-align:left;padding-left:8px} #tools .seg button.on:disabled{opacity:1} /* "Your ticks": a state, not a dead button */
 #pg-tbl.darkf .t tr.grp td+td{overflow:hidden;text-overflow:ellipsis} #pg-tbl.darkf .t tr.it td.ust{font-weight:400;font-size:12.5px}
 .t td.um.u3{color:#B42318} .t td.um.u1{color:#92400E}

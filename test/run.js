@@ -2292,7 +2292,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               const n = R.unsT.nodes.get(k),
                 m = R.unsT.nodes.get(k.split('|')[0]);
               const want = n.idx.reduce((s, i) => s + R.amt[i], 0);
-              return Math.abs(R.unsInK.o - want) < 0.01 && n.st === 'y' && (m.kids.length > 1 ? m.st === 'p' : m.st === 'y');
+              return Math.abs(R.unsInK.o - want) < 0.01 && n.st === 'y' && (m.idx.length > n.idx.length ? m.st === 'p' : m.st === 'y');
             }, T1),
             await q.evaluate(() => JSON.stringify(__ST.uns) + ' · added ' + R.unsInK.o)
           );
@@ -2424,7 +2424,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 return {
                   n: rows.length,
                   full: rows.every((r) => need.every((k) => String(R.D.cols.find((c) => c.k === k).v(r)) !== '')),
-                  inv: (document.querySelector('#tb tr.grp:not(.fam) button[data-utk]') || {}).dataset,
+                  inv: (document.querySelector('#tb tr.grp.sub button[data-utk]') || {}).dataset,
                 };
               });
               ok(
@@ -2448,35 +2448,91 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 await q.waitForTimeout(300);
               }
             }
-            // one invoice is one row, even when its services have two types of works; its tick adds all of it (5.29)
+            // month › type of works › invoice (owner, 5.31): an invoice with services in two types of works sits under each, with that
+            // type's services; the type of works row's tick adds that type of that month; every tick in one line in the Add column
             {
               const W = await q.evaluate(() => {
                 const want = new Set();
                 for (let i = 0; i < __D.N; i++)
                   if (__D.L.uns[i] && __BK[__D.L.b[i]].id === 'Subcontractor')
-                    want.add([__D.L.m[i], __D.S[__D.L.sup[i]], __D.S[__D.L.cert[i]]].join('|'));
+                    want.add(
+                      [
+                        __D.L.m[i],
+                        __BK[__D.L.b[i]].items[__D.L.it[i]].vals[0] || '(no type of works)',
+                        __D.S[__D.L.sup[i]],
+                        __D.S[__D.L.cert[i]],
+                      ].join('|')
+                    );
                 const inv = [...R.unsT.nodes.values()].filter((n) => n.lv === 2),
-                  two = inv.find((n) => n.cat.g && n.cat.g.size > 1);
-                return { want: want.size, got: inv.length, two: two ? two.key : null };
+                  by = new Map();
+                inv.forEach((n) => (by.get(n.ik) || by.set(n.ik, []).get(n.ik)).push(n));
+                const two = [...by.values()].find((a) => a.length > 1);
+                return {
+                  want: want.size,
+                  got: inv.length,
+                  under: inv.every((n) => R.unsT.nodes.get(n.tk).lv === 1 && R.unsT.nodes.get(n.tk).kids.includes(n)),
+                  one: inv.every((n) => n.kids.every((x) => x.g === n.g)),
+                  two: two ? two.map((n) => n.key) : null,
+                };
               });
               ok(
-                'Pending subcontractor invoices: one row per invoice, even when its services have two types of works',
-                W.want === W.got,
+                'Pending subcontractor invoices: month › type of works › invoice – one invoice row per type of works, only that type’s services under it',
+                W.want === W.got && W.under && W.one,
                 JSON.stringify(W)
               );
               if (W.two) {
-                await q.evaluate((k) => __UNS.tick(k), W.two);
+                await q.evaluate((k) => __UNS.tick(k), W.two[0]);
                 await q.waitForTimeout(400);
                 ok(
-                  '…its tick adds the whole invoice, every type of works',
-                  await q.evaluate((k) => {
-                    const n = R.unsT.nodes.get(k);
-                    return n.st === 'y' && Math.abs(R.unsInK.c - n.tot) < 0.01 && Math.abs(R.diff) < 0.005;
+                  '…an invoice in two types of works: its tick under one type adds only the services of that type',
+                  await q.evaluate(([a, b]) => {
+                    const x = R.unsT.nodes.get(a),
+                      y = R.unsT.nodes.get(b);
+                    return x.st === 'y' && y.st === 'n' && Math.abs(R.unsInK.c - x.tot) < 0.01 && Math.abs(R.diff) < 0.005;
                   }, W.two)
                 );
                 await q.evaluate(() => document.getElementById('uNone').click());
                 await q.waitForTimeout(300);
               }
+              // the type of works row: its tick adds that type of works of that month, nothing else
+              const TK = await q.evaluate(() => {
+                const m = R.unsT.roots.find((x) => x.kids.length > 1); // a month with two types of works or more
+                if (!m) return null;
+                const k = m.kids[0].key,
+                  b = document.querySelector('#tb tr.grp.mid button[data-utk="' + CSS.escape(k) + '"]');
+                if (b) b.click();
+                else __UNS.tick(k); // folded or off screen: the tick works the same
+                return k;
+              });
+              await q.waitForTimeout(400);
+              ok(
+                '…a type of works row under the month; its tick adds that type of works of that month only',
+                !!TK &&
+                  (await q.evaluate((k) => {
+                    const n = R.unsT.nodes.get(k);
+                    return (
+                      n.lv === 1 &&
+                      n.st === 'y' &&
+                      Math.abs(R.unsInK.c - n.tot) < 0.01 &&
+                      JSON.stringify(__ST.unsc.pick) === JSON.stringify([k])
+                    );
+                  }, TK)),
+                TK
+              );
+              await q.evaluate(() => document.getElementById('uNone').click());
+              await q.waitForTimeout(300);
+              ok(
+                '…every tick – month, type of works, invoice, service – in one straight line in the Add column',
+                await q.evaluate(() => {
+                  const x = [...document.querySelectorAll('#tb button.utk')].map((b) => Math.round(b.getBoundingClientRect().left));
+                  return x.length > 4 && Math.max(...x) - Math.min(...x) <= 1;
+                }),
+                await q.evaluate(() =>
+                  JSON.stringify([
+                    ...new Set([...document.querySelectorAll('#tb button.utk')].map((b) => Math.round(b.getBoundingClientRect().left))),
+                  ])
+                )
+              );
             }
             // ⇩ Export (5.30): the rows you see, every column and the Added amount, month › invoice › service
             const unsXl = async (file) => {
@@ -2490,7 +2546,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                   const rs = R.rows.filter((r) => r.n && r.n.leaf);
                   return {
                     cols: R.D.cols.map((c) => c.l),
-                    n: rs.length + new Set(rs.map((r) => r.g)).size + new Set(rs.map((r) => r.m.key)).size,
+                    n:
+                      rs.length +
+                      new Set(rs.map((r) => r.g)).size +
+                      new Set(rs.map((r) => r.t.key)).size +
+                      new Set(rs.map((r) => r.m.key)).size,
                     tot: rs.reduce((s, r) => s + r.n.tot, 0),
                     add: rs.reduce((s, r) => s + r.n.on, 0),
                     m: rs.length ? rs[0].m.label : '',
@@ -2561,6 +2621,19 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                   R.D.cols.some((c) => c.k === 'place')
                 );
               })
+            );
+            ok(
+              'Orders not settled: month › bucket › order – each order under the bucket of its month, the bucket row adds up its orders',
+              await q.evaluate(() =>
+                [...R.unsT.nodes.values()]
+                  .filter((n) => n.lv === 2)
+                  .every((n) => {
+                    const t = R.unsT.nodes.get(n.tk);
+                    return (
+                      t.lv === 1 && t.b === n.b && t.kids.includes(n) && Math.abs(t.kids.reduce((s, x) => s + x.tot, 0) - t.tot) < 0.01
+                    );
+                  })
+              )
             );
             {
               const E = await unsXl('orders_not_settled.xlsx');
