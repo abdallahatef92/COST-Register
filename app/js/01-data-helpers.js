@@ -1,6 +1,7 @@
 // =====================================================================================  data + helpers
 const { META, S, BK, L, REV, SUB } = DATA,
-  N = L.b.length;
+  N = L.b.length,
+  subOf = (k, po) => (SUB && SUB[k][po]) || ''; // the PO's title / supplier / type of works from ZSCPRG01 – '' without it (5.32)
 const PER = ['Opening', ...META.months, 'Pending'],
   NP = PER.length,
   NM = META.months.length;

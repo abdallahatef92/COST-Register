@@ -750,7 +750,10 @@ function renderSide() {
     }
   } else if (sec === 'chk') {
     head = '1 Update';
-    const ok = Math.abs(R.diff) < 0.01;
+    const ok = Math.abs(R.diff) < 0.01,
+      nBad = checkRows() // the same checks the Reconciliation card counts – the tab ticks only when all are OK (5.32)
+        .filter((x) => x[2] !== 'info')
+        .filter(checkBad).length;
     items.push([
       'data-gt="last"',
       ST.tab === 'last',
@@ -768,10 +771,10 @@ function renderSide() {
     items.push([
       'data-gt="chk"',
       ST.tab === 'chk',
-      ok ? '#2F6B3A' : '#9B2C2C',
+      ok && !nBad ? '#2F6B3A' : '#9B2C2C',
       'All checks',
-      ok ? '✓' : '!',
-      'Difference to CJI3 ' + (ok ? '0.00' : fmt2(R.diff)),
+      ok && !nBad ? '✓' : nBad ? String(nBad) : '!',
+      'Difference to CJI3 ' + (ok ? '0.00' : fmt2(R.diff)) + (nBad ? ` · ${nBad} to look at` : ''),
       '',
       undefined,
       'Chk',

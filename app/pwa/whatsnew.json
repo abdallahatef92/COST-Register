@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.32",
+    "n": [
+      "PO register and Bridge to CJI3 without ZSCPRG01: the page says which file to add, with an ⇪ Update SAP files button – before, it kept the last page's table under the new title",
+      "1 Update › All checks: the tick shows only when every reconciliation check is OK; otherwise the number of checks to look at"
+    ]
+  },
+  {
     "v": "5.31",
     "n": [
       "Pending subcontractor invoices: Month › Type of works › Invoice › services – each type of works is a row in its colour with its invoices, Amount and Added; tick it to add that type of works of that month",

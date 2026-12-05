@@ -558,6 +558,23 @@ function gck(D, rows, k) {
   return `<input type="checkbox" class="gck" data-gk="${esc(k)}" ${on ? 'checked' : ''} ${some ? 'data-some="1"' : ''} title="Tick all ${rs.length} in this group">`;
 }
 function renderTable() {
+  // PO register · Bridge to CJI3 come from ZSCPRG01: without it, say which file to add – never the last page's table (5.32)
+  const none = ST.tab === 'sub' && !SUB && (ST.sub === 'reg' || ST.sub === 'bridge');
+  $('tblnone').hidden = !none;
+  $('tools').hidden = none;
+  $('wrap').hidden = none;
+  if (none) {
+    R.D = null;
+    R.rows = [];
+    $('bkbar').style.display = 'none';
+    $('tools').innerHTML = '';
+    $('tools').classList.remove('rpt');
+    $('bulk').classList.remove('show');
+    ['monf', 'guide', 'codmiss'].forEach((k) => ($(k).hidden = true));
+    $('tblnone').innerHTML =
+      `<div class="bd-empty"><h2>Load ZSCPRG01 to see the ${ST.sub === 'reg' ? 'PO register' : 'Bridge to CJI3'}</h2><p>ZSCPRG01 is the SAP list of subcontractor invoices. Without it the Tool can't show each PO's supplier, title, type of works, or the invoices approved but not yet booked in CJI3.</p><button class="pri" data-subupd="1">⇪ Update SAP files…</button> <span class="bd-sub">pick ZSCPRG01 together with your current CJI3 files</span></div>`;
+    return;
+  }
   const D = codLayout(pageDef()),
     S0 = vs();
   R.D = D;
@@ -689,9 +706,9 @@ function renderTable() {
             : r.e
               ? [itemCode(r.it), itemDesc(r.it), r.g, r.g2, r.e.ce].join(' ')
               : r.x
-                ? [r.x.po, r.it.vals[1], r.it.vals[2], SUB.supn[r.x.po] || '', SUB.title[r.x.po] || ''].join(' ')
+                ? [r.x.po, r.it.vals[1], r.it.vals[2], subOf('supn', r.x.po), subOf('title', r.x.po)].join(' ')
                 : r.po
-                  ? [r.po, SUB.title[r.po] || '', SUB.supn[r.po] || ''].join(' ')
+                  ? [r.po, subOf('title', r.po), subOf('supn', r.po)].join(' ')
                   : r.l
                     ? r.l
                     : r.ce
@@ -1447,4 +1464,7 @@ document.addEventListener('click', (e) => {
   PIN.it.clear();
   PIN.ln.clear();
   render();
+});
+document.addEventListener('click', (e) => {
+  if (e.target.closest('[data-subupd]')) $('cUpd').click();
 });

@@ -177,7 +177,7 @@ function openDrawer(it) {
       .sort((a, b2) => b2[1] - a[1])
       .map(
         ([po, v]) =>
-          `<tr><td><a class="lk gopo2" data-po="${esc(po)}">${esc(po)}</a></td><td dir="auto" style="text-align:right">${esc(SUB.supn[po] || '')}</td><td>${fmt(v)}</td></tr>`
+          `<tr><td><a class="lk gopo2" data-po="${esc(po)}">${esc(po)}</a></td><td dir="auto" style="text-align:right">${esc(subOf('supn', po))}</td><td>${fmt(v)}</td></tr>`
       )
       .join('')}</table>`;
   }

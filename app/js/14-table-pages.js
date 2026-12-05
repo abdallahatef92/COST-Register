@@ -1470,8 +1470,8 @@ function subDef() {
         k: 'sup',
         l: 'Subcontractor',
         w: 160,
-        v: (r) => SUB.supn[r.x.po] || '',
-        h: (r) => `<td dir="auto" class="help">${esc(SUB.supn[r.x.po] || '')}</td>`,
+        v: (r) => subOf('supn', r.x.po),
+        h: (r) => `<td dir="auto" class="help">${esc(subOf('supn', r.x.po))}</td>`,
       },
       { k: 'svc', l: 'Service', w: 96, v: (r) => r.it.vals[1], h: (r) => `<td><a class="lk open">${esc(r.it.vals[1])}</a></td>` },
       {
@@ -1502,7 +1502,7 @@ function subDef() {
       poGroup: true,
       extraTools: tools,
       gLabel: (g) =>
-        `<b>${esc(g)}</b> &nbsp;<span dir="auto" style="unicode-bidi:isolate">${esc(SUB.title[g] || '')}</span><span class="gm" dir="auto" style="unicode-bidi:isolate">${esc(SUB.supn[g] || '')}</span>`,
+        `<b>${esc(g)}</b> &nbsp;<span dir="auto" style="unicode-bidi:isolate">${esc(subOf('title', g))}</span><span class="gm" dir="auto" style="unicode-bidi:isolate">${esc(subOf('supn', g))}</span>`,
       gCells: (g, rs) => ({
         td: fmt(rs.reduce((s, r) => s + r.x.td, 0)),
         tm: fmt(rs.reduce((s, r) => s + r.x.tm, 0)),
@@ -1512,7 +1512,7 @@ function subDef() {
           return `<span class="gb" style="margin:0"><i style="width:${t ? ((100 * c) / t).toFixed(0) : 0}%"></i></span> ${t ? ((100 * c) / t).toFixed(0) : 0}%`;
         })(),
       }),
-      gColor: (g) => grpCol(SUB.type[g] || ''),
+      gColor: (g) => grpCol(subOf('type', g)),
     };
   }
   if (ST.sub === 'reg') {
@@ -1526,23 +1526,23 @@ function subDef() {
         k: 'title',
         l: 'PO title',
         w: 260,
-        v: (r) => SUB.title[r.po] || '',
-        h: (r) => `<td dir="auto" title="${esc(SUB.title[r.po] || '')}">${esc(SUB.title[r.po] || '')}</td>`,
+        v: (r) => subOf('title', r.po),
+        h: (r) => `<td dir="auto" title="${esc(subOf('title', r.po))}">${esc(subOf('title', r.po))}</td>`,
       },
       {
         k: 'sup',
         l: 'Subcontractor',
         w: 200,
-        v: (r) => SUB.supn[r.po] || '',
-        h: (r) => `<td dir="auto">${esc(SUB.supn[r.po] || '')}</td>`,
+        v: (r) => subOf('supn', r.po),
+        h: (r) => `<td dir="auto">${esc(subOf('supn', r.po))}</td>`,
       },
       {
         k: 'tow',
         l: 'Type of works',
         w: 170,
-        v: (r) => SUB.type[r.po] || '',
+        v: (r) => subOf('type', r.po),
         h: (r) =>
-          `<td dir="auto"><span class="u" style="background:${grpCol(SUB.type[r.po] || '')}">${esc(SUB.type[r.po] || '')}</span></td>`,
+          `<td dir="auto"><span class="u" style="background:${grpCol(subOf('type', r.po))}">${esc(subOf('type', r.po))}</span></td>`,
       },
       {
         k: 'con',
