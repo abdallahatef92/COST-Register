@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.29",
+    "n": [
+      "Pending subcontractor invoices looks like Coding: one row per service with every column filled – Month, Invoice, Status, Subcontractor, Type of works, PO, Service, Qty, Unit, Rate, Amount – and a ▾ filter on each; the invoice is the row above its services, the month the dark row above them",
+      "Tick a line, an invoice (its row) or a month (the dark row); with a filter or a search on, a tick adds only the lines you see",
+      "Orders not settled shows what each line charged, from ZINTC1: the Charge (diesel, loader day, rent …), the Equipment / partner and the Place",
+      "\"Certificate\" is now \"invoice\" on every screen – the PO register, the bridge, the data log, the checks"
+    ]
+  },
+  {
     "v": "5.28",
     "n": [
       "Pending subcontractor invoices is one flat table: Month › Subcontractor › Invoice › Service, with a column for Type of works, Subcontractor, Invoice, PO and Status – filter any of them with ▾ or search – a tick then adds only the lines you see, and the totals and counts follow",
