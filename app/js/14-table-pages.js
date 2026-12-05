@@ -1600,434 +1600,295 @@ function subDef() {
   ];
   return { cols, rows, extraTools: tools, noFilter: true };
 }
-// ---- Unsettled: ZINTC1 charges CJI3 has not settled yet, per month; one click includes them (counted as a CJI3 difference on the Summary)
-function unsSet(mode, pick, label) {
-  change([{ t: ST.unsView === 'c' ? 'unsc' : 'uns', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String) }) }], label);
-}
-// the months (and, for orders, month × bucket) added now, as pick keys
-function unsCur(v) {
-  const keys = [...R.unsMk[v].keys()],
-    cur = new Set(keys.filter((x) => R.keyOnK(v, x)));
-  if (v === 'o' && ST.uns.mode === 'pick') (ST.uns.pick || []).forEach((x) => String(x).includes('|') && cur.add(String(x)));
-  return cur;
-}
-function unsToggle(k) {
-  const v = ST.unsView,
-    cur = unsCur(v),
-    was = cur.has(k);
-  [...cur].forEach((x) => x.startsWith(k + '|') && cur.delete(x)); // the whole month: its buckets follow it
-  was ? cur.delete(k) : cur.add(k);
-  unsSet('pick', cur, (was ? 'Not added ' : 'Added ') + unsLab(k));
-}
-// one month for one bucket (Equipment / fuel, Fleet / transportation, House rent)
-function unsToggleG(k, g) {
-  const cur = unsCur('o'),
-    gs = [...new Set((R.unsGs || new Map()).get(k) || [])],
-    key = k + '|' + g;
-  let added;
-  if (cur.has(k)) {
-    cur.delete(k);
-    gs.filter((x) => x !== g).forEach((x) => cur.add(k + '|' + x));
-    added = false;
-  } else {
-    added = !cur.has(key);
-    added ? cur.add(key) : cur.delete(key);
-    if (gs.length && gs.every((x) => cur.has(k + '|' + x))) {
-      gs.forEach((x) => cur.delete(k + '|' + x));
-      cur.add(k);
-    }
-  }
-  unsSet('pick', cur, (added ? 'Added ' : 'Not added ') + g + ' · ' + unsLab(k));
-}
-document.addEventListener('click', (e) => {
-  const b = e.target.closest('[data-ug]');
-  if (!b) return;
-  e.stopPropagation();
-  const [k, g] = b.dataset.ug.split('|');
-  unsToggleG(k, g);
-});
+// ---- Not in CJI3 yet (v5.25): a pivot you tick at any level – orders: month › bucket › order › line;
+// pending subcontractor invoices: month › type of works › subcontractor › certificate › service.
+// The tick sits in its own column (away from the fold), a month row shows how late it is against the cut month.
 const unsLab = (k) => (k === 'a' ? 'After the CJI3 data' : PER[+k]);
-function unsDef() {
-  // one row per SAP order; its component (equipment type, trip charge, apartment) in a column
-  const it = (i) => BK[L.b[i]].items[L.it[i]];
-  if (!R.unsMk[ST.unsView].size) ST.unsView = ST.unsView === 'o' ? 'c' : 'o';
-  const V = ST.unsView,
-    keys = [...R.unsMk[V].keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
-    on = (k) => R.keyOnK(V, k),
-    onG = (k, g) => on(k) || (V === 'o' && R.keyOnG(k, g)),
-    ORD = L.ord || [];
-  const byO = new Map();
+const unsTitle = (v) => (v === 'c' ? 'Pending subcontractor invoices (not yet in CJI3)' : 'Orders not settled');
+// months between a month and the cut month (0 = the cut month; null = after the CJI3 data)
+const unsLate = (k) => (k === 'a' ? null : R.rep - +k); // < 0: after the cut month
+const unsLateL = (n) =>
+  n === null ? 'after the data' : n < 0 ? 'after the cut month' : n === 0 ? 'cut month' : n === 1 ? '1 month late' : n + ' months late';
+const unsLateC = (n) => (n === null || n <= 0 ? 'u0' : n <= 2 ? 'u1' : 'u3');
+function unsSet(mode, pick, label, extra) {
+  change(
+    [{ t: ST.unsView === 'c' ? 'unsc' : 'uns', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String) }) }, ...(extra || [])],
+    label
+  );
+}
+// the tree of what is not in CJI3 yet, for the view open now
+function unsTree(V) {
+  const it = (i) => BK[L.b[i]].items[L.it[i]],
+    nodes = new Map(),
+    roots = [];
+  const node = (key, lv, par, x) => {
+    let n = nodes.get(key);
+    if (!n) {
+      nodes.set(key, (n = { key, lv, kids: [], idx: [], tot: 0, ...x }));
+      (par ? par.kids : roots).push(n);
+    }
+    return n;
+  };
   for (let i = 0; i < N; i++) {
     if (!UNS[i] || (L.b[i] === SUBI) !== (V === 'c')) continue;
-    const sc = L.b[i] === SUBI,
-      o = sc ? S[L.po[i]] : S[ORD[i]] || itemCode(it(i)),
-      g = sc ? it(i).vals[0] || '(no type of works)' : BK[L.b[i]].id,
-      k = g + '|' + o;
-    let r = byO.get(k);
-    if (!r) byO.set(k, (r = { o, g, idx: [], comps: new Map(), ua: new Map(), desc: sc ? S[L.sup[i]] : S[L.hdr[i]] || '' }));
-    r.idx.push(i);
-    const c = itemCode(it(i));
-    r.comps.set(c, itemDesc(it(i)));
-    if (sc) {
-      (r.src || (r.src = new Set())).add(SRC[i]);
-      (r.certs || (r.certs = new Set())).add(S[L.cert[i]]);
-    }
-    const mk = L.m[i] > 0 ? String(L.m[i]) : 'a';
-    r.ua.set(mk, (r.ua.get(mk) || 0) + R.amt[i]);
-    if (!r.uq) {
-      r.uq = new Map();
-      r.units = new Set();
-    }
-    r.uq.set(mk, (r.uq.get(mk) || 0) + L.qty[i]);
-    if (L.qty[i]) r.units.add(itemUnit(it(i)) || '');
-  }
-  const top = [...byO.values()];
-  top.forEach((r) => {
-    r.tot = [...r.ua.values()].reduce((s, v) => s + v, 0);
-    r.compL =
-      r.comps.size === 1
-        ? [...r.comps].map(([c, d]) => (c === r.o ? '(the order itself)' : c + ' · ' + d))[0]
-        : r.comps.size + ' components: ' + [...r.comps.keys()].join(', ');
-    if (r.certs) r.compL = 'cert. ' + [...r.certs].join(', ') + ' · ' + r.comps.size + ' service' + (r.comps.size > 1 ? 's' : '');
-    r.sq = [r.o, r.desc, r.compL].join(' ');
-  });
-  top.sort((a, b) => (a.g < b.g ? -1 : a.g > b.g ? 1 : 0) || Math.abs(b.tot) - Math.abs(a.tot));
-  const open = ST.unsOpen || (ST.unsOpen = new Set()),
-    rows = [];
-  const chMap = new Map();
-  for (const r of top) {
-    rows.push(r);
-    if (!open.has(r.g + '|' + r.o)) continue; // the order's lines (certificates: its services), one level under it
-    if (V === 'c') {
-      const bySv = new Map();
-      for (const i of r.idx) {
-        const k = r.g + '|' + r.o + '|' + itemCode(it(i));
-        let c = bySv.get(k);
-        if (!c)
-          bySv.set(
-            k,
-            (c = {
-              child: 1,
-              agg: 1,
-              key: k,
-              o: r.o,
-              g: r.g,
-              it: it(i),
-              svc: itemCode(it(i)),
-              idx: [],
-              ua: new Map(),
-              tot: 0,
-              qty: 0,
-              certs: new Set(),
-              src: new Set(),
-              dsc: new Map(),
-            })
-          );
-        c.idx.push(i);
-        c.tot += R.amt[i];
-        c.qty += L.qty[i];
-        if (!c.uq) {
-          c.uq = new Map();
-          c.units = new Set();
-        }
-        {
-          const mq = L.m[i] > 0 ? String(L.m[i]) : 'a';
-          c.uq.set(mq, (c.uq.get(mq) || 0) + L.qty[i]);
-          if (L.qty[i]) c.units.add(itemUnit(it(i)) || '');
-        }
-        c.certs.add(S[L.cert[i]]);
-        c.src.add(SRC[i]);
-        c.dsc.set(itemDesc(it(i)), (c.dsc.get(itemDesc(it(i))) || 0) + Math.abs(R.amt[i]));
-        const mk = L.m[i] > 0 ? String(L.m[i]) : 'a';
-        c.ua.set(mk, (c.ua.get(mk) || 0) + R.amt[i]);
-      }
-      [...bySv.values()]
-        .sort((a, b) => Math.abs(b.tot) - Math.abs(a.tot))
-        .forEach((c) => {
-          c.desc = [...c.dsc].sort((x, y) => y[1] - x[1])[0][0];
-          c.qtyT = c.qty ? fq(c.qty) + ' ' + (itemUnit(c.it) || '') : '';
-          c.certT = [...c.certs].join(', ');
-          c.compL = 'cert. ' + [...c.certs].join(', ');
-          c.sq = r.sq + ' ' + c.svc + ' ' + c.desc;
-          chMap.set(c.key, c);
-          rows.push(c);
-        });
-      continue;
-    }
-    r.idx
-      .slice()
-      .sort((a, b) => L.m[a] - L.m[b] || L.d[a] - L.d[b])
-      .forEach((i) => {
-        const mk = L.m[i] > 0 ? String(L.m[i]) : 'a';
-        rows.push({
-          child: 1,
-          i,
-          it: it(i),
-          o: r.o,
-          g: r.g,
-          idx: [i],
-          ua: new Map([[mk, R.amt[i]]]),
-          uq: new Map([[mk, L.qty[i]]]),
-          units: new Set(L.qty[i] ? [itemUnit(it(i)) || ''] : []),
-          tot: R.amt[i],
-          desc:
-            L.b[i] === SUBI
-              ? [S[L.desc[i]], L.qty[i] ? fq(L.qty[i]) + ' ' + (itemUnit(it(i)) || '') : ''].filter(Boolean).join(' · ')
-              : [S[L.name[i]], L.qty[i] ? fq(L.qty[i]) + ' ' + (itemUnit(it(i)) || '') : ''].filter(Boolean).join(' · ') || S[L.desc[i]],
-          compL: itemCode(it(i)) === r.o ? S[L.cen[i]] : itemCode(it(i)) + ' · ' + itemDesc(it(i)),
-          sq: r.sq + ' ' + S[L.name[i]],
-        });
+    const k = L.m[i] > 0 ? String(L.m[i]) : 'a',
+      P = R.unsPath(V, i, k),
+      x = it(i);
+    const n0 = node(P[0], 0, null, { k, label: unsLab(k), late: unsLate(k) });
+    let n1, n2, n3;
+    if (V === 'o') {
+      n1 = node(P[1], 1, n0, { label: BK[L.b[i]].id });
+      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x) });
+      n3 = node(P[3], 3, n2, {
+        leaf: 1,
+        label: L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$3.$2.$1') : unsLab(k),
+        desc:
+          [S[L.cen[i]], S[L.name[i]], L.qty[i] ? fq(L.qty[i]) + ' ' + (itemUnit(x) || '') : ''].filter(Boolean).join(' · ') || S[L.desc[i]],
       });
+      [n0, n1, n2, n3].forEach((n) => {
+        n.idx.push(i);
+        n.tot += R.amt[i];
+      });
+    } else {
+      n1 = node(P[1], 1, n0, { label: P[1].split('|')[1] });
+      n2 = node(P[2], 2, n1, { label: P[2].split('|')[2] });
+      n3 = node(P[3], 3, n2, { label: 'certificate ' + P[3].split('|')[3], po: S[L.po[i]], src: new Set() });
+      n3.src.add(SRC[i]);
+      const n4 = node(P[4], 4, n3, { leaf: 1, label: itemCode(x), desc: itemDesc(x), qty: 0, unit: itemUnit(x) || '' });
+      n4.qty += L.qty[i];
+      [n0, n1, n2, n3, n4].forEach((n) => {
+        n.idx.push(i);
+        n.tot += R.amt[i];
+      });
+    }
   }
-  const st = (r) => {
-    const n = r.idx.filter((i) => (OVR[L.id[i]] || {}).inc === 'No' || it(i).inc === 'No').length;
-    return n === 0 ? 'Yes' : n === r.idx.length ? 'No' : 'Part';
+  const ord = (a, b) => Math.abs(b.tot) - Math.abs(a.tot);
+  roots.sort((a, b) => (a.k === 'a' ? 1 : b.k === 'a' ? -1 : +a.k - +b.k));
+  const fin = (n) => {
+    n.kids.sort(n.lv === 2 && V === 'o' ? (a, b) => L.d[a.idx[0]] - L.d[b.idx[0]] || ord(a, b) : ord);
+    n.kids.forEach(fin);
+    n.on = n.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
+    const y = n.idx.filter((i) => R.inc[i]).length;
+    n.st = y === 0 ? 'n' : y === n.idx.length ? 'y' : 'p';
+    n.nOrd = n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
+    n.nCert = n.lv === 3 && V === 'c' ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
+    n.sq = [n.label, n.desc || '', n.po || ''].join(' ').toLowerCase();
   };
-  const incOf = (r) => r.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
+  roots.forEach(fin);
+  return { nodes, roots };
+}
+// tick one node: all its lines in, or (when all are in) all out; the picks are then written as few keys as possible
+function unsTick(key) {
+  const V = ST.unsView,
+    T = R.unsT,
+    n = T && T.nodes.get(key);
+  if (!n) return;
+  const turnOn = n.st !== 'y',
+    mine = new Set(n.idx),
+    inD = (i) => (mine.has(i) ? turnOn : !!R.inc[i]),
+    pick = [];
+  const walk = (x) => {
+    const y = x.idx.filter(inD).length;
+    if (y === 0) return;
+    if (y === x.idx.length || x.leaf) return pick.push(x.key);
+    x.kids.forEach(walk);
+  };
+  T.roots.forEach(walk);
+  // a line you had set to "never count" comes back when you tick it
+  const back = turnOn
+    ? n.idx.filter((i) => (OVR[L.id[i]] || {}).inc === 'No' || BK[L.b[i]].items[L.it[i]].inc === 'No').map((i) => lineCh(i, 'inc', 'Yes'))
+    : [];
+  const what =
+    n.lv === 0
+      ? n.label
+      : n.lv === 3 && V === 'o'
+        ? n.label + ' (' + key.split('|')[2] + ')'
+        : n.label + ' · ' + unsLab(key.split('|')[0].replace(/^L:.*/, 'a'));
+  unsSet(pick.length ? 'pick' : 'none', pick, (turnOn ? 'Added ' : 'Left out ') + what, back);
+}
+// the header month switch (Data adjustment grids elsewhere still call it)
+const unsToggle = (k) => unsTick(String(k));
+function unsDef() {
+  if (!R.unsMk[ST.unsView].size) ST.unsView = ST.unsView === 'o' ? 'c' : 'o';
+  const V = ST.unsView,
+    T = (R.unsT = unsTree(V)),
+    S0 = vs(),
+    D = V === 'o' ? 2 : 3; // opens down to the order (orders) / the certificate (subcontractors)
+  if (!S0.uf) {
+    S0.uf = new Set(); // folded, above the default depth
+    S0.uo = new Set(); // opened, at or below the default depth
+  }
+  const isOpen = (n) => (n.lv < D ? !S0.uf.has(n.key) : S0.uo.has(n.key));
+  const q = S0.q.trim().toLowerCase(),
+    hit = q ? new Set() : null;
+  if (q) {
+    const look = (n, up) => {
+      const path = [...up, n.key];
+      if (n.sq.includes(q)) path.forEach((k) => hit.add(k));
+      n.kids.forEach((c) => look(c, path));
+    };
+    T.roots.forEach((n) => look(n, []));
+  }
+  const rows = [];
+  const walk = (n) => {
+    if (hit && !hit.has(n.key)) return;
+    rows.push(n);
+    if (n.leaf || (!hit && !isOpen(n))) return;
+    n.kids.forEach(walk);
+  };
+  T.roots.forEach(walk);
+  const ckL = {
+    y: 'Added – click to leave it out',
+    p: 'Partly added – click to add all of it',
+    n: 'Left out – click to add it to the cost',
+  };
+  const lvName = V === 'o' ? ['month', 'bucket', 'order', 'line'] : ['month', 'type of works', 'subcontractor', 'certificate', 'service'];
   const cols = [
     {
-      k: 'o',
-      l: V === 'c' ? 'PO › service' : 'Order',
-      w: V === 'c' ? 140 : 150,
+      k: 'ck',
+      l: 'Add',
+      w: 52,
       fz: 1,
-      v: (r) => r.o,
+      tip:
+        'Tick to add to the cost – a month, a ' +
+        lvName[1] +
+        ', ' +
+        (V === 'o' ? 'an order or one line' : 'a subcontractor, a certificate or one service') +
+        '; the levels below follow',
+      noI: 1,
+      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[r.st],
       h: (r) =>
-        r.agg
-          ? `<td style="padding-left:26px"><a class="lk">${esc(r.svc)}</a></td>`
-          : r.child
-            ? `<td style="padding-left:26px;color:#6b7280">${esc(PER[L.m[r.i]] || 'after data')}</td>`
-            : `<td><span class="tgl" data-uo="${esc(r.g + '|' + r.o)}">${open.has(r.g + '|' + r.o) ? '−' : '+'}</span> <b>${esc(r.o)}</b>${V === 'c' ? '' : ` <span class="help">${r.idx.length}</span>`}</td>`,
+        `<td class="uckc" data-utk="${esc(r.key)}" title="${ckL[r.st]}"><button class="utk ${r.st}" data-utk="${esc(r.key)}" role="checkbox" aria-checked="${r.st === 'y' ? 'true' : r.st === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[r.lv] + ' ' + r.label)}" title="${ckL[r.st]}"></button></td>`,
+    },
+    {
+      k: 'nm',
+      l: V === 'o' ? 'Month › bucket › order' : 'Month › type › subcontractor › certificate',
+      tip: V === 'o' ? 'Month › bucket › order › line' : 'Month › type of works › subcontractor › certificate › service',
+      w: V === 'o' ? 340 : 420,
+      fz: 1,
+      v: (r) => r.label,
+      h: (r) => {
+        const tg =
+            r.leaf || r.kids.length === 0
+              ? '<span class="tgl0"></span>'
+              : `<button class="tgl utg" data-unode="${esc(r.key)}" aria-expanded="${hit || isOpen(r) ? 'true' : 'false'}" aria-label="${hit || isOpen(r) ? 'Fold' : 'Open'} ${esc(r.label)}">${!hit && !isOpen(r) ? '+' : '−'}</button>`,
+          lab =
+            r.lv === 0
+              ? `<b>${esc(r.label)}</b><span class="ulate ${unsLateC(r.late)}">${unsLateL(r.late)}</span>`
+              : r.lv === 1
+                ? `<b dir="auto">${esc(r.label)}</b>`
+                : r.lv === 2
+                  ? `<b dir="auto">${esc(r.label)}</b>`
+                  : esc(r.label);
+        return `<td class="ulv${r.lv}" title="${esc(r.label)}" style="padding-left:${6 + r.lv * 18}px">${tg}${lab}</td>`;
+      },
     },
     {
       k: 'desc',
-      l: V === 'c' ? 'Subcontractor' : 'Description',
-      w: V === 'c' ? 300 : 250,
-      v: (r) => r.desc,
-      h: (r) =>
-        r.agg
-          ? `<td dir="rtl" title="${esc(r.desc)}" style="color:#4b5563">${esc(r.desc)}</td>`
-          : `<td dir="auto" title="${esc(r.desc)}"${r.child ? ' style="color:#4b5563"' : ''}>${esc(r.desc)}</td>`,
-    },
-    ...(V === 'c'
-      ? []
-      : [{ k: 'comp', l: 'Component', w: 190, v: (r) => r.compL, h: (r) => `<td title="${esc(r.compL)}">${esc(r.compL)}</td>` }]),
-    ...(V === 'c'
-      ? [
-          {
-            k: 'qty',
-            l: 'Qty',
-            w: 112,
-            num: 1,
-            v: (r) => (r.agg ? r.qty : 0),
-            h: (r) => `<td class="num" style="color:#4b5563">${r.agg && r.qty ? esc(r.qtyT) : ''}</td>`,
-          },
-        ]
-      : []),
-    ...(V === 'c'
-      ? [
-          {
-            k: 'apr',
-            l: 'Approval',
-            w: 112,
-            v: (r) => (r.src && r.src.size === 1 ? [...r.src][0] : 'Both'),
-            h: (r) => {
-              const a = r.src && r.src.size === 1 ? [...r.src][0] : 'Both';
-              if (!r.child && a !== 'Both') return '<td></td>';
-              return `<td title="${r.certT ? 'Certificates ' + esc(r.certT) : ''}" style="font-size:11.5px;color:${a === 'Not approved' ? '#C55A11' : a === 'Both' ? '#7f6000' : '#375623'}">${a === 'Approved, not in CJI3' ? 'Approved' : a === 'Both' ? 'Mixed' : 'Not approved'}</td>`;
-            },
-          },
-        ]
-      : []),
-    {
-      k: 'inc',
-      l: 'In the cost',
-      w: 78,
-      v: (r) => st(r),
+      l: V === 'o' ? 'Description' : 'Status / description',
+      w: 300,
+      v: (r) => r.desc || '',
       h: (r) => {
-        const x = st(r);
-        return r.agg
-          ? `<td title="No = never count this service of this PO"><button class="incb ordb ${x === 'No' ? 'no' : ''}" data-o="${esc(r.key)}">${x}</button></td>`
-          : r.child
-            ? `<td title="No = never count this line"><button class="incb ${x === 'No' ? 'no' : ''}">${x}</button></td>`
-            : `<td title="No = never count this order, whatever the month switch"><button class="incb ordb ${x === 'No' ? 'no' : ''}" data-o="${esc(r.g + '|' + r.o)}">${x}</button></td>`;
+        if (V === 'c' && r.lv === 3) {
+          const a = r.src.size === 1 ? [...r.src][0] : 'Mixed';
+          return `<td style="color:${a === 'Not approved' ? '#B45309' : a === 'Mixed' ? '#7f6000' : '#375623'}">${a === 'Approved, not in CJI3' ? 'Approved' : esc(a)}${r.po ? ` <span class="help">· PO ${esc(r.po)}</span>` : ''}</td>`;
+        }
+        return `<td dir="auto" title="${esc(r.desc || '')}" style="color:#4b5563;text-align:left">${esc(r.desc || '')}${r.leaf && r.qty ? ` <span class="help">· ${fq(r.qty)} ${esc(r.unit)}</span>` : ''}</td>`;
       },
     },
+    numC(V === 'o' ? 'nOrd' : 'nCert', V === 'o' ? 'Orders' : 'Certificates', 92, (r) => (V === 'o' ? r.nOrd : r.nCert), {
+      h: (r) => `<td class="num">${(r.lv < (V === 'o' ? 3 : 4) && (V === 'o' ? r.nOrd : r.nCert)) || ''}</td>`,
+    }),
+    numC('ln', 'Lines', 70, (r) => r.idx.length),
+    numC('tot', 'Amount', 118, (r) => r.tot, { h: (r) => `<td class="num"><b>${fmt(r.tot)}</b></td>` }),
+    numC('in', 'Added', 118, (r) => r.on, { h: (r) => `<td class="num uadd">${r.on ? `<b>${fmt(r.on)}</b>` : '0'}</td>` }),
   ];
-  const MIN = ST.unsMin || (ST.unsMin = new Set()),
-    subsOf = (k) => (MIN.has(k) ? ['Amount'] : ['Qty', 'Rate', 'Amount']),
-    nLead = cols.length; // Qty · Rate · Amount per month; − folds a month to Amount
-  const qOK = (r) => r.units && r.units.size === 1,
-    qOf = (r, k) => (qOK(r) ? r.uq.get(k) || 0 : null),
-    unitOf = (r) => (qOK(r) ? [...r.units][0] : '');
-  keys.forEach((k) =>
-    subsOf(k).forEach((sub) =>
-      cols.push(
-        numC(
-          'm' + k + sub,
-          MIN.has(k) ? unsLab(k) : sub,
-          MIN.has(k) ? 96 : sub === 'Rate' ? 78 : 90,
-          (r) => (sub === 'Amount' ? r.ua.get(k) || 0 : sub === 'Qty' ? qOf(r, k) || 0 : qOf(r, k) ? (r.ua.get(k) || 0) / qOf(r, k) : 0),
-          {
-            th: on(k) ? 'uon' : '',
-            cls: (r) => (onG(k, r.g) && st(r) !== 'No' ? 'uin' : ''),
-            ...(sub === 'Amount'
-              ? {}
-              : {
-                  h: (r) => {
-                    const q = qOf(r, k),
-                      a = r.ua.get(k) || 0;
-                    return `<td class="num${onG(k, r.g) && st(r) !== 'No' ? ' uin' : ''}" style="color:#4b5563">${q === null ? '' : sub === 'Qty' ? (q ? fq(q) : '-') : q ? fmt2(a / q) : '-'}</td>`;
-                  },
-                }),
-          }
-        )
-      )
-    )
-  );
-  if (V === 'o')
-    cols.push({
-      k: 'tq',
-      l: 'Total qty',
-      w: 110,
-      num: 1,
-      v: (r) => (qOK(r) ? [...r.uq.values()].reduce((s, v) => s + v, 0) : 0),
-      h: (r) =>
-        `<td class="num">${qOK(r) ? `<b>${fq([...r.uq.values()].reduce((s, v) => s + v, 0))}</b> <span class="help">${esc(unitOf(r))}</span>` : ''}</td>`,
-    });
-  cols.push(
-    numC('tot', 'Total', 104, (r) => r.tot, { h: (r) => `<td class="num"><b>${fmt(r.tot)}</b></td>` }),
-    numC('in', 'Added', 104, (r) => incOf(r), { h: (r) => `<td class="num" style="color:#375623"><b>${fmt(incOf(r))}</b></td>` })
-  );
-  R.unsRows = new Map([...top.map((r) => [r.g + '|' + r.o, r]), ...chMap]);
-  // the buckets that have charges in each month (orders: a switch per bucket on its row)
-  R.unsGs = new Map();
-  if (V === 'o') top.forEach((r) => r.ua.forEach((a, k) => (R.unsGs.get(k) || R.unsGs.set(k, new Set()).get(k)).add(r.g)));
-  const part = (k) => !on(k) && V === 'o' && [...(R.unsGs.get(k) || [])].some((g) => R.keyOnG(k, g));
-  const sw = keys.map((k) => ({
-    l: on(k) ? '✓ Added' : part(k) ? '◐ Part' : '○ Not added',
-    span: subsOf(k).length,
-    cls: 'tog ' + (on(k) ? 'umon' : part(k) ? 'umpart' : 'umoff'),
-    um: k,
-  }));
-  const nM = keys.reduce((s, k) => s + subsOf(k).length, 0),
-    allMin = keys.every((k) => MIN.has(k)),
-    tail = cols.length - nLead - nM;
-  // timeline header: labels sit right against the first month, the fold-all control at the right end of the dates (above Total)
-  const lead = (l) => [
-    { l: '', span: 1, cls: 'blank' },
-    { l, span: nLead - 1, cls: 'blank lab' },
-  ];
-  const bands = [
-    [
-      { l: '', span: 1, cls: 'blank' },
-      {
-        l: allMin ? '+ Qty · Rate · Amount ›' : '− Amounts only ›',
-        span: nLead - 1,
-        cls: 'tog umall',
-        attr: 'data-umall="1" title="Fold / unfold every month"',
-      },
-      ...keys.map((k) => ({
-        l: (MIN.has(k) ? '+ ' : '− ') + unsLab(k),
-        span: subsOf(k).length,
-        cls: 'tog q',
-        attr: `data-umin="${k}" title="${MIN.has(k) ? 'Show qty · rate · amount' : 'Fold to amount only'}"`,
-      })),
-      { l: '', span: tail, cls: 'blank' },
-    ],
-    [...lead('Add to the cost ›'), ...sw, { l: '', span: tail, cls: 'blank' }],
-  ];
-  const foot = (rs0) => {
-    const rs = rs0.filter((r) => !r.child),
-      o = { o: '' };
-    keys.forEach((k) => {
-      o['m' + k + 'Amount'] = fmt(rs.reduce((s, r) => s + (r.ua.get(k) || 0), 0));
-    });
-    o.tot = fmt(rs.reduce((s, r) => s + r.tot, 0));
-    o.in = fmt(rs.reduce((s, r) => s + incOf(r), 0));
-    return o;
-  };
-  const m = (V === 'c' ? ST.unsc : ST.uns).mode,
-    inK = R.unsInK[V],
-    allK = R.unsInK[V] + R.unsExcK[V],
-    seg = (list, cur, attr) =>
-      `<span class="seg">${list.map(([v, l]) => `<button ${attr}="${v}" class="${cur === v ? 'on' : ''}">${l}</button>`).join('')}</span>`;
+  // how late: the amount by age against the cut month, and the oldest month still left out
+  const age = [0, 0, 0];
+  T.roots.forEach((n) => {
+    const c = unsLateC(n.late);
+    age[c === 'u0' ? 0 : c === 'u1' ? 1 : 2] += n.tot;
+  });
+  const oldOut = T.roots.find((n) => n.late > 0 && n.st !== 'y');
+  const allT = T.roots.reduce((s, n) => s + n.tot, 0),
+    m = (V === 'c' ? ST.unsc : ST.uns).mode,
+    lvB = (V === 'o' ? ['Months', 'Buckets', 'Orders', 'Lines'] : ['Months', 'Types', 'Subcontractors', 'Certificates', 'Services'])
+      .map((l, i) => `<button data-ulv="${i}" class="${S0.ulv === i ? 'on' : ''}">${l}</button>`)
+      .join('');
   const tools =
-    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="Add every month up to the cut date – follows the cut date">Add all to ${esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled>By month</button>' : ''}</span>` +
-    ` <span class="seg"><button id="uOpenAll" title="Open every ${V === 'c' ? 'PO' : 'order'}">+ Lines</button><button id="uCloseAll" title="Close every ${V === 'c' ? 'PO' : 'order'}">− Lines</button></span>` +
-    ` <span class="help">Added <b style="color:#375623">${fmt(inK)}</b> / ${fmt(allK)}</span>`;
+    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${V === 'o' ? 'Add every month before the cut month – ZINTC1 settles the cut month at month end' : 'Add every certificate up to the cut date'} – follows the cut date">${V === 'o' ? 'Add all before ' + esc(R.repLab) : 'Add all to ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
+    ` <span class="help">Open to</span><span class="seg" title="Open the tree down to this level">${lvB}</span>` +
+    ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
+  const chips = () =>
+    `<span class="xpt">${esc(unsTitle(V))}</span>` +
+    (oldOut
+      ? `<b class="ulate ${unsLateC(oldOut.late)}">oldest left out: ${esc(oldOut.label)} · ${unsLateL(oldOut.late)}</b>`
+      : `<span class="help">nothing late is left out</span>`) +
+    (allT
+      ? `<span class="uage" title="By how late, against the cut month ${esc(R.repLab)}">${[
+          ['u0', 'not late', age[0]],
+          ['u1', '1–2 months late', age[1]],
+          ['u3', '3+ months late', age[2]],
+        ]
+          .filter((x) => Math.abs(x[2]) >= 0.5)
+          .map((x) => `<span class="${x[0]}" style="flex:${Math.max(Math.abs(x[2]), allT * 0.18)}">${x[1]} · ${fmtM(x[2])}</span>`)
+          .join('')}</span>`
+      : '');
   return {
     cols,
     rows,
-    bands,
-    groups: true,
-    noGroupBtns: true,
-    sel: false,
+    noFilter: true,
+    search: true,
+    tree: true,
     extraTools: tools,
-    foot,
-    rowCls: (r) => (r.child ? 'uchild ' : 'uord ') + (st(r) === 'No' ? 'exc' : ''),
-    gSpanK: V === 'o' ? 'inc' : undefined,
-    // orders: on the bucket row, a switch per month – add this month for this bucket only
-    gCells:
-      V === 'o'
-        ? (g, rs0) => {
-            const rs = rs0.filter((r) => !r.child),
-              o = {};
-            keys.forEach((k) => {
-              const a = rs.reduce((s, r) => s + (r.ua.get(k) || 0), 0);
-              if (Math.abs(a) < 0.005) return;
-              const y = onG(k, g);
-              o['m' + k + 'Amount'] =
-                `<button class="ugt${y ? ' on' : ''}" data-ug="${esc(k + '|' + g)}" title="${y ? 'Added – click to leave this month of ' + esc(g) + ' out' : 'Add this month of ' + esc(g) + ' only'}">${y ? '✓' : '+'}</button> ${fmt(a)}`;
-            });
-            return o;
-          }
-        : null,
-    gLabel: (g, rs0) => {
-      const rs = rs0.filter((r) => !r.child);
-      const sc = V === 'c';
-      return `<span dir="auto" style="unicode-bidi:isolate">${esc(g)}</span><span class="gm">${rs.length} ${sc ? (rs.length === 1 ? 'PO' : 'POs') : rs.length === 1 ? 'order' : 'orders'} · ${fmt(rs.reduce((s, r) => s + r.tot, 0))} · added ${fmt(rs.reduce((s, r) => s + incOf(r), 0))}</span>`;
-    },
+    chips,
+    rowCls: (r) => 'ulvr' + r.lv + (r.st === 'n' ? ' uoff' : ''),
+    foot: () => ({
+      nm: 'TOTAL',
+      [V === 'o' ? 'nOrd' : 'nCert']: fmt(T.roots.reduce((s, n) => s + (V === 'o' ? n.nOrd : n.nCert), 0)),
+      ln: fmt(T.roots.reduce((s, n) => s + n.idx.length, 0)),
+      tot: fmt(allT),
+      in: fmt(T.roots.reduce((s, n) => s + n.on, 0)),
+    }),
   };
 }
-// the Order switch: all lines of the order left out (line Include = No) or back to their item
 document.addEventListener(
   'click',
   (e) => {
-    const b = e.target.closest('.ordb');
-    if (!b || !R.unsRows) return;
+    if (ST.tab !== 'uns') return;
+    const t = e.target.closest('[data-utk]');
+    if (t) {
+      e.stopPropagation();
+      unsTick(t.dataset.utk);
+      return;
+    }
+    const f = e.target.closest('[data-unode]'),
+      lv = e.target.closest('[data-ulv]');
+    if (!f && !lv) return;
     e.stopPropagation();
-    const r = R.unsRows.get(b.dataset.o);
-    if (!r) return;
-    const out = b.textContent !== 'No';
-    change(
-      r.idx.map((i) => lineCh(i, 'inc', out ? 'No' : 'Yes')),
-      (out ? 'Left out ' : 'Included ') + (r.agg ? 'service ' + r.svc + ' on PO ' : V0() + ' ') + r.o
-    );
-  },
-  true
-);
-const V0 = () => (ST.unsView === 'c' ? 'PO' : 'order');
-document.addEventListener(
-  'click',
-  (e) => {
-    const t = e.target.closest('[data-uo],#uOpenAll,#uCloseAll');
-    if (!t || ST.tab !== 'uns') return;
-    e.stopPropagation();
-    const op = ST.unsOpen || (ST.unsOpen = new Set());
-    if (t.id === 'uOpenAll') R.unsRows.forEach((r, k) => op.add(k));
-    else if (t.id === 'uCloseAll') op.clear();
-    else op.has(t.dataset.uo) ? op.delete(t.dataset.uo) : op.add(t.dataset.uo);
+    const S0 = vs(),
+      D = ST.unsView === 'o' ? 2 : 3;
+    if (f) {
+      const n = R.unsT.nodes.get(f.dataset.unode),
+        s = n.lv < D ? S0.uf : S0.uo;
+      s.has(n.key) ? s.delete(n.key) : s.add(n.key);
+      S0.ulv = undefined;
+    } else {
+      // open the tree down to a level: the nodes above it open, the rest folded
+      const L0 = +lv.dataset.ulv;
+      S0.ulv = L0;
+      S0.uf = new Set();
+      S0.uo = new Set();
+      R.unsT.nodes.forEach((n) => {
+        if (n.lv < D && n.lv >= L0) S0.uf.add(n.key);
+        if (n.lv >= D && n.lv < L0) S0.uo.add(n.key);
+      });
+    }
     render();
   },
   true
 );
 document.addEventListener('click', (e) => {
-  const q = e.target.closest('#tools [data-uq]');
-  if (q) {
-    ST.unsQ = q.dataset.uq;
-    render();
-    return;
-  }
   const u = e.target.closest('#tools [data-uv]');
   if (u) {
     ST.unsView = u.dataset.uv;
@@ -2035,9 +1896,9 @@ document.addEventListener('click', (e) => {
     return;
   }
   const t = e.target.closest('#uNone,#uCut');
-  if (!t) return;
-  if (t.id === 'uNone') unsSet('none', [], 'Unsettled: all left out');
-  else unsSet('cut', [], 'Unsettled: included up to the cut date');
+  if (!t || ST.tab !== 'uns') return;
+  if (t.id === 'uNone') unsSet('none', [], unsTitle(ST.unsView) + ': all left out');
+  else unsSet('cut', [], unsTitle(ST.unsView) + ': ' + (ST.unsView === 'o' ? 'added before the cut month' : 'added up to the cut date'));
 });
 // ---- Depreciation: the CJI3 depreciation per cost element × month; one click (or month by month) takes it out of the counted cost
 const depLab = (k) => (k === 'a' ? 'No month' : PER[+k]);

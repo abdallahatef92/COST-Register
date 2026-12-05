@@ -21,7 +21,9 @@ function adjRows() {
         !!R.inc[i],
         (b === SUBI ? 'ZSCPRG01 certificate' : 'ZINTC1 order charge') +
           ' – not in CJI3 yet · ' +
-          (R.inc[i] ? 'included on Data adjustment › ' + (b === SUBI ? 'Certificates not in CJI3' : 'Orders not settled') : 'not included')
+          (R.inc[i]
+            ? 'included on Data adjustment › ' + (b === SUBI ? 'Pending subcontractor invoices' : 'Orders not settled')
+            : 'not included')
       );
       continue;
     }

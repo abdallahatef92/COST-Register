@@ -710,7 +710,7 @@ function renderSide() {
           `data-gt="uns" data-uv="c"`,
           ST.tab === 'uns' && ST.unsView === 'c',
           '#2F7F7A',
-          'Certificates not in CJI3',
+          'Pending subcontractor invoices',
           fmtM(ua('c')),
           R.unsInK.c ? 'added ' + fmt(R.unsInK.c) : 'not added yet',
           '',
@@ -984,7 +984,7 @@ function renderStatus() {
       ? [it('Orders in', fmt(uo), z(uo) || 'inc', 'adj:' + ADJK.ord, 'ZINTC1 orders not yet settled, included by you')]
       : []),
     ...(R.unsMk && R.unsMk.c.size && uc
-      ? [it('Certificates in', fmt(uc), z(uc) || 'inc', 'adj:' + ADJK.cert, 'Certificates not in CJI3, included by you')]
+      ? [it('Certificates in', fmt(uc), z(uc) || 'inc', 'adj:' + ADJK.cert, 'Pending subcontractor invoices, included by you')]
       : []),
     ...(R.ownIn
       ? [

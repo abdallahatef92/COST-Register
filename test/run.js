@@ -2261,34 +2261,62 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await q.waitForTimeout(500);
         await q.evaluate(() => document.getElementById('uNone').click());
         await q.waitForTimeout(400);
-        const ug = await q.evaluate(
-          () => (document.querySelector('[data-ug]') || {}).dataset && document.querySelector('[data-ug]').dataset.ug
-        );
-        if (ug) {
-          await q.evaluate(() => document.querySelector('[data-ug]').click());
+        // the pivot (v5.25): tick one bucket of the first month – only its lines are added, the month shows a part tick
+        const T1 = await q.evaluate(() => {
+          const b = [...document.querySelectorAll('[data-utk]')].find((x) => x.dataset.utk.split('|').length === 2);
+          if (!b) return null;
+          const k = b.dataset.utk;
+          b.click();
+          return k;
+        });
+        if (T1) {
           await q.waitForTimeout(500);
           ok(
-            'Orders not settled: a month added for one bucket only (Part on the month header)',
-            await q.evaluate(
-              (ug) =>
-                R.unsInK.o > 0 &&
-                (__ST.uns.pick.includes(ug) // one bucket of a month with several: the month shows Part
-                  ? [...document.querySelectorAll('[data-um]')].some((e) => /Part/.test(e.textContent))
-                  : __ST.uns.pick.includes(ug.split('|')[0])), // the only bucket of that month: the whole month
-              ug
-            ),
-            await q.evaluate(
-              (ug) =>
-                ug +
-                ' · pick ' +
-                JSON.stringify(__ST.uns.pick) +
-                ' · added ' +
-                R.unsInK.o +
-                ' · ' +
-                [...document.querySelectorAll('[data-um]')].map((e) => e.textContent).join('/'),
-              ug
-            )
+            'Orders not settled: ticking one bucket of a month adds only its lines (the month shows a part or full tick)',
+            await q.evaluate((k) => {
+              const n = R.unsT.nodes.get(k),
+                m = R.unsT.nodes.get(k.split('|')[0]);
+              const want = n.idx.reduce((s, i) => s + R.amt[i], 0);
+              return Math.abs(R.unsInK.o - want) < 0.01 && n.st === 'y' && (m.kids.length > 1 ? m.st === 'p' : m.st === 'y');
+            }, T1),
+            await q.evaluate(() => JSON.stringify(__ST.uns) + ' · added ' + R.unsInK.o)
           );
+          // one order of that bucket off again: the bucket becomes a part tick and the picks name the other orders
+          const T2 = await q.evaluate((k) => {
+            const n = R.unsT.nodes.get(k);
+            return n.kids.length > 1 ? n.kids[0].key : null;
+          }, T1);
+          if (T2) {
+            await q.evaluate((k) => document.querySelector('[data-utk="' + CSS.escape(k) + '"]').click(), T2);
+            await q.waitForTimeout(500);
+            ok(
+              '…one order of it unticked: the bucket shows a part tick and the cost drops by that order',
+              await q.evaluate(
+                ([k1, k2]) => {
+                  const n = R.unsT.nodes.get(k1),
+                    o = R.unsT.nodes.get(k2);
+                  const want = n.idx.reduce((s, i) => s + R.amt[i], 0) - o.idx.reduce((s, i) => s + R.amt[i], 0);
+                  return n.st === 'p' && o.st === 'n' && Math.abs(R.unsInK.o - want) < 0.01 && !__ST.uns.pick.includes(k1);
+                },
+                [T1, T2]
+              )
+            );
+          }
+          // Add all before the cut month: every month before it, never the cut month itself
+          await q.evaluate(() => document.getElementById('uCut').click());
+          await q.waitForTimeout(500);
+          ok(
+            'Orders not settled: "Add all before" adds the months before the cut month, not the cut month',
+            await q.evaluate(() => {
+              let want = 0;
+              for (let i = 0; i < __D.N; i++)
+                if (__D.L.uns[i] && __BK[__D.L.b[i]].id !== 'Subcontractor' && __D.L.m[i] > 0 && __D.L.m[i] < R.rep) want += R.amt[i];
+              return Math.abs(R.unsInK.o - want) < 0.01;
+            })
+          );
+          ok('…the difference to CJI3 stays 0', await q.evaluate(() => Math.abs(R.diff) < 0.005));
+          await q.evaluate(() => document.getElementById('uNone').click());
+          await q.waitForTimeout(300);
         }
       }
     }

@@ -53,7 +53,7 @@ function jobSteps() {
     },
     {
       t: 'Decide',
-      d: 'Orders not settled, certificates not in CJI3, owner material, depreciation – add to the cost or not',
+      d: 'Orders not settled, pending subcontractor invoices, owner material, depreciation – add to the cost or not',
       done: !need || (dec && !(own && own.noRate)),
       s: !need
         ? 'nothing to decide this month'

@@ -442,7 +442,7 @@ $('bExport').onclick = async (ev) => {
     ...(HASUNS
       ? [
           ['+ CJI3 difference: ZINTC1 orders not yet settled, included', R.unsInK.o],
-          ['+ CJI3 difference: certificates not in CJI3, included', R.unsInK.c],
+          ['+ CJI3 difference: pending subcontractor invoices, included', R.unsInK.c],
         ]
       : []),
     ['Difference (must be 0)', R.diff],

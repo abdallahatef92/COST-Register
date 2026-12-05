@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.25",
+    "n": [
+      "Data adjustment: Orders not settled and Pending subcontractor invoices (the new name of Certificates not in CJI3) are now a tree you tick at any level – month, bucket or type of works, order or subcontractor, certificate, one line",
+      "The tick has its own column, away from the + / − fold; each month shows how late it is against the cut month, and the left menu shows the oldest late month",
+      "Add all before the cut month: orders of the cut month itself stay out until you tick them (ZINTC1 settles them at month end)"
+    ]
+  },
+  {
     "v": "5.248",
     "n": [
       "PKG names: when you read the cost report, the PKG names on its Summary sheet fill the PKG names page and every report",

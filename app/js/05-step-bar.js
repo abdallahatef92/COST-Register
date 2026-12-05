@@ -64,7 +64,7 @@ function stepTasks(k) {
     if (HASUNS && R.unsMk && R.unsMk.c.size)
       t(
         dec(ST.unsc.mode),
-        'Certificates not in CJI3: ' + fmtM(ua('c')),
+        'Pending subcontractor invoices: ' + fmtM(ua('c')),
         dec(ST.unsc.mode)
           ? R.unsInK.c
             ? 'added ' + fmt(R.unsInK.c)

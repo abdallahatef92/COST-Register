@@ -138,7 +138,7 @@ function modAdj() {
     const it = [];
     if (R.unsMk && R.unsMk.o.size) it.push(['uns:o', 'Orders not settled', '↳', 'ZINTC1 charges not yet in CJI3 – add to the cost?']);
     if (R.unsMk && R.unsMk.c.size)
-      it.push(['uns:c', 'Certificates not in CJI3', '↳', 'approved certificates not yet in CJI3 – add to the cost?']);
+      it.push(['uns:c', 'Pending subcontractor invoices', '↳', 'certificates not yet in CJI3 (approved or not) – add to the cost?']);
     if (it.length) G.push(['Not in CJI3 yet', it]);
   }
   if (HASOWN) G.push(['Quantity only', [['own', 'Owner-supplied material', '↳', 'materials with a quantity and no amount – value them']]]);
@@ -246,6 +246,12 @@ function modBadge(go) {
     return o ? [String(o), 'w'] : ['✓', 'ok'];
   }
   if (go.startsWith('uns:')) {
+    // how late the oldest month still left out is (months before the cut month)
+    const v = go.slice(4),
+      old = [...(R.unsMk[v] || new Map())]
+        .filter(([k, e]) => k !== 'a' && R.rep - +k > 0 && Math.abs(e.all - e.on) >= 0.5)
+        .map(([k]) => R.rep - +k);
+    if (old.length) return [Math.max(...old) + ' mo late', 'w'];
     const m = (go === 'uns:o' ? ST.uns : ST.unsc).mode;
     return m && m !== 'none' ? ['✓', 'ok'] : ['?', 'w'];
   }

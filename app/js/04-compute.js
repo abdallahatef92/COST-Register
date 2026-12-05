@@ -155,10 +155,34 @@ function compute() {
       const [mn, yy] = PER[+k].split('-');
       return (2000 + +yy) * 10000 + (MON.indexOf(mn) + 1) * 100 + 1;
     },
-    keyOnK = (v, k) => (stK[v].mode === 'cut' ? k !== 'a' && mStart(k) <= cutI : stK[v].mode === 'pick' ? pkK[v].has(String(k)) : false);
+    cutM = Math.floor(cutI / 100) * 100 + 1, // the first day of the cut month
+    // 'Add all': orders up to the month before the cut month (ZINTC1 settles the cut month itself at month end), certificates up to the cut date
+    keyOnK = (v, k) =>
+      stK[v].mode === 'cut'
+        ? k !== 'a' && (v === 'o' ? mStart(k) < cutM : mStart(k) <= cutI)
+        : stK[v].mode === 'pick'
+          ? pkK[v].has(String(k))
+          : false;
   R.keyOnK = keyOnK;
-  const keyOnG = (k, g) => stK.o.mode === 'pick' && pkK.o.has(String(k) + '|' + g); // orders: one month for one bucket
-  R.keyOnG = keyOnG;
+  // the pivot on Data adjustment: a line's keys from the top – month › bucket › order (orders) or month › type of works ›
+  // subcontractor › certificate › service (certificates). A tick at any level is one key; a line counts when any of its keys is ticked.
+  const ORDL = L.ord || [];
+  const unsPath = (v, i, k) => {
+    const it = BK[L.b[i]].items[L.it[i]];
+    if (v === 'o') {
+      const g = BK[L.b[i]].id,
+        o = S[ORDL[i]] || itemCode(it);
+      return [k, k + '|' + g, k + '|' + g + '|' + o, 'L:' + L.id[i]];
+    }
+    const g = it.vals[0] || '(no type of works)',
+      o = S[L.sup[i]] || '(no subcontractor)',
+      c = S[L.cert[i]] || '(no certificate)',
+      p3 = k + '|' + g + '|' + o + '|' + c;
+    return [k, k + '|' + g, k + '|' + g + '|' + o, p3, p3 + '|' + itemCode(it)];
+  };
+  R.unsPath = unsPath;
+  const keyOnL = (v, i, k) => (stK[v].mode === 'pick' ? unsPath(v, i, k).some((x) => pkK[v].has(x)) : keyOnK(v, k));
+  R.keyOnL = keyOnL;
   R.exp = new Map();
   R.expPo = new Map();
   R.exps = new Map();
@@ -183,7 +207,7 @@ function compute() {
       // not yet in CJI3 (ZINTC1 order charge 'o' / subcontractor certificate 'c'): counted only when its month is switched on (Unsettled tab) and not excluded
       const v = b === SUBI ? 'c' : 'o',
         k = L.m[i] > 0 ? String(L.m[i]) : 'a',
-        on = (keyOnK(v, k) || (v === 'o' && keyOnG(k, BK[b].id))) && inc !== 'No';
+        on = keyOnL(v, i, k) && inc !== 'No';
       let e = R.unsMk[v].get(k);
       if (!e) R.unsMk[v].set(k, (e = { all: 0, on: 0 }));
       e.all += amt[i];

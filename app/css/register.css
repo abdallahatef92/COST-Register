@@ -874,3 +874,21 @@ body.navfold header.top .brand .bl2{height:28px !important;width:auto}
 .rlt td{padding:4px 8px;border-bottom:1px solid #F3F4F6} .rlt tr.l0 td,.rlt tr.l1 td{background:#EEF3FB;font-weight:700} .rlt tr.l2 td{background:#F7F9FC;font-weight:600}
 .rlt .rlfam{font-size:10.5px;border-radius:6px;padding:0 5px;background:#EEF0F3;color:#374151;font-weight:700}
 .t tr.grp.l3 td{background:#F8FAFD;border-top:1px solid #E5EAF2;font-weight:500;font-size:12px} .t tr.grp.l3 td .gl{padding-left:44px;color:#1B2A41} .t tr.grp.l3 .tg{color:#6B7A90} .t tr.grp.l3 td.num{font-weight:500}
+/* Data adjustment › not in CJI3 yet: the pivot (v5.25) */
+.utk{width:18px;height:18px;border:1.5px solid #6B7280;border-radius:4px;background:#fff;cursor:pointer;position:relative;padding:0;vertical-align:middle}
+.utk.y{background:#2563EB;border-color:#2563EB}.utk.y:after{content:"✓";color:#fff;font-size:12px;font-weight:700;position:absolute;left:3px;top:-1px}
+.utk.p{background:#BFD3FA;border-color:#2563EB}.utk.p:after{content:"";position:absolute;left:3.5px;top:6.5px;width:8px;height:2px;background:#1E40AF}
+.utk:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+td.uckc{text-align:center}
+.t tr.ulvr0 td{background:#EEF3FB;font-weight:600}.t tr.ulvr1 td{background:#F8FAFD}
+.t tr.uoff td.num,.t tr.uoff td.ulv0,.t tr.uoff td.ulv1,.t tr.uoff td.ulv2{color:#6B7280}
+td.uadd{color:#375623}
+.ulate{display:inline-block;white-space:nowrap;border-radius:10px;padding:0 8px;margin-left:8px;font-size:11.5px;font-weight:700;line-height:18px}
+.ulate.u3{background:#FDECEC;color:#B42318}.ulate.u1{background:#FEF0DC;color:#92400E}.ulate.u0{background:#EEF0F3;color:#374151}
+.uage{display:inline-flex;height:22px;width:330px;border-radius:6px;overflow:hidden;font-size:11.5px;font-weight:600;vertical-align:middle;margin-left:6px}
+.uage span{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.uage .u0{background:#E5E7EB;color:#1F2937}.uage .u1{background:#F59E0B;color:#3B2600}.uage .u3{background:#B42318;color:#fff}
+.utg{width:22px;height:22px;line-height:18px;padding:0;font-size:14px;vertical-align:middle;margin-right:6px}
+td.uckc{cursor:pointer}
+#bkbar .uage{flex:1;width:auto;max-width:none;margin-left:10px} #bkbar .ulate{margin-left:12px}
+#bkbar .uage span{min-width:max-content}
