@@ -993,7 +993,10 @@ function pageDef() {
         w: 92,
         v: (r) => ef(r.i, 'inc'),
         h: (r) =>
-          `<td><button class="incb ${ef(r.i, 'inc') === 'No' ? 'no' : ''}">${ef(r.i, 'inc') === 'No' ? 'No' : 'Yes'}</button>${OVR[L.id[r.i]] ? '<button class="rst" title="Back to the item\'s codes">↺</button>' : ''}</td>`,
+          // a line left out by a page, not by its Include (a pending invoice / order not added, a depreciation month out): say why
+          ef(r.i, 'inc') !== 'No' && !R.inc[r.i] && (UNS[r.i] || L.b[r.i] === DEPI)
+            ? `<td><span class="incw" title="${UNS[r.i] ? 'Not in CJI3 yet and not added – tick it on Data adjustment › ' + (L.b[r.i] === SUBI ? 'Pending subcontractor invoices' : 'Orders not settled') : 'This depreciation month is taken out on Data adjustment › Asset depreciation'}">${UNS[r.i] ? 'Not added' : 'Taken out'}</span></td>`
+            : `<td><button class="incb ${ef(r.i, 'inc') === 'No' ? 'no' : ''}">${ef(r.i, 'inc') === 'No' ? 'No' : 'Yes'}</button>${OVR[L.id[r.i]] ? '<button class="rst" title="Back to the item\'s codes">↺</button>' : ''}</td>`,
       }
     );
     if (anyQ) cols.push(numC('qty', 'Qty', 84, (r) => L.qty[r.i], { f: fq }));

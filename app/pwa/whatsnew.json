@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.261",
+    "n": [
+      "SAP transaction lines: a pending invoice or order you have not added (struck out) now shows \"Not added\" under Include, not \"Yes\" – hover it to see where to add it",
+      "A depreciation month you took out shows \"Taken out\""
+    ]
+  },
+  {
     "v": "5.26",
     "n": [
       "Pending subcontractor invoices: \"Add approved to <cut month>\" adds the approved certificates only – tick a not-approved one yourself if you want it in the cost",
