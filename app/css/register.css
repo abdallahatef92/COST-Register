@@ -956,10 +956,10 @@ body.peek #pages{margin:0 10px 10px;border:3px solid #14254A;border-top:0;border
 body.peek #phrow{margin:0 10px;border-left:3px solid #14254A;border-right:3px solid #14254A} body.peek #phrow #phd{margin:0;border:0}
 
 /* 5.34 the tool and the open project beside the logo; the red save warning is an icon – its text on hover (owner) */
-header.top .tname{display:flex;flex-direction:column;justify-content:center;gap:3px;line-height:1.1;margin:0 2px 0 10px;padding-right:10px;border-right:1px solid rgba(255,255,255,.18);flex:none;white-space:nowrap}
+header.top .tname{display:flex;flex-direction:column;justify-content:center;gap:5px;line-height:1.1;margin:0 2px 0 10px;padding-right:10px;border-right:1px solid rgba(255,255,255,.18);flex:none;white-space:nowrap}
 header.top .tname b{font-size:15px;color:#fff;font-weight:700}
 header.top .tname small{margin:0;font-size:12.5px;color:#FFD966;font-weight:700}
 header.top .mods{margin-left:8px}
-header.top .asv.red .asl{display:none}
+header.top .asv.red .asl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} header.top .asv.red:focus-visible{outline:2px solid #fff;outline-offset:2px}
 header.top .asv.red{padding:4px 9px;font-size:15px;max-width:none}
 @media (max-width:1320px){header.top .tname b{display:none} header.top .tname small{font-size:14px} header.top .brand{padding:0 4px} header.top .mod{padding:6px 7px;gap:5px}}
