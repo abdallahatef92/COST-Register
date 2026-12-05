@@ -3,7 +3,7 @@
 const DLSRC = { cji3: 'CJI3', zscprg01: 'ZSCPRG01', zscsrv1: 'ZSCSRV1', zintc1: 'ZINTC1', mb52: 'MB52', me2n: 'ME2N', prev: 'Last report' };
 const DLWHAT = {
   cji3: 'actual cost line items',
-  zscprg01: 'subcontract certificates',
+  zscprg01: 'subcontractor invoices',
   zscsrv1: 'PO services',
   zintc1: 'order charges (equipment, fuel, fleet, house rent)',
   mb52: 'stock – material groups',
@@ -368,16 +368,16 @@ function dlAgainst(full) {
         nw = cn.filter((c) => !pm.has(c.po + '|' + c.serial));
       add(
         'ZSCPRG01',
-        fmt(cp.length) + ' certificates',
-        fmt(cn.length) + ' certificates',
+        fmt(cp.length) + ' invoices',
+        fmt(cn.length) + ' invoices',
         '+' + nw.length,
         rev.length ? rev.length + ' revised' : '0',
         rev.length
           ? `<span class="bad">⚠ ${rev
               .slice(0, 3)
-              .map((c) => `PO ${esc(c.po)} certificate ${esc(c.serial)}`)
+              .map((c) => `PO ${esc(c.po)} invoice ${esc(c.serial)}`)
               .join(', ')}${rev.length > 3 ? ' …' : ''} changed</span>`
-          : '<span class="ok">✓ no certificate changed</span>'
+          : '<span class="ok">✓ no invoice changed</span>'
       );
     }
     h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3><span class="help">${esc(prev.built)} · cut ${esc(prev.cut)} – from ${esc(DBF.name)}</span></div>
@@ -485,7 +485,7 @@ function renderDlog() {
         cut = ym === cutYm ? ' cut' : '';
       if (!c) return `<td><div class="cl x${cut}">–</div></td>`;
       if (k === 'zscprg01')
-        return `<td><div class="cl b${cut}" title="${c.n} certificates dated ${ymLbl(ym)} · ${fmt(c.amt)}">${c.n}</div></td>`;
+        return `<td><div class="cl b${cut}" title="${c.n} invoices dated ${ymLbl(ym)} · ${fmt(c.amt)}">${c.n}</div></td>`;
       if (c.f.length > 1)
         return `<td><div class="cl ov${cut}" title="${esc(c.f.map((i) => fl(k)[i].name).join(' + '))}">${c.f.map((i) => lab(k, i)).join('+')}</div></td>`;
       const i = c.f[0];
@@ -502,7 +502,7 @@ function renderDlog() {
         ),
       ...(srcs.includes('zscprg01')
         ? [
-            '<span><i style="background:#7FB069"></i>ZSCPRG01: number = certificates dated in that month, all POs (each PO has its own serial 1, 2, 3 …)</span>',
+            '<span><i style="background:#7FB069"></i>ZSCPRG01: number = invoices dated in that month, all POs (each PO has its own serial 1, 2, 3 …)</span>',
           ]
         : []),
       '<span><i style="background:#B42318"></i>two files for the same month</span>',

@@ -115,7 +115,7 @@ const DV = {
     bi === MATI
       ? 'rate per unit (moving price)'
       : isSub(bi)
-        ? 'certified rate per unit'
+        ? 'invoiced rate per unit'
         : BK[bi].qty
           ? 'rate per unit, else cost per month'
           : 'cost per month (no unit)',

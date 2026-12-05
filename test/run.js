@@ -2416,7 +2416,52 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               await q.evaluate(() => document.getElementById('uNone').click());
               await q.waitForTimeout(300);
             }
+            // a flat list like Coding (5.29): one row per service, every column filled; a tick on the invoice row adds that invoice
+            {
+              const F = await q.evaluate(() => {
+                const need = ['m', 'inv', 'st', 's', 'g', 'svc', 'tot'],
+                  rows = R.rows.filter((r) => r.n && r.n.leaf);
+                return {
+                  n: rows.length,
+                  full: rows.every((r) => need.every((k) => String(R.D.cols.find((c) => c.k === k).v(r)) !== '')),
+                  inv: (document.querySelector('#tb tr.grp:not(.fam) button[data-utk]') || {}).dataset,
+                };
+              });
+              ok(
+                'Pending subcontractor invoices: one row per service, Month · Invoice · Status · Subcontractor · Type of works · Service · Amount on every row',
+                F.n > 0 && F.full,
+                JSON.stringify(F)
+              );
+              if (F.inv) {
+                const k = F.inv.utk;
+                await q.evaluate((k) => document.querySelector('#tb tr.grp button[data-utk="' + CSS.escape(k) + '"]').click(), k);
+                await q.waitForTimeout(500);
+                ok(
+                  '…a tick on the invoice row adds that invoice, all its services',
+                  await q.evaluate((k) => {
+                    const n = R.unsT.nodes.get(k);
+                    return n.lv === 2 && n.st === 'y' && Math.abs(R.unsInK.c - n.tot) < 0.01 && Math.abs(R.diff) < 0.005;
+                  }, k),
+                  await q.evaluate(() => R.unsInK.c)
+                );
+                await q.evaluate(() => document.getElementById('uNone').click());
+                await q.waitForTimeout(300);
+              }
+            }
             await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
+            await q.waitForTimeout(500);
+            ok(
+              'Orders not settled: every line says what was charged (the ZINTC1 detail), not only the cost element',
+              await q.evaluate(() => {
+                const rows = R.rows.filter((r) => r.n && r.n.leaf);
+                return (
+                  rows.length > 0 &&
+                  rows.every((r) => r.n.chg) &&
+                  R.D.cols.some((c) => c.k === 'who') &&
+                  R.D.cols.some((c) => c.k === 'place')
+                );
+              })
+            );
           }
           await q.evaluate(() => document.getElementById('uNone').click());
           await q.waitForTimeout(300);

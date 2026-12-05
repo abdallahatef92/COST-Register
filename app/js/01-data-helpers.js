@@ -60,6 +60,8 @@ const CTIP = {
   st: 'Coded = every code of the row filled',
   inc: 'Include = count this item in the cost. No = leave it out (shows in the footer as Excluded)',
 };
+// the source of a line as the screens say it: a subcontractor certificate is an invoice (owner, 5.29); the data keeps its own name
+const srcLab = (x) => (x === 'Certificate' ? 'Invoice' : x === 'Opening certificate' ? 'Opening invoice' : x);
 const isSub = (bi) => bi === SUBI,
   codeF = () => ['pkg', 'mnl', 'ce'], // the same 3 codes in every bucket (DIV was dropped in 5.18)
   FN = { div: 'DIV', pkg: 'PKG', mnl: 'MNL', ce: 'Cost element' };

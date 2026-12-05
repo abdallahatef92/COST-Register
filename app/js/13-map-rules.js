@@ -667,7 +667,7 @@ function mrTabGl() {
 // document types: what each one decides
 const MR_DTC = { SC: 'Subcontractor', WA: 'Material', AF: 'Asset depreciation', RV: 'Revenue', ZY: 'zy' };
 const MR_DT = {
-  SC: ['subcontract certificate', 'Subcontractor (deductions: Subcontractor deductions)'],
+  SC: ['subcontractor invoice', 'Subcontractor (deductions: Subcontractor deductions)'],
   WA: ['goods issue', 'Material'],
   AF: ['depreciation', 'Asset depreciation'],
   RV: ['client invoice', 'a positive amount → Revenue › Client deductions'],

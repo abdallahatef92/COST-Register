@@ -709,7 +709,7 @@ $('bExport').onclick = async (ev) => {
     });
     wp.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
     const wr2 = wb.addWorksheet('Subcontractor rates', { properties: { tabColor: { argb: NAVY } } });
-    title(wr2, 'Subcontractor – rate per work item and package (certified rate, every PO)', note);
+    title(wr2, 'Subcontractor – rate per work item and package (invoiced rate, every PO)', note);
     head(
       wr2,
       4,

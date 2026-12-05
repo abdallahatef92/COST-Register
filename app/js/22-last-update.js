@@ -13,7 +13,7 @@ function renderLast() {
     const c = cov(f.src);
     if (!c || !['cji3', 'zintc1', 'zscprg01'].includes(f.src)) return '<span class="help">–</span>';
     return f.src === 'zscprg01'
-      ? `${fmt(c.n)} certificate${c.n === 1 ? '' : 's'} · ${fmt(c.amt)}`
+      ? `${fmt(c.n)} invoice${c.n === 1 ? '' : 's'} · ${fmt(c.amt)}`
       : `${fmt(c.n)} line${c.n === 1 ? '' : 's'} · ${fmt(c.amt)}`;
   };
   const rows = dlFlow(

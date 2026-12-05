@@ -36,7 +36,7 @@ function showStart(canCancel) {
   const K = Engine.KINDS;
   const SLOT = {
     cji3: ['CJI3', 'project cost'],
-    zscprg01: ['ZSCPRG01', 'subcontractor certificates'],
+    zscprg01: ['ZSCPRG01', 'subcontractor invoices'],
     zscsrv1: ['ZSCSRV1', 'PO services'],
     zintc1: ['ZINTC1', 'equipment, fuel, fleet, house rent'],
     mb52: ['MB52', 'material groups'],
@@ -87,7 +87,7 @@ function showStart(canCancel) {
       <div class="sout"><div><b>Reports</b>Summary, Expenses, PKG summary, Budget, Client invoices, PO register… – from the Reports menu, each with ⇩ Excel.</div><div><b>Export Excel</b>The monthly report with your codes. Your codes stay in the data file – next month nothing to drop back.</div></div>
       <div class="stie">✓ CJI3 is the single source of truth – the footer shows the difference to CJI3 on every page and it must be 0.00.</div>
       <div class="ch2">How the files flow</div><div class="svgw">${LOOP_SVG}</div>
-      <div class="stcols"><div><h3>How the numbers work</h3><ul><li>CJI3 is the total. Everything ties to it.</li><li>Each cost line goes to one bucket (see Mapping rules).</li><li>Certificates and ZINTC1 show the detail behind CJI3.</li></ul></div><div><h3>&nbsp;</h3><ul><li>The month is the CJI3 posting month.</li><li>Cost not in CJI3 counts only if you add it (3 Decide).</li><li>Revenue and client deductions are kept apart from the cost.</li></ul></div></div></div></div></div></div>`;
+      <div class="stcols"><div><h3>How the numbers work</h3><ul><li>CJI3 is the total. Everything ties to it.</li><li>Each cost line goes to one bucket (see Mapping rules).</li><li>Subcontractor invoices and ZINTC1 show the detail behind CJI3.</li></ul></div><div><h3>&nbsp;</h3><ul><li>The month is the CJI3 posting month.</li><li>Cost not in CJI3 counts only if you add it (3 Decide).</li><li>Revenue and client deductions are kept apart from the cost.</li></ul></div></div></div></div></div></div>`;
     document.getElementById('sClear').onclick = () => {
       picked.length = 0;
       draw();

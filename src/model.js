@@ -146,8 +146,8 @@ function descriptors(b, first, groups) {
           first.svc || '',
           odd
             ? first.ikey === 'ADJ'
-              ? 'Differences between CJI3 and the certificate report (see Source)'
-              : 'CJI3 lines no certificate explains (reversals, other documents)'
+              ? 'Differences between CJI3 and the subcontractor invoices report (see Source)'
+              : 'CJI3 lines no invoice explains (reversals, other documents)'
             : first.desc,
           odd ? '' : unit,
         ],

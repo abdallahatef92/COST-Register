@@ -161,7 +161,7 @@ const codTabs = (cur) =>
       'SAP transaction lines',
       ST.bk < 0 ? 'the CJI3 lines of every bucket, with their codes' : 'the CJI3 lines of this bucket, with their codes',
     ],
-    ...(ST.bk === SUBI && SUBI >= 0 ? [['subpo', 'POs', 'the items of every PO, with their certificates – code by PO']] : []),
+    ...(ST.bk === SUBI && SUBI >= 0 ? [['subpo', 'POs', 'the items of every PO, with their invoices – code by PO']] : []),
   ]
     .map(([k, l, h]) => `<button data-cv="${k}" class="${cur === k ? 'on' : ''}"><b>${l}</b><small>${h}</small></button>`)
     .join('')}</div>`;
@@ -1024,7 +1024,7 @@ function pageDef() {
         { k: 'sup', l: 'Subcontractor', w: 160, v: (r) => S[L.sup[r.i]], h: (r) => `<td dir="auto">${esc(S[L.sup[r.i]])}</td>` }
       );
     if (isS || (!all && BK[bi].zint))
-      cols.push({ k: 'src', l: 'Source', w: 120, v: (r) => SRC[r.i], h: (r) => `<td>${esc(SRC[r.i])}</td>` });
+      cols.push({ k: 'src', l: 'Source', w: 120, v: (r) => srcLab(SRC[r.i]), h: (r) => `<td>${esc(srcLab(SRC[r.i]))}</td>` });
     cols.push(
       { k: 'wbs', l: 'WBS element', w: 150, v: (r) => S[L.wbs[r.i]], h: (r) => `<td>${esc(S[L.wbs[r.i]])}</td>` },
       // the CJI3 text columns – the allocation information (as on the Excel Data sheets)
@@ -1180,7 +1180,7 @@ function pageDef() {
         x.p[R.per[i]] += R.amt[i];
         x.n++;
         x.bk.set(L.b[i], (x.bk.get(L.b[i]) || 0) + R.amt[i]);
-        x.name = x.name || S[L.cen[i]] || (S[L.ce[i]] ? '' : 'adjustment rows (certificate report vs CJI3)');
+        x.name = x.name || S[L.cen[i]] || (S[L.ce[i]] ? '' : 'adjustment rows (subcontractor invoices report vs CJI3)');
       }
       return m;
     };
@@ -1552,9 +1552,9 @@ function subDef() {
         h: (r) =>
           `<td>${r.c.contract === 'A2' ? 'Incl. VAT (A2)' : r.c.contract === 'A1' ? 'Excl. VAT (A1)' : esc(r.c.contract || '')}</td>`,
       },
-      numC('n', 'Certificates', 90, (r) => r.c.n || 0),
-      { k: 'first', l: 'First cert.', w: 90, v: (r) => r.c.first || '', h: (r) => `<td>${esc(r.c.first || '')}</td>` },
-      { k: 'last', l: 'Last cert.', w: 90, v: (r) => r.c.last || '', h: (r) => `<td>${esc(r.c.last || '')}</td>` },
+      numC('n', 'Invoices', 90, (r) => r.c.n || 0),
+      { k: 'first', l: 'First invoice', w: 90, v: (r) => r.c.first || '', h: (r) => `<td>${esc(r.c.first || '')}</td>` },
+      { k: 'last', l: 'Last invoice', w: 90, v: (r) => r.c.last || '', h: (r) => `<td>${esc(r.c.last || '')}</td>` },
       numC('op', 'Opening', 104, (r) => r.t.op),
       numC('pv', 'Previous', 110, (r) => r.t.td - r.t.tm),
       numC('tm', 'This month', 108, (r) => r.t.tm, { cls: () => 'cutc' }),
@@ -1587,12 +1587,12 @@ function subDef() {
       bySrc.set(k, x);
     }
   const order = [
-    ['Certificate', 'Certificate lines posted in CJI3'],
-    ['Opening certificate', 'Opening certificates (flag X)'],
+    ['Certificate', 'Invoice lines posted in CJI3'],
+    ['Opening certificate', 'Opening invoices (flag X)'],
     ['Opening difference', '+ Opening difference to CJI3'],
     ['Document difference', '+ Documents that differ (1 EGP or more)'],
     ['Rounding', '+ Rounding (under 1 EGP per document)'],
-    ['CJI3 only', '+ CJI3 lines no certificate explains'],
+    ['CJI3 only', '+ CJI3 lines no invoice explains'],
   ];
   const rows = order.map(([k, l]) => ({ l, n: (bySrc.get(k) || {}).n || 0, a: (bySrc.get(k) || {}).a || 0 }));
   const reg = rows.reduce((s, r) => s + r.a, 0),
@@ -1605,8 +1605,8 @@ function subDef() {
     { l: 'Difference (must be 0)', a: r2(reg - vatC - SUB.cjiTotal), b: 1 },
     { l: 'Pending subcontractor invoices, approved – not yet in CJI3 (information)', a: SUB.unposted, n: SUB.unpostedN },
     { l: 'Pending subcontractor invoices, not approved (information)', a: SUB.notApproved, n: SUB.notApprovedN },
-    { l: 'VAT on the certificates posted in CJI3', a: SUB.vatOnPosted },
-    { l: 'VAT on the opening certificates', a: SUB.vatOnOpening },
+    { l: 'VAT on the invoices posted in CJI3', a: SUB.vatOnPosted },
+    { l: 'VAT on the opening invoices', a: SUB.vatOnOpening },
     { l: 'WBS repeats removed', a: SUB.dupAmt, n: SUB.dupRows }
   );
   const cols = [

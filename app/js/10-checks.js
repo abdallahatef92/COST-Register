@@ -43,7 +43,7 @@ function checkRows() {
       'Subcontractor: bucket (without VAT) vs CJI3',
       r2(reg - R.vatIn - R.bkUns[SUBI] - SUB.cjiTotal),
       'abs',
-      'Certificates + differences = Subcontractor bucket in CJI3.'
+      'Invoices + differences = Subcontractor bucket in CJI3.'
     );
   }
   BK.forEach((b) => {
@@ -100,8 +100,8 @@ function checkRows() {
     );
   }
   if (SUB) {
-    add('Subcontractor: approved certificates not yet in CJI3', SUB.unposted, 'info', SUB.unpostedN + ' lines.');
-    add('Subcontractor: CJI3 documents explained by certificates', SUB.docs, 'info', 'of ' + SUB.cjiDocs + '.');
+    add('Subcontractor: approved invoices not yet in CJI3', SUB.unposted, 'info', SUB.unpostedN + ' lines.');
+    add('Subcontractor: CJI3 documents explained by invoices', SUB.docs, 'info', 'of ' + SUB.cjiDocs + '.');
   }
   return rows;
 }

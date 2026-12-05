@@ -49,7 +49,7 @@ function adjRows(every) {
       );
       continue;
     }
-    if (R.vin[i]) push(ADJK.vat, R.vin[i], true, ST.vat + ' · VAT of the certificate');
+    if (R.vin[i]) push(ADJK.vat, R.vin[i], true, ST.vat + ' · VAT of the invoice');
     if (adjKind(i) === ADJK.own) push(ADJK.own, R.amt[i], true, `qty ${fq(L.qty[i])} × your rate ${fmt2(ST.own[it.k])}`);
   }
   REV.forEach((x, k) => {

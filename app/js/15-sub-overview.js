@@ -108,7 +108,7 @@ function renderSov() {
     ins.push([
       '⏸',
       'neutral',
-      `${idle.length} POs above 0.5M with no certificate in the last 90 days`,
+      `${idle.length} POs above 0.5M with no invoice in the last 90 days`,
       'finished, or work stopped? – largest: ' +
         idle
           .slice(0, 3)
@@ -155,12 +155,12 @@ function renderSov() {
    <div class="ovc kpi"><span>This month · ${R.repLab}</span><b>${fM(tm)}</b><i class="${tm >= pm ? 'up' : 'dn'}">${pm ? (tm >= pm ? '▲ ' : '▼ ') + Math.abs(pct(tm, pm)) + '% vs ' + PER[prevP] : ''}</i></div>
    <div class="ovc kpi"><span>POs · subcontractors</span><b>${D0.pos.length}</b><i>${sups} subcontractors</i></div>
    <div class="ovc kpi ovl" data-sv="pkg"><span>Allocated to packages</span><b>${allA ? Math.round((100 * allocA) / allA) : 0}%</b><i>${alloc.length} of ${D0.pos.length} POs</i></div>
-   <div class="ovc kpi ovl" data-ovgo="uns"><span>Not in CJI3 yet</span><b>${fM(notIn)}</b><i>certificates · ${R.unsInK && R.unsInK.c ? 'partly included' : 'left out'}</i></div>
-   <div class="ovc kpi"><span>VAT on certificates</span><b>${fM(vat)}</b><i>${esc(ST.vat)} (header switch)</i></div>
+   <div class="ovc kpi ovl" data-ovgo="uns"><span>Not in CJI3 yet</span><b>${fM(notIn)}</b><i>invoices · ${R.unsInK && R.unsInK.c ? 'partly included' : 'left out'}</i></div>
+   <div class="ovc kpi"><span>VAT on invoices</span><b>${fM(vat)}</b><i>${esc(ST.vat)} (header switch)</i></div>
    <div class="ovc" style="grid-column:span 4;grid-row:span 2"><div class="ct"><b>Packages</b><small>counted · POs</small><span class="sp"></span><a class="lk" data-sv="pkg">Allocate ›</a></div>
      <div class="ovl2">${pkRows || '<div class="help" style="padding:10px 0">No packages yet – open Packages and add your codes.</div>'}<div class="ovpk" data-ovpk=""><span class="d" style="background:#D1D5DB"></span><span style="color:var(--risk)">Not allocated</span><span class="m">${na.length} POs</span><b class="v">${fM(na.reduce((s, p) => s + p.amt, 0))}</b></div></div>
      <div class="help" style="margin-top:auto">Click a package → its POs open in Packages</div></div>
-   <div class="ovc" style="grid-column:span 5"><div class="ct"><b>Certified per month</b><small>counted · gold = ${R.repLab}</small></div><div style="flex:1;min-height:0">${chart}</div></div>
+   <div class="ovc" style="grid-column:span 5"><div class="ct"><b>Invoiced per month</b><small>counted · gold = ${R.repLab}</small></div><div style="flex:1;min-height:0">${chart}</div></div>
    <div class="ovc" style="grid-column:span 3;grid-row:span 2"><div class="ct"><b>Top POs · ${R.repLab}</b></div><div style="overflow:auto;flex:1"><table class="ovt">${top.map((p) => `<tr data-ovpo="${esc(p.po)}"><td><b>${esc(p.po)}</b><span dir="auto">${esc(p.sup)}</span></td><td class="num">${fmt(p.sep)}</td></tr>`).join('') || '<tr><td class="help">Nothing this month.</td></tr>'}</table></div></div>
    <div class="ovc" style="grid-column:span 5"><div class="ct"><b>Insights</b><small>what needs your attention</small></div><div style="overflow:auto">${ins.map(([ic, k, t, s1, go]) => `<div class="ins"><span class="ic ${k}">${ic}</span><span>${t}<small>${s1}</small></span><a class="lk" ${go === 'uns' ? 'data-ovgo="uns"' : `data-sv="${go}"`}>${{ rate: 'Rate study', po: 'POs', pkg: 'Allocate', uns: 'Unsettled' }[go]} ›</a></div>`).join('')}</div></div></div>`;
 }

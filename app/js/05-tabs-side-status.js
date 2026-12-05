@@ -368,7 +368,7 @@ function dataIn() {
       note = `ends ${ymLbl(e.last)} – before the cut`;
     } else if (e.last && e.last > cut && k !== 'zintc1') {
       c = '#E9B949';
-      note = k === 'zscprg01' ? `${ymLbl(e.last)} certificates: after the cut – not in CJI3 yet` : `${ymLbl(e.last)}: after the cut`;
+      note = k === 'zscprg01' ? `${ymLbl(e.last)} invoices: after the cut – not in CJI3 yet` : `${ymLbl(e.last)}: after the cut`;
     }
     const bar = e.first
       ? `<i style="left:${pc(mi(e.first))}%;width:${(pc(mi(e.last) + 1) - pc(mi(e.first))).toFixed(1)}%"></i>`
@@ -794,7 +794,7 @@ function renderSide() {
         '#E07B39',
         'Bridge to CJI3',
         '',
-        'subcontractor certificates vs CJI3',
+        'subcontractor invoices vs CJI3',
         '',
         undefined,
         'Brg',

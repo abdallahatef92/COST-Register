@@ -76,7 +76,7 @@ function dataLog(P, o) {
         name: f.name,
         first: ymOf(f.first),
         last: ymOf(f.last),
-        cut: 'Cumulative · by certificate serial',
+        cut: 'Cumulative · by invoice serial',
         rows: f.rows,
         used: f.used,
         certs: f.certs,

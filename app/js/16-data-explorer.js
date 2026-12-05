@@ -66,7 +66,7 @@ function dxTable(t) {
         o = lnO(i) || {},
         g = (f) => (o[f] !== undefined ? o[f] : it[f]) || '';
       rows.push([
-        SRC[i] || 'CJI3',
+        srcLab(SRC[i]) || 'CJI3',
         dxYmd(L.d[i]),
         PER[R.per[i]] || '',
         BK[L.b[i]].id,
