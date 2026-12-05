@@ -1671,11 +1671,21 @@ function unsTree(V) {
     let ns;
     if (V === 'o') {
       const n1 = node(P[2], 1, n0, { label: P[2].split('|')[2], desc: S[L.hdr[i]] || itemDesc(x), b: L.b[i] });
+      // the ZINTC1 detail of the line (owner, 5.29): the charge (its cost element), the equipment unit or the partner, the place
+      const nm = String(S[L.name[i]] || '').split(' · '),
+        chg = nm[0] || S[L.cen[i]] || '',
+        place = S[L.off[i]] || '';
+      let eq = String(S[L.desc[i]] || '').split(' · ')[0];
+      if (eq === chg || eq === place) eq = '';
+      const who = [eq.replace(/^(\S+) \1(?= |$)/, '$1'), nm[1]].filter(Boolean).join(' · ');
       const n2 = node(P[3], 2, n1, {
         leaf: 1,
         b: L.b[i],
         label: L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$3.$2.$1') : unsLab(k),
-        desc: [S[L.cen[i]], S[L.name[i]]].filter(Boolean).join(' · ') || S[L.desc[i]],
+        desc: [chg, who, place].filter(Boolean).join(' · ') || S[L.desc[i]],
+        chg,
+        who,
+        place,
         qty: L.qty[i],
         unit: L.qty[i] ? itemUnit(x) || '' : '',
       });
@@ -1737,7 +1747,7 @@ function unsTick(key) {
     n.lv === 0
       ? n.label
       : n.leaf && V === 'o'
-        ? n.label + ' (order ' + R.unsPath(V, n.idx[0], '')[2].split('|')[2] + ')'
+        ? ([n.chg, n.who].filter(Boolean).join(' · ') || n.label) + ' (order ' + R.unsPath(V, n.idx[0], '')[2].split('|')[2] + ')'
         : n.label + ' · ' + unsLab(key.split('|')[0].replace(/^L:.*/, 'a'));
   unsSet(
     pick.length ? 'pick' : 'none',
@@ -1786,7 +1796,7 @@ function unsDef() {
             })
           )
         : a.kids.forEach((n) =>
-            rows.push({ n, m, o: a, g: a.key, sq: [m.label, a.label, a.desc, BK[n.b].id, n.label, n.desc].join(' ').toLowerCase() })
+            rows.push({ n, m, o: a, g: a.key, sq: [m.label, a.label, a.desc, BK[n.b].id, n.desc].join(' ').toLowerCase() })
           )
     )
   );
@@ -1834,7 +1844,7 @@ function unsDef() {
     },
     C
       ? { k: 'inv', l: 'Invoice', w: 96, fixW: 1, fz: 1, v: (r) => r.inv.label, h: (r) => `<td class="help">${esc(r.inv.label)}</td>` }
-      : { k: 'o', l: 'Order', w: 112, fz: 1, v: (r) => r.o.label, h: (r) => `<td class="help">${esc(r.o.label)}</td>` },
+      : { k: 'o', l: 'Order', w: 90, fixW: 1, fz: 1, v: (r) => r.o.label, h: (r) => `<td class="help">${esc(r.o.label)}</td>` },
   ];
   if (C)
     cols.push(
@@ -1875,21 +1885,48 @@ function unsDef() {
     );
   else
     cols.push(
-      { k: 'g', l: 'Bucket', w: 120, v: (r) => BK[r.n.b].id, h: (r) => `<td class="help">${bkt(r.n.b)}</td>` },
+      {
+        k: 'g',
+        l: 'Bucket',
+        w: 150,
+        fixW: 1,
+        v: (r) => BK[r.n.b].id,
+        h: (r) => `<td class="help" title="${esc(BK[r.n.b].id)}">${bkt(r.n.b)}</td>`,
+      },
       {
         k: 'otx',
         l: 'Order text',
-        w: 220,
+        w: 120,
+        fixW: 1,
         v: (r) => r.o.desc || '',
         h: (r) => `<td class="help" dir="auto" title="${esc(r.o.desc || '')}">${esc(r.o.desc || '')}</td>`,
       },
-      { k: 'dt', l: 'Date', w: 92, v: (r) => r.n.label, h: (r) => `<td>${esc(r.n.label)}</td>` },
       {
-        k: 'desc',
-        l: 'Line text',
-        w: 240,
-        v: (r) => r.n.desc || '',
-        h: (r) => `<td dir="auto" title="${esc(r.n.desc || '')}">${esc(r.n.desc || '')}</td>`,
+        k: 'chg',
+        l: 'Charge',
+        w: 140,
+        fixW: 1,
+        tip: 'What was charged (the ZINTC1 cost element): diesel, a loader day, the rent of a flat …',
+        v: (r) => r.n.chg || '',
+        h: (r) => `<td dir="auto" title="${esc(r.n.chg || '')}"><b>${esc(r.n.chg || '')}</b></td>`,
+      },
+      {
+        k: 'who',
+        l: 'Equipment / partner',
+        w: 196,
+        fixW: 1,
+        tip: 'The equipment unit or vehicle charged (ZINTC1 activity type), or the business partner (house rent)',
+        v: (r) => r.n.who || '',
+        h: (r) => `<td dir="auto" title="${esc(r.n.who || '')}">${esc(r.n.who || '')}</td>`,
+      },
+      {
+        k: 'place',
+        l: 'Place',
+        w: 104,
+        fixW: 1,
+        tip: 'Where (the ZINTC1 functional location): the workshop, the fuel station …',
+        v: (r) => r.n.place || '',
+        h: (r) => `<td class="help" dir="auto" title="${esc(r.n.place || '')}">${esc(r.n.place || '')}</td>`,
       }
     );
   cols.push(
@@ -1903,13 +1940,13 @@ function unsDef() {
       v: (r) => (r.n.qty ? r.n.unit || '' : ''),
       h: (r) => `<td>${r.n.qty ? esc(r.n.unit || '') : ''}</td>`,
     },
-    numC('rate', 'Rate', 88, (r) => (r.n.qty ? r.n.tot / r.n.qty : 0), {
+    numC('rate', 'Rate', 84, (r) => (r.n.qty ? r.n.tot / r.n.qty : 0), {
       fixW: 1,
       noI: 1,
       h: (r) => `<td class="num">${r.n.qty ? fmt2(r.n.tot / r.n.qty) : ''}</td>`,
     }),
     numC('tot', 'Amount', 110, (r) => r.n.tot, { noI: 1, h: (r) => `<td class="num"><b>${fmt(r.n.tot)}</b></td>` }),
-    numC('in', 'Added', 86, (r) => r.n.on, {
+    numC('in', 'Added', 80, (r) => r.n.on, {
       noI: 1,
       fixW: 1,
       h: (r) => `<td class="num uadd">${r.n.on ? `<b>${fmt(r.n.on)}</b>` : '0'}</td>`,
@@ -2007,7 +2044,7 @@ function unsDef() {
       } else {
         x.g = esc(BK[n.b].id);
         x.otx = `<span dir="auto">${esc(n.desc || '')}</span>`;
-        x.desc = `<span class="gm">${plural(rs.length, 'line')}</span>`;
+        x.chg = `<span class="gm">${plural(rs.length, 'line')}</span>`;
       }
       return x;
     },
@@ -2016,7 +2053,7 @@ function unsDef() {
     rowCls: (r) => (r.n.st === 'n' ? 'uoff' : ''),
     foot: (rs) => ({
       [C ? 's' : 'otx']: plural(new Set(rs.map((r) => r.g)).size, C ? 'invoice' : 'order'),
-      desc: plural(rs.length, C ? 'service' : 'line'),
+      [C ? 'desc' : 'chg']: plural(rs.length, C ? 'service' : 'line'),
       tot: fmt(sum(rs, 'tot')),
       in: fmt(sum(rs, 'on')),
     }),
