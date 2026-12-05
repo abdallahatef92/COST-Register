@@ -1247,7 +1247,7 @@ document.addEventListener('click', async (e) => {
   ws.mergeCells(2, 1, 2, Math.min(nC, 8));
   const t2 = ws.getCell(2, 1);
   t2.value =
-    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${PM ? 'adjustments (not in CJI3 yet) in amber italics · the cut month in gold · To date shaded' : D.rpt && D.rpt.hint ? txt(D.rpt.hint) : D.xHint || ''}`.replace(
+    `${META.project}  ·  cut date ${cut}  ·  ${rows.length.toLocaleString('en-US')} rows  ·  CJI3 is the source  ·  ${PM ? 'adjustments (not in CJI3 yet) in amber italics · the cut month in gold · To date shaded' : D.rpt && D.rpt.hint ? txt(D.rpt.hint) : typeof D.xHint === 'function' ? D.xHint(rows) : D.xHint || ''}`.replace(
       /\s+·\s+$/,
       ''
     );
@@ -1318,7 +1318,9 @@ document.addEventListener('click', async (e) => {
         const n = Number(v) || 0;
         x.value =
           Math.abs(n) < 0.005
-            ? null
+            ? c.zero
+              ? 0
+              : null
             : c.sub === 'Qty' || c.k === 'qty'
               ? Math.round(n * 1000) / 1000
               : c.k === 'sh'
@@ -1331,7 +1333,7 @@ document.addEventListener('click', async (e) => {
         x.alignment = {
           horizontal: 'left',
           vertical: 'middle',
-          indent: j === 0 && o.i ? o.i : 0,
+          indent: j === 0 && o.i ? o.i : c.k === 'unit' ? 1 : 0, // Unit apart from the Qty before it
           readingOrder: /[؀-ۿ]/.test(String(v || '')) ? 'rtl' : 'ltr',
         };
         if (!isNum(c))
@@ -1376,7 +1378,18 @@ document.addEventListener('click', async (e) => {
   else {
     const G = new Map();
     rows.forEach((r) => (G.get(r.g) || G.set(r.g, []).get(r.g)).push(r));
-    let lastF = null;
+    // a month / group row adds the rows under it with SUBTOTAL(9,…): it skips the other subtotals and follows a filter in Excel
+    const sub = (r, a, b, rs) =>
+      cols.forEach((c, j) => {
+        if (!adds(c) || b < a) return;
+        const L = ws.getColumn(j + 1).letter,
+          t = rs.reduce((s2, x) => s2 + (Number(c.v(x)) || 0), 0);
+        ws.getRow(r).getCell(j + 1).value = { formula: `SUBTOTAL(9,${L}${a}:${L}${b})`, result: Math.round(t * 100) / 100 };
+      });
+    let lastF = null,
+      fRow = 0,
+      fRs = [];
+    const closeF = () => lastF !== null && sub(fRow, fRow + 1, rn - 1, fRs);
     const fo = [];
     if (D.fam)
       for (const g of G.keys()) {
@@ -1388,21 +1401,14 @@ document.addEventListener('click', async (e) => {
       if (D.fam) {
         const f = D.fam(g);
         if (f !== lastF) {
+          closeF();
           lastF = f;
-          put(
-            sums(
-              rows.filter((r) => D.fam(r.g) === f),
-              f,
-              D.xfCells &&
-                D.xfCells(
-                  f,
-                  rows.filter((r) => D.fam(r.g) === f)
-                )
-            ),
-            { b: 1, f: 'FFDCE5F2', fc: NAV, h: 20, top: 1 }
-          );
+          fRow = rn;
+          fRs = rows.filter((r) => D.fam(r.g) === f);
+          put(sums(fRs, f, D.xfCells && D.xfCells(f, fRs)), { b: 1, f: 'FFDCE5F2', fc: NAV, h: 20, top: 1 });
         }
       }
+      const gRow = rn;
       put(sums(G.get(g), txt(D.gLabel ? D.gLabel(g, G.get(g)) : g), D.xgCells && D.xgCells(g, G.get(g))), {
         b: 1,
         f: D.fam ? 'FFF4F7FB' : 'FFE8EEF7',
@@ -1413,7 +1419,9 @@ document.addEventListener('click', async (e) => {
         top: !D.fam,
       });
       G.get(g).forEach((r) => item(r, D.fam ? 2 : 1));
+      sub(gRow, gRow + 1, rn - 1, G.get(g));
     });
+    closeF();
   }
   if (tree) ws.properties.outlineLevelRow = D.fam ? 2 : 1; // the outline buttons 1 · 2 (· 3) in Excel
   // total
@@ -1424,9 +1432,8 @@ document.addEventListener('click', async (e) => {
     if (j === 0) x.value = 'TOTAL';
     else if (adds(c)) {
       const t = rows.reduce((s2, r) => s2 + (Number(c.v(r)) || 0), 0);
-      x.value = tree
-        ? Math.round(t * 100) / 100
-        : { formula: `SUBTOTAL(9,${ws.getColumn(j + 1).letter}${HR + 1}:${ws.getColumn(j + 1).letter}${rn - 1})`, result: t };
+      // SUBTOTAL skips the month / group subtotals above, so the lines count once – and it follows a filter in Excel
+      x.value = { formula: `SUBTOTAL(9,${ws.getColumn(j + 1).letter}${HR + 1}:${ws.getColumn(j + 1).letter}${rn - 1})`, result: t };
       x.numFmt = nf(c);
       x.alignment = { horizontal: 'right', vertical: 'middle' };
     }

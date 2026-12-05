@@ -2500,7 +2500,24 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 T = a.find((r) => r[0] === 'TOTAL') || [],
                 body = a.slice(5, a.indexOf(T)),
                 at = (l) => H.indexOf(l);
+              // month / invoice rows and TOTAL are SUBTOTAL(9,…): worked out as Excel does (other subtotals skipped) they give their value
+              const ws = wb.Sheets[wb.SheetNames[0]],
+                fs2 = Object.keys(ws).filter((k) => ws[k] && ws[k].f);
+              const subOk =
+                fs2.length > 0 &&
+                fs2.every((k) => {
+                  const m = /^SUBTOTAL\(9,([A-Z]+)(\d+):[A-Z]+(\d+)\)$/.exec(ws[k].f);
+                  if (!m) return false;
+                  let t = 0;
+                  for (let r = +m[2]; r <= +m[3]; r++) {
+                    const c = ws[m[1] + r];
+                    if (c && !c.f) t += Number(c.v) || 0;
+                  }
+                  return Math.abs(t - (Number(ws[k].v) || 0)) < 0.02;
+                });
               return {
+                sub: subOk && body.length > 0 && !!ws[X.utils.encode_cell({ r: 5, c: at('Amount') })].f,
+                hint: a[1] && /no filter – every line/.test(a[1][0]),
                 name: d.suggestedFilename(),
                 sheet: wb.SheetNames[0],
                 cols: JSON.stringify(H) === JSON.stringify(want.cols),
@@ -2516,14 +2533,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             {
               const E = await unsXl('pending_invoices.xlsx');
               ok(
-                'Pending subcontractor invoices › ⇩ Export: every column, a month row › an invoice row › its services, the Amount and the Added amount tie to the screen',
+                'Pending subcontractor invoices › ⇩ Export: every column, a month row › an invoice row › its services, the Amount and the Added amount tie to the screen; month / invoice rows and TOTAL are SUBTOTALs (follow an Excel filter)',
                 /^Pending_subcontractor_invoices_/.test(E.name) &&
                   E.sheet === 'Pending subcontractor invoices' &&
                   E.cols &&
                   E.rows &&
                   E.tot &&
                   E.add &&
-                  E.month,
+                  E.month &&
+                  E.sub &&
+                  E.hint,
                 JSON.stringify(E)
               );
             }
@@ -2547,7 +2566,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               const E = await unsXl('orders_not_settled.xlsx');
               ok(
                 'Orders not settled › ⇩ Export: Charge · Equipment / partner · Place on every line, the Amount ties to the screen',
-                /^Orders_not_settled_/.test(E.name) && E.sheet === 'Orders not settled' && E.cols && E.rows && E.tot && E.add && E.month,
+                /^Orders_not_settled_/.test(E.name) &&
+                  E.sheet === 'Orders not settled' &&
+                  E.cols &&
+                  E.rows &&
+                  E.tot &&
+                  E.add &&
+                  E.month &&
+                  E.sub,
                 JSON.stringify(E)
               );
             }

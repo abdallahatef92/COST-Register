@@ -1965,6 +1965,7 @@ function unsDef() {
     numC('tot', 'Amount', 110, (r) => r.n.tot, { noI: 1, h: (r) => `<td class="num"><b>${fmt(r.n.tot)}</b></td>` }),
     numC('in', 'Added', 80, (r) => r.n.on, {
       noI: 1,
+      zero: 1, // Excel: 0 (shown –), not an empty cell
       fixW: 1,
       h: (r) => `<td class="num uadd">${r.n.on ? `<b>${fmt(r.n.on)}</b>` : '0'}</td>`,
     })
@@ -2006,7 +2007,7 @@ function unsDef() {
   const tools =
     `<span class="seg"><button class="${md === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${md === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${md === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>` +
-    xpExport(); // the rows as filtered on screen, month › invoice / order › line (owner, 5.30)
+    xpExport('The rows as filtered and searched on screen, every column and the Added amount, as an Excel file – every group open'); // owner, 5.30
   const chips = () =>
     `<span class="xpt">${esc(unsTitle(V))}</span>` +
     (oldOut
@@ -2063,7 +2064,18 @@ function unsDef() {
       } else Object.assign(x, { g: BK[n.b].id, otx: n.desc || '', chg: plural(rs.length, 'line') });
       return x;
     },
-    xHint: `Add = Yes: in the cost · added ${R.unsInK[V] ? fmt(R.unsInK[V]) : 0} of ${fmt(allT)} · the rows as filtered on screen`,
+    // the subtitle of the Excel file: what Add means, the figures of the rows in it, and which filter / search chose them
+    xHint: (rs) => {
+      const on = rs.reduce((s, r) => s + r.n.on, 0),
+        fl = cols
+          .filter((c) => S0.f[c.k] && S0.f[c.k].set)
+          .map((c) => {
+            const v = [...S0.f[c.k].set];
+            return c.l + ' = ' + v.slice(0, 3).join(', ') + (v.length > 3 ? ' +' + (v.length - 3) : '');
+          });
+      if (q) fl.push('search "' + S0.q.trim() + '"');
+      return `Add: Yes = in the cost, Part = some of it · added ${on ? fmt(on) : 0} of ${fmt(rs.reduce((s, r) => s + r.n.tot, 0))} · ${fl.length ? 'filter: ' + fl.join(' · ') : 'no filter – every line'}`;
+    },
     gColor: (g) => {
       const n = nodeOf(g);
       return C ? grpCol(n.g) : tint(bkColor(n.b), 0.85);
