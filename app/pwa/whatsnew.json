@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.31",
+    "n": [
+      "Pending subcontractor invoices: Month › Type of works › Invoice › services – each type of works is a row in its colour with its invoices, Amount and Added; tick it to add that type of works of that month",
+      "Orders not settled: Month › Bucket › Order › lines, the same way",
+      "Every Add tick sits in one straight line in the Add column – month, type of works, invoice and line alike; only the names step in",
+      "An invoice with services in two types of works shows under each, with that type's services; the counts still count it once. The Excel export has the same levels"
+    ]
+  },
+  {
     "v": "5.30",
     "n": [
       "⇩ Export on Pending subcontractor invoices and on Orders not settled: an Excel file of the rows you see (filters and search apply), every column, the Amount and the Added amount",
