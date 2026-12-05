@@ -883,34 +883,28 @@ body.navfold header.top .brand .bl2{height:28px !important;width:auto}
 .utk.p{background:#BFD3FA;border-color:#2563EB}.utk.p:after{content:"";position:absolute;left:3.5px;top:6.5px;width:8px;height:2px;background:#1E40AF}
 .utk:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
 td.uckc{text-align:center}
-.t tr.ulvr0 td{background:#EEF3FB;font-weight:600}.t tr.ulvr1 td{background:#F8FAFD}
-.t tr.uoff td.num,.t tr.uoff td.ulv0,.t tr.uoff td.ulv1,.t tr.uoff td.ulv2{color:#6B7280}
+.t tr.uoff td.num{color:#6B7280}
 td.uadd{color:#375623}
 .ulate{display:inline-block;white-space:nowrap;border-radius:10px;padding:0 8px;margin-left:8px;font-size:11.5px;font-weight:700;line-height:18px}
 .ulate.u3{background:#FDECEC;color:#B42318}.ulate.u1{background:#FEF0DC;color:#92400E}.ulate.u0{background:#EEF0F3;color:#374151}
 .uage{display:inline-flex;height:22px;width:330px;border-radius:6px;overflow:hidden;font-size:11.5px;font-weight:600;vertical-align:middle;margin-left:6px}
 .uage span{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
 .uage .u0{background:#E5E7EB;color:#1F2937}.uage .u1{background:#F59E0B;color:#3B2600}.uage .u3{background:#B42318;color:#fff}
-.utg{width:22px;height:22px;line-height:18px;padding:0;font-size:14px;vertical-align:middle;margin-right:6px}
 td.uckc{cursor:pointer}
 #bkbar .uage{flex:1;width:auto;max-width:none;margin-left:10px} #bkbar .ulate{margin-left:12px}
 #bkbar .uage span{min-width:max-content}
-/* v5.26: the month row stands out, the levels under it step in, a type of works keeps its colour */
-.uind{display:inline-block;flex-shrink:0}
-.t tr.ulvr0 td{background:#1F3864;color:#fff;font-weight:700;font-size:13.5px;border-top:2px solid #0F1F3D;height:34px}
-.t tr.ulvr0 td.num,.t tr.uoff.ulvr0 td.num,.t tr.uoff.ulvr0 td.ulv0{color:#fff}
-.t tr.ulvr0 td.uadd{color:#B7E4C7}
-.t tr.ulvr0 .utg{background:#2F4A7E;color:#fff;border-color:#6F86B5}
-.t tr.ulvr0 .utk:not(.y){border-color:#fff}
-.t tr.ulvr0 .ulate.u0{background:#E5E7EB}
-/* v5.28: one table – the month row dark, every other row white (no colour bands); a type of works / bucket is a chip in its column */
-.t tr.ulvr1 td,.t tr.ulvr2 td,.t tr.ulvr3 td{background:#fff}
-.t tr.ulvr1 td{font-weight:600;border-top:1px solid #E3E8F0}
-.t tr.uleafr td{background:#FAFBFD;color:#374151;font-size:12.5px;font-weight:400}
-.t td.uleaf{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:18px} .t td.uleaf b{font-weight:600}
+/* v5.29: a flat list like Coding – the month row dark, the invoice / order a group row in its type-of-works colour, every line full */
+#pg-tbl.darkf .t tr.grp.fam td{background:#1F3864;color:#fff;font-weight:700;border-top:2px solid #0F1F3D}
+#pg-tbl.darkf .t tr.grp.fam .gm,#pg-tbl.darkf .t tr.grp.fam .tg{color:#DCE6F5} #pg-tbl.darkf .t tr.grp.fam td.num{color:#fff}
+#pg-tbl.darkf .t tr.grp.fam .utk:not(.y){border-color:#fff} #pg-tbl.darkf .t tr.grp.fam .ulate.u0{background:#E5E7EB}
+#pg-tbl.darkf .t tr.grp.sub td .gl{padding-left:0} #pg-tbl.darkf .t tr.grp .gl .utk{margin-right:2px}
+#pg-tbl.darkf td.uckc{text-align:left;padding-left:8px}
+#pg-tbl.darkf .t tr.grp td+td{overflow:hidden;text-overflow:ellipsis} #pg-tbl.darkf .t tr.it td.ust{font-weight:500}
+.t td.um.u3{color:#B42318} .t td.um.u1{color:#92400E}
 .t td.uwrap{white-space:normal;line-height:1.25;overflow-wrap:anywhere}
+.udot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle;flex:none}
 .ugc{display:inline-flex;align-items:center;gap:6px;max-width:100%;border-radius:6px;padding:1px 8px 1px 6px;background:var(--ub,#F3F4F6);font-weight:500;white-space:normal;line-height:1.3;vertical-align:middle} .ugc i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--ud,#9CA3AF)}
-.t td.ust{font-weight:600} .t td.ust.ap{color:#15803D} .t td.ust.na{color:#B45309} .t td.ust.mx{color:#7F6000}
+.t .ust{font-weight:600} .t .ust.ap{color:#15803D} .t .ust.na{color:#B45309} .t .ust.mx{color:#7F6000}
 /* Adjustment lines: the KPI cards (one per group) and the group rows dark */
 #bkbar .akr{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch;width:100%}
 .akc{display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:150px;padding:6px 12px;border:1px solid #DCE3EE;border-radius:9px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:#1F2937}

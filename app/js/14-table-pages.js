@@ -1645,8 +1645,6 @@ const ucDeep = (hex) => {
   if (d) H = (mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
   return `hsl(${Math.round(H < 0 ? H + 360 : H)} ${d ? 55 : 0}% 50%)`;
 };
-// how far the tree opens at first: down to the order (orders) / the invoice (subcontractors)
-const unsDepth = (V) => (V === 'o' ? 1 : 2);
 // the tree of what is not in CJI3 yet, for the view open now (owner, 5.28): invoices month › subcontractor › invoice › service,
 // orders month › order › line. The type of works / bucket, the PO and the status are columns you filter, not levels.
 // Every node keeps the values of its lines in each filter column (a month: every type of works in it …), so a filter keeps a
@@ -1763,209 +1761,178 @@ const unsToggle = (k) => unsTick(String(k));
 function unsDef() {
   if (!R.unsMk[ST.unsView].size) ST.unsView = ST.unsView === 'o' ? 'c' : 'o';
   const V = ST.unsView,
+    C = V === 'c',
     T = (R.unsT = unsTree(V)),
     S0 = vs(),
-    D = unsDepth(V); // opens down to the order (orders) / the invoice (subcontractors)
-  if (!S0.uf) {
-    S0.uf = new Set(); // folded, above the default depth
-    S0.uo = new Set(); // opened, at or below the default depth
-  }
-  const isOpen = (n) => (n.lv < D ? !S0.uf.has(n.key) : S0.uo.has(n.key));
-  const q = S0.q.trim().toLowerCase(),
-    hit = q ? new Set() : null;
-  if (q) {
-    const look = (n, up) => {
-      const path = [...up, n.key];
-      if (n.sq.includes(q)) path.forEach((k) => hit.add(k));
-      n.kids.forEach((c) => look(c, path));
-    };
-    T.roots.forEach((n) => look(n, []));
-  }
+    q = S0.q.trim().toLowerCase();
+  // a flat list like Coding (owner, 5.29): one row per service of an invoice (orders: per order line), every column filled and
+  // filtered with ▾; the invoice (order) is the group row above its lines, the month the dark row above them
   const rows = [];
-  const walk = (n) => {
-    if (hit && !hit.has(n.key)) return;
-    rows.push(n);
-    if (n.leaf || (!hit && !isOpen(n))) return;
-    n.kids.forEach(walk);
-  };
-  T.roots.forEach(walk);
+  T.roots.forEach((m) =>
+    m.kids.forEach((a) =>
+      C
+        ? a.kids.forEach((inv) =>
+            inv.kids.forEach((n) => {
+              const st = unsSt(SRC[n.idx[0]]);
+              rows.push({
+                n,
+                m,
+                s: a,
+                inv,
+                st,
+                g: inv.key,
+                sq: [m.label, inv.label, a.label, n.g, inv.po, n.label, n.desc, st].join(' ').toLowerCase(),
+              });
+            })
+          )
+        : a.kids.forEach((n) =>
+            rows.push({ n, m, o: a, g: a.key, sq: [m.label, a.label, a.desc, BK[n.b].id, n.label, n.desc].join(' ').toLowerCase() })
+          )
+    )
+  );
   const ckL = {
     y: 'Added – click to leave it out',
     p: 'Partly added – click to add all of it',
     n: 'Left out – click to add it to the cost',
   };
-  const C = V === 'c',
+  const fig = (n, k) => (n.vis ? n.vis[k] : n[k]), // with a filter or a search on, a month / an invoice counts only the lines you see
     lvName = C ? ['month', 'subcontractor', 'invoice', 'service'] : ['month', 'order', 'line'],
-    leafLv = C ? 3 : 2,
-    cv = (k) => (r) => [...(r.cat[k] || [])], // a row's values for a filter: a month holds every subcontractor in it …
-    own = (r, lv, html) => (r.lv === lv ? html : ''), // a level's own value is shown on its own row only (a staircase, like a pivot)
-    fOn = () => Object.values(S0.f || {}).some((f) => f && f.set),
-    fig = (r, k) => (r.vis ? r.vis[k] : r[k]), // with a filter on, a row's figures count only the lines that pass it
-    nInv = (r) => (r.vis ? r.vis.inv.size : r.nCert), // …and so do the invoices
-    nLn = (r) => (r.vis ? r.vis.idx.length : r.idx.length);
-  const tgl = (r) =>
-    r.leaf || r.kids.length === 0
-      ? '<span class="tgl0"></span>'
-      : `<button class="tgl utg" data-unode="${esc(r.key)}" aria-expanded="${hit || isOpen(r) ? 'true' : 'false'}" aria-label="${hit || isOpen(r) ? 'Fold' : 'Open'} ${esc(r.label)}">${!hit && !isOpen(r) ? '+' : '−'}</button>`;
-  const chip = (r) => {
-    if (C) {
-      const g = r.g || '';
-      return `<span class="ugc" style="--ub:${grpCol(g)};--ud:${ucDeep(grpCol(g))}" title="${esc(g)}"><i></i><span dir="auto">${esc(g)}</span></span>`;
-    }
-    return `<span class="ugc" style="--ub:${tint(bkColor(r.b), 0.85)};--ud:${bkColor(r.b)}" title="${esc(BK[r.b].id)}"><i></i>${esc(BK[r.b].id)}</span>`;
-  };
-  const stOf = (r) => (r.src.size === 1 ? unsSt([...r.src][0]) : 'Mixed');
-  // the service of an invoice / the line of an order: its text runs across the columns above it (a row of its own, like a detail line)
-  const shown = (ks) => {
-    const on = new Set(((R.D && R.D.tree && R.D.cols) || cols).map((c) => c.k));
-    return ks.filter((k) => on.has(k)).length; // a column you hid is not spanned
-  };
-  const leafTxt = (r, ks) =>
-    `<td class="uleaf" colspan="${shown(ks)}" dir="auto" title="${esc(r.label + ' · ' + (r.desc || ''))}"><b>${esc(r.label)}</b> <span class="help">·</span> ${esc(r.desc || '')}</td>`;
+    tick = (n) => {
+      const s = fig(n, 'st');
+      return `<button class="utk ${s}" data-utk="${esc(n.key)}" role="checkbox" aria-checked="${s === 'y' ? 'true' : s === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[n.lv] + ' ' + n.label)}" title="${ckL[s]}"></button>`;
+    },
+    dot = (col) => `<i class="udot" style="background:${col}"></i>`,
+    tow = (g) => `${dot(ucDeep(grpCol(g)))}<span dir="auto">${esc(g)}</span>`,
+    bkt = (b) => `${dot(bkColor(b))}${esc(BK[b].id)}`,
+    late = (m) => `<span class="ulate ${unsLateC(m.late)}">${unsLateL(m.late)}</span>`,
+    sum = (rs, k) => rs.reduce((s, r) => s + r.n[k], 0);
   const cols = [
     {
       k: 'ck',
       l: 'Add',
-      w: 52,
+      w: 64,
+      fixW: 1,
       fz: 1,
       noI: 1,
       tip:
-        'Tick to add to the cost – a month, ' +
-        (C ? 'a subcontractor, an invoice or one service' : 'an order or one line') +
-        '; the levels below follow. With a filter on, a tick adds only the lines you see',
-      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[fig(r, 'st')],
-      h: (r) => {
-        const s = fig(r, 'st');
-        return `<td class="uckc" data-utk="${esc(r.key)}" title="${ckL[s]}"><button class="utk ${s}" data-utk="${esc(r.key)}" role="checkbox" aria-checked="${s === 'y' ? 'true' : s === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[r.lv] + ' ' + r.label)}" title="${ckL[s]}"></button></td>`;
-      },
+        'Tick to add to the cost – one line, ' +
+        (C ? 'an invoice (its row) or a month (the dark row)' : 'an order (its row) or a month (the dark row)') +
+        '. With a filter or a search on, a tick adds only the lines you see',
+      v: (r) => ({ y: 'Yes', p: 'Part', n: 'No' })[r.n.st],
+      h: (r) => `<td class="uckc">${tick(r.n)}</td>`,
     },
     {
       k: 'm',
       l: 'Month',
-      w: 128,
-      fixW: 1, // the month name spans Month and the next column on its dark row
+      w: 78,
+      fixW: 1,
       fz: 1,
-      tip: C ? 'Month › subcontractor › invoice › service: + opens a row, − folds it' : 'Month › order › line: + opens a row, − folds it',
-      v: cv('m'),
-      h: (r) =>
-        r.lv === 0
-          ? `<td class="ulv0" colspan="${shown(['m', 'g'])}"><span class="uind"></span>${tgl(r)}<b>${esc(r.label)}</b><span class="ulate ${unsLateC(r.late)}">${unsLateL(r.late)}</span></td>`
-          : `<td class="ulv${r.lv}"><span class="uind" style="width:${r.lv * 14}px"></span>${tgl(r)}</td>`,
+      noI: 1,
+      tip: 'The month of the ' + (C ? 'invoice' : 'order line') + ' – red: 3 months or more before the cut month',
+      v: (r) => r.m.label,
+      h: (r) => `<td class="help um ${unsLateC(r.m.late)}" title="${esc(unsLateL(r.m.late))}">${esc(r.m.label)}</td>`,
     },
-    {
-      k: 'g',
-      l: C ? 'Type of works' : 'Bucket',
-      w: 180,
-      v: cv('g'),
-      h: (r) => (r.lv === 0 ? '' : `<td class="uwrap">${own(r, 1, chip(r))}</td>`),
-    },
+    C
+      ? { k: 'inv', l: 'Invoice', w: 96, fixW: 1, fz: 1, v: (r) => r.inv.label, h: (r) => `<td class="help">${esc(r.inv.label)}</td>` }
+      : { k: 'o', l: 'Order', w: 112, fz: 1, v: (r) => r.o.label, h: (r) => `<td class="help">${esc(r.o.label)}</td>` },
   ];
   if (C)
     cols.push(
       {
-        k: 's',
-        l: 'Subcontractor',
-        w: 270,
-        v: cv('s'),
-        h: (r) =>
-          r.leaf
-            ? leafTxt(r, ['s', 'inv', 'po', 'st'])
-            : `<td class="uwrap" dir="auto" title="${esc(own(r, 1, r.label))}">${own(r, 1, `<b>${esc(r.label)}</b>`)}</td>`,
-      },
-      {
-        k: 'inv',
-        l: 'Invoice',
-        w: 100,
-        v: cv('inv'),
-        h: (r) =>
-          r.leaf
-            ? ''
-            : `<td>${own(r, 2, `<b>${esc(r.label)}</b>`)}${r.lv === 1 ? `<span class="help">${plural(nInv(r), 'invoice')}</span>` : ''}</td>`,
-      },
-      { k: 'po', l: 'PO', w: 104, v: cv('po'), h: (r) => (r.leaf ? '' : `<td>${own(r, 2, esc(r.po || ''))}</td>`) },
-      {
         k: 'st',
         l: 'Status',
-        w: 108,
-        v: cv('st'),
-        h: (r) => {
-          if (r.leaf) return '';
-          if (r.lv !== 2) return '<td></td>';
-          const a = stOf(r);
-          return `<td class="ust ${a === 'Not approved' ? 'na' : a === 'Mixed' ? 'mx' : 'ap'}">${esc(a)}</td>`;
-        },
+        w: 104,
+        fixW: 1,
+        v: (r) => r.st,
+        h: (r) => `<td class="ust ${r.st === 'Not approved' ? 'na' : 'ap'}">${esc(r.st)}</td>`,
+      },
+      {
+        k: 's',
+        l: 'Subcontractor',
+        w: 130,
+        fixW: 1,
+        v: (r) => r.s.label,
+        h: (r) => `<td class="help" dir="auto" title="${esc(r.s.label)}">${esc(r.s.label)}</td>`,
+      },
+      {
+        k: 'g',
+        l: 'Type of works',
+        w: 140,
+        fixW: 1,
+        v: (r) => r.n.g,
+        h: (r) => `<td class="help" title="${esc(r.n.g)}">${tow(r.n.g)}</td>`,
+      },
+      { k: 'po', l: 'PO', w: 94, fixW: 1, v: (r) => r.inv.po || '', h: (r) => `<td class="help">${esc(r.inv.po || '')}</td>` },
+      { k: 'svc', l: 'Service', w: 84, fixW: 1, v: (r) => r.n.label, h: (r) => `<td><b>${esc(r.n.label)}</b></td>` },
+      {
+        k: 'desc',
+        l: 'Description',
+        w: 142,
+        fixW: 1,
+        v: (r) => r.n.desc || '',
+        h: (r) => `<td dir="auto" title="${esc(r.n.desc || '')}">${esc(r.n.desc || '')}</td>`,
       }
     );
   else
     cols.push(
+      { k: 'g', l: 'Bucket', w: 120, v: (r) => BK[r.n.b].id, h: (r) => `<td class="help">${bkt(r.n.b)}</td>` },
       {
-        k: 'o',
-        l: 'Order',
-        w: 112,
-        v: cv('o'),
-        h: (r) => (r.leaf ? leafTxt(r, ['o', 'desc']) : `<td>${own(r, 1, `<b>${esc(r.label)}</b>`)}</td>`),
+        k: 'otx',
+        l: 'Order text',
+        w: 220,
+        v: (r) => r.o.desc || '',
+        h: (r) => `<td class="help" dir="auto" title="${esc(r.o.desc || '')}">${esc(r.o.desc || '')}</td>`,
       },
+      { k: 'dt', l: 'Date', w: 92, v: (r) => r.n.label, h: (r) => `<td>${esc(r.n.label)}</td>` },
       {
         k: 'desc',
-        l: 'Description',
-        w: 330,
-        noI: 1,
-        v: (r) => r.desc || '',
-        h: (r) => (r.leaf ? '' : `<td dir="auto" class="uwrap" title="${esc(r.desc || '')}">${own(r, 1, esc(r.desc || ''))}</td>`),
+        l: 'Line text',
+        w: 240,
+        v: (r) => r.n.desc || '',
+        h: (r) => `<td dir="auto" title="${esc(r.n.desc || '')}">${esc(r.n.desc || '')}</td>`,
       }
     );
   cols.push(
-    numC('qty', 'Qty', 88, (r) => (r.leaf ? r.qty || 0 : 0), {
-      noI: 1,
-      h: (r) => `<td class="num">${r.leaf && r.qty ? fq(r.qty) : ''}</td>`,
-    }),
+    numC('qty', 'Qty', 88, (r) => r.n.qty || 0, { noI: 1, fixW: 1, h: (r) => `<td class="num">${r.n.qty ? fq(r.n.qty) : ''}</td>` }),
     {
       k: 'unit',
       l: 'Unit',
-      w: 52,
+      w: 64,
+      fixW: 1,
       noI: 1,
-      v: (r) => (r.leaf ? r.unit || '' : ''),
-      h: (r) => `<td>${r.leaf && r.qty ? esc(r.unit || '') : ''}</td>`,
+      v: (r) => (r.n.qty ? r.n.unit || '' : ''),
+      h: (r) => `<td>${r.n.qty ? esc(r.n.unit || '') : ''}</td>`,
     },
-    numC('rate', 'Rate', 90, (r) => (r.leaf && r.qty ? r.tot / r.qty : 0), {
+    numC('rate', 'Rate', 88, (r) => (r.n.qty ? r.n.tot / r.n.qty : 0), {
+      fixW: 1,
       noI: 1,
-      h: (r) => `<td class="num">${r.leaf && r.qty ? fmt2(r.tot / r.qty) : ''}</td>`,
+      h: (r) => `<td class="num">${r.n.qty ? fmt2(r.n.tot / r.n.qty) : ''}</td>`,
     }),
-    numC(C ? 'nCert' : 'ln', C ? 'Invoices' : 'Lines', 74, (r) => (C ? nInv(r) : nLn(r)), {
+    numC('tot', 'Amount', 110, (r) => r.n.tot, { noI: 1, h: (r) => `<td class="num"><b>${fmt(r.n.tot)}</b></td>` }),
+    numC('in', 'Added', 86, (r) => r.n.on, {
       noI: 1,
-      h: (r) => `<td class="num">${r.leaf ? '' : C ? (r.lv === 0 ? nInv(r) : '') : nLn(r)}</td>`,
-    }),
-    numC('tot', 'Amount', 114, (r) => fig(r, 'tot'), { noI: 1, h: (r) => `<td class="num"><b>${fmt(fig(r, 'tot'))}</b></td>` }),
-    numC('in', 'Added', 114, (r) => fig(r, 'on'), {
-      noI: 1,
-      h: (r) => `<td class="num uadd">${fig(r, 'on') ? `<b>${fmt(fig(r, 'on'))}</b>` : '0'}</td>`,
+      fixW: 1,
+      h: (r) => `<td class="num uadd">${r.n.on ? `<b>${fmt(r.n.on)}</b>` : '0'}</td>`,
     })
   );
-  // with a filter or a search on: every row's figures, counts and tick take only the lines that pass (a tick adds what you see);
-  // a search for a subcontractor / an invoice / an order takes all of its lines (5.28)
+  // with a filter or a search on: a month's / an invoice's figures and tick take only the lines that pass (a tick adds what you see)
   R.unsVis = null;
   T.nodes.forEach((n) => delete n.vis);
-  if (fOn() || q) {
+  if (Object.values(S0.f || {}).some((f) => f && (f.set || f.q)) || q) {
     R.unsVis = new Map();
-    const pass = (n) => cols.every((c) => passF(c, n, S0.f[c.k])),
-      qOk = (n, up) => !q || n.sq.includes(q) || up.some((a) => a.sq.includes(q));
-    const mark = (n, up) => {
-      if (n.leaf) {
-        if (!pass(n) || !qOk(n, up)) return;
-        [...up, n].forEach((a) => {
-          const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
-          if (C) v.inv.add(up[2] ? up[2].key : n.key);
-          n.idx.forEach((i) => {
-            v.idx.push(i);
-            v.tot += R.amt[i];
-            if (R.inc[i]) v.on += R.amt[i];
-          });
+    rows.forEach((r) => {
+      if (!cols.every((c) => passF(c, r, S0.f[c.k])) || (q && !r.sq.includes(q))) return;
+      [r.m, r.s, r.inv, r.o, r.n].forEach((a) => {
+        if (!a) return;
+        const v = a.vis || (a.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
+        if (C) v.inv.add(r.inv.key);
+        r.n.idx.forEach((i) => {
+          v.idx.push(i);
+          v.tot += R.amt[i];
+          if (R.inc[i]) v.on += R.amt[i];
         });
-        return;
-      }
-      n.kids.forEach((c) => mark(c, [...up, n]));
-    };
-    T.roots.forEach((n) => mark(n, []));
+      });
+    });
     T.nodes.forEach((n) => {
       const v = n.vis || (n.vis = { idx: [], tot: 0, on: 0, inv: new Set() });
       const y = v.idx.filter((i) => R.inc[i]).length;
@@ -1981,13 +1948,9 @@ function unsDef() {
   });
   const oldOut = T.roots.find((n) => n.late > 0 && n.st !== 'y');
   const allT = T.roots.reduce((s, n) => s + n.tot, 0),
-    m = (C ? ST.unsc : ST.uns).mode,
-    lvB = (C ? ['Months', 'Subcontractors', 'Invoices', 'Services'] : ['Months', 'Orders', 'Lines'])
-      .map((l, i) => `<button data-ulv="${i}" class="${S0.ulv === i ? 'on' : ''}">${l}</button>`)
-      .join('');
+    md = (C ? ST.unsc : ST.uns).mode;
   const tools =
-    `<span class="seg"><button class="${m === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${m === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${m === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
-    ` <span class="help">Open to</span><span class="seg" title="Open the tree down to this level">${lvB}</span>` +
+    `<span class="seg"><button class="${md === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${md === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${md === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>`;
   const chips = () =>
     `<span class="xpt">${esc(unsTitle(V))}</span>` +
@@ -2004,20 +1967,58 @@ function unsDef() {
           .map((x) => `<span class="${x[0]}" style="flex:${Math.max(Math.abs(x[2]), allT * 0.18)}">${x[1]} · ${fmtM(x[2])}</span>`)
           .join('')}</span>`
       : '');
-  const sumR = (k) => T.roots.reduce((s, n) => s + fig(n, k), 0);
+  const nodeOf = (g) => T.nodes.get(String(g).replace(/^F:/, ''));
   return {
     cols,
     rows,
     search: true,
-    tree: true,
+    groups: true,
+    darkFam: true,
+    wrapTools: true,
+    gSpanK: C ? 'inv' : 'o',
+    fam: (g) => g.split('|')[0],
+    gTick: (g) => tick(nodeOf(g)),
+    fLabel: (f) => {
+      const m = nodeOf(f);
+      return `<b>${esc(m.label)}</b>${late(m)}`;
+    },
+    gLabel: (g) => `<b>${esc(nodeOf(g).label)}</b>`,
+    gColor: (g) => {
+      const n = nodeOf(g);
+      return C ? grpCol(n.g) : tint(bkColor(n.b), 0.85);
+    },
+    gCells: (g, rs) => {
+      const n = nodeOf(g),
+        on = sum(rs, 'on'),
+        x = { tot: `<b>${fmt(sum(rs, 'tot'))}</b>`, in: on ? `<b>${fmt(on)}</b>` : '0' };
+      if (!n.lv) {
+        const ni = new Set(rs.map((r) => r.g)).size;
+        x[C ? 's' : 'g'] = `<span class="gm">${plural(ni, C ? 'invoice' : 'order')}</span>`;
+        return x;
+      }
+      if (C) {
+        const st = new Set(rs.map((r) => r.st)),
+          a = st.size === 1 ? [...st][0] : 'Mixed';
+        x.st = `<span class="ust ${a === 'Not approved' ? 'na' : a === 'Mixed' ? 'mx' : 'ap'}">${esc(a)}</span>`;
+        x.s = `<b dir="auto">${esc(rs[0].s.label)}</b>`;
+        x.g = `<span dir="auto">${esc(n.g)}</span>`;
+        x.po = esc(n.po || '');
+        x.desc = `<span class="gm">${plural(rs.length, 'service')}</span>`;
+      } else {
+        x.g = esc(BK[n.b].id);
+        x.otx = `<span dir="auto">${esc(n.desc || '')}</span>`;
+        x.desc = `<span class="gm">${plural(rs.length, 'line')}</span>`;
+      }
+      return x;
+    },
     extraTools: tools,
     chips,
-    rowCls: (r) => 'ulvr' + r.lv + (r.leaf ? ' uleafr' : '') + (fig(r, 'st') === 'n' ? ' uoff' : ''),
-    foot: () => ({
-      m: 'TOTAL',
-      [C ? 'nCert' : 'ln']: fmt(T.roots.reduce((s, n) => s + (C ? nInv(n) : nLn(n)), 0)),
-      tot: fmt(sumR('tot')),
-      in: fmt(sumR('on')),
+    rowCls: (r) => (r.n.st === 'n' ? 'uoff' : ''),
+    foot: (rs) => ({
+      [C ? 's' : 'otx']: plural(new Set(rs.map((r) => r.g)).size, C ? 'invoice' : 'order'),
+      desc: plural(rs.length, C ? 'service' : 'line'),
+      tot: fmt(sum(rs, 'tot')),
+      in: fmt(sum(rs, 'on')),
     }),
   };
 }
@@ -2026,34 +2027,9 @@ document.addEventListener(
   (e) => {
     if (ST.tab !== 'uns') return;
     const t = e.target.closest('[data-utk]');
-    if (t) {
-      e.stopPropagation();
-      unsTick(t.dataset.utk);
-      return;
-    }
-    const f = e.target.closest('[data-unode]'),
-      lv = e.target.closest('[data-ulv]');
-    if (!f && !lv) return;
-    e.stopPropagation();
-    const S0 = vs(),
-      D = unsDepth(ST.unsView);
-    if (f) {
-      const n = R.unsT.nodes.get(f.dataset.unode),
-        s = n.lv < D ? S0.uf : S0.uo;
-      s.has(n.key) ? s.delete(n.key) : s.add(n.key);
-      S0.ulv = undefined;
-    } else {
-      // open the tree down to a level: the nodes above it open, the rest folded
-      const L0 = +lv.dataset.ulv;
-      S0.ulv = L0;
-      S0.uf = new Set();
-      S0.uo = new Set();
-      R.unsT.nodes.forEach((n) => {
-        if (n.lv < D && n.lv >= L0) S0.uf.add(n.key);
-        if (n.lv >= D && n.lv < L0) S0.uo.add(n.key);
-      });
-    }
-    render();
+    if (!t) return;
+    e.stopPropagation(); // a tick on a group row does not fold it
+    unsTick(t.dataset.utk);
   },
   true
 );

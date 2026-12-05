@@ -613,7 +613,8 @@ function renderTable() {
   } else $('bkbar').style.display = 'none';
   $('pg-tbl').classList.toggle('xpind', ST.tab === 'xpm' && xpPage() === 'ind');
   $('pg-tbl').classList.toggle('darkg', !!D.darkGroups); // the group rows dark, like the months of Not in CJI3 yet
-  $('pg-tbl').classList.toggle('wrapt', !!D.tree); // a narrow screen: the tool row goes on two lines, nothing hidden off the edge
+  $('pg-tbl').classList.toggle('darkf', !!D.darkFam); // only the top rows (the months) dark
+  $('pg-tbl').classList.toggle('wrapt', !!D.tree || !!D.wrapTools); // a narrow screen: the tool row goes on two lines, nothing hidden off the edge
   $('bkbar').classList.toggle('tabbar', CODM || (ST.tab === 'sub' && ST.sub === 'po'));
   $('bkbar').classList.toggle('xpchips', !!D.chips);
   if (D.chips) {
@@ -844,7 +845,7 @@ function renderTable() {
               lab = D.fLabel(f, frs);
             tb.push(
               () =>
-                `<tr class="grp fam" data-g="F:${esc(f)}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${gck(D, rows, 'F:' + f)}<span class="tg">${ff ? '+' : '−'}</span>${lab}</span></td>${cols
+                `<tr class="grp fam" data-g="F:${esc(f)}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${D.gTick ? D.gTick('F:' + f) : gck(D, rows, 'F:' + f)}<span class="tg">${ff ? '+' : '−'}</span>${lab}</span></td>${cols
                   .slice(span - (D.sel ? 1 : 0))
                   .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
                   .join('')}</tr>`
@@ -860,7 +861,7 @@ function renderTable() {
             lab = D.gLabel(g, rs);
           tb.push(
             () =>
-              `<tr class="grp${D.fam ? ' sub' : ''}" data-g="${esc(g)}" style="--gc:${gc}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${gck(D, rows, g)}<span class="tg">${folded ? '+' : '−'}</span>${lab}</span></td>${cols
+              `<tr class="grp${D.fam ? ' sub' : ''}" data-g="${esc(g)}" style="--gc:${gc}"><td colspan="${span}" dir="ltr"${gFz(span)}><span class="gl">${D.gTick ? D.gTick(g) : gck(D, rows, g)}<span class="tg">${folded ? '+' : '−'}</span>${lab}</span></td>${cols
                 .slice(span - (D.sel ? 1 : 0))
                 .map((c) => `<td class="${c.num ? 'num' : ''}">${cells[c.k] ?? ''}</td>`)
                 .join('')}</tr>`
