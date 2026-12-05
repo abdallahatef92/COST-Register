@@ -960,6 +960,12 @@ header.top .tname{display:flex;flex-direction:column;justify-content:center;gap:
 header.top .tname b{font-size:15px;color:#fff;font-weight:700}
 header.top .tname small{margin:0;font-size:12.5px;color:#FFD966;font-weight:700}
 header.top .mods{margin-left:8px}
-header.top .asv.red .asl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} header.top .asv.red:focus-visible{outline:2px solid #fff;outline-offset:2px}
+header.top .asv.red .asl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} header.top .asv.red .ash{font-size:12.5px;font-weight:700;margin-left:5px} header.top .asv.red:focus-visible{outline:2px solid #fff;outline-offset:2px}
 header.top .asv.red{padding:4px 9px;font-size:15px;max-width:none}
-@media (max-width:1320px){header.top .tname b{display:none} header.top .tname small{font-size:14px} header.top .brand{padding:0 4px} header.top .mod{padding:6px 7px;gap:5px}}
+@media (max-width:1320px){header.top .tname b{display:none} header.top .tname small{font-size:14px} header.top .brand{padding:0 4px} header.top .mod{padding:0 8px !important;gap:5px}}
+
+/* 5.341 the project in a gold rounded frame; the save button says Not saved beside its ⚠ (owner) */
+header.top .tname small{align-self:flex-start;border:1px solid rgba(255,217,102,.6);border-radius:4px;padding:0 6px;line-height:1.3;letter-spacing:.06em;cursor:default}
+header.top .asv.red{height:40px;box-sizing:border-box;border:1.5px solid #DC2626;min-width:40px;justify-content:center}
+@media (max-width:1320px){header.top .asv.red .ash{display:none}}
+@media (max-width:1400px){header.top .mod{padding:0 9px !important}}
