@@ -197,7 +197,7 @@ function codAllDef() {
       fz: 1,
       v: (r) => itemCode(r.it),
       h: (r) =>
-        `<td title="${esc(BK[r.it.bi].id + ' · ' + itemCode(r.it))}"><i class="bkdot" style="background:${bkColor(r.it.bi)}"></i><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+        `<td title="${esc(BK[r.it.bi].id + ' · ' + itemCode(r.it))}"><i class="bkdot" style="background:${bkColor(r.it.bi)}"></i><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a></td>`,
     },
     {
       k: 'ds',
@@ -313,7 +313,7 @@ function pageDef() {
           lab === 'Unit'
             ? `<td>${r.it.vals[j] ? `<span class="u" style="background:${unitCol(r.it.vals[j])}">${esc(r.it.vals[j])}</span>` : ''}</td>`
             : j === (bi === MATI ? 3 : isSub(bi) ? 1 : 0)
-              ? `<td title="${esc(r.it.vals[j])}"><a class="lk open">${esc(r.it.vals[j])}</a></td>`
+              ? `<td title="${esc(r.it.vals[j])}"><a class="lk open" title="Open its CJI3 lines">${esc(r.it.vals[j])}</a></td>`
               : `<td dir="auto" title="${esc(r.it.vals[j])}">${esc(r.it.vals[j])}</td>`,
         fz: j <= (bi === MATI ? 3 : isSub(bi) ? 1 : 0) ? 1 : 0,
       });
@@ -590,7 +590,7 @@ function pageDef() {
           l: 'Item',
           w: 130,
           v: (r) => itemCode(r.it),
-          h: (r) => `<td title="${esc(itemCode(r.it))}"><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+          h: (r) => `<td title="${esc(itemCode(r.it))}"><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a></td>`,
         },
         {
           k: 'desc',
@@ -616,7 +616,7 @@ function pageDef() {
         w: 110,
         fz: 1,
         v: (r) => itemCode(r.it),
-        h: (r) => `<td><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+        h: (r) => `<td><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a></td>`,
       });
       if (itemDesc(b.items[0]) !== '' || bi === MATI || isSub(bi))
         lead.push({
@@ -1473,7 +1473,13 @@ function subDef() {
         v: (r) => subOf('supn', r.x.po),
         h: (r) => `<td dir="auto" class="help">${esc(subOf('supn', r.x.po))}</td>`,
       },
-      { k: 'svc', l: 'Service', w: 96, v: (r) => r.it.vals[1], h: (r) => `<td><a class="lk open">${esc(r.it.vals[1])}</a></td>` },
+      {
+        k: 'svc',
+        l: 'Service',
+        w: 96,
+        v: (r) => r.it.vals[1],
+        h: (r) => `<td><a class="lk open" title="Open its CJI3 lines">${esc(r.it.vals[1])}</a></td>`,
+      },
       {
         k: 'desc',
         l: 'Description',
@@ -2202,7 +2208,7 @@ function depDef() {
       w: 190,
       fz: 1,
       v: (r) => itemCode(r.it),
-      h: (r) => `<td><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+      h: (r) => `<td><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a></td>`,
     },
     {
       k: 'inc',

@@ -2,6 +2,7 @@
 'use strict';
 // Release checks for the Cost Register Tool – run before every release:  npm test   (runs both projects)
 //   node test/run.js [--set suth|sbay] [--quick: skip 9 Excel export and 10 start-page build] [--only 7e,8: run only these sections (1–4 always run)]
+//   11 smaller screens · 12 a SAP file left out · 13 accessibility (5.342) – part of the quick set
 //                    [--built: the Tool is already built (test/all.js builds it once)] [--update: rewrite that set's expected figures]
 //   npm test = test/all.js: both projects at the same time
 // Data: test/data (SUTH) and test/data-sbay (SBAY) = MASKED copies of the SAP files (tools/mask-sap.js): names and texts replaced, every number kept.
@@ -82,7 +83,11 @@ const eq = (name, got, want, tol = 0.01) =>
     typeof want === 'number' ? Math.abs(got - want) <= tol : JSON.stringify(got) === JSON.stringify(want),
     `got ${JSON.stringify(got)}, expected ${JSON.stringify(want)}`
   );
+const TIMES = []; // seconds per section – printed at the end, slowest first
 const head = (s) => {
+  const now = Date.now();
+  if (TIMES.length) TIMES[TIMES.length - 1].s = (now - TIMES[TIMES.length - 1].t) / 1000;
+  TIMES.push({ name: s, t: now, s: 0 });
   section = s;
   console.log('\n' + s);
 };
@@ -4319,6 +4324,197 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await c.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }
+  // every page of the Tool, one by one, as section 6 opens them: fn(label) runs on each (11–13)
+  const eachPage = async (q, fn) => {
+    for (const s of await q.evaluate(() => __SECS())) {
+      await q.evaluate((x) => __GO(x), s);
+      await q.waitForTimeout(250);
+      const side = await q.$$eval('#side [data-gt]', (x) => [
+        ...new Set(x.map((y) => [y.dataset.gt, y.dataset.bk || '', y.dataset.uv || '', y.dataset.sv || ''].join('|'))),
+      ]);
+      for (const k of side.length ? side : ['']) {
+        if (k) {
+          const [gt, bk, uv, sv] = k.split('|');
+          await q.$eval(
+            `#side [data-gt="${gt}"]${bk ? `[data-bk="${bk}"]` : ''}${uv ? `[data-uv="${uv}"]` : ''}${sv ? `[data-sv="${sv}"]` : ''}`,
+            (x) => x.click()
+          );
+          await q.waitForTimeout(200);
+        }
+        await fn(s + (k ? ' › ' + k.split('|').filter(Boolean).join(' · ') : ''));
+      }
+    }
+  };
+
+  if (RUN('11')) {
+    head('11. Smaller screens: the top bar and the title row fit, nothing runs off the side (1280 · 1366 · 1440)');
+    for (const w of [1280, 1366, 1440]) {
+      const { ctx: c, p: q } = await open(APP, { viewport: { width: w, height: 768 } });
+      const bad = [];
+      for (const m of await q.$$eval('#mods [data-mod]', (x) => x.map((y) => y.dataset.mod))) {
+        await q.evaluate((k) => document.querySelector(`#mods [data-mod="${k}"]`).click(), m);
+        await q.waitForTimeout(400);
+        const r = await q.evaluate(() => {
+          const bx = (s) => {
+              const e = document.querySelector(s);
+              return e && e.offsetParent !== null ? e.getBoundingClientRect() : null;
+            },
+            W = innerWidth,
+            out = [],
+            mods = [...document.querySelectorAll('#mods [data-mod]')].map((e) => e.getBoundingClientRect()),
+            cut = bx('header.top .cut'),
+            asv = bx('#hasv .asv'),
+            hd = bx('header.top'),
+            cmd = bx('#cmdbar'),
+            h2 = bx('#phd .r1 h2');
+          if (cut && mods.length && Math.max(...mods.map((r) => r.right)) > cut.left + 1) out.push('modules run under the cut date');
+          if (cut && asv && cut.right > asv.left + 1) out.push('cut date runs under the save button');
+          if (asv && asv.right > W + 1) out.push('save button off the screen');
+          if (hd && hd.height > 60) out.push('top bar on two lines (' + Math.round(hd.height) + 'px)');
+          if (cmd && cmd.right > W + 1) out.push('Undo / Export / Next off the screen');
+          if (cmd && h2 && h2.right > cmd.left + 1) out.push('the buttons cover the page title');
+          if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways');
+          return out.join(', ');
+        });
+        if (r) bad.push(m + ': ' + r);
+      }
+      ok(`${w}px: every module – nothing overlaps, nothing off the screen`, !bad.length, bad.join(' | '));
+      await c.close();
+    }
+  }
+
+  if (RUN('12')) {
+    head('12. A SAP file left out (no ZSCPRG01): every page still opens, the PO register says which file to add');
+    const o2 = { ...o };
+    delete o2.zscprg01;
+    const D2 = toAppData(await prepare(o2), o2),
+      APP2 = path.join(OUT, 'test_app_no_zscprg01.html');
+    ok('built without ZSCPRG01 (no subcontractor invoice detail)', D2.SUB === null);
+    fs.writeFileSync(APP2, require('../tools/build-app').page('const DATA0=' + JSON.stringify(D2) + ';'));
+    const { ctx: c, p: q } = await open(APP2),
+      e0 = errs.length,
+      bad = [];
+    eq('no ZSCPRG01: difference to CJI3 = 0', await q.evaluate(() => R.diff), 0);
+    await eachPage(q, async (lbl) => {
+      const n = errs.length;
+      const filled = await q.evaluate(() => {
+        const pg = document.querySelector('#pages .page.on');
+        return pg ? pg.innerText.trim().length : 0;
+      });
+      if (errs.length > n || filled <= 20) bad.push(lbl + (errs.length > n ? ': ' + errs.slice(n).join(' | ') : ': empty page'));
+    });
+    ok('no ZSCPRG01: every page opens with no error and is not empty', !bad.length, bad.slice(0, 5).join(' || '));
+    await navClick(q, '#nrep [data-ngo="sub:reg"]');
+    await q.waitForTimeout(400);
+    ok(
+      'no ZSCPRG01: PO register shows "Load ZSCPRG01 …" with the Update button – not the last page’s table',
+      await q.evaluate(
+        () =>
+          !document.getElementById('tblnone').hidden &&
+          document.getElementById('wrap').hidden &&
+          /Load ZSCPRG01/.test(document.getElementById('tblnone').textContent) &&
+          !!document.querySelector('#tblnone [data-subupd]')
+      )
+    );
+    ok('no ZSCPRG01: no JavaScript error', errs.length === e0, errs.slice(e0, e0 + 3).join(' | '));
+    errs.splice(e0); // reported here once, not again under Page errors
+    await c.close();
+  }
+
+  if (RUN('13')) {
+    head('13. Accessibility: every button, link and box has a name; the top bar works by keyboard');
+    const { ctx: c, p: q } = await open(APP, { viewport: { width: 1440, height: 900 } });
+    const noName = new Map(),
+      noAlt = new Set();
+    await eachPage(q, async (lbl) => {
+      const r = await q.evaluate(() => {
+        const vis = (e) => e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden',
+          nm = (e) =>
+            (e.getAttribute('aria-label') || e.getAttribute('title') || e.textContent || '').trim() ||
+            (e.querySelector('img[alt]') || {}).alt ||
+            '';
+        const bad = [...document.querySelectorAll('button,[role=button],a,select,input:not([type=hidden]),textarea')]
+          .filter(vis)
+          .filter((e) =>
+            /^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)
+              ? !(e.labels && e.labels.length) &&
+                !e.getAttribute('aria-label') &&
+                !e.getAttribute('title') &&
+                !e.getAttribute('placeholder')
+              : !nm(e)
+          )
+          .map((e) =>
+            e.outerHTML
+              .replace(/="[^"]*"/g, '')
+              .replace(/>[\s\S]*$/, '>')
+              .slice(0, 70)
+          );
+        const img = [...document.querySelectorAll('img')].filter(vis).filter((i) => !i.hasAttribute('alt')).length;
+        return { bad: [...new Set(bad)], img };
+      });
+      r.bad.forEach((b) => noName.has(b) || noName.set(b, lbl));
+      if (r.img) noAlt.add(lbl);
+    });
+    ok(
+      'every visible button, link, box and list on every page has a name (text, aria-label or title)',
+      !noName.size,
+      [...noName]
+        .slice(0, 6)
+        .map(([b, l]) => `${l}: ${b}`)
+        .join(' | ')
+    );
+    ok('every picture has alt text', !noAlt.size, [...noAlt].slice(0, 5).join(' | '));
+    const kb = await q.evaluate(() => {
+      const a = document.querySelector('#hasv .asv'),
+        u = document.getElementById('bUndo'),
+        r = document.getElementById('bRedo');
+      return {
+        save: !a || a.tagName === 'BUTTON' || a.hasAttribute('href') || a.tabIndex >= 0,
+        saveName: !a || !!(a.getAttribute('aria-label') || a.textContent.trim()),
+        icons: !!(u.getAttribute('aria-label') && r.getAttribute('aria-label')),
+      };
+    });
+    ok('the save warning in the top bar can be reached with Tab and has a name', kb.save && kb.saveName, JSON.stringify(kb));
+    ok('icon-only Undo / Redo have a spoken name', kb.icons);
+    {
+      // contrast (information, not a failure yet): visible text under 4.5 : 1 on the Summary
+      await q.evaluate(() => __GO('dash'));
+      await q.waitForTimeout(400);
+      const low = await q.evaluate(() => {
+        const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number),
+          lum = ([r, g, b]) => {
+            const f = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+            return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+          },
+          bgOf = (e) => {
+            for (; e; e = e.parentElement) {
+              const c = rgb(getComputedStyle(e).backgroundColor);
+              if (c.length && (c.length < 4 || c[3] > 0.5)) return c;
+            }
+            return [255, 255, 255];
+          };
+        const seen = new Set();
+        let n = 0,
+          all = 0;
+        for (const e of document.querySelectorAll('#pages .page.on *, #phrow *')) {
+          if (!e.offsetParent || ![...e.childNodes].some((t) => t.nodeType === 3 && t.textContent.trim())) continue;
+          all++;
+          const a = lum(rgb(getComputedStyle(e).color)),
+            b = lum(bgOf(e)),
+            cr = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          if (cr < 4.5) {
+            n++;
+            seen.add(getComputedStyle(e).color);
+          }
+        }
+        return { n, all, colours: [...seen].slice(0, 6) };
+      });
+      console.log(
+        `  i  contrast (information): ${low.n} of ${low.all} text pieces on the Summary are under 4.5 : 1 – ${low.colours.join(', ')}`
+      );
+    }
+    await c.close();
+  }
   await browser.close();
   head('Page errors');
   ok('no JavaScript errors on any page', errs.length === 0, [...new Set(errs)].slice(0, 5).join(' | '));
@@ -4327,6 +4523,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     fs.writeFileSync(EXP, JSON.stringify(got, null, 1) + '\n');
     console.log('\n' + path.basename(EXP) + ' updated');
   }
+  if (TIMES.length) TIMES[TIMES.length - 1].s = (Date.now() - TIMES[TIMES.length - 1].t) / 1000;
+  console.log(
+    '\nTime per section (s): ' +
+      TIMES.filter((x) => x.s >= 1)
+        .sort((x, y) => y.s - x.s)
+        .map((x) => `${x.name.split(' ')[0].replace(/\.$/, '')} ${x.s.toFixed(0)}`)
+        .join(' · ')
+  );
   const bad = results.filter((r) => !r.pass);
   console.log(`\n${results.length - bad.length} passed · ${bad.length} failed · ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   if (bad.length) {

@@ -264,7 +264,7 @@ function xpReport() {
         fz: 1,
         v: (r) => itemCode(r.it) + ' ' + itemDesc(r.it),
         h: (r) =>
-          `<td title="${esc(itemDesc(r.it))}"><a class="lk open">${esc(itemCode(r.it))}</a> <span class="help" dir="auto">${esc(itemDesc(r.it))}</span></td>`,
+          `<td title="${esc(itemDesc(r.it))}"><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a> <span class="help" dir="auto">${esc(itemDesc(r.it))}</span></td>`,
       },
       codeCells('pkg'),
       codeCells('mnl'),

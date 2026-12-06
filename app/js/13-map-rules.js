@@ -626,16 +626,16 @@ function mrTabGl() {
             .join('')}</select></span>`,
     gOpt = (r) =>
       r.bucket === 'G&A'
-        ? `<select data-mrgg="${esc(r.g)}" class="${r.own ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
+        ? `<select data-mrgg="${esc(r.g)}" aria-label="Account group of ${esc(r.g)}" class="${r.own ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
         : '',
     cOpt = (r) =>
       r.ce === 'by name'
         ? '<span class="help" title="Inhouse Charge EQ: the cost element by the equipment name (Indirect tab)">by equipment name</span>'
         : mrIndB(r.bucket)
-          ? `<select data-mrgc="${esc(r.g)}" class="${r.ce ? '' : 'none'}"><option value="">${r.ce ? '– take off –' : '–'}</option>${ces.map((c) => `<option value="${esc(c)}"${c === r.ce ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`
+          ? `<select data-mrgc="${esc(r.g)}" aria-label="Indirect code of ${esc(r.g)}" class="${r.ce ? '' : 'none'}"><option value="">${r.ce ? '– take off –' : '–'}</option>${ces.map((c) => `<option value="${esc(c)}"${c === r.ce ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`
           : '',
     sel = (k, v, list, all) =>
-      `<select data-mrfl="${k}"><option value="">${all}</option>${list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+      `<select data-mrfl="${k}" aria-label="${esc(all)}"><option value="">${all}</option>${list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   return `<div class="mrlv"><b>GL list</b><span>every GL in this CJI3 and the built-in ones · its bucket, G&amp;A group and indirect cost element · change them here – a bucket you change is kept as your rule</span></div>
   <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${sel('fb', fb, [...new Set(rows.map((r) => r.bucket))].filter(Boolean).sort(), 'Every bucket')}${sel('fc', fc, ['(none)', ...ces.filter((c) => rows.some((r) => r.ce === c))], 'Every indirect code')}${sel('fa', fa, [...[...new Set(rows.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(rows.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${shown.length} of ${rows.length} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
   <table class="mrtb mrgl mrglg"><colgroup><col style="width:92px"><col><col style="width:196px"><col style="width:168px"><col style="width:92px"><col style="width:190px"><col style="width:64px"><col style="width:112px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Bucket</th><th>G&amp;A group</th><th>Indirect</th><th>Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${[

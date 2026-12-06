@@ -74,7 +74,7 @@ function ownDef() {
       w: 104,
       fz: 1,
       v: (r) => itemCode(r.it),
-      h: (r) => `<td><a class="lk open">${esc(itemCode(r.it))}</a></td>`,
+      h: (r) => `<td><a class="lk open" title="Open its CJI3 lines">${esc(itemCode(r.it))}</a></td>`,
     },
     {
       k: 'desc',
@@ -118,7 +118,7 @@ function ownDef() {
       h: (r) =>
         !r.o.yes
           ? '<td class="help">–</td>'
-          : `<td class="c"><input class="ownr${r.o.rate ? '' : ' miss'}" data-k="${esc(r.it.k)}" value="${r.o.rate || ''}" inputmode="decimal" placeholder="${r.o.sug ? r.o.sug : ''}"></td>`,
+          : `<td class="c"><input class="ownr${r.o.rate ? '' : ' miss'}" data-k="${esc(r.it.k)}" value="${r.o.rate || ''}" inputmode="decimal" aria-label="Your rate for ${esc(itemCode(r.it))}" placeholder="${r.o.sug ? r.o.sug : ''}"></td>`,
     },
     {
       k: 'sug',

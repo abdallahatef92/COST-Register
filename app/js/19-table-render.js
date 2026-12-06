@@ -809,7 +809,9 @@ function renderTable() {
   $('th').innerHTML =
     bandH +
     '<tr>' +
-    (D.sel ? `<th class="fz" style="left:0;top:${nb * HH}px;padding-right:6px"><input type="checkbox" id="all"></th>` : '') +
+    (D.sel
+      ? `<th class="fz" style="left:0;top:${nb * HH}px;padding-right:6px"><input type="checkbox" id="all" aria-label="Select every row"></th>`
+      : '') +
     cols
       .map(
         (c) =>
@@ -1003,7 +1005,7 @@ function rowHtml(D, r, gc) {
   const it = r.it,
     exc = r.i !== undefined ? !R.inc[r.i] : it && it.inc === 'No',
     k = it ? selKey(r) : '';
-  return `<tr class="it${sel.has(k) ? ' sel' : ''}${exc ? ' exc' : ''}${PIN.shown.has(r) ? ' pin' : ''}${D.rowCls ? ' ' + D.rowCls(r) : ''}" data-k="${k}" style="--gc:${r.gc || gc}">${D.sel ? `<td class="fz" style="left:0"><input type="checkbox" class="ck" ${sel.has(k) ? 'checked' : ''}></td>` : ''}${D.cols.map((c) => (R.fzL[c.k] !== undefined ? c.h(r).replace(/^<td( class="([^"]*)")?/, (m0, a1, cl) => `<td class="${cl || ''} fz${c.k === R.fzE ? ' fze' : ''}" style="left:${R.fzL[c.k]}px"`) : c.h(r))).join('')}</tr>`;
+  return `<tr class="it${sel.has(k) ? ' sel' : ''}${exc ? ' exc' : ''}${PIN.shown.has(r) ? ' pin' : ''}${D.rowCls ? ' ' + D.rowCls(r) : ''}" data-k="${k}" style="--gc:${r.gc || gc}">${D.sel ? `<td class="fz" style="left:0"><input type="checkbox" class="ck" aria-label="Select this row" ${sel.has(k) ? 'checked' : ''}></td>` : ''}${D.cols.map((c) => (R.fzL[c.k] !== undefined ? c.h(r).replace(/^<td( class="([^"]*)")?/, (m0, a1, cl) => `<td class="${cl || ''} fz${c.k === R.fzE ? ' fze' : ''}" style="left:${R.fzL[c.k]}px"`) : c.h(r))).join('')}</tr>`;
 }
 function renderVirtual() {
   // only the rows on screen are drawn (fast with thousands of rows)
