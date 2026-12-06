@@ -302,7 +302,7 @@ function renderProg() {
               : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`;
+    `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML =
     n >= 0

@@ -108,11 +108,64 @@ function checkRows() {
 const checkBad = (x) => (x[2] === 'abs' ? Math.abs(x[1]) >= 0.01 : x[2] === 'zero' ? x[1] !== 0 : false),
   nChkBad = () => checkRows().filter((x) => x[2] !== 'info' && checkBad(x)).length; // the reconciliation checks to look at (5.32)
 // 1 Update's badge: ! when it does not tie or a line has no bucket, else the checks to look at, else ✓ (owner, 5.32)
-const chkBadge = () => {
-  if (!(Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale())) return ['!', 'bad'];
-  const n = nChkBad();
-  return n ? [String(n), 'bad'] : ['✓', 'ok'];
+// why 1 Update is red, in plain words (5.345): [text, what fixes it]
+const chkWhy = () => {
+  const w = [],
+    st = mapStale(),
+    n = nChkBad();
+  if (Math.abs(R.diff) >= 0.01) w.push([`Difference to CJI3 ${fmt2(R.diff)} – the register does not tie to CJI3`, 'checks']);
+  if (META.unclassified)
+    w.push([`${META.unclassified.toLocaleString('en-US')} line${META.unclassified === 1 ? ' has' : 's have'} no bucket`, 'map']);
+  if (st)
+    w.push([
+      `${st.toLocaleString('en-US')} line${st === 1 ? ' was' : 's were'} sorted with older rules – the current rules put ${st === 1 ? 'it' : 'them'} in another bucket`,
+      'rebuild',
+    ]);
+  if (n) w.push([`${n} check${n === 1 ? '' : 's'} to look at in All checks`, 'checks']);
+  return w;
 };
+const chkBadge = () => {
+  const why = chkWhy()
+    .map((x) => x[0])
+    .join(' · ');
+  if (!(Math.abs(R.diff) < 0.01 && !META.unclassified && !mapStale())) return ['!', 'bad', why];
+  const n = nChkBad();
+  return n ? [String(n), 'bad', why] : ['✓', 'ok', 'Every line ties to CJI3 and every check is OK'];
+};
+// the SAP files kept in the data file: a CJI3 is needed to rebuild (a data file made before v3.4 has none)
+const keptCji3 = () => !!DBF.db && dbBuildFiles(latestId()).some((f) => f.role !== 'replaced' && f.kind === 'cji3');
+// the red line on top of 1 Update: why it is red and the button that fixes it
+const chkWhyBar = () => {
+  const w = chkWhy();
+  if (!w.length) return '';
+  const k = new Set(w.map((x) => x[1])),
+    canRe = keptCji3(),
+    bt =
+      (k.has('rebuild') || k.has('map')) && !canRe
+        ? DBF.db
+          ? `<button class="pri" data-cwhy="pick">⇪ Pick all SAP files…</button><span class="help">your data file has no SAP files inside (made before v3.4) – pick CJI3, ZSCPRG01, ZSCSRV1, ZINTC1 (and MB52 if you use it) once</span>`
+          : `<button class="pri" data-cwhy="pick">📂 Open your data file</button><span class="help">the fix uses the SAP files kept in your data file</span>`
+        : k.has('rebuild')
+          ? `<button class="pri" data-cwhy="rebuild">↻ Rebuild with the current rules</button><span class="help">uses the SAP files in your data file · your codes are kept · about 30 seconds</span>`
+          : k.has('map')
+            ? `<button data-cwhy="map">Open Mapping ›</button>`
+            : `<button data-cwhy="checks">See All checks ›</button>`;
+  return `<div class="cwhy" role="status"><b>Why Update is red:</b> ${w.map((x) => esc(x[0])).join(' · ')}${Math.abs(R.diff) < 0.01 ? ' <span class="help">(the totals still tie to CJI3)</span>' : ''}<span class="sp"></span>${bt}</div>`;
+};
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-cwhy]');
+  if (!b) return;
+  const a = b.dataset.cwhy;
+  if (a === 'rebuild') updRebuild();
+  else if (a === 'pick') {
+    if (DBF.db) $('bAdd').click();
+    else modGo('more');
+  } else if (a === 'map') modGo('rules:g');
+  else {
+    ST.tab = 'chk';
+    render();
+  }
+});
 const checkTr = (rs) =>
   rs
     .map(([n, v, k, note]) => {

@@ -4535,6 +4535,17 @@ const settle = async (pg, ms) => {
         '…and is no longer marked once another page is open',
         !(await q.evaluate(() => document.getElementById('hSet').classList.contains('on')))
       );
+      await q.evaluate(() => __GO('chk'));
+      await settle(q, 600);
+      const w = await q.evaluate(() => ({
+        bar: !!document.querySelector('.cwhy'),
+        t: document.querySelector('[data-mod="data"] b').getAttribute('aria-label'),
+      }));
+      ok(
+        'Update: no "Why Update is red" line when all is fine; the Data badge says why it is green',
+        !w.bar && /ties to CJI3/.test(w.t || ''),
+        JSON.stringify(w)
+      );
     }
     const noName = new Map(),
       noAlt = new Set();

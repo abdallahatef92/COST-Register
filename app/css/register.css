@@ -980,4 +980,8 @@ header.top .hset:hover{background:rgba(255,255,255,.18)} header.top .hset:focus-
 header.top .hset.on{background:rgba(255,255,255,.18);border-color:#FFD966} header.top .hset.on::after{content:'';position:absolute;left:6px;right:6px;bottom:-1px;height:3px;border-radius:2px;background:#FFD966}
 header.top .mod.right{margin-left:17px !important;position:relative;border-left:0 !important} header.top .mod.right::before{content:'';position:absolute;left:-9px;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.35)}
 @media (max-width:1400px){header.top .mod{padding:0 4px !important} header.top .hset{margin:0 8px 0 2px}}
+/* 5.345 why 1 Update is red · the Update window for a data file without SAP files */
+.cwhy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px;padding:8px 12px;border:1px solid #F3C2C2;border-left:4px solid #B91C1C;border-radius:8px;background:#FDF2F2;color:#7F1D1D;font-size:13px}
+.cwhy b{color:#B91C1C} .cwhy .help{color:#7F1D1D;opacity:.85}
+.updm .k.old{background:#FFF8E6;border-left:4px solid #B45309;color:#5B3A06}
 

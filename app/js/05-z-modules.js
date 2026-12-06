@@ -298,7 +298,7 @@ function renderMods() {
   if (on) LASTM[m.k] = on[0];
   $('mods').innerHTML = MODS.map((x) => {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
-    return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+    return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
   {
     const hs = $('hSet'),
@@ -317,7 +317,7 @@ function renderMods() {
           `<div class="ng">${esc(g.toUpperCase())}</div>${its
             .map(([go, l, ic, d]) => {
               const b = modBadge(go);
-              return `<button class="nlk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"><span class="ni">${ic || '▤'}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"${b[2] ? ` title="${esc(b[2])}"` : ''}><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`;
+              return `<button class="nlk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"><span class="ni">${ic || '▤'}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`;
             })
             .join('')}`
       )

@@ -163,16 +163,18 @@ function updShow() {
         ? 'Kept from the data file: ' +
           U.kept.map((f) => `${UPD_NAME[f.kind] || f.kind}${f.first ? ' ' + span(f.first, f.last) : ''}`).join(' · ') +
           ' · your codes'
-        : 'No SAP files in the data file yet (made before v3.4) – drop every file once; your codes come from the data file.';
-  updBox(`<h3>${U.good.length ? `Update the register with ${U.good.length} new file${U.good.length === 1 ? '' : 's'}` : 'Nothing new to update'}</h3>
+        : '';
+  const oldFile = !U.kept.length && !U.old.length && noCji;
+  updBox(`<h3>${oldFile ? 'Pick all your SAP files to update' : U.good.length ? `Update the register with ${U.good.length} new file${U.good.length === 1 ? '' : 's'}` : 'Nothing new to update'}</h3>
     <div class="sub">${esc(DBF.name)} · last update ${esc(String(b0.built || '').slice(0, 10))} · cut ${esc(b0.cut || '')}</div>
     <ul>${U.good.map(li).join('')}
       ${U.same.map((o) => `<li><b class="help">=</b><span class="n" dir="auto">${esc(o.name)}</span><span class="d help">same file as in the data file – no change</span></li>`).join('')}
       ${U.bad.map((o) => `<li><b class="bad">?</b><span class="n">${esc(o.name)}</span><span class="d bad">not a SAP file the Tool reads – left out</span></li>`).join('')}</ul>
-    <div class="k">${keptTxt}</div>
+    ${keptTxt ? `<div class="k">${keptTxt}</div>` : ''}
+    ${oldFile ? `<div class="k old"><b>This data file is from before v3.4 and has no SAP files inside.</b> Pick all your SAP files once – CJI3, ZSCPRG01, ZSCSRV1, ZINTC1 (and MB52 if you use it). Your codes come from the data file. After that, each month only the new files.<div style="margin-top:8px"><button class="pri" data-upd="pickall">⇪ Pick all SAP files…</button></div></div>` : ''}
     ${wrong.length ? `<div class="k bad">${wrong.length} file${wrong.length > 1 ? 's are' : ' is'} another project than ${esc(META.project)} – remove ${wrong.length > 1 ? 'them' : 'it'}, or Update anyway.</div>` : ''}
-    ${noCji ? '<div class="k bad">A CJI3 is needed – none in the data file or in the new files.</div>' : ''}
-    <div class="bt"><button data-upd="x">Cancel</button><button class="pri" data-upd="go"${U.good.length && !noCji ? '' : ' disabled'}>Update</button></div>`);
+    ${noCji && (U.kept.length || U.old.length) ? '<div class="k bad">A CJI3 is needed – none in the data file or in the new files. Add your CJI3 to the files you pick.</div>' : ''}
+    <div class="bt">${oldFile ? '<span class="help" style="margin-right:auto">Update is off until the CJI3 is among the files</span>' : ''}<button data-upd="x">Cancel</button><button class="pri" data-upd="go"${U.good.length && !noCji ? '' : ' disabled'}>Update</button></div>`);
 }
 
 async function updStart(fileList) {
@@ -202,7 +204,7 @@ async function updStart(fileList) {
   }
   if (!DBF.db) {
     updBox(`<h3>Keep your work in a data file first</h3><div class="sub">The SAP files go into the data file with the register and your codes – then every month you drop only the new ones.</div>
-      <div class="bt"><button data-upd="x">Cancel</button><button class="pri" data-upd="mk">Create data file…</button></div>`);
+      <div class="bt">${oldFile ? '<span class="help" style="margin-right:auto">Update is off until the CJI3 is among the files</span>' : ''}<button data-upd="x">Cancel</button><button class="pri" data-upd="mk">Create data file…</button></div>`);
     return;
   }
   updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');
@@ -293,7 +295,11 @@ document.addEventListener('click', (e) => {
     updClose();
     R.upd = null;
   } else if (k === 'go') updGo();
-  else if (k === 'mk') {
+  else if (k === 'pickall') {
+    updClose();
+    R.upd = null;
+    $('bAdd').click(); // the same file picker: this time with every SAP file
+  } else if (k === 'mk') {
     updClose();
     asPick();
   } else if (k === 'force' && R.upd) {

@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.35",
+    "n": [
+      "The red ! on Data now tells you why – point at it, or open Update: a red line says what is wrong and gives the button that fixes it",
+      "Data files made before v3.4 have no SAP files inside: the Update window now says so plainly and offers 'Pick all SAP files…' – once, then only the new files each month"
+    ]
+  },
+  {
     "v": "5.344",
     "n": [
       "Files & settings now has its own ⚙ button in the top bar, just before the cut date – one click from any page. It is still in the Data menu too",
