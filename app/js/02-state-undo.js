@@ -127,6 +127,12 @@ function setC(c, v) {
   }
   if (c.t === 'item') {
     BK[c.bi].items[c.ii][c.f] = v;
+    if (c.bi === CDI) {
+      // the client-deduction codes live in ST.cdx too – the bucket comes and goes with counting (5.37)
+      const cc = ST.cdx.codes || (ST.cdx.codes = {}),
+        k = BK[c.bi].items[c.ii].k;
+      (cc[k] || (cc[k] = {}))[c.f] = v;
+    }
     return;
   }
   const id = L.id[c.i];

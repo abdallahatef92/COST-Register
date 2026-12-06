@@ -438,13 +438,23 @@ const settle = async (pg, ms) => {
         const st = () => ({ diff: R.diff, td: R.toDate, inn: R.cdIn, out: R.cdOut });
         const a = st();
         __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'all', pick: [] }) }], 'test');
-        const b = st();
+        const b = st(),
+          bi = __BK.findIndex((x) => x.id === 'Client deductions');
+        // 5.37: counted, they are a bucket on Coding; a code typed there is kept when you exclude them and count them again
+        __WB.change([{ t: 'item', bi, ii: 0, f: 'pkg', v: 'Indirect' }], 'test');
+        __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'none', pick: [], codes: __ST.cdx.codes }) }], 'test');
+        const gone = !__BK.some((x) => x.id === 'Client deductions');
+        __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'all', pick: [], codes: __ST.cdx.codes }) }], 'test');
+        const kept = bi >= 0 && __BK[bi].items[0].pkg === 'Indirect' && R.diff === 0;
+        __WB.undo();
+        __WB.undo();
+        __WB.undo();
         __WB.undo();
         const c = st();
-        return { a, b, c, mode: __ST.cdx.mode };
+        return { a, b, c, mode: __ST.cdx.mode, bi, gone, kept, left: __BK.some((x) => x.id === 'Client deductions') };
       });
       ok(
-        'Client deductions: excluded by default; counted → To date + the deductions, difference 0; undo brings it back',
+        'Client deductions: excluded by default; counted → To date + the deductions, difference 0, a bucket on Coding whose codes stay when excluded; undo brings it back',
         Math.abs(R0.cd) < 0.5 ||
           (cdq.a.inn === 0 &&
             Math.abs(cdq.a.out - R0.cd) < 0.01 &&
@@ -453,7 +463,11 @@ const settle = async (pg, ms) => {
             cdq.b.out === 0 &&
             cdq.c.td === cdq.a.td &&
             cdq.c.diff === 0 &&
-            cdq.mode === 'none'),
+            cdq.mode === 'none' &&
+            cdq.bi >= 0 &&
+            cdq.gone &&
+            cdq.kept &&
+            !cdq.left),
         JSON.stringify(cdq)
       );
     }

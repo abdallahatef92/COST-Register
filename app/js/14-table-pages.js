@@ -2258,7 +2258,7 @@ document.addEventListener('click', (e) => {
 // ---- Client deductions: the CJI3 client deductions (GLs booked with revenue, not 4xxxxxxx) per GL × month. Kept with revenue
 // (not cost) unless you count them – then they are their own bucket 'Client deductions' in To date, month by month (owner, 5.36)
 function cdSet(mode, pick, label) {
-  change([{ t: 'cdx', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String) }) }], label);
+  change([{ t: 'cdx', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String), codes: ST.cdx.codes || {} }) }], label);
 }
 function cdToggle(k) {
   const keys = [...R.cdM.keys()],
@@ -2318,7 +2318,7 @@ function cdDef() {
   };
   const m = ST.cdx.mode,
     tools = `<span class="seg"><button class="${m === 'all' ? 'on' : ''}" id="cAll">Count all client deductions</button><button class="${m === 'none' ? 'on' : ''}" id="cNone">Exclude all client deductions</button><button class="${m === 'pick' ? 'on' : ''}" title="click a month in the table to count or exclude it">Month by month</button></span>
-    <span class="help" style="white-space:normal">Counted <b style="color:#1F3864">${fmt(R.cdIn)}</b> of ${fmt(R.cdAll)} · ${R.cdIn ? 'own bucket in To date' : 'kept with revenue'}</span>`;
+    <span class="help" style="white-space:normal">Counted <b style="color:#1F3864">${fmt(R.cdIn)}</b> of ${fmt(R.cdAll)} · ${R.cdIn ? 'own bucket – code it on Coding' : 'kept with revenue'}</span>`;
   return { cols, rows, bands, groups: false, sel: false, noFilter: true, extraTools: tools, foot };
 }
 document.addEventListener('click', (e) => {

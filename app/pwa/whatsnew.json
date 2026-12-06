@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.37",
+    "n": [
+      "Client deductions you count as cost are now a bucket on Coding – one item per GL – coded with PKG, MNL and cost element like any item",
+      "Their codes go to Expenses, the cost reports and the Excel register, and are kept if you exclude the deductions again"
+    ]
+  },
+  {
     "v": "5.36",
     "n": [
       "New page Data adjustment › Client deductions: count the client deductions in CJI3 as cost or keep them out (as before) – all at once or month by month",

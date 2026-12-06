@@ -1,5 +1,6 @@
 // =====================================================================================  data + helpers
-const { META, S, BK, L, REV, SUB } = DATA,
+const { META, S, L, REV, SUB } = DATA,
+  BK = DATA.BK.slice(), // a copy: the 'Client deductions' bucket is added here while counted, never to the data file (5.37)
   N = L.b.length,
   subOf = (k, po) => (SUB && SUB[k][po]) || ''; // the PO's title / supplier / type of works from ZSCPRG01 – '' without it (5.32)
 const PER = ['Opening', ...META.months, 'Pending'],
@@ -43,6 +44,34 @@ BK.forEach((b, bi) =>
     it.grp = S[it.g] || '';
   })
 );
+// client deductions counted as cost (5.37): their own bucket, one item per GL, coded on Coding like any item. It is in BK only
+// while some are counted (cdSync); the codes you type are kept in ST.cdx.codes, so they stay when you exclude them again.
+const CDI = HASCD ? BK.length : -1,
+  CDB = HASCD
+    ? (() => {
+        const m = new Map();
+        for (const x of REV)
+          if (!x[3] && !m.has(S[x[4]]))
+            m.set(S[x[4]], { k: 'CD:' + S[x[4]], v: [x[4], x[5]], pkg: '', mnl: '', ce: '', inc: 'Yes', nw: 0 });
+        const b = {
+          id: 'Client deductions',
+          short: 'Client deductions',
+          mnl: '',
+          qty: false,
+          tree: false,
+          zint: false,
+          cols: ['GL', 'Cost element name'],
+          items: [...m.values()],
+        };
+        b.items.forEach((it, ii) => {
+          it.bi = CDI;
+          it.ii = ii;
+          it.vals = it.v.map((x) => S[x]);
+          it.grp = '';
+        });
+        return b;
+      })()
+    : null;
 if (MATI >= 0) {
   const nm = new Map();
   for (let i = 0; i < N; i++) {

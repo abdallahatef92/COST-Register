@@ -72,7 +72,25 @@ const ADJK = {
 };
 const adjKind = (i) =>
   UNS[i] ? (L.b[i] === SUBI ? ADJK.cert : ADJK.ord) : HASOWN && ownOn(i) && ST.own[BK[L.b[i]].items[L.it[i]].k] > 0 ? ADJK.own : '';
+// the 'Client deductions' bucket is in BK while some months are counted; the codes come from ST.cdx.codes
+function cdSync() {
+  if (!HASCD) return;
+  const want = ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && (ST.cdx.pick || []).length > 0),
+    has = BK.length > CDI;
+  if (want && !has) BK.push(CDB);
+  else if (!want && has) {
+    BK.pop();
+    if (ST.bk === CDI) ST.bk = Math.max(0, MATI);
+    if (ST.sumBk === CDI) ST.sumBk = null;
+  }
+  const cc = ST.cdx.codes || {};
+  CDB.items.forEach((it) => {
+    const c = cc[it.k];
+    if (c) ['pkg', 'mnl', 'ce', 'inc'].forEach((f) => c[f] !== undefined && (it[f] = c[f]));
+  });
+}
 function compute() {
+  cdSync();
   wbcBuild();
   const cutI = +ST.cut.replace(/-/g, ''),
     fromI = ST.vatFrom ? +ST.vatFrom.replace(/-/g, '') : 0,
@@ -291,6 +309,62 @@ function compute() {
       if (vin[i]) add('VAT in', vin[i], 0);
     }
   }
+  // client deductions (REV, not 4xxxxxxx): kept with revenue unless counted on Data adjustment › Client deductions – then they
+  // are the items of the bucket 'Client deductions' (one per GL), in To date, Expenses and the reports like any coded item
+  const cpk = new Set(ST.cdx.pick || []),
+    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k));
+  R.cdOn = cdOn;
+  R.cdM = new Map(); // month key › { all, on }
+  R.cdG = new Map(); // GL › { name, gl, m: Map(month key › amount) }
+  let cdOut = 0;
+  if (HASCD) {
+    if (BK.length <= CDI)
+      CDB.items.forEach((it) => {
+        it.p = new Float64Array(NP);
+        it.q = new Float64Array(NP);
+        it.exc = 0;
+        it.n = 0;
+        it.nh = 0;
+        it.nw = 0;
+      });
+    const byK = new Map(CDB.items.map((it) => [it.k, it]));
+    for (const x of REV) {
+      if (x[3]) continue;
+      const k = x[1] >= 0 ? String(x[1]) : 'a',
+        p = x[1] === 0 ? 0 : x[1] < 0 || !x[0] || x[0] > cutI ? NP - 1 : x[1],
+        gk = S[x[4]] + '\u0001' + S[x[5]];
+      let e = R.cdM.get(k);
+      if (!e) R.cdM.set(k, (e = { all: 0, on: 0 }));
+      e.all += x[2];
+      let g = R.cdG.get(gk);
+      if (!g) R.cdG.set(gk, (g = { gl: S[x[4]] || '', name: S[x[5]] || '', m: new Map() }));
+      g.m.set(k, (g.m.get(k) || 0) + x[2]);
+      if (!cdOn(k) || BK.length <= CDI) {
+        cdOut += x[2];
+        continue;
+      }
+      e.on += x[2];
+      const it = byK.get('CD:' + S[x[4]]);
+      it.n++;
+      if (it.inc === 'No') {
+        it.exc += x[2];
+        R.bkExc[CDI] += x[2];
+        continue;
+      }
+      it.p[p] += x[2];
+      R.bkP[CDI][p] += x[2];
+      const { pkg, mnl, ce } = it,
+        k0 = CDI + '\u0001' + it.ii + '\u0001' + pkg + '\u0001' + mnl + '\u0001' + ce;
+      [
+        [R.exp, k0, ''],
+        [R.exps, k0 + '\u0001CJI3', 'CJI3'],
+      ].forEach(([M, kk, src]) => {
+        let r = M.get(kk);
+        if (!r) M.set(kk, (r = { b: CDI, ii: it.ii, pkg, mnl, ce, hand: false, src, p: new Float64Array(NP), q: new Float64Array(NP) }));
+        r.p[p] += x[2];
+      });
+    }
+  }
   const td = (arr) => {
     let s = 0;
     for (let p = 0; p < NP - 1; p++) s += arr[p];
@@ -304,35 +378,7 @@ function compute() {
       it.pe = r2(it.p[NP - 1]);
     })
   );
-  // client deductions (REV, not 4xxxxxxx): kept with revenue unless you count them as cost on Data adjustment › Client deductions –
-  // then they are their own bucket 'Client deductions' in To date (month by month, like Asset depreciation)
-  const cpk = new Set(ST.cdx.pick || []),
-    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k));
-  R.cdOn = cdOn;
-  R.cdM = new Map(); // month key › { all, on }
-  R.cdG = new Map(); // GL › { name, gl, m: Map(month key › amount) }
-  R.cdP = new Float64Array(NP);
-  R.cdIn = 0;
-  for (const x of REV) {
-    if (x[3]) continue;
-    const k = x[1] >= 0 ? String(x[1]) : 'a',
-      p = x[1] === 0 ? 0 : x[1] < 0 || !x[0] || x[0] > cutI ? NP - 1 : x[1],
-      gk = S[x[5]] + '\u0001' + S[x[4]];
-    let e = R.cdM.get(k);
-    if (!e) R.cdM.set(k, (e = { all: 0, on: 0 }));
-    e.all += x[2];
-    let g = R.cdG.get(gk);
-    if (!g) R.cdG.set(gk, (g = { gl: S[x[4]] || '', name: S[x[5]] || '', m: new Map() }));
-    g.m.set(k, (g.m.get(k) || 0) + x[2]);
-    if (!cdOn(k)) continue;
-    e.on += x[2];
-    R.cdP[p] += x[2];
-    R.cdIn += x[2];
-  }
   R.tot = new Float64Array(NP);
-  R.cdP.forEach((v, p) => {
-    R.tot[p] += v;
-  });
   R.bkP.forEach((a) =>
     a.forEach((v, p) => {
       R.tot[p] += v;
@@ -363,8 +409,9 @@ function compute() {
     R.cdBy.set(k, (R.cdBy.get(k) || 0) + x[2]);
   }
   R.cdAll = REV.filter((x) => !x[3]).reduce((s, x) => s + x[2], 0);
-  R.cdIn = r2(R.cdIn);
-  R.cdOut = r2(R.cdAll - R.cdIn); // not counted: kept with revenue, in the CJI3 total
+  R.cdOut = r2(cdOut); // not counted: kept with revenue, in the CJI3 total
+  R.cdIn = r2(R.cdAll - R.cdOut); // counted as cost (the bucket 'Client deductions')
+  R.cdP = BK.length > CDI && CDI >= 0 ? R.bkP[CDI] : new Float64Array(NP);
   R.cdInCut = r2(td(R.cdP)); // counted up to the cut date
   R.unsIn = r2(R.unsIn);
   R.unsExc = r2(R.unsExc);

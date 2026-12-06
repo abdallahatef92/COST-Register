@@ -404,21 +404,6 @@ $('bExport').onclick = async (ev) => {
     });
     r++;
   });
-  if (HASCD && Math.abs(R.cdIn) >= 0.5) {
-    const a = R.cdP,
-      td = a.slice(0, NP - 1).reduce((s, v) => s + v, 0),
-      tm = R.rep > 0 ? a[R.rep] : 0;
-    put(ws, r, ['Client deductions', r2(a[0]), r2(td - tm), r2(tm), r2(td), R.toDate ? td / R.toDate : 0, r2(a[NP - 1]), 0], {
-      1: NUM,
-      2: NUM,
-      3: NUM,
-      4: NUM,
-      5: '0.0%',
-      6: NUM,
-      7: NUM,
-    });
-    r++;
-  }
   put(
     ws,
     r,
@@ -430,16 +415,15 @@ $('bExport').onclick = async (ev) => {
   ws.getCell(r, 1).value = 'Cost per month';
   ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
   r++;
-  const cdC = HASCD && Math.abs(R.cdIn) >= 0.5; // client deductions counted: their own column
-  head(ws, r, ['Month', ...BK.map((b) => b.short), ...(cdC ? ['Client deductions'] : []), 'Total']);
+  head(ws, r, ['Month', ...BK.map((b) => b.short), 'Total']);
   r++;
   PER.slice(0, NP - 1).forEach((p, k) => {
     if (k > 0 && R.rep > 0 && k > R.rep) return;
     put(
       ws,
       r,
-      [p, ...BK.map((b, bi) => r2(R.bkP[bi][k])), ...(cdC ? [r2(R.cdP[k])] : []), r2(R.tot[k])],
-      Object.fromEntries(BK.map((b, j) => [j + 1, NUM]).concat([[BK.length + 1, NUM]], cdC ? [[BK.length + 2, NUM]] : [])),
+      [p, ...BK.map((b, bi) => r2(R.bkP[bi][k])), r2(R.tot[k])],
+      Object.fromEntries(BK.map((b, j) => [j + 1, NUM]).concat([[BK.length + 1, NUM]])),
       k === R.rep ? { fill: 'FFFFF2CC', bold: true } : {}
     );
     r++;

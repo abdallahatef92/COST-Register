@@ -669,7 +669,7 @@ function renderTable() {
       nf = (n) => n.toLocaleString('en-US'),
       nNew = !ln && !ST.next ? D.rows.filter((r) => r.it && r.it.nw).length : 0;
     $('tools').innerHTML =
-      `${CODM ? codTabs(ST.tab).replace('class="ctabs"', 'class="ctabs sm"') : ''}<b class="tt">${esc(ST.bk < 0 ? 'All buckets' : BK[ST.bk].id)}</b><span class="help ts">${ST.tab === 'lines' ? 'every CJI3 line' : ST.tab === 'xpm' ? 'every item, by month' : ST.next ? 'largest cost first' : ''}</span>
+      `${CODM ? codTabs(ST.tab).replace('class="ctabs"', 'class="ctabs sm"') : ''}<b class="tt">${esc(ST.bk < 0 ? 'All buckets' : BK[ST.bk].id)}</b><span class="help ts">${ST.bk === CDI && CDI >= 0 && ST.tab !== 'xpm' ? 'shown because you count them as cost on Adjust › Client deductions · exclude there and the codes are kept' : ST.tab === 'lines' ? 'every CJI3 line' : ST.tab === 'xpm' ? 'every item, by month' : ST.next ? 'largest cost first' : ''}</span>
       <span class="seg big" title="To code: what is still without codes · Coded: what is done · All: everything">${[
         ['todo', 'To code'],
         ['coded', 'Coded'],
