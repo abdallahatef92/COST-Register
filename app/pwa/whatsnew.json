@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.351",
+    "n": [
+      "Tool updates are quicker: the new version downloads in the background while the 'available' notice shows, so Update only reloads",
+      "Update right after a release always gets the new version, not an older copy kept on the way"
+    ]
+  },
+  {
     "v": "5.35",
     "n": [
       "The red ! on Data now tells you why – point at it, or open Update: a red line says what is wrong and gives the button that fixes it",

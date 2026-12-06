@@ -22,6 +22,20 @@ async function appCheck() {
     notes.push(r);
   }
   appNotice(v.v, notes);
+  appFetchNext(v.v); // 5.351: the new version downloads now, while the notice shows – nothing changes until Update
+}
+// the new page, downloaded in the background and kept in memory only (the app keeps running its own version)
+let APP_NEXT = null;
+async function appFetchNext(nv) {
+  try {
+    const r = await fetch('./?v=' + encodeURIComponent(nv) + '&t=' + Date.now(), { cache: 'no-store' }); // the query skips any old copy on the way
+    if (!r.ok) return;
+    const t = await r.text();
+    if (t.indexOf("APP_VER = 'v" + nv + "'") < 0) return; // not yet the new version on the web address: Update fetches it again
+    APP_NEXT = { v: nv, text: t, type: r.headers.get('content-type') || 'text/html; charset=utf-8' };
+  } catch (e) {
+    /* offline or cut: Update downloads it then */
+  }
 }
 function appNotice(nv, notes) {
   const top = upEl('bUndo');
@@ -59,7 +73,8 @@ async function appUpdate() {
   upSay('Updating the Tool…');
   try {
     const c = await caches.open(APP_CACHE);
-    await c.add(new Request('./', { cache: 'reload' })); // the new page replaces the kept one
+    if (APP_NEXT) await c.put(new Request('./'), new Response(APP_NEXT.text, { headers: { 'Content-Type': APP_NEXT.type } }));
+    else await c.add(new Request('./', { cache: 'reload' })); // not downloaded yet: the new page replaces the kept one now
     await c.add(new Request('manifest.webmanifest', { cache: 'reload' })).catch(() => {});
   } catch (e) {
     upSay('Could not update – try again when online');
