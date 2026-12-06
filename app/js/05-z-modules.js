@@ -300,6 +300,15 @@ function renderMods() {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
     return `<button class="mod${x.k === m.k ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
+  {
+    const hs = $('hSet'),
+      o = modIs('more');
+    if (hs) {
+      hs.classList.toggle('on', o);
+      if (o) hs.setAttribute('aria-current', 'page');
+      else hs.removeAttribute('aria-current');
+    }
+  }
   $('nmod').innerHTML =
     `<div class="nmh"><small>${esc(m.n.toUpperCase())}</small></div>` +
     modGroups(m)
@@ -320,6 +329,11 @@ function renderMods() {
   $('mcsT').textContent = 'Month close' + (isNaN(mon) ? '' : ' · ' + MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2));
 }
 document.addEventListener('click', (e) => {
+  if (e.target.closest('#hSet')) {
+    CURMOD = 'data'; // the ⚙ in the top bar: Files & settings (also in the Data menu)
+    modGo('more');
+    return;
+  }
   const md = e.target.closest('#mods [data-mod]');
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);

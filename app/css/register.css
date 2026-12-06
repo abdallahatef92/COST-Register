@@ -973,4 +973,11 @@ header.top .asv.red{height:40px;box-sizing:border-box;border:1.5px solid #DC2626
 small{font-size:max(12px,.85em)}
 table.st.sbk td,table.st.sbk th{padding-left:5px;padding-right:5px}
 .st td.scd{font-weight:600;color:#1F2937} .st td.scd.none{color:#B91C1C}
-@media (max-width:1400px){header.top .mod{padding:0 7px !important}}
+
+/* 5.344 Files & settings as ⚙ before the cut date · a thin line before Mapping */
+header.top .hset{align-self:center;height:40px;width:40px;box-sizing:border-box;margin:0 8px 0 6px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#fff;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;position:relative;padding:0}
+header.top .hset:hover{background:rgba(255,255,255,.18)} header.top .hset:focus-visible{outline:2px solid #FFD966;outline-offset:2px}
+header.top .hset.on{background:rgba(255,255,255,.18);border-color:#FFD966} header.top .hset.on::after{content:'';position:absolute;left:6px;right:6px;bottom:-1px;height:3px;border-radius:2px;background:#FFD966}
+header.top .mod.right{margin-left:17px !important;position:relative;border-left:0 !important} header.top .mod.right::before{content:'';position:absolute;left:-9px;top:9px;bottom:9px;width:1px;background:rgba(255,255,255,.35)}
+@media (max-width:1400px){header.top .mod{padding:0 4px !important} header.top .hset{margin:0 8px 0 2px}}
+

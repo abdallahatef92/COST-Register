@@ -4513,6 +4513,29 @@ const settle = async (pg, ms) => {
   if (RUN('13')) {
     head('13. Accessibility: every button, link and box has a name; the top bar works by keyboard');
     const { ctx: c, p: q } = await open(APP, { viewport: { width: 1440, height: 900 } });
+    {
+      // the ⚙ in the top bar opens Files & settings (5.344) and shows it is open
+      await q.focus('#hSet');
+      await q.keyboard.press('Enter');
+      await settle(q, 600);
+      const g = await q.evaluate(() => ({
+        sec: __SEC(),
+        on: document.getElementById('hSet').classList.contains('on'),
+        cur: document.getElementById('hSet').getAttribute('aria-current'),
+        name: document.getElementById('hSet').getAttribute('aria-label'),
+      }));
+      ok(
+        '⚙ in the top bar (by keyboard) opens Files & settings, marked as open',
+        g.sec === 'more' && g.on && g.cur === 'page' && /Files & settings/.test(g.name),
+        JSON.stringify(g)
+      );
+      await q.evaluate(() => document.querySelector('[data-mod="act"]').click());
+      await settle(q, 600);
+      ok(
+        '…and is no longer marked once another page is open',
+        !(await q.evaluate(() => document.getElementById('hSet').classList.contains('on')))
+      );
+    }
     const noName = new Map(),
       noAlt = new Set();
     await eachPage(q, async (lbl) => {

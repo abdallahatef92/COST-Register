@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.344",
+    "n": [
+      "Files & settings now has its own ⚙ button in the top bar, just before the cut date – one click from any page. It is still in the Data menu too",
+      "A thin line in the top bar now sets Mapping apart from the monthly steps"
+    ]
+  },
+  {
     "v": "5.343",
     "n": [
       "Easier to read: no text in the Tool is smaller than 12 px any more – badges, menu labels, captions, units and the status bar",
