@@ -334,31 +334,6 @@ const settle = async (pg, ms) => {
     await p.$eval('#hasv', (e) => e.textContent.slice(0, 300))
   );
   ok('no auto-save question before any coding', !(await p.$('#asm')));
-  {
-    // Data adjustment › Client deductions (5.36): kept with revenue by default; Count all puts them in To date as their own bucket, the difference stays 0
-    const cdq = await p.evaluate(() => {
-      const st = () => ({ diff: R.diff, td: R.toDate, inn: R.cdIn, out: R.cdOut });
-      const a = st();
-      __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'all', pick: [] }) }], 'test');
-      const b = st();
-      __WB.undo();
-      const c = st();
-      return { a, b, c, mode: __ST.cdx.mode };
-    });
-    ok(
-      'Client deductions: excluded by default; counted → To date + the deductions, difference 0; undo brings it back',
-      Math.abs(R0.cd) < 0.5 ||
-        (cdq.a.inn === 0 &&
-          Math.abs(cdq.a.out - R0.cd) < 0.01 &&
-          Math.abs(cdq.b.td - (cdq.a.td + R0.cd)) < 0.01 &&
-          cdq.b.diff === 0 &&
-          cdq.b.out === 0 &&
-          cdq.c.td === cdq.a.td &&
-          cdq.c.diff === 0 &&
-          cdq.mode === 'none'),
-      JSON.stringify(cdq)
-    );
-  }
   const bkTd = await p.evaluate(() => __BK.map((b) => b.id + ':' + Math.round(b.items.reduce((s, it) => s + it.td, 0))));
   eq('to date per bucket', bkTd, want('bucketToDate', bkTd));
 
@@ -457,6 +432,31 @@ const settle = async (pg, ms) => {
     const it0 = await p.evaluate(() => (__BK[0].items.find((x) => x.pkg === 'T01') ? 1 : 0));
     ok('typing a PKG codes the item', it0 === 1);
     ok('footer: not saved to a file · 1 change (on hover)', await p.$eval('#hasv .asv.red', (e) => /1 change/.test(e.title)));
+    {
+      // Data adjustment › Client deductions (5.36): kept with revenue by default; Count all puts them in To date as their own bucket, the difference stays 0
+      const cdq = await p.evaluate(() => {
+        const st = () => ({ diff: R.diff, td: R.toDate, inn: R.cdIn, out: R.cdOut });
+        const a = st();
+        __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'all', pick: [] }) }], 'test');
+        const b = st();
+        __WB.undo();
+        const c = st();
+        return { a, b, c, mode: __ST.cdx.mode };
+      });
+      ok(
+        'Client deductions: excluded by default; counted → To date + the deductions, difference 0; undo brings it back',
+        Math.abs(R0.cd) < 0.5 ||
+          (cdq.a.inn === 0 &&
+            Math.abs(cdq.a.out - R0.cd) < 0.01 &&
+            Math.abs(cdq.b.td - (cdq.a.td + R0.cd)) < 0.01 &&
+            cdq.b.diff === 0 &&
+            cdq.b.out === 0 &&
+            cdq.c.td === cdq.a.td &&
+            cdq.c.diff === 0 &&
+            cdq.mode === 'none'),
+        JSON.stringify(cdq)
+      );
+    }
     eq('difference stays 0 after coding', await p.evaluate(() => R.diff), 0);
     await p.keyboard.press('Control+z');
     await settle(p, 400);
