@@ -126,7 +126,7 @@ document.addEventListener('click', (e) => {
   else if (k === 'pkl') ST.tab = 'pkl';
   else if (k === 'xl')
     return $('bExport').onclick({ shiftKey: true }); // the full monthly report, whatever page is open
-  else if (['uns', 'dep', 'own', 'adjl', 'bsum'].includes(k)) ST.tab = k;
+  else if (['uns', 'dep', 'cdx', 'own', 'adjl', 'bsum'].includes(k)) ST.tab = k;
   else if (k === 'rep') {
     ST.tab = 'xpm';
     ST.xpPage = 'month';

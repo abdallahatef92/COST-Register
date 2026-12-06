@@ -247,6 +247,7 @@ function toAppData(P, o) {
     unsState: (P.prev && P.prev.uns) || null,
     unscState: (P.prev && P.prev.unsc) || null,
     depState: (P.prev && P.prev.depx) || null,
+    cdState: (P.prev && P.prev.cdx) || null,
     pkState: (P.prev && P.prev.pk) || null,
     cruleState: (P.prev && P.prev.crules) || null,
     logState: (P.prev && P.prev.log) || null,

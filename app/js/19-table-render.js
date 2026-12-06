@@ -799,7 +799,7 @@ function renderTable() {
             .map((x) => {
               const c0 = x.fzc,
                 st = !!c0;
-              return `<th colspan="${x.span}" class="${x.cls || ''}${st ? ' fz' : ''}" style="top:${ri * HH}px${st ? `;left:${fzL[c0.k]}px` : ''}" ${x.tog ? `data-tog="${x.tog}"` : ''}${x.um !== undefined ? ` data-um="${x.um}" title="Click to include / leave out this month"` : ''}${x.dm !== undefined ? ` data-dm="${x.dm}" title="Click to count / exclude this month"` : ''}${x.attr ? ' ' + x.attr : ''}>${esc(x.l)}</th>`;
+              return `<th colspan="${x.span}" class="${x.cls || ''}${st ? ' fz' : ''}" style="top:${ri * HH}px${st ? `;left:${fzL[c0.k]}px` : ''}" ${x.tog ? `data-tog="${x.tog}"` : ''}${x.um !== undefined ? ` data-um="${x.um}" title="Click to include / leave out this month"` : ''}${x.dm !== undefined ? ` data-dm="${x.dm}" title="Click to count / exclude this month"` : ''}${x.cm !== undefined ? ` data-cm="${x.cm}" title="Click to count / exclude this month"` : ''}${x.attr ? ' ' + x.attr : ''}>${esc(x.l)}</th>`;
             })
             .join('');
         })() +
@@ -1251,6 +1251,11 @@ $('th').addEventListener('click', (e) => {
   const dm = e.target.closest('[data-dm]');
   if (dm) {
     depToggle(dm.dataset.dm);
+    return;
+  }
+  const cm = e.target.closest('[data-cm]');
+  if (cm) {
+    cdToggle(cm.dataset.cm);
     return;
   }
   const mn = e.target.closest('[data-umin],[data-umall]');

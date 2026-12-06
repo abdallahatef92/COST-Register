@@ -3,7 +3,11 @@
 const SECS = [
   ['chk', 'Update', ['last', 'chk', 'log', 'dlog']],
   ['cod', 'Code', ['cod', 'lines']],
-  ['adj', 'Data adjustment', ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : [])]],
+  [
+    'adj',
+    'Data adjustment',
+    ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : []), ...(HASCD ? ['cdx'] : [])],
+  ],
   ['bud', 'Forecast', ['bsum', 'bca', 'bprog', 'bpkg']],
   ['dash', 'Reports', ['sum', 'flow', 'drv', ...(MATI >= 0 ? ['mrate'] : [])]],
   ['xp', 'Reports', ['xpm']],
@@ -245,7 +249,7 @@ function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
     stepName = n >= 0 ? SECS.find((x) => x[0] === sec)[1] : '',
-    grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoice)
+    grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoices)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
@@ -275,8 +279,8 @@ function renderProg() {
       open = T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
-      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0))) +
-      kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdAll || 0))) + // as the cards on Adjustment lines (5.28)
+      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
+      kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
       diff;
   } else if (sec === 'bud') {
     if (ST.bud) {
@@ -737,9 +741,9 @@ function renderSide() {
         'Own',
       ]);
     }
+    if (DEPI >= 0 || HASCD) items.push(['sec', 'In CJI3 – take out?']);
     if (DEPI >= 0) {
       const all = [...R.depM.values()].reduce((x, e) => x + e.all, 0);
-      items.push(['sec', 'In CJI3 – take out?']);
       items.push([
         'data-gt="dep"',
         ST.tab === 'dep',
@@ -752,6 +756,18 @@ function renderSide() {
         'Dep',
       ]);
     }
+    if (HASCD)
+      items.push([
+        'data-gt="cdx"',
+        ST.tab === 'cdx',
+        '#9CA3AF',
+        'Client deductions',
+        fmtM(R.cdAll),
+        R.cdIn ? 'counted ' + fmt(R.cdIn) : 'kept with revenue',
+        '',
+        undefined,
+        'CD',
+      ]);
   } else if (sec === 'chk') {
     head = '1 Update';
     const ok = Math.abs(R.diff) < 0.01,
@@ -980,7 +996,7 @@ function renderStatus() {
       ok ? '0.00 ✓' : fmt2(R.diff),
       ok ? 'ok' : 'bad',
       'chk',
-      'CJI3 − To date − Pending − Excluded − Depreciation out − Client deductions (+ what you added). Must be 0'
+      'CJI3 − To date − Pending − Excluded − Depreciation out − Client deductions not counted (+ what you added). Must be 0'
     ),
     sep,
     ...(z(R.excl) ? [] : [it('Excluded', fmt(R.excl), 'exc', 'adj:' + ADJK.exc, 'Items / lines set to Include = No')]),
@@ -1007,13 +1023,15 @@ function renderStatus() {
       : []),
     ...(Math.abs(R.cdAll) >= 0.5
       ? [
-          it(
-            'Client deductions',
-            fmt(R.cdAll),
-            'exc',
-            'adj:' + ADJK.cd,
-            'Client deductions in CJI3 booked with revenue – in the CJI3 total, not counted as cost'
-          ),
+          Math.abs(R.cdOut) >= 0.5
+            ? it(
+                'Client deductions',
+                fmt(R.cdOut),
+                'exc',
+                'adj:' + ADJK.cd,
+                'Client deductions in CJI3 booked with revenue – in the CJI3 total, not counted as cost (count them on Data adjustment › Client deductions)'
+              )
+            : it('Client deductions', 'counted', '', 'cdx', 'All client deductions are counted as cost – their own bucket in To date'),
         ]
       : []),
     sep,

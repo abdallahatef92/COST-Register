@@ -173,6 +173,7 @@ function applySnap(s, replaceLines) {
   if (s.uns && s.uns.mode) ST.uns = { mode: s.uns.mode, pick: (s.uns.pick || []).map(String) };
   if (s.unsc && s.unsc.mode) ST.unsc = { mode: s.unsc.mode, pick: (s.unsc.pick || []).map(String) };
   if (Array.isArray(s.pk)) ST.pk = s.pk.map((x) => ({ c: String(x.c), n: x.n || '' }));
+  if (s.cdx && s.cdx.mode) ST.cdx = { mode: s.cdx.mode, pick: (s.cdx.pick || []).map(String) };
   if (s.depx && s.depx.mode) ST.depx = { mode: s.depx.mode, pick: (s.depx.pick || []).map(String) };
   if (s.crules && typeof s.crules === 'object') ST.crules = { ...ST.crules, ...s.crules };
   if (Array.isArray(s.log) && s.log.length >= ST.log.length) ST.log = s.log.slice(-3000);

@@ -1,5 +1,5 @@
 // =====================================================================================  two-layer navigation: the modules on top, the module's pages on the left
-// Top bar = the main modules (Data · Mapping · Actual · Budget · Forecast · Client Invoice). Left pane = the pages and reports of
+// Top bar = the main modules (Data · Mapping · Actual · Budget · Forecast · Client Invoices). Left pane = the pages and reports of
 // the module picked, in groups. The month close (1 Update › 2 Code › 3 Decide › 4 Forecast) is a strip under the top bar –
 // each step opens its page in its module. The pages themselves (and their own tabs) are unchanged.
 // A left item is a "go" spec: a page id, 'sec:<step>' (a month-close step), 'rules:<tab>', 'res:x', 'sub:reg', 'rates', 'gl'.
@@ -84,7 +84,7 @@ const MODS = [
       ],
     ],
   },
-  { k: 'inv', n: 'Client Invoice', g: [['Billing', [['cinv', 'Client invoices', '▤', 'invoice register · WBS × month · margin']]]] },
+  { k: 'inv', n: 'Client Invoices', g: [['Billing', [['cinv', 'Client invoices', '▤', 'invoice register · WBS × month · margin']]]] },
   {
     k: 'map',
     n: 'Mapping',
@@ -128,7 +128,7 @@ const MODI = ((d) =>
   inv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
   map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
 });
-const MODS_SHORT = { adj: 'Adjust', inv: 'Invoice' }; // short names for a narrower screen
+const MODS_SHORT = { adj: 'Adjust', inv: 'Client Invoices' }; // short names for a narrower screen
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
 // the groups of a module – Coding lists the buckets of the register
@@ -147,7 +147,11 @@ function modAdj() {
     if (it.length) G.push(['Not in CJI3 yet', it]);
   }
   if (HASOWN) G.push(['Quantity only', [['own', 'Owner-supplied material', '↳', 'materials with a quantity and no amount – value them']]]);
-  if (DEPI >= 0) G.push(['In CJI3', [['dep', 'Asset depreciation', '↳', 'take months of depreciation out of the cost?']]]);
+  const cj = [
+    ...(DEPI >= 0 ? [['dep', 'Asset depreciation', '↳', 'take months of depreciation out of the cost?']] : []),
+    ...(HASCD ? [['cdx', 'Client deductions', '↳', 'count the client deductions as cost? (kept with revenue unless you do)']] : []),
+  ];
+  if (cj.length) G.push(['In CJI3', cj]);
   return G;
 }
 const modGroups = (m) =>

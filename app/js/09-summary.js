@@ -10,7 +10,7 @@ function renderSummary() {
       .filter((k) => k <= rep)
       .slice(-6),
     avg6 = last6.reduce((x, k) => x + R.tot[k], 0) / (last6.length || 1);
-  const netRev = R.rev4 - R.cd,
+  const netRev = R.rev4 - R.cd + R.cdInCut, // client deductions you count as cost are not taken off the revenue too
     gap = netRev - R.toDate,
     dm = P ? (T / P - 1) * 100 : 0,
     sh = (b) =>
@@ -64,7 +64,16 @@ function renderSummary() {
       pc = codedPc(bi);
     return `<tr${fb === bi ? ' class="son"' : ''}><td><a class="lk" style="color:#1f2937;font-weight:500" data-sbk="${bi}" title="Show ${esc(BK[bi].id)} alone in the chart"><i class="sdot" style="background:${bkColor(bi)}"></i>${esc(sh(BK[bi]))}</a></td><td class="mut" title="${fmt(p)}">${fMK(p)}</td><td class="dk" data-dk="${bi}|${rep}" title="${fmt(c)}"><b>${fMK(c)}</b></td><td class="${x > 0.5 ? 'up' : x < -0.5 ? 'dn' : 'mut'}" title="${Math.abs(x) < 0.5 ? '' : (x > 0 ? '+' : '−') + fmt(Math.abs(x))}">${Math.abs(x) < 0.5 ? '-' : (x > 0 ? '+' : '−') + fMK(Math.abs(x))}${p > 0 && c > 0 && Math.abs(x) >= 0.5 ? (p < 0.05 * c ? ' <small>(new)</small>' : ` <small>(${x > 0 ? '+' : ''}${((x / p) * 100).toFixed(0)}%)</small>`) : ''}</td><td class="dk" data-dk="${bi}|td" title="${fmt(tdB(bi))}">${fMK(tdB(bi))}</td><td class="mut">${R.toDate ? ((100 * tdB(bi)) / R.toDate).toFixed(1) : 0}%</td><td class="scd${pc >= 99.5 ? ' all' : pc > 0 ? '' : ' none'}" title="${pc}% coded">${pc >= 99.5 ? '✓' : pc + '%'}</td></tr>`;
   };
-  const btab = `<table class="st sbk"><tr><th>Bucket</th><th>${pv > 0 ? PER[pv] : ''}</th><th>${R.repLab}</th><th>Change</th><th>To date</th><th>Share</th><th>Coded</th></tr>${order.map(brow).join('')}<tr class="t"><td>Total</td><td title="${fmt(P)}">${fMK(P)}</td><td title="${fmt(T)}">${fMK(T)}</td><td class="${T - P > 0 ? 'up' : 'dn'}" title="${(T - P > 0 ? '+' : '−') + fmt(Math.abs(T - P))}">${(T - P > 0 ? '+' : '−') + fMK(Math.abs(T - P))}</td><td title="${fmt(R.toDate)}">${fMK(R.toDate)}</td><td>100%</td><td class="scd${cAll >= 99.5 ? ' all' : cAll > 0 ? '' : ' none'}">${cAll >= 99.5 ? '✓' : cAll + '%'}</td></tr></table>`;
+  // client deductions you count as cost: their own bucket row (not coded – they have no PKG / MNL / cost element)
+  const cdRow = () => {
+    if (!HASCD || Math.abs(R.cdIn) < 0.5) return '';
+    const c = rep > 0 ? R.cdP[rep] : 0,
+      p = pv > 0 ? R.cdP[pv] : 0,
+      x = c - p,
+      t = R.cdInCut;
+    return `<tr><td><a class="lk" style="color:#1f2937;font-weight:500" data-gotab="cdx" title="Client deductions counted as cost – Data adjustment › Client deductions"><i class="sdot" style="background:#9CA3AF"></i>Client deductions</a></td><td class="mut" title="${fmt(p)}">${fMK(p)}</td><td title="${fmt(c)}"><b>${fMK(c)}</b></td><td class="${x > 0.5 ? 'up' : x < -0.5 ? 'dn' : 'mut'}" title="${Math.abs(x) < 0.5 ? '' : (x > 0 ? '+' : '−') + fmt(Math.abs(x))}">${Math.abs(x) < 0.5 ? '-' : (x > 0 ? '+' : '−') + fMK(Math.abs(x))}</td><td title="${fmt(t)}">${fMK(t)}</td><td class="mut">${R.toDate ? ((100 * t) / R.toDate).toFixed(1) : 0}%</td><td class="scd" title="not coded – client deductions have no PKG / MNL / cost element">–</td></tr>`;
+  };
+  const btab = `<table class="st sbk"><tr><th>Bucket</th><th>${pv > 0 ? PER[pv] : ''}</th><th>${R.repLab}</th><th>Change</th><th>To date</th><th>Share</th><th>Coded</th></tr>${order.map(brow).join('')}${cdRow()}<tr class="t"><td>Total</td><td title="${fmt(P)}">${fMK(P)}</td><td title="${fmt(T)}">${fMK(T)}</td><td class="${T - P > 0 ? 'up' : 'dn'}" title="${(T - P > 0 ? '+' : '−') + fmt(Math.abs(T - P))}">${(T - P > 0 ? '+' : '−') + fMK(Math.abs(T - P))}</td><td title="${fmt(R.toDate)}">${fMK(R.toDate)}</td><td>100%</td><td class="scd${cAll >= 99.5 ? ' all' : cAll > 0 ? '' : ' none'}">${cAll >= 99.5 ? '✓' : cAll + '%'}</td></tr></table>`;
   // chart: every bucket in its colour, 6-month average line; a bucket picked (legend or table) shows that bucket alone
   const ks = PER.map((x, k) => k).filter((k) => k > 0 && k < NP - 1 && k <= (rep > 0 ? rep : NM)),
     W = 1200,
@@ -163,7 +172,7 @@ function renderSummary() {
   const attL = att.length
     ? `<div class="satt"><b>Needs attention</b>${att.map(([ic, c, t, s2, go, l]) => `<span class="sai" title="${esc(s2)}"><i style="background:${c}">${ic}</i>${t} <a class="lk" data-gotab="${go}">${l} ›</a></span>`).join('')}</div>`
     : '';
-  const revH = `<table class="st rec"><tr><td>Revenue (4xxxxxxx)</td><td>${fmt(R.rev4)}</td></tr><tr><td>Client deductions</td><td>${fmt(-R.cd)}</td></tr>${[
+  const revH = `<table class="st rec"><tr><td>Revenue (4xxxxxxx)</td><td>${fmt(R.rev4)}</td></tr><tr><td>Client deductions${R.cdInCut ? ' not counted as cost' : ''}</td><td>${fmt(-(R.cd - R.cdInCut))}</td></tr>${[
     ...R.cdBy,
   ]
     .sort((x, y) => x[1] - y[1])

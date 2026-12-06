@@ -334,6 +334,31 @@ const settle = async (pg, ms) => {
     await p.$eval('#hasv', (e) => e.textContent.slice(0, 300))
   );
   ok('no auto-save question before any coding', !(await p.$('#asm')));
+  {
+    // Data adjustment › Client deductions (5.36): kept with revenue by default; Count all puts them in To date as their own bucket, the difference stays 0
+    const cdq = await p.evaluate(() => {
+      const st = () => ({ diff: R.diff, td: R.toDate, inn: R.cdIn, out: R.cdOut });
+      const a = st();
+      __WB.change([{ t: 'cdx', v: JSON.stringify({ mode: 'all', pick: [] }) }], 'test');
+      const b = st();
+      __WB.undo();
+      const c = st();
+      return { a, b, c, mode: __ST.cdx.mode };
+    });
+    ok(
+      'Client deductions: excluded by default; counted → To date + the deductions, difference 0; undo brings it back',
+      Math.abs(R0.cd) < 0.5 ||
+        (cdq.a.inn === 0 &&
+          Math.abs(cdq.a.out - R0.cd) < 0.01 &&
+          Math.abs(cdq.b.td - (cdq.a.td + R0.cd)) < 0.01 &&
+          cdq.b.diff === 0 &&
+          cdq.b.out === 0 &&
+          cdq.c.td === cdq.a.td &&
+          cdq.c.diff === 0 &&
+          cdq.mode === 'none'),
+      JSON.stringify(cdq)
+    );
+  }
   const bkTd = await p.evaluate(() => __BK.map((b) => b.id + ':' + Math.round(b.items.reduce((s, it) => s + it.td, 0))));
   eq('to date per bucket', bkTd, want('bucketToDate', bkTd));
 
@@ -3135,9 +3160,9 @@ const settle = async (pg, ms) => {
     head('7v. Two-layer navigation: modules on top, their pages on the left, Coding with the buckets on the left, the footer bar');
     const { ctx: c24, p: q } = await open(APP);
     eq(
-      'the top bar: Data · Data adjustment · Coding · Actual · Budget · Forecast · Client Invoice, and Mapping on the far right',
+      'the top bar: Data · Data adjustment · Coding · Actual · Budget · Forecast · Client Invoices, and Mapping on the far right',
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.querySelector('.ml').textContent.trim())),
-      ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoice', 'Mapping']
+      ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoices', 'Mapping']
     );
     ok(
       '…it opens on Actual (the Summary), the Actual pages on the left',

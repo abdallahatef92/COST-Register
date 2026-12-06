@@ -12,6 +12,7 @@ const ST = {
   pk: (META.pkState || []).map((x) => ({ ...x })),
   pkTick: new Set(),
   depx: META.depState || { mode: 'none', pick: [] },
+  cdx: META.cdState || { mode: 'none', pick: [] }, // client deductions counted as cost: none (default, as before) · all · pick (months)
   uns: META.unsState || { mode: 'none', pick: [] },
   unsc: META.unscState || { mode: 'none', pick: [] },
   unsView: 'o',
@@ -71,6 +72,7 @@ function getC(c) {
   if (c.t === 'uns') return JSON.stringify(ST.uns);
   if (c.t === 'unsc') return JSON.stringify(ST.unsc);
   if (c.t === 'depx') return JSON.stringify(ST.depx);
+  if (c.t === 'cdx') return JSON.stringify(ST.cdx);
   if (c.t === 'item') return BK[c.bi].items[c.ii][c.f];
   const o = OVR[L.id[c.i]];
   return o ? o[c.f] : undefined;
@@ -117,6 +119,10 @@ function setC(c, v) {
   }
   if (c.t === 'depx') {
     ST.depx = JSON.parse(v);
+    return;
+  }
+  if (c.t === 'cdx') {
+    ST.cdx = JSON.parse(v);
     return;
   }
   if (c.t === 'item') {
@@ -251,6 +257,7 @@ function snapshot() {
     uns: ST.uns,
     unsc: ST.unsc,
     depx: ST.depx,
+    cdx: ST.cdx,
     pk: ST.pk,
     crules: ST.crules,
     log: ST.log,

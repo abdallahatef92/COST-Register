@@ -304,7 +304,35 @@ function compute() {
       it.pe = r2(it.p[NP - 1]);
     })
   );
+  // client deductions (REV, not 4xxxxxxx): kept with revenue unless you count them as cost on Data adjustment › Client deductions –
+  // then they are their own bucket 'Client deductions' in To date (month by month, like Asset depreciation)
+  const cpk = new Set(ST.cdx.pick || []),
+    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k));
+  R.cdOn = cdOn;
+  R.cdM = new Map(); // month key › { all, on }
+  R.cdG = new Map(); // GL › { name, gl, m: Map(month key › amount) }
+  R.cdP = new Float64Array(NP);
+  R.cdIn = 0;
+  for (const x of REV) {
+    if (x[3]) continue;
+    const k = x[1] >= 0 ? String(x[1]) : 'a',
+      p = x[1] === 0 ? 0 : x[1] < 0 || !x[0] || x[0] > cutI ? NP - 1 : x[1],
+      gk = S[x[5]] + '\u0001' + S[x[4]];
+    let e = R.cdM.get(k);
+    if (!e) R.cdM.set(k, (e = { all: 0, on: 0 }));
+    e.all += x[2];
+    let g = R.cdG.get(gk);
+    if (!g) R.cdG.set(gk, (g = { gl: S[x[4]] || '', name: S[x[5]] || '', m: new Map() }));
+    g.m.set(k, (g.m.get(k) || 0) + x[2]);
+    if (!cdOn(k)) continue;
+    e.on += x[2];
+    R.cdP[p] += x[2];
+    R.cdIn += x[2];
+  }
   R.tot = new Float64Array(NP);
+  R.cdP.forEach((v, p) => {
+    R.tot[p] += v;
+  });
   R.bkP.forEach((a) =>
     a.forEach((v, p) => {
       R.tot[p] += v;
@@ -335,11 +363,14 @@ function compute() {
     R.cdBy.set(k, (R.cdBy.get(k) || 0) + x[2]);
   }
   R.cdAll = REV.filter((x) => !x[3]).reduce((s, x) => s + x[2], 0);
+  R.cdIn = r2(R.cdIn);
+  R.cdOut = r2(R.cdAll - R.cdIn); // not counted: kept with revenue, in the CJI3 total
+  R.cdInCut = r2(td(R.cdP)); // counted up to the cut date
   R.unsIn = r2(R.unsIn);
   R.unsExc = r2(R.unsExc);
   R.depExc = r2(R.depExc);
   R.ownIn = r2(ownIn);
-  R.diff = r2(META.cost - R.toDate - R.pend - R.excl - R.depExc - R.cdAll + R.vatIn + R.unsIn + R.ownIn);
+  R.diff = r2(META.cost - R.toDate - R.pend - R.excl - R.depExc - R.cdOut + R.vatIn + R.unsIn + R.ownIn);
 }
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
   monLab = (iso) => MON[+iso.slice(5, 7) - 1] + '-' + iso.slice(2, 4);

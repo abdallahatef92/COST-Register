@@ -1425,6 +1425,7 @@ function pageDef() {
   if (ST.tab === 'sub') return subDef();
   if (ST.tab === 'uns') return unsDef();
   if (ST.tab === 'dep') return depDef();
+  if (ST.tab === 'cdx') return cdDef();
   if (ST.tab === 'own') return ownDef();
   if (ST.tab === 'adjl') return adjDef();
 }
@@ -2253,6 +2254,78 @@ document.addEventListener('click', (e) => {
   if (!t) return;
   if (t.id === 'dNone') depSet('none', [], 'Depreciation: all counted');
   else depSet('all', [], 'Depreciation: all excluded');
+});
+// ---- Client deductions: the CJI3 client deductions (GLs booked with revenue, not 4xxxxxxx) per GL × month. Kept with revenue
+// (not cost) unless you count them – then they are their own bucket 'Client deductions' in To date, month by month (owner, 5.36)
+function cdSet(mode, pick, label) {
+  change([{ t: 'cdx', v: JSON.stringify({ mode, pick: [...(pick || [])].map(String) }) }], label);
+}
+function cdToggle(k) {
+  const keys = [...R.cdM.keys()],
+    on = new Set(keys.filter((x) => R.cdOn(x)));
+  on.has(k) ? on.delete(k) : on.add(k);
+  cdSet(
+    on.size ? (on.size === keys.length ? 'all' : 'pick') : 'none',
+    on,
+    (on.has(k) ? 'Counted client deductions ' : 'Excluded client deductions ') + depLab(k)
+  );
+}
+function cdDef() {
+  const keys = [...R.cdM.keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
+    on = (k) => R.cdOn(k);
+  const rows = [...R.cdG.values()].map((x) => ({ x, g: '' })),
+    tot = (x) => [...x.m.values()].reduce((s, v) => s + v, 0),
+    cnt = (x) => keys.reduce((s, k) => s + (on(k) ? x.m.get(k) || 0 : 0), 0);
+  const cols = [
+    {
+      k: 'name',
+      l: 'Cost element name',
+      w: 190,
+      fz: 1,
+      v: (r) => r.x.name,
+      h: (r) => `<td title="${esc(r.x.name)}">${esc(r.x.name)}</td>`,
+    },
+    { k: 'gl', l: 'GL', w: 92, v: (r) => r.x.gl, h: (r) => `<td style="white-space:nowrap">${esc(r.x.gl)}</td>` },
+  ];
+  keys.forEach((k) =>
+    cols.push(
+      numC('m' + k, depLab(k), 104, (r) => r.x.m.get(k) || 0, {
+        th: on(k) ? '' : 'doff',
+        cls: () => (on(k) ? '' : 'dout'),
+      })
+    )
+  );
+  cols.push(
+    numC('tot', 'In CJI3', 112, (r) => tot(r.x), { h: (r) => `<td class="num" title="as posted in CJI3"><b>${fmt(tot(r.x))}</b></td>` }),
+    numC('cn', 'Counted', 112, (r) => cnt(r.x), { h: (r) => `<td class="num" style="color:#1F3864"><b>${fmt(cnt(r.x))}</b></td>` })
+  );
+  const sw = keys.map((k) => ({ l: on(k) ? '✓ counted' : '✕ excluded', span: 1, cls: 'tog ' + (on(k) ? 'dmon' : 'dmoff'), cm: k }));
+  const bands = [
+    [
+      { l: 'click a month ›', span: 2, cls: 'blank', attr: 'title="click a month to count or exclude it"' },
+      ...sw,
+      { l: '', span: 2, cls: 'blank' },
+    ],
+  ];
+  const foot = (rs) => {
+    const o = { name: '' };
+    keys.forEach((k) => {
+      o['m' + k] = fmt(rs.reduce((s, r) => s + (r.x.m.get(k) || 0), 0));
+    });
+    o.tot = fmt(rs.reduce((s, r) => s + tot(r.x), 0));
+    o.cn = fmt(rs.reduce((s, r) => s + cnt(r.x), 0));
+    return o;
+  };
+  const m = ST.cdx.mode,
+    tools = `<span class="seg"><button class="${m === 'all' ? 'on' : ''}" id="cAll">Count all client deductions</button><button class="${m === 'none' ? 'on' : ''}" id="cNone">Exclude all client deductions</button><button class="${m === 'pick' ? 'on' : ''}" title="click a month in the table to count or exclude it">Month by month</button></span>
+    <span class="help" style="white-space:normal">Counted <b style="color:#1F3864">${fmt(R.cdIn)}</b> of ${fmt(R.cdAll)} · ${R.cdIn ? 'own bucket in To date' : 'kept with revenue'}</span>`;
+  return { cols, rows, bands, groups: false, sel: false, noFilter: true, extraTools: tools, foot };
+}
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#cAll,#cNone');
+  if (!t) return;
+  if (t.id === 'cAll') cdSet('all', [], 'Client deductions: all counted');
+  else cdSet('none', [], 'Client deductions: all excluded');
 });
 // a code box: clicking it selects the whole code, so typing replaces it (as in Excel and SAP) instead of mixing with it
 document.addEventListener('focusin', (e) => {

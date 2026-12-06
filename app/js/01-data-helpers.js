@@ -32,6 +32,7 @@ const UNS = L.uns || [],
   HASUNS = UNS.some((v) => v),
   ZI = META.zint || null,
   DEPI = BK.findIndex((b) => b.id === 'Asset depreciation'); // ZINTC1 charges not yet settled in CJI3 (excluded unless included)
+const HASCD = REV.some((x) => !x[3]); // client deductions in CJI3 (non-4 GLs booked with revenue)
 const SUBI = BK.findIndex((b) => b.id === 'Subcontractor'),
   MATI = BK.findIndex((b) => b.id === 'Material');
 BK.forEach((b, bi) =>

@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.36",
+    "n": [
+      "New page Data adjustment › Client deductions: count the client deductions in CJI3 as cost or keep them out (as before) – all at once or month by month",
+      "Counted client deductions are their own bucket 'Client deductions' in To date, the Summary and the Excel report; the difference to CJI3 stays 0",
+      "The Invoice tab is now 'Client Invoices'"
+    ]
+  },
+  {
     "v": "5.351",
     "n": [
       "Tool updates are quicker: the new version downloads in the background while the 'available' notice shows, so Update only reloads",
