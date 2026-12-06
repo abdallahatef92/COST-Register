@@ -4,7 +4,9 @@
 //   node test/run.js [--set suth|sbay] [--quick: skip 9 Excel export and 10 start-page build] [--only 7e,8: run only these sections (1–4 always run)]
 //   11 smaller screens · 12 a SAP file left out · 13 accessibility (5.342) – part of the quick set
 //                    [--built: the Tool is already built (test/all.js builds it once)] [--update: rewrite that set's expected figures]
-//   npm test = test/all.js: both projects at the same time
+//                    [--skip 10b,10c: leave these sections out] [--part b: a second part of the same set, in its own out folder]
+//   npm test = test/all.js: both projects at the same time; the full set runs SUTH's slow 10b–10d as a second part beside the rest
+//   fixed waits are settle(page, ms): they end as soon as the app is quiet (no app timer pending, page unchanged), at most ms
 // Data: test/data (SUTH) and test/data-sbay (SBAY) = MASKED copies of the SAP files (tools/mask-sap.js): names and texts replaced, every number kept.
 // Needs Playwright with Chromium (npm i -D playwright && npx playwright install chromium, if it is not on the machine).
 const fs = require('fs'),
@@ -20,6 +22,13 @@ const args = process.argv.slice(2),
         .map((x) => x.trim().toLowerCase())
         .filter(Boolean)
     : null,
+  SKIP = args.includes('--skip')
+    ? String(args[args.indexOf('--skip') + 1] || '')
+        .split(',')
+        .map((x) => x.trim().toLowerCase())
+        .filter(Boolean)
+    : null,
+  PART = args.includes('--part') ? String(args[args.indexOf('--part') + 1] || '') : '',
   SET = (args[args.indexOf('--set') + 1] && args.includes('--set') ? args[args.indexOf('--set') + 1] : 'suth').toLowerCase();
 const SETS = {
   suth: {
@@ -47,7 +56,7 @@ if (!SETS[SET]) {
 }
 const ROOT = path.join(__dirname, '..'),
   DATA = path.join(__dirname, SETS[SET].dir),
-  OUT = path.join(ROOT, 'out', 'test', SET),
+  OUT = path.join(ROOT, 'out', 'test', SET + (PART ? '-' + PART : '')), // a second part of the same set runs in its own folder
   EXP = path.join(__dirname, SETS[SET].exp),
   F = SETS[SET].F;
 console.log('Data set: ' + SET.toUpperCase());
@@ -62,7 +71,7 @@ const navClick = async (q, sel) => {
   if (await q.evaluate((s) => !!document.querySelector(s) && !!document.querySelector(s).closest('.nold,#nft,#mcs'), sel))
     return q.evaluate((s) => document.querySelector(s).click(), sel);
   await q.hover('#bPin');
-  await q.waitForTimeout(400);
+  await settle(q, 400);
   await q.click(sel);
 };
 const more = async (q) => {
@@ -93,7 +102,63 @@ const head = (s) => {
 };
 const r2 = (x) => Math.round(x * 100) / 100;
 // which sections run: 1–4 always (they open the register); --only picks sections; --quick leaves out the slow 9 and 10
-const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k === '10' || k === '10b' || k === '10c' || k === '10d'));
+const RUN = (k) =>
+  (!ONLY || ONLY.includes(k)) &&
+  !(SKIP && SKIP.includes(k)) &&
+  !(QUICK && (k === '9' || k === '10' || k === '10b' || k === '10c' || k === '10d'));
+// settle(page, ms): wait until the app is quiet – no app timer of up to 1.5 s pending and the page unchanged for 80 ms – at most ms
+// (it replaces fixed waits; pages opened without the timer watch, e.g. a persistent profile, simply wait the full ms)
+const TRACK = () => {
+  const st = window.setTimeout,
+    ct = window.clearTimeout,
+    P = new Set();
+  window.__PT = P;
+  window.setTimeout = function (f, d, ...a) {
+    if (typeof f !== 'function' || +d > 1500) return st.call(window, f, d, ...a);
+    const id = st.call(
+      window,
+      function () {
+        P.delete(id);
+        return f.apply(this, arguments);
+      },
+      d,
+      ...a
+    );
+    P.add(id);
+    return id;
+  };
+  window.clearTimeout = function (id) {
+    P.delete(id);
+    return ct.call(window, id);
+  };
+};
+const settle = async (pg, ms) => {
+  try {
+    const watched = await pg.evaluate(
+      (ms) =>
+        !window.__PT
+          ? false
+          : new Promise((done) => {
+              const t0 = performance.now();
+              let last = t0;
+              const mo = new MutationObserver(() => (last = performance.now()));
+              mo.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+              const tick = () => {
+                const n = performance.now();
+                if ((n - t0 >= 50 && n - last >= 80 && !window.__PT.size) || n - t0 >= ms) {
+                  mo.disconnect();
+                  done(true);
+                } else requestAnimationFrame(tick);
+              };
+              requestAnimationFrame(tick);
+            }),
+      ms
+    );
+    if (!watched) await pg.waitForTimeout(ms);
+  } catch (e) {
+    await pg.waitForTimeout(ms); // the page changed or closed meanwhile
+  }
+};
 
 (async () => {
   const t0 = Date.now();
@@ -214,6 +279,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   }
   const browser = await chromium.launch(),
     errs = [];
+  {
+    const nc = browser.newContext.bind(browser);
+    browser.newContext = async (o) => {
+      const c = await nc(o);
+      await c.addInitScript(TRACK);
+      return c;
+    };
+  }
   const open = async (url, ctxOpt = {}) => {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 }, acceptDownloads: true, ...ctxOpt }),
       p = await ctx.newPage();
@@ -306,7 +379,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const pages = await p.evaluate(() => __SECS());
     for (const s of pages) {
       await p.evaluate((x) => __GO(x), s);
-      await p.waitForTimeout(300);
+      await settle(p, 300);
       const side = await p.$$eval('#side [data-gt]', (x) => [
         ...new Set(x.map((y) => y.dataset.gt + '|' + (y.dataset.bk || '') + '|' + (y.dataset.uv || '') + '|' + (y.dataset.sv || ''))),
       ]);
@@ -317,7 +390,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           `#side [data-gt="${gt}"]${bk ? `[data-bk="${bk}"]` : ''}${uv ? `[data-uv="${uv}"]` : ''}${sv ? `[data-sv="${sv}"]` : ''}`,
           (x) => x.click()
         );
-        await p.waitForTimeout(250);
+        await settle(p, 250);
         const filled = await p.evaluate(() => {
           const pg = document.querySelector('#pages .page.on');
           return pg ? pg.innerText.trim().length : 0;
@@ -332,7 +405,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     // Check page: every reconciliation check OK
     await p.evaluate(() => __GO('chk'));
     await p.$eval('#side [data-gt="chk"]', (x) => x.click());
-    await p.waitForTimeout(300);
+    await settle(p, 300);
     eq('Check › no reconciliation line asks for a look', await p.$$eval('#chk .chk', (x) => x.length), 0, 0);
   }
 
@@ -340,7 +413,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7. Coding, undo, Lines');
     await p.evaluate(() => __GO('cod'));
     await p.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
-    await p.waitForTimeout(400);
+    await settle(p, 400);
     ok(
       'Code page: the guide is there (Start here, or the keys behind ⌨ Keys)',
       await p.evaluate(() => !document.getElementById('guide').hidden || !!document.querySelector('#codmiss [data-keys]'))
@@ -348,23 +421,23 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const first = await p.$('#tb input[data-f="pkg"]');
     await first.fill('T01');
     await first.press('Enter');
-    await p.waitForTimeout(900);
+    await settle(p, 900);
     ok(
       'first coding asks: Keep your work in a data file?',
       !!(await p.$('#asm')) && /Keep your work in a data file/.test(await p.$eval('#asm', (e) => e.textContent))
     );
     await p.click('#asLater');
-    await p.waitForTimeout(200);
+    await settle(p, 200);
     ok('Later closes it', !(await p.$('#asm')));
     const it0 = await p.evaluate(() => (__BK[0].items.find((x) => x.pkg === 'T01') ? 1 : 0));
     ok('typing a PKG codes the item', it0 === 1);
     ok('footer: not saved to a file · 1 change (on hover)', await p.$eval('#hasv .asv.red', (e) => /1 change/.test(e.title)));
     eq('difference stays 0 after coding', await p.evaluate(() => R.diff), 0);
     await p.keyboard.press('Control+z');
-    await p.waitForTimeout(400);
+    await settle(p, 400);
     ok('Ctrl+Z takes the code back', await p.evaluate(() => !__BK[0].items.some((x) => x.pkg === 'T01')));
     await p.click('[data-cv="lines"]:visible');
-    await p.waitForTimeout(800);
+    await settle(p, 800);
     ok(
       'SAP transaction lines are the lines of the bucket being coded (Material)',
       await p.evaluate(
@@ -381,20 +454,20 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const g = await p.$$eval('#side [data-grpsel] option', (x) => (x.find((y) => y.value) || {}).value || '');
       if (g) {
         await p.selectOption('#side [data-grpsel]', g);
-        await p.waitForTimeout(700);
+        await settle(p, 700);
         const n1 = await p.$eval('#tools', (e) => +((e.textContent.match(/([\d,]+) rows/) || [])[1] || '0').replace(/,/g, ''));
         ok('Lines follow the group chosen in the Group pick list', n1 > 0 && n1 < n0, n0 + ' → ' + n1);
         await p.selectOption('#side [data-grpsel]', '');
-        await p.waitForTimeout(400);
+        await settle(p, 400);
       }
     }
     await p.evaluate(() => __GO('dash'));
     await p.$eval('#side [data-rates]', (x) => x.click()); // Rates (Material first)
-    await p.waitForTimeout(800);
+    await settle(p, 800);
     ok('Code › Rate analysis (Material) opens', await p.$eval('#pg-mr', (e) => e.classList.contains('on') && e.innerText.length > 100));
     await p.evaluate(() => __GO('cod'));
     await p.click('[data-cv="cod"]:visible');
-    await p.waitForTimeout(300);
+    await settle(p, 300);
   }
 
   if (RUN('7b')) {
@@ -403,16 +476,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const { ctx: c5, p: p5 } = await open(APP);
       await p5.evaluate(() => __GO('cod'));
       await p5.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
-      await p5.waitForTimeout(300);
+      await settle(p5, 300);
       await p5.click('[data-cm="all"]:visible');
-      await p5.waitForTimeout(400);
+      await settle(p5, 400);
       await p5.evaluate(() => {
         const th = [...document.querySelectorAll('#th th')].find((x) => /^Material/.test(x.textContent.trim()));
         if (th) th.click();
       });
-      await p5.waitForTimeout(400); // a sort set in All items must not carry over
+      await settle(p5, 400); // a sort set in All items must not carry over
       await p5.click('[data-cm="todo"]:visible');
-      await p5.waitForTimeout(600);
+      await settle(p5, 600);
       const tds = await p5.evaluate(() =>
         [...document.querySelectorAll('#tb tr.it')].slice(0, 15).map((tr) => Math.abs(__BK[0].items[+tr.dataset.k.split(':')[1]].td))
       );
@@ -423,19 +496,19 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const a = await p5.$('#tb input[data-f="pkg"]');
       await a.fill('T05');
       await a.press('Enter');
-      await p5.waitForTimeout(500);
+      await settle(p5, 500);
       const m5 = await p5.$('#asLater');
       if (m5) await m5.click();
       const c0 = await p5.$('#tb input[data-f="ce"]');
       await c0.fill('TCE');
       await c0.press('Enter');
-      await p5.waitForTimeout(600);
+      await settle(p5, 600);
       ok(
         'a coded item stays in the list, marked, until Refresh',
         await p5.$$eval('#tb tr.it.pin', (x, k) => x.some((tr) => tr.dataset.k === k), k0)
       );
       await p5.$eval('[data-pinr]', (b) => b.click());
-      await p5.waitForTimeout(400);
+      await settle(p5, 400);
       ok('…Refresh: it leaves the list', await p5.$$eval('#tb tr.it', (x, k) => !x.some((tr) => tr.dataset.k === k), k0));
       const sg = await p5.$('#tb tr.it input.sug[data-f="pkg"]');
       ok(
@@ -445,7 +518,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const ks = await sg.evaluate((x) => x.closest('tr').dataset.k);
       await sg.focus();
       await p5.keyboard.press('Enter');
-      await p5.waitForTimeout(600);
+      await settle(p5, 600);
       ok(
         'Enter accepts the suggestion (PKG and cost element)',
         await p5.evaluate((k) => {
@@ -456,16 +529,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const ins = await p5.$$('#tb input[data-f="pkg"]');
       await ins[0].fill('T06');
       await ins[0].press('Tab');
-      await p5.waitForTimeout(500);
+      await settle(p5, 500);
       const ins2 = await p5.$$('#tb input[data-f="pkg"]');
       await ins2[1].focus();
       await p5.keyboard.press('Control+d');
-      await p5.waitForTimeout(500);
+      await settle(p5, 500);
       ok('Ctrl+D copies the code from the row above', await p5.evaluate(() => __BK[0].items.filter((x) => x.pkg === 'T06').length === 2));
       // Subcontractor: same PO
       const si = await p5.evaluate(() => __BK.findIndex((b) => b.id === 'Subcontractor'));
       await p5.$eval(`#side [data-gt="cod"][data-bk="${si}"]`, (x) => x.click());
-      await p5.waitForTimeout(600);
+      await settle(p5, 600);
       const sp = await p5.evaluate((si) => {
         const { L, S, N } = __D,
           m = new Map();
@@ -493,7 +566,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         );
         await p5.click('[data-cm="all"]:visible');
         await p5.click('[data-cm="todo"]:visible');
-        await p5.waitForTimeout(600);
+        await settle(p5, 600);
         ok(
           'Subcontractor: an item on the same PO gets the suggestion',
           await p5.evaluate(
@@ -516,12 +589,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const { ctx: c6, p: p6 } = await open(APP);
       await p6.evaluate(() => __GO('cod'));
       await p6.$eval('#side [data-gt="cod"][data-bk="0"]', (x) => x.click());
-      await p6.waitForTimeout(300);
+      await settle(p6, 300);
       const ks = await p6.$$eval('#tb tr.it', (x) => x.slice(0, 2).map((tr) => tr.dataset.k));
       const i1 = (await p6.$$('#tb input[data-f="ce"]'))[0];
       await i1.fill('sf-02x');
       await i1.press('Tab');
-      await p6.waitForTimeout(400);
+      await settle(p6, 400);
       const m6 = await p6.$('#asLater');
       if (m6) await m6.click();
       eq(
@@ -532,7 +605,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const i2 = (await p6.$$('#tb input[data-f="pkg"]'))[1];
       await i2.fill('indirect');
       await i2.press('Tab');
-      await p6.waitForTimeout(400);
+      await settle(p6, 400);
       eq(
         'a known code keeps its own spelling (indirect → Indirect)',
         await p6.evaluate((k) => __BK[0].items[+k.split(':')[1]].pkg, ks[1]),
@@ -545,7 +618,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const i3 = (await p6.$$('#tb input[data-f="pkg"]'))[2];
       await i3.fill('T09');
       await i3.press('Tab');
-      await p6.waitForTimeout(500);
+      await settle(p6, 500);
       await p6.reload();
       await p6.waitForFunction(() => document.querySelector('#tabs button'));
       await p6.waitForTimeout(2500);
@@ -556,7 +629,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       );
       await p6.evaluate(() => __GO('chk'));
       await p6.$eval('#side [data-gt="log"]', (x) => x.click());
-      await p6.waitForTimeout(400);
+      await settle(p6, 400);
       ok('…and it is in the Changes log', /Codes in capitals/.test(await p6.$eval('#pages .page.on', (e) => e.innerText)));
       eq('difference stays 0', await p6.evaluate(() => R.diff), 0);
       await c6.close();
@@ -589,24 +662,24 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           (await p7.$eval('#bPin', (e) => !!e.closest('.nfoot') && !!document.querySelector('.nfoot #nprj')))
       );
       await p7.hover('#nmod');
-      await p7.waitForTimeout(450);
+      await settle(p7, 450);
       await p7.click('#bPin');
       await p7.mouse.move(900, 500);
-      await p7.waitForTimeout(450);
+      await settle(p7, 450);
       ok('« Fold folds it to icons, the page gets the width', (await navW()) < 90 && (await mainL()) < 90);
       await p7.hover('#nmod');
-      await p7.waitForTimeout(450);
+      await settle(p7, 450);
       ok('…and it does not slide open under the mouse any more', (await navW()) < 90);
       await p7.click('#bPin');
       await p7.mouse.move(900, 500);
-      await p7.waitForTimeout(450);
+      await settle(p7, 450);
       ok('» opens it again', (await navW()) > 200);
       await p7.evaluate(() => __GO('cod'));
-      await p7.waitForTimeout(450);
+      await settle(p7, 450);
       ok('…and it stays open in Coding too', (await navW()) > 200);
       // 1 Update opens on Last update: what the files brought, difference 0, the checks on one line
       await p7.evaluate(() => __GO('chk'));
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       ok(
         '1 Update opens on Last update: every SAP file, difference 0, the checks folded to one OK line',
         await p7.evaluate(
@@ -618,13 +691,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         )
       );
       await p7.click('#last .lurow[data-lgo="chk"]');
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       ok(
         '…open › goes to All checks, which no longer repeats the coding progress',
         await p7.evaluate(() => __ST.tab === 'chk' && !/Coding progress/.test(document.getElementById('chk').innerText))
       );
       await p7.evaluate(() => document.getElementById('bMore').click());
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       ok(
         '⋯ More opens its own page: Data · Codes · Settings · Help · Project, the menu stays put',
         await p7.evaluate(
@@ -636,10 +709,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         )
       );
       await p7.evaluate(() => __GO('dash'));
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       // Cost flow: the bands (plus the credits that cannot be drawn) are the cost to date
       await p7.$eval('#side [data-gt="flow"]', (x) => x.click());
-      await p7.waitForTimeout(700);
+      await settle(p7, 700);
       const fl = await p7.evaluate(() => {
         const t = document.querySelector('#flow .flh').textContent,
           n = (document.querySelector('#flow .fln') || {}).textContent || '',
@@ -668,15 +741,15 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await p7.$$eval('#flsvg path.fb', (x) => x.some((e) => /– from /.test(e.textContent)))
       );
       await p7.click('#flow [data-fl="bd:off"]');
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       ok(
         '…and Hide takes the breakdown away',
         await p7.$$eval('#flsvg path.fb', (x) => x.length > 5 && !x.some((e) => /– from /.test(e.textContent)))
       );
       await p7.click('#flow [data-fl="bd:all"]');
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       await p7.click('#flow [data-flp="tm"]');
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       {
         const g = await flNum(),
           w = await p7.evaluate(() => R.thisM);
@@ -684,7 +757,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       }
       const tm = await flNum();
       await p7.click('#flow [data-flp="prev"]');
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       const pm = await flNum();
       ok(
         '◀ moves the period one month back (another figure, From and To follow)',
@@ -697,15 +770,15 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         tm + ' → ' + pm
       );
       await p7.selectOption('#flFrom', '0');
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       await p7.selectOption('#flTo', String(await p7.evaluate(() => R.rep)));
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       ok('a range from Opening to the cut month is the cost to date again', Math.abs((await flNum()) - fl.td) <= 2);
       await p7.hover('#nav');
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       await p7.evaluate(() => __GO('cod'));
       await p7.mouse.move(900, 500);
-      await p7.waitForTimeout(600);
+      await settle(p7, 600);
       ok(
         'Coding opens on To code, largest cost first',
         (await p7.$eval('#tools [data-cm="todo"]', (b) => b.classList.contains('on'))) &&
@@ -752,14 +825,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const i1 = await p7.$('#tb input[data-f="pkg"]');
       await i1.fill('T11');
       await i1.press('Tab');
-      await p7.waitForTimeout(400);
+      await settle(p7, 400);
       const m7 = await p7.$('#asLater');
       if (m7) await m7.click();
       const i2 = (await p7.$$('#tb input[data-f="pkg"]'))[1],
         k2 = await i2.evaluate((x) => x.closest('tr').dataset.k);
       await i2.click();
       await i2.fill('t1');
-      await p7.waitForTimeout(300);
+      await settle(p7, 300);
       ok(
         'the pick list shows your PKG codes, filtered as you type',
         await p7.$eval('#pkl', (e) => !e.hidden && [...e.querySelectorAll('[data-i] b')].some((b) => b.textContent === 'T11')),
@@ -767,7 +840,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       );
       await i2.press('ArrowDown');
       await i2.press('Enter');
-      await p7.waitForTimeout(500);
+      await settle(p7, 500);
       eq(
         '↓ and Enter take the code from the list',
         await p7.evaluate((k) => {
@@ -793,7 +866,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     {
       const { ctx: c8, p: p8 } = await open(APP, { acceptDownloads: true });
       await p8.evaluate(() => __GO('cod'));
-      await p8.waitForTimeout(400);
+      await settle(p8, 400);
       eq(
         'Coding has the views Items and SAP transaction lines',
         (await p8.$$eval('.ctabs button b', (x) => x.map((e) => e.textContent))).slice(0, 2),
@@ -837,16 +910,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         })
       );
       await p8.click('#bOpen');
-      await p8.waitForTimeout(600);
+      await settle(p8, 600);
       ok('Expand all opens the items', await p8.$$eval('#tb tr.it', (x) => x.length > 5));
       await p8.click('[data-xsm="pkg"]');
-      await p8.waitForTimeout(700);
+      await settle(p8, 700);
       ok('PKG › Bucket › Item: groups are PKG › bucket', await p8.evaluate(() => R.rows.every((r) => / › /.test(r.g))));
       await p8.click('[data-xsm=""]');
-      await p8.waitForTimeout(500);
+      await settle(p8, 500);
       // 2 Expenses per month
       await p8.$eval('#side [data-xp="month"]', (x) => x.click());
-      await p8.waitForTimeout(1000);
+      await settle(p8, 1000);
       ok(
         'Per month: grouped by bucket (+ / −)',
         await p8.evaluate(() => new Set(R.rows.map((r) => r.g)).size >= 5 && document.querySelectorAll('#tb tr.grp').length > 0)
@@ -917,10 +990,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         );
       }
       await p8.click('[data-pv="Quarters"]');
-      await p8.waitForTimeout(700);
+      await settle(p8, 700);
       ok('Quarters fold the months', await p8.$$eval('#th th', (x) => x.some((e) => /^Q\d-\d\d total/.test(e.textContent.trim()))));
       await p8.click('[data-pv="Months"]');
-      await p8.waitForTimeout(600);
+      await settle(p8, 600);
       const [dx] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
       const fx = path.join(OUT, 'expenses.xlsx');
       await dx.saveAs(fx);
@@ -954,7 +1027,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       }
       // 3 Indirect per month
       await p8.$eval('#side [data-xp="ind"]', (x) => x.click());
-      await p8.waitForTimeout(1000);
+      await settle(p8, 1000);
       {
         const g = await p8.evaluate(() => {
           let ind = 0;
@@ -985,7 +1058,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         const g = document.querySelector('#tb tr.grp.sub');
         if (g) g.click();
       });
-      await p8.waitForTimeout(500);
+      await settle(p8, 500);
       {
         const want = await p8.evaluate(() => {
           const k = document.querySelector('#tb tr.it').dataset.k,
@@ -994,7 +1067,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         }); // every period, pending too
         ok('…+ on a cost element shows its items', await p8.$$eval('#tb tr.it a.open', (x) => x.length > 0));
         await p8.click('#tb tr.it a.open');
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         const got = await p8.evaluate(() => ({
           page: __ST.xpPage,
           sum: R.rows.reduce((t, r) => t + (R.inc[r.i] ? R.amt[r.i] : 0), 0),
@@ -1006,7 +1079,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           JSON.stringify(got) + ' vs ' + want
         );
         await p8.click('[data-xlf]');
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         ok(
           '…✕ shows every CJI3 line again (bucket and codes on each)',
           await p8.evaluate(
@@ -1017,7 +1090,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           )
         );
         await p8.$eval('#side [data-xp="ind"]', (x) => x.click());
-        await p8.waitForTimeout(600);
+        await settle(p8, 600);
       }
       {
         const [di] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
@@ -1052,30 +1125,30 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           return { b, ii: it.ii, code: it.vals[3] };
         });
         await p8.evaluate(() => __GO('cod'));
-        await p8.waitForTimeout(400);
+        await settle(p8, 400);
         await p8.$eval(`#side [data-gt="cod"][data-bk="${it0.b}"]`, (x) => x.click());
-        await p8.waitForTimeout(400);
+        await settle(p8, 400);
         await p8.click('[data-cm="all"]:visible');
-        await p8.waitForTimeout(300);
+        await settle(p8, 300);
         await p8.fill('#q', it0.code);
-        await p8.waitForTimeout(500);
+        await settle(p8, 500);
         const ip = await p8.$('#tb tr.it input[data-f="pkg"]');
         await ip.fill('T31');
         await ip.press('Tab');
-        await p8.waitForTimeout(400);
+        await settle(p8, 400);
         const m9 = await p8.$('#asLater');
         if (m9) await m9.click();
         await p8.click('.ctabs [data-cv="lines"]');
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         await p8.fill('#q', it0.code);
-        await p8.waitForTimeout(600);
+        await settle(p8, 600);
         const lp = await p8.$('#tb tr.it input[data-f="pkg"]');
         await lp.fill('T32');
         await lp.press('Tab');
-        await p8.waitForTimeout(500);
+        await settle(p8, 500);
         await p8.evaluate(() => __GO('xp'));
         await p8.$eval('#side [data-xp="month"]', (x) => x.click());
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         eq(
           "Per month respects a hand-coded line: its own row with the line's code",
           await p8.evaluate(
@@ -1089,11 +1162,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           ['T31', 'T32']
         );
         await p8.$eval('#side [data-xp="month"]', (x) => x.click());
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         await p8.fill('#q', it0.code);
-        await p8.waitForTimeout(700);
+        await settle(p8, 700);
         await p8.click('#bOpen');
-        await p8.waitForTimeout(500);
+        await settle(p8, 500);
         const pk = await p8.evaluate(
           (x) =>
             R.rows
@@ -1112,9 +1185,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       }
       await p8.evaluate(() => __GO('xp'));
       await p8.$eval('#side [data-xp="month"]', (x) => x.click());
-      await p8.waitForTimeout(800);
+      await settle(p8, 800);
       await p8.evaluate(() => document.querySelector('#th .fb').click());
-      await p8.waitForTimeout(300);
+      await settle(p8, 300);
       ok(
         'the column filter opens clear of the side navigation',
         await p8.evaluate(
@@ -1125,11 +1198,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       {
         const si = await p8.evaluate(() => __BK.findIndex((x) => x.id === 'Subcontractor'));
         await p8.evaluate(() => __GO('cod'));
-        await p8.waitForTimeout(300);
+        await settle(p8, 300);
         await p8.$eval(`#side .rh[data-bk="${si}"]`, (x) => x.click());
-        await p8.waitForTimeout(400);
+        await settle(p8, 400);
         await p8.click('.ctabs [data-cv="subpo"]');
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         ok(
           'Coding › Subcontractor has a POs tab (the PO view)',
           await p8.evaluate(
@@ -1138,9 +1211,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         );
         await p8.evaluate(() => __GO('dash'));
         await p8.$eval('#side [data-rates]', (x) => x.click());
-        await p8.waitForTimeout(500);
+        await settle(p8, 500);
         await p8.click('[data-rt="s"]'); // Rates › Subcontractor
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         ok(
           'Reports › Rates › Subcontractor: rates by PKG, read only (no code boxes, no PO allocation)',
           await p8.evaluate(
@@ -1153,10 +1226,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         );
         await p8.evaluate(() => __GO('chk'));
         await p8.$eval('#side [data-sv="bridge"]', (x) => x.click());
-        await p8.waitForTimeout(600);
+        await settle(p8, 600);
         ok('Check › Bridge to CJI3', await p8.evaluate(() => __ST.sub === 'bridge' && __SEC() === 'chk'));
         await navClick(p8, '#nrep [data-ngo="sub:reg"]'); // its one home: the Reports menu
-        await p8.waitForTimeout(800);
+        await settle(p8, 800);
         ok(
           'Reports › PO register (its own page, no tabs)',
           await p8.evaluate(() => __ST.sub === 'reg' && __SEC() === 'reg' && document.querySelectorAll('#tb tr.it').length > 5)
@@ -1170,7 +1243,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           wr.SheetNames[0] === 'PO register' && XL.utils.sheet_to_json(wr.Sheets['PO register'], { header: 1 }).length > 10
         );
         await p8.evaluate(() => __GO('cod'));
-        await p8.waitForTimeout(400);
+        await settle(p8, 400);
         ok('2 Code has no Packages tab: Subcontractor is coded on Items', !(await p8.$('[data-cv="subpk"]')));
       }
       eq('difference stays 0', await p8.evaluate(() => R.diff), 0);
@@ -1191,9 +1264,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       if (!n0) ok('no owner-supplied lines in this project', true);
       else {
         await p10.evaluate(() => __GO('adj'));
-        await p10.waitForTimeout(300);
+        await settle(p10, 300);
         await p10.$eval('#side [data-gt="own"]', (x) => x.click());
-        await p10.waitForTimeout(700);
+        await settle(p10, 700);
         ok(
           'Adjust › Owner-supplied material lists every material with quantity and no amount',
           await p10.evaluate((n) => R.rows.reduce((t, r) => t + r.o.n, 0) === n, n0)
@@ -1205,12 +1278,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             return true;
           })) &&
             (await p10.$eval('#side [data-gt="chk"]', (x) => x.click()),
-            await p10.waitForTimeout(400),
+            await settle(p10, 400),
             await p10.evaluate(() => /Owner-supplied material/.test(document.querySelector('#pages .page.on').innerText)))
         );
         await p10.evaluate(() => __GO('adj'));
         await p10.$eval('#side [data-gt="own"]', (x) => x.click());
-        await p10.waitForTimeout(500);
+        await settle(p10, 500);
         const k = await p10.$eval('#tb input.ownr', (x) => x.dataset.k),
           td0 = await p10.evaluate(() => R.toDate),
           want = await p10.evaluate((kk) => {
@@ -1226,7 +1299,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         const i10 = await p10.$('#tb input.ownr');
         await i10.fill('10');
         await i10.press('Enter');
-        await p10.waitForTimeout(700);
+        await settle(p10, 700);
         const m10 = await p10.$('#asLater');
         if (m10) await m10.click();
         const g = await p10.evaluate(() => ({ own: R.ownIn, td: R.toDate, diff: R.diff }));
@@ -1239,26 +1312,26 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         ok('…shown in the footer', /Owner material in/.test(await p10.$eval('#sbar', (e) => e.textContent)));
         const v1 = await p10.evaluate(() => R.ownIn);
         await p10.click('#tb [data-ownyn]');
-        await p10.waitForTimeout(700);
+        await settle(p10, 700);
         ok(
           'Owner-supplied? No: the material leaves the cost and the count',
           (await p10.evaluate((v) => R.ownIn === 0 && v > 0 && R.rows.some((r) => !r.o.yes), v1)) &&
             (await p10.evaluate(() => R.diff === 0))
         );
         await p10.keyboard.press('Control+z');
-        await p10.waitForTimeout(600);
+        await settle(p10, 600);
         const nG = await p10.$$eval('[data-owngl]', (x) => x.length),
           n1 = await p10.evaluate(() => ownStats().n);
         await p10.click('[data-owngl]');
-        await p10.waitForTimeout(700);
+        await settle(p10, 700);
         ok(
           'the rule: taking out a SAP cost element takes its materials out',
           nG >= 1 && (await p10.evaluate((n) => ownStats().n < n && ownStats().out > 0 && R.diff === 0, n1))
         );
         await p10.keyboard.press('Control+z');
-        await p10.waitForTimeout(600);
+        await settle(p10, 600);
         await p10.keyboard.press('Control+z');
-        await p10.waitForTimeout(600);
+        await settle(p10, 600);
         ok('Undo takes the rate away', await p10.evaluate((t) => R.ownIn === 0 && Math.abs(R.toDate - t) < 0.01, td0));
       }
       await c10.close();
@@ -1268,7 +1341,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const it1 = await p.$('#tb input[data-f="pkg"]');
     await it1.fill('T02');
     await it1.press('Enter');
-    await p.waitForTimeout(400);
+    await settle(p, 400);
     const [dlS] = await Promise.all([p.waitForEvent('download'), p.$eval('#bSave', (b) => b.click())]);
     const codes = path.join(OUT, 'codes.json');
     await dlS.saveAs(codes);
@@ -1307,7 +1380,8 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         ws.addRow(head);
         rows.forEach((r) => ws.addRow(r));
         const f = path.join(OUT, fn);
-        await wb.xlsx.writeFile(f);
+        await wb.xlsx.writeFile(f + '.part'); // whole or not at all: the second part of npm test may be waiting to read it
+        fs.renameSync(f + '.part', f);
         return f;
       };
       const fi = await mk(
@@ -1490,17 +1564,17 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p4.waitForFunction(() => document.querySelector('#tabs button'), null, { timeout: 60000 });
       await p4.waitForTimeout(1200);
       await p4.evaluate(() => __GO('cod'));
-      await p4.waitForTimeout(300);
+      await settle(p4, 300);
       const i4 = await p4.$('#tb input[data-f="pkg"]');
       await i4.fill('T03');
       await i4.press('Enter');
-      await p4.waitForTimeout(900);
+      await settle(p4, 900);
       await p4.click('#asPick');
       await p4.waitForFunction(() => DBF.cur > 0 && DBF.st === 'ok' && dbOne('SELECT count(*) AS n FROM codes').n > 0, null, {
         timeout: 60000,
       });
       await p4.waitForFunction(() => !DBF.busy && !DBF.again);
-      await p4.waitForTimeout(500);
+      await settle(p4, 500);
       const SQL = await require('sql.js')(),
         rd = async () =>
           new SQL.Database(
@@ -1536,7 +1610,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await i5.press('Enter');
       await p4.waitForFunction((w) => window.__file.writes > w, w0, { timeout: 30000 }).catch(() => {});
       await p4.waitForFunction(() => !DBF.busy && !DBF.again);
-      await p4.waitForTimeout(300);
+      await settle(p4, 300);
       ok('the next change saves itself', cnt(await rd(), 'T04') > 0);
       ok('no second question once a data file is there', !(await p4.$('#asm')));
       await ctx4.close();
@@ -1554,17 +1628,17 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         v.value = 'Include VAT';
         v.dispatchEvent(new Event('change', { bubbles: true }));
       });
-      await q.waitForTimeout(600);
+      await settle(q, 600);
       if (await q.evaluate(() => __SECS().includes('adj'))) {
         await q.evaluate(() => __GO('adj'));
-        await q.waitForTimeout(300);
+        await settle(q, 300);
         if (await q.$('#side [data-gt="own"]')) {
           await q.$eval('#side [data-gt="own"]', (x) => x.click());
-          await q.waitForTimeout(500);
+          await settle(q, 500);
           const ow = await q.$('#ownAll');
           if (ow) {
             await ow.click();
-            await q.waitForTimeout(500);
+            await settle(q, 500);
           }
         }
       }
@@ -1573,9 +1647,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         if (m) await m.click();
       }
       await q.evaluate(() => __GO('adj'));
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       await q.$eval('#side [data-gt="adjl"]', (x) => x.click());
-      await q.waitForTimeout(900);
+      await settle(q, 900);
       const g = await q.evaluate(() => ({
         diff: R.diff,
         sum: R.rows.filter((r) => r.on).reduce((t, r) => t + r.a, 0),
@@ -1620,7 +1694,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       // footer: an adjustment opens its lines; CJI3 opens the SAP CJI3 transactions
       if (await q.$('#sbar [data-sgo^="adj:VAT"]')) {
         await q.click('#sbar [data-sgo^="adj:VAT"]');
-        await q.waitForTimeout(700);
+        await settle(q, 700);
         ok(
           'footer › VAT in opens Adjustment lines, only VAT in',
           await q.evaluate(() => __ST.tab === 'adjl' && R.rows.length > 0 && R.rows.every((r) => r.g === 'VAT in'))
@@ -1645,9 +1719,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       );
       // Expenses › Per month: Source filter
       await q.evaluate(() => __GO('xp'));
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       await q.$eval('#side [data-xp="month"]', (x) => x.click());
-      await q.waitForTimeout(800);
+      await settle(q, 800);
       const tdSum = () =>
         q.evaluate(() => {
           const c = R.D.cols.find((x) => x.k === 'tdAmount');
@@ -1655,7 +1729,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         });
       eq('Per month: the To date total is To date', r2(await tdSum()), r2(await q.evaluate(() => R.toDate)), 1);
       await q.selectOption('[data-xsrcs]', 'adj');
-      await q.waitForTimeout(600);
+      await settle(q, 600);
       ok(
         'Source › Adjustments only: VAT in and owner material rows, no CJI3 rows',
         await q.evaluate(() => R.rows.length > 0 && R.rows.every((r) => r.e.src !== 'CJI3'))
@@ -1667,7 +1741,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         2
       );
       await q.selectOption('[data-xsrcs]', '');
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       eq('difference stays 0', await q.evaluate(() => R.diff), 0);
       await c12.close();
     }
@@ -1677,7 +1751,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7i. Codes › PKG list: a new PKG asks for its name, the footer warns, the list names it');
     const { ctx: c13, p: q } = await open(APP);
     await q.evaluate(() => __GO('cod'));
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     const later = async () => {
       const m = await q.$('#asLater');
       if (m) await m.click();
@@ -1690,7 +1764,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const i = (await q.$$('#tb input[data-f="pkg"]'))[n];
       await i.fill(c);
       await i.press('Enter');
-      await q.waitForTimeout(500);
+      await settle(q, 500);
       await later();
     }
     ok(
@@ -1703,10 +1777,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('the footer warns: PKG without a name 2', /PKG without a name\s*2/.test(await q.$eval('#sbar', (e) => e.textContent)));
     await q.fill('#pkaskN', 'Test package');
     await q.press('#pkaskN', 'Enter');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('naming it there: one left', /PKG without a name\s*1/.test(await q.$eval('#sbar', (e) => e.textContent)));
     await q.click('#sbar [data-sgo="pkl:no"]');
-    await q.waitForTimeout(700);
+    await settle(q, 700);
     ok(
       'the footer opens Codes › PKG list – the whole list, no filters; the PKG with no name says so on its row',
       await q.evaluate(
@@ -1719,7 +1793,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.fill('#psum input[data-psn="direct|T91"]', 'Second package');
     await q.press('#psum input[data-psn="direct|T91"]', 'Tab');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('naming it in the list: the warning is gone', !(await q.$('#sbar [data-sgo="pkl:no"]')));
     eq('difference stays 0', await q.evaluate(() => R.diff), 0);
     await c13.close();
@@ -1730,7 +1804,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const { ctx: c14, p: q } = await open(APP);
     ok('⋯ More shows Monthly job n / 4', /Monthly job[\s\S]*\d \/ 4/.test(await q.$eval('#bJob', (e) => e.textContent)));
     await more(q).then(() => q.click('#bJob'));
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'the panel: the 4 steps of the menu + the closing export; Update done (difference 0)',
       await q.evaluate(
@@ -1742,7 +1816,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.click('#mjob .now .go');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     ok('"Now" step › Go opens it (Coding)', await q.evaluate(() => __ST.tab === 'cod'));
     {
       const g3 = await q.evaluate(() => document.querySelectorAll('#mjob .st')[2].querySelector('.go').dataset.job),
@@ -1753,7 +1827,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     // from the Expenses page, where the top Export Excel exports only the page: the panel's button exports the monthly report
     if (await q.evaluate(() => document.getElementById('mjob').hidden)) await more(q).then(() => q.click('#bJob'));
     await q.evaluate(() => document.querySelector('#mjob .st.end .go.x2').click());
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     ok('the closing row › Expenses opens the Expenses page', await q.evaluate(() => __ST.tab === 'xpm'));
     if (await q.evaluate(() => document.getElementById('mjob').hidden)) await more(q).then(() => q.click('#bJob'));
     await q.evaluate(() => document.querySelector('#mjob .st.end .go').click());
@@ -1812,7 +1886,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.waitForFunction(() => document.querySelector('#tabs button'));
     await q.waitForTimeout(1200);
     await q.$eval('#tabs [data-s="bud"]', (x) => x.click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('Budget: before a cost report, the page asks for it', /Read the cost report/.test(await q.$eval('#bud', (e) => e.textContent)));
     {
       const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.$eval('[data-bud="read"]', (b) => b.click())]);
@@ -1839,7 +1913,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       __BUD.code(mi, its[1].ii, 'TST-01', 'SUB', 'X-9');
       return { a: its[0].td, b: its[1].td };
     });
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     const r1 = await q.evaluate(() => {
       const m = __BUD.calc().pk.get('TST-01');
       return { m100: m.get('M-100').aa, x9: m.get('X-9') ? { aa: m.get('X-9').aa, g: m.get('X-9').g, nb: m.get('X-9').nb } : null };
@@ -1855,7 +1929,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       __ST.bpk = 'TST-01';
     });
     await q.$eval('#side [data-gt="bpkg"]', (x) => x.click());
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'PKG pages: one side tab; the page starts with the group chips and the PKGs as tabs that wrap, this PKG lit',
       await q.evaluate(
@@ -1881,7 +1955,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const inp = q.locator(`#bud input[data-bx="TST-01|M-100"][data-bf="${f}"]`);
       await inp.fill(v);
       await inp.press('Tab');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
     }
     const r2 = await q.evaluate(() => {
       const r = __BUD.calc().pk.get('TST-01').get('M-100');
@@ -1894,18 +1968,18 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       [60, 1000, Math.round(r2.ac + 60000), Math.round(100000 - r2.ac - 60000)]
     );
     await q.$eval('#bUndo', (b) => b.click()); // the auto-save question may sit on top
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     eq('Undo takes the provision UR back', await q.evaluate(() => Math.round(__BUD.calc().pk.get('TST-01').get('M-100').pv)), 0);
     await q.$eval('#bRedo', (b) => b.click());
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     // progress per BOQ item: done 80 → EV 80% = 84,000
     await q.$eval('#side [data-gt="bprog"]', (x) => x.click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     {
       const inp = q.locator('#bud input[data-bd="R-TST-01-1-01"]');
       await inp.fill('80');
       await inp.press('Tab');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
     }
     eq(
       'Progress (one done qty per BOQ item): done 80 of 100 → EV 84,000',
@@ -1915,9 +1989,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq('…the difference to CJI3 stays 0', await q.evaluate(() => R.diff), 0);
     // a filter on the PKG page: only M-100; the sum follows
     await q.$eval('#side [data-gt="bpkg"]', (x) => x.click());
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.locator('#bud input[data-bflt="pkg:TST-01|0"]').fill('M-100');
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     eq(
       'PKG page filter (cost element M-100): one line, the TOTAL follows it',
       await q.evaluate(() => [
@@ -1927,10 +2001,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       [1, true]
     );
     await q.$eval('[data-bfclr]', (b) => b.click());
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     // the Cost Analysis tab: the BOQ item and its 2 resources
     await q.$eval('#side [data-gt="bca"]', (x) => x.click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     eq(
       'Cost Analysis tab: the BOQ item with its 2 resources, BAC 105,000',
       await q.evaluate(() => [
@@ -1941,7 +2015,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       [1, 2, true]
     );
     await q.locator('#bud input[data-bsr]').fill('Pouring');
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     eq(
       'Search (Cost Analysis, All PKGs, MNL column): "Pouring" → the S-50 line, MNL SUB',
       await q.evaluate(() =>
@@ -1950,7 +2024,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       ['SUB S-50']
     );
     await q.locator('#bud input[data-bsr]').fill('');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     eq(
       'Coding pick list: the division code T91 is a budget PKG (TST-01, named); its MAT resources = M-100, its SUB resources = S-50',
       await q.evaluate(() => {
@@ -2005,13 +2079,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.evaluate(() => document.body.classList.add('navpin'));
     await q.evaluate(() => __GO('dash'));
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Summary: each client deduction with its GL name and number',
       await q.$$eval('#sum tr.cdg', (x) => x.length > 0 && x.every((e) => /\d{8}/.test(e.textContent)))
     );
     await navClick(q, '#bReports');
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     ok(
       'Reports menu: Cost, Budget and the report pages',
       await q.$eval(
@@ -2020,13 +2094,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.click('#repm [data-rgo="xpm"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       '…a report opens from it and the menu closes',
       (await q.evaluate(() => __SEC())) === 'xp' && (await q.$eval('#repm', (e) => e.hidden))
     );
     await navClick(q, '#bRules');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     const C = await q.evaluate(() => __MR.check());
     eq('Mapping rules: every CJI3 line meets a rule of its own bucket (else it is one of your rules)', C.by['-2'] || 0, C.yours);
     eq('…no line sorted with older rules (a fresh build)', C.by['-4'] || 0, 0);
@@ -2043,7 +2117,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     ok('…opens with "only GL with lines" ticked', await q.$eval('#rul [data-mron]', (e) => e.checked));
     await q.click('#rul [data-mron]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       '…the SAP chart of accounts: every cost and revenue GL, grouped by account group (3060 Site / office …)',
       await q.$eval(
@@ -2056,36 +2130,36 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     ok('…the bucket as its colour square', await q.$$eval('#rul .mrbk i', (x) => x.length > 50));
     await q.click('[data-mrt="d"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…Document types: WA → Material, SC → Subcontractor',
       await q.$eval('#rul', (e) => /WA/.test(e.textContent) && /goods issue/.test(e.textContent))
     );
     await q.click('[data-mrt="w"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok('…WBS rules: one WBS per line', await q.$eval('#rul', (e) => /IN-02-1/.test(e.textContent) && /Other labour/.test(e.textContent)));
     await q.click('[data-mrt="s"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.click('#rul a[data-mrt="b"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok('…Special rules › every condition in order: a block per bucket', await q.$$eval('.mrb', (x) => x.length >= 12));
     const ln = await q.$('.mrb a.lk[data-mrl]');
     await ln.click();
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…a count opens its CJI3 lines in the drawer',
       await q.$eval('#drawer', (e) => e.classList.contains('open') && /CJI3 lines/.test(e.textContent))
     );
     await q.click('#dClose');
     await q.click('[data-mrt="i"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…Indirect: each head filled, its cost elements underneath',
       (await q.$eval('#rul', (e) => /Personnel and Manning/.test(e.textContent) && /SF-01/.test(e.textContent))) &&
         (await q.$$eval('#rul .mrind tr.hd', (x) => x.length >= 5))
     );
     await q.click('[data-mrt="y"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok('…tab 3: your rules and the settings', await q.$eval('#rul', (e) => /Your rules/.test(e.textContent) && !!e.querySelector('#rAdd')));
     await c16.close();
   }
@@ -2093,7 +2167,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7n. Mapping rules › GL list: indirect code off / on / moved, undo · a bucket changed is kept as your rule');
     const { ctx: c17, p: q } = await open(APP);
     await navClick(q, '#bRules');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     // the GL with the most indirect lines and its cost element; the items coded by the list
     const pick = await q.evaluate(() => {
       const I = __MR.ind();
@@ -2105,7 +2179,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const coded = () => q.evaluate((ce) => __BK.reduce((n, b) => n + b.items.filter((it) => it.ce === ce).length, 0), pick.ce);
     const n0 = await coded();
     await q.selectOption(`[data-mrgc="${pick.g}"]`, '');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       '"– take off –" takes the GL off its cost element (your list)',
       await q.evaluate(
@@ -2120,16 +2194,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('…items coded by the list follow it (fewer on ' + pick.ce + ')', (await coded()) < n0, (await coded()) + ' vs ' + n0);
     if (await q.$('#asLater')) await q.click('#asLater'); // the first change asks for a data file
     await q.click('[data-mrt="i"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('…the Indirect tab lists it as not on a cost element yet', await q.$eval('#rul .mrun', (e, g) => e.textContent.includes(g), pick.g));
     await q.selectOption(`[data-mrmv="${pick.g}"]`, pick.ce);
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     eq('placing it back: the items get their cost element again', await coded(), n0, 0);
     eq('…the list is the built-in one again (nothing of yours kept)', await q.evaluate(() => __ST.indgl), null);
     await q.click('[data-mrt="g"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.selectOption(`[data-mrgc="${pick.g}"]`, 'SP-01');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('the Indirect code box moves a GL to another cost element', await q.evaluate((g) => (__ST.indgl || {})['SP-01'] === g, pick.g));
     ok(
       '…and the items follow',
@@ -2140,13 +2214,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate((g) => __ST.log.some((x) => String(x[1] || x.label || JSON.stringify(x)).includes(g)), pick.g)
     );
     await q.keyboard.press('Control+z');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     eq('Ctrl+Z undoes it: list and items', [await q.evaluate(() => __ST.indgl), await coded()], [null, n0]);
     // a bucket changed in the GL list: kept as your rule (GL number → bucket); its lines wait for the next build
     await q.click('[data-mrt="g"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.selectOption(`[data-mrgb="${pick.g}"]`, 'Other direct cost');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'Bucket box: kept as your rule GL → bucket',
       await q.evaluate((g) => __ST.rules.some((r) => r.ce === g && r.bucket === 'Other direct cost' && !r.cen && !r.type && !r.wbs), pick.g)
@@ -2158,13 +2232,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const base = await q.evaluate((g) => document.querySelector(`[data-mrgb="${g}"]`).title, pick.g);
     const back = (base.match(/built-in: (.*)$/) || [])[1];
     await q.selectOption(`[data-mrgb="${pick.g}"]`, back);
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('…back to the built-in bucket: your rule is gone', await q.evaluate((g) => !__ST.rules.some((r) => r.ce === g), pick.g), back);
     await q.click('[data-mrt="d"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     const dt = await q.$eval('#rul [data-mrdb]', (e) => e.dataset.mrdb);
     await q.selectOption(`[data-mrdb="${dt}"]`, 'G&A');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'Document types: a bucket box is kept as your rule (document type → bucket), the lines wait',
       (await q.evaluate((t) => __ST.rules.some((r) => r.type === t && r.bucket === 'G&A' && !r.ce), dt)) &&
@@ -2172,13 +2246,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       dt
     );
     await q.selectOption(`[data-mrdb="${dt}"]`, '');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('…the first choice brings back the built-in rule', await q.evaluate((t) => !__ST.rules.some((r) => r.type === t), dt));
     await q.click('[data-mrt="w"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     const wb = await q.$eval('#rul select[data-mrwb][data-f="bucket"]', (e) => e.dataset.mrwb);
     await q.selectOption(`select[data-mrwb="${wb}"][data-f="bucket"]`, 'Labor');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'WBS rules: the built-in WBS row is editable – Salaries · Wages · Bonus on it → Labor, kept as your rules',
       await q.evaluate(
@@ -2188,7 +2262,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       wb
     );
     await q.click(`[data-mrwbx="${wb}"]`);
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('…↺ brings back the built-in', await q.evaluate((w) => !__ST.rules.some((r) => r.wbs === w), wb));
     await c17.close();
   }
@@ -2196,36 +2270,36 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7q. Coding safety: what is still empty, typing replaces a code, one side panel at a time');
     const { ctx: c19, p: q } = await open(APP);
     await q.evaluate(() => document.getElementById('bJob').click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.keyboard.press('Escape');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok('Esc closes the Monthly job panel', await q.evaluate(() => document.getElementById('mjob').hidden));
     await navClick(q, '#tabs button[data-s="cod"]');
-    await q.waitForTimeout(1000);
+    await settle(q, 1000);
     ok(
       '2 Code: a line says what is still empty in the bucket, with a jump to that column',
       await q.$eval('#codmiss', (e) => !e.hidden && /still/.test(e.textContent) && !!e.querySelector('[data-cmgo]'))
     );
     await q.evaluate(() => document.getElementById('bJob').click());
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.click('#tb a.lk.open');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     ok(
       'opening an item closes the Monthly job panel (one side panel at a time)',
       await q.evaluate(() => document.getElementById('mjob').hidden && document.getElementById('drawer').classList.contains('open'))
     );
     await q.evaluate(() => document.getElementById('dClose').click());
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     const box = await q.$('#tb input[data-f="pkg"]'),
       bb = await box.boundingBox();
     await q.fill('#tb input[data-f="pkg"]', 'ZZ1');
     await q.keyboard.press('Enter');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     if (await q.$('#asLater')) await q.click('#asLater'); // the first change asks for a data file
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     const b2 = (await (await q.$('#tb input[data-f="pkg"]')).boundingBox()) || bb;
     await q.mouse.click(b2.x + 12, b2.y + b2.height / 2);
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     ok(
       'clicking a filled code box selects the whole code',
       await q.evaluate(() => {
@@ -2235,11 +2309,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.keyboard.type('S03');
     await q.keyboard.press('Enter');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     eq('…typing replaces it (no mixed code)', await q.evaluate(() => __ST.log.slice(-1)[0].label), 'PKG = S03');
     // SAP transaction lines: the first click on a cost element box near the edge scrolls the table sideways – the box must keep the focus
     await q.click('[data-cv="lines"]');
-    await q.waitForTimeout(900);
+    await settle(q, 900);
     const lk = await q.evaluate(() => {
       const tr = [...document.querySelectorAll('#tb tr.it')].find((r) => {
         const i = r.querySelector('input[data-f="ce"]');
@@ -2248,10 +2322,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       return tr ? tr.dataset.k : null;
     });
     await q.click(`#tb tr[data-k="${lk}"] input[data-f="ce"]`);
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.keyboard.type('TSTCE');
     await q.keyboard.press('Enter');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     ok(
       'SAP lines: a cost element typed after the first click and Enter is saved',
       await q.evaluate(() => /Cost element = TSTCE/.test((__ST.log.slice(-1)[0] || {}).label || '')),
@@ -2259,11 +2333,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     // the Summary chart: a month opens its SAP CJI3 lines, filtered to that month
     await q.evaluate(() => __GO('dash'));
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     await q.evaluate(() =>
       [...document.querySelectorAll('#sum [data-gom]')].pop().dispatchEvent(new MouseEvent('click', { bubbles: true }))
     );
-    await q.waitForTimeout(900);
+    await settle(q, 900);
     ok(
       'Summary chart: a month opens Reports › Month on that month',
       await q.evaluate(() => __ST.tab === 'mon' && __ST.monM === R.rep && document.querySelectorAll('#mon .moncard').length === 5)
@@ -2275,12 +2349,12 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         __ST.unsView = 'o';
       });
       await q.evaluate(() => __GO('adj'));
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       if (await q.$('#side [data-gt="uns"][data-uv="o"]')) {
         await q.$eval('#side [data-gt="uns"][data-uv="o"]', (x) => x.click());
-        await q.waitForTimeout(500);
+        await settle(q, 500);
         await q.evaluate(() => document.getElementById('uNone').click());
-        await q.waitForTimeout(400);
+        await settle(q, 400);
         // the pivot (v5.28: month › order › line): tick one order of the first month – only its lines are added
         const T1 = await q.evaluate(() => {
           const b = [...document.querySelectorAll('button[data-utk]')].find((x) => x.dataset.utk.split('|').length === 3);
@@ -2290,7 +2364,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           return k;
         });
         if (T1) {
-          await q.waitForTimeout(500);
+          await settle(q, 500);
           ok(
             'Orders not settled: ticking one order of a month adds only its lines (the month shows a part or full tick)',
             await q.evaluate((k) => {
@@ -2312,7 +2386,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               if (b) b.click();
               else __UNS.tick(k); // the order is folded: the tick works the same
             }, T2);
-            await q.waitForTimeout(500);
+            await settle(q, 500);
             ok(
               '…one line of it unticked: the order shows a part tick and the cost drops by that line',
               await q.evaluate(
@@ -2328,7 +2402,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
           }
           // Add all before the cut month: every month before it, never the cut month itself
           await q.evaluate(() => document.getElementById('uCut').click());
-          await q.waitForTimeout(500);
+          await settle(q, 500);
           ok(
             'Orders not settled: "Add all before" adds the months before the cut month, not the cut month',
             await q.evaluate(() => {
@@ -2344,10 +2418,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             const x = document.querySelector('#side [data-gt="uns"][data-uv="c"]');
             if (x) x.click();
           });
-          await q.waitForTimeout(400);
+          await settle(q, 400);
           if (await q.evaluate(() => __ST.unsView === 'c' && R.unsMk.c.size > 0 && !!document.getElementById('uCut'))) {
             await q.evaluate(() => document.getElementById('uCut').click());
-            await q.waitForTimeout(500);
+            await settle(q, 500);
             ok(
               'Pending subcontractor invoices: "Add approved" adds the approved certificates up to the cut date, never the not-approved ones',
               await q.evaluate(() => {
@@ -2365,7 +2439,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               })
             );
             await q.evaluate(() => document.getElementById('uNone').click());
-            await q.waitForTimeout(300);
+            await settle(q, 300);
             // a filter on a column (Status), then a tick on a month: only the lines you see are added (5.28)
             const FK = await q.evaluate(() => {
               const m = R.unsT.roots.find((n) => n.cat.st && n.cat.st.size > 1);
@@ -2374,9 +2448,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               return [m.key, [...m.cat.st][0]];
             });
             if (FK) {
-              await q.waitForTimeout(400);
+              await settle(q, 400);
               await q.evaluate((k) => document.querySelector('button[data-utk="' + CSS.escape(k) + '"]').click(), FK[0]);
-              await q.waitForTimeout(500);
+              await settle(q, 500);
               ok(
                 'Pending subcontractor invoices: with a Status filter on, a tick on the month adds only the lines you see',
                 await q.evaluate(([k, st]) => {
@@ -2393,7 +2467,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               );
               await q.evaluate(() => __UNS.filter('st', null));
               await q.evaluate(() => document.getElementById('uNone').click());
-              await q.waitForTimeout(300);
+              await settle(q, 300);
             }
             // a search works like a filter: a tick on the month adds only what the search shows, and the totals follow (5.28)
             const SK = await q.evaluate(() => {
@@ -2402,9 +2476,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             });
             if (SK) {
               await q.fill('#q', SK[1]);
-              await q.waitForTimeout(700);
+              await settle(q, 700);
               await q.evaluate((k) => document.querySelector('button[data-utk="' + CSS.escape(k) + '"]').click(), SK[0]);
-              await q.waitForTimeout(500);
+              await settle(q, 500);
               ok(
                 '…a search then a tick on the month adds only the lines the search shows; the totals follow the search',
                 await q.evaluate(([k, , tot]) => {
@@ -2417,9 +2491,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 )
               );
               await q.fill('#q', '');
-              await q.waitForTimeout(500);
+              await settle(q, 500);
               await q.evaluate(() => document.getElementById('uNone').click());
-              await q.waitForTimeout(300);
+              await settle(q, 300);
             }
             // a flat list like Coding (5.29): one row per service, every column filled; a tick on the invoice row adds that invoice
             {
@@ -2440,7 +2514,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               if (F.inv) {
                 const k = F.inv.utk;
                 await q.evaluate((k) => document.querySelector('#tb tr.grp button[data-utk="' + CSS.escape(k) + '"]').click(), k);
-                await q.waitForTimeout(500);
+                await settle(q, 500);
                 ok(
                   '…a tick on the invoice row adds that invoice, all its services',
                   await q.evaluate((k) => {
@@ -2450,7 +2524,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                   await q.evaluate(() => R.unsInK.c)
                 );
                 await q.evaluate(() => document.getElementById('uNone').click());
-                await q.waitForTimeout(300);
+                await settle(q, 300);
               }
             }
             // month › type of works › invoice (owner, 5.31): an invoice with services in two types of works sits under each, with that
@@ -2487,7 +2561,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               );
               if (W.two) {
                 await q.evaluate((k) => __UNS.tick(k), W.two[0]);
-                await q.waitForTimeout(400);
+                await settle(q, 400);
                 ok(
                   '…an invoice in two types of works: its tick under one type adds only the services of that type',
                   await q.evaluate(([a, b]) => {
@@ -2497,7 +2571,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                   }, W.two)
                 );
                 await q.evaluate(() => document.getElementById('uNone').click());
-                await q.waitForTimeout(300);
+                await settle(q, 300);
               }
               // the type of works row: its tick adds that type of works of that month, nothing else
               const TK = await q.evaluate(() => {
@@ -2509,7 +2583,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 else __UNS.tick(k); // folded or off screen: the tick works the same
                 return k;
               });
-              await q.waitForTimeout(400);
+              await settle(q, 400);
               ok(
                 '…a type of works row under the month; its tick adds that type of works of that month only',
                 !!TK &&
@@ -2525,7 +2599,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
                 TK
               );
               await q.evaluate(() => document.getElementById('uNone').click());
-              await q.waitForTimeout(300);
+              await settle(q, 300);
               ok(
                 '…every tick – month, type of works, invoice, service – in one straight line in the Add column',
                 await q.evaluate(() => {
@@ -2594,7 +2668,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               };
             };
             await q.evaluate(() => document.getElementById('uCut').click());
-            await q.waitForTimeout(500);
+            await settle(q, 500);
             {
               const E = await unsXl('pending_invoices.xlsx');
               ok(
@@ -2612,9 +2686,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
               );
             }
             await q.evaluate(() => document.getElementById('uNone').click());
-            await q.waitForTimeout(300);
+            await settle(q, 300);
             await q.evaluate(() => document.querySelector('#side [data-gt="uns"][data-uv="o"]').click());
-            await q.waitForTimeout(500);
+            await settle(q, 500);
             ok(
               'Orders not settled: every line says what was charged (the ZINTC1 detail), not only the cost element',
               await q.evaluate(() => {
@@ -2657,7 +2731,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             }
           }
           await q.evaluate(() => document.getElementById('uNone').click());
-          await q.waitForTimeout(300);
+          await settle(q, 300);
         }
       }
     }
@@ -2667,7 +2741,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7r. Reports › Month: the accrual, the codes by origin, the effort, page 2 = the lines of that month and part');
     const { ctx: c20, p: q } = await open(APP);
     await navClick(q, '#nrep [data-ngo="mon"]');
-    await q.waitForTimeout(700);
+    await settle(q, 700);
     const M = await q.evaluate(() => {
       const m = __ST.monM,
         D = __MON.data(m);
@@ -2684,7 +2758,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq('…the accrual is the month in the register', Math.round(M.acc), Math.round(M.tot), 1);
     eq('…the 5 parts add up to the accrual', Math.round(M.parts), Math.round(M.acc), 1);
     await q.click('#mon [data-mongo="todo"]');
-    await q.waitForTimeout(900);
+    await settle(q, 900);
     const P2 = await q.evaluate((m) => {
       const rs = R.rows.filter((r) => r.i !== undefined);
       return {
@@ -2704,7 +2778,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     eq('…its lines add up to what is still to code', Math.round(P2.sum), Math.round(M.todo), 1);
     await q.click('[data-monback]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       '‹ month goes back to Actual › Month (and closes the pop-up)',
       await q.evaluate(
@@ -2717,9 +2791,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7s. Mapping rules › WBS rules: codes per WBS beside the bucket (live, over the item codes), Lines opens 2 Code › SAP lines');
     const { ctx: c21, p: q } = await open(APP);
     await navClick(q, '#bRules');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.click('#rul [data-mrt="w"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     // a WBS with lines in more than one item, one bucket: make a WBS rule on it (its bucket as today, so nothing moves at the next build)
     const W = await q.evaluate(() => {
       const { L, S, N } = __D,
@@ -2739,14 +2813,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('…a WBS to try it on', !!W, JSON.stringify(W));
     if (W) {
       await q.click('#rul [data-mra="wadd"]');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       const wi = (await q.$$('#rul input[data-mrwr][data-f="wbs"]')).pop();
       await wi.fill(W.w);
       await wi.press('Tab');
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       const bs = (await q.$$('#rul select[data-mrwr][data-f="bucket"]')).pop();
       await bs.selectOption(W.b);
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       const k = W.w + '|',
         box = await q.$(`#rul input[data-mrwc="${k}"][data-f="pkg"]`);
       ok(
@@ -2760,11 +2834,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         return -1;
       }, W.w);
       await q.evaluate((i) => __WB.change([{ t: 'line', i, f: 'pkg', v: 'HX-77' }], 'test: one line by hand'), h);
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       const box2 = await q.$(`#rul input[data-mrwc="${k}"][data-f="pkg"]`);
       await box2.fill('tw-01');
       await box2.press('Tab');
-      await q.waitForTimeout(500);
+      await settle(q, 500);
       const A = await q.evaluate(
         ([w, h]) => {
           const { L, S, N } = __D;
@@ -2793,7 +2867,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         if (later && (await later.isVisible())) await later.click(); // the auto-save question after the first code
       }
       await q.click(`#rul [data-mrwl="${k}"]`);
-      await q.waitForTimeout(700);
+      await settle(q, 700);
       const P2 = await q.evaluate(() => ({
         tab: __ST.tab,
         rows: R.rows.length,
@@ -2806,13 +2880,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         JSON.stringify(P2)
       );
       await q.click('#monf [data-monback]');
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       ok(
         '…‹ Mapping rules goes back to the WBS rules',
         await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul input[data-mrwc]'))
       );
       await q.evaluate(() => __WB.undo());
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       ok('Undo takes the WBS code away', await q.evaluate(() => R.wbc.every((v) => !v)));
     }
     await c21.close();
@@ -2894,9 +2968,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const { ctx: c22, p: q } = await open(APP);
     await q.evaluate(() => (__ST.tab = 'res'));
     await navClick(q, '#bReports');
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     await q.click('#repm [data-rgo="res"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Reports › Resources: empty until a ZSDPS is read',
       await q.evaluate(() => /Read the ZSDPS/.test(document.getElementById('res').textContent))
@@ -2935,10 +3009,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ok('…actual groups without a budget are listed for Mapping', !!k, JSON.stringify(T.U.slice(0, 5)));
     if (k) {
       await q.click('#res [data-rest="x"]');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       const v0 = await q.evaluate(() => __RES.data().B.get('S|S0302').av);
       await q.selectOption(`#res select[data-resmap="${k}"]`, 'S|S0302');
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       const M = await q.evaluate((k) => {
         const C = __RES.data();
         return { av: C.B.get('S|S0302').av, from: [...C.B.get('S|S0302').from], a: C.A.get(k).v };
@@ -2946,7 +3020,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       eq('…mapped: the budget row takes the actual of the group pointed to it', M.av, v0 + M.a, 0.01);
       ok('…and shows where it came from', M.from.includes(k));
       await q.evaluate(() => __WB.undo());
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       eq('…Undo takes the mapping back', await q.evaluate(() => __RES.data().B.get('S|S0302').av), v0, 0.01);
     }
     {
@@ -2954,11 +3028,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       if (later && (await later.isVisible())) await later.click(); // the auto-save question after the first change
     }
     await q.click('#res [data-rest="m"]');
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     await q.click('#res [data-res="open"]');
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     await q.click('#res tr.resr[data-resk="M|M030201"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       'a row opens its budget lines and its actual items',
       await q.$eval(
@@ -2989,7 +3063,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       __ST.tab = 'dlog';
       document.getElementById('bDlog').click();
     });
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Data log: SAP actuals · lookups · budget & your work, the ZSDPS listed, nothing "not loaded"',
       await q.evaluate(() => {
@@ -3004,7 +3078,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7u. Data: every table behind the register – filter, Σ, export to Excel');
     const { ctx: c23, p: q } = await open(APP);
     await navClick(q, '#bDx');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     const D = await q.evaluate(() => {
       const T = __DX.T();
       return {
@@ -3027,7 +3101,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     // a column filter on a number: "> 100000"
     const ai = await q.evaluate(() => __DX.T().cols.findIndex((c) => c.h === 'Amount'));
     await q.fill(`#dxm input[data-dxf="${ai}"]`, '> 100000');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     const F = await q.evaluate((ai) => {
       const T = __DX.T();
       return {
@@ -3049,7 +3123,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await wb.xlsx.readFile(xp);
     eq('…⇩ Export to Excel: the table as shown (header + the filtered rows)', wb.worksheets[0].rowCount, F.shown + 1);
     await q.click('#data [data-dxt="items"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('Items: every item of every bucket', await q.evaluate(() => __DX.T().rows.length === __BK.reduce((s, b) => s + b.items.length, 0)));
     ok(
       'the SAP file view asks for a data file when there is none',
@@ -3076,7 +3150,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       ['inv', 'cinv'],
     ]) {
       await q.click(`#mods [data-mod="${m}"]`);
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       const r = await q.evaluate(() => ({ m: __MOD.now(), tab: __ST.tab, on: !!document.querySelector('#nmod .nlk.on') }));
       ok(
         `…${m}: the module opens on its first page, lit on the left`,
@@ -3086,16 +3160,16 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     }
     // a Mapping page keeps the Mapping module, even when it is the Resources page
     await q.click('#mods [data-mod="map"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.click('#nmod [data-mgo="rules:w"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Mapping › WBS rules opens the WBS rules tab',
       await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul [data-mrt="w"].on'))
     );
     // Coding: the buckets on the left (not as tabs on top), each with what is left to code
     await q.click('#mods [data-mod="cod"]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     const K = await q.evaluate(() => ({
       m: __MOD.now(),
       tab: __ST.tab,
@@ -3111,18 +3185,18 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       JSON.stringify(K)
     );
     await q.click('#mods [data-mod="adj"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Data adjustment (after Data): adjustment lines and the questions of the month on the left',
       await q.evaluate(() => __MOD.now() === 'adj' && __ST.tab === 'adjl' && !!document.querySelector('#nmod [data-mgo="adjl"].on'))
     );
     await q.click('#mods [data-mod="cod"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.click('#nmod [data-mgo="bk:0"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('…a bucket on the left opens its items', await q.evaluate(() => __ST.tab === 'cod' && __ST.bk === 0));
     await q.click('#nmod [data-mgo="bk:-1"]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       '…All buckets › Items: every item still to code, of every bucket, in one list',
       await q.evaluate(
@@ -3139,7 +3213,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.evaluate(() => document.querySelector('[data-cv="lines"]').click());
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('…its SAP transaction lines tab stays on All buckets', await q.evaluate(() => __ST.tab === 'lines' && __ST.bk === -1));
     ok(
       'the month-close strip and ⇪ Update SAP files are not on the pages',
@@ -3173,23 +3247,23 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => __RL.names().S0302 !== (__RL.list().S0302 || [])[0])
     );
     await q.click('#mods [data-mod="map"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.click('#nmod [data-mgo="rlist"]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'Mapping › Resource List opens with the Material codes',
       await q.evaluate(() => __ST.tab === 'rlist' && document.querySelectorAll('#rlist .rlt tbody tr').length > 100)
     );
     await q.fill('#rlist [data-rlq]', 'steel bars');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     ok('…search finds M030201', await q.evaluate(() => /M030201/.test(document.querySelector('#rlist .rlt tbody').textContent)));
     // Coding › Material: the level-3 heads (M0302 …) under each division, the multi-level Group filter, the Groups zoom
     await q.click('#mods [data-mod="cod"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     await q.evaluate(() => [...document.querySelectorAll('#nmod [data-mgo^="bk:"]')].find((x) => /Material/.test(x.textContent)).click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.evaluate(() => document.querySelector('[data-cm="all"]').click());
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     const l3 = await q.evaluate(() => [...document.querySelectorAll('#tb tr.grp.l3')].map((x) => x.textContent));
     ok(
       'Coding › Material › All shows level-3 heads (' + l3.length + ')',
@@ -3198,7 +3272,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const o3 = await q.$$eval('#phd [data-grpsel] option', (o) => o.filter((x) => x.value.startsWith('L3:')).map((x) => x.value));
     ok('…the Group filter lists the level-3 groups under their divisions (' + o3.length + ')', o3.length > 0);
     await q.selectOption('#phd [data-grpsel]', o3[0]);
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       '…picking one shows only its items',
       await q.evaluate((c) => R.rows.length > 0 && R.rows.every((r) => String(r.it.vals[2]).startsWith(c)), o3[0].slice(3))
@@ -3208,14 +3282,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => /M0\d{3} · /.test(document.getElementById('codmiss').textContent))
     );
     await q.evaluate(() => document.querySelector('[data-cv="lines"]').click());
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('…and SAP transaction lines shows that group’s lines', await q.evaluate(() => R.rows.length > 0));
     await q.evaluate(() => document.querySelector('[data-cv="cod"]').click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.selectOption('#phd [data-grpsel]', '');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.evaluate(() => document.querySelector('[data-zm="l3"]').click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       '…Zoom › Groups folds to level 3 (no item rows open)',
       await q.evaluate(
@@ -3232,21 +3306,21 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const at = () => q.evaluate(() => __ST.tab + ' ' + __PEEK.stack.length + ' ' + document.body.classList.contains('peek'));
     const drill = async () => {
       await q.evaluate(() => __GO('cod'));
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       const si = await q.evaluate(() => __BK.findIndex((x) => x.items && x.items.length > 3));
       await q.$eval('#side [data-gt="cod"][data-bk="' + si + '"]', (x) => x.click());
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       await q.evaluate(() => (document.getElementById('wrap').scrollTop = 90));
-      await q.waitForTimeout(300); // the table draws the rows of the new scroll
+      await settle(q, 300); // the table draws the rows of the new scroll
       const k = await q.evaluate(() => {
         const r = document.querySelectorAll('#tb tr.it')[2];
         r.querySelector('td a.lk').click();
         return r.dataset.k;
       });
       await q.waitForFunction(() => document.getElementById('drawer').classList.contains('open'));
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       await q.click('#dBody .golines');
-      await q.waitForTimeout(600);
+      await settle(q, 600);
       return k;
     };
     const k = await drill();
@@ -3260,10 +3334,10 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         ))
     );
     await q.evaluate(() => document.querySelectorAll('#side [data-gt="xpm"]')[0].click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     eq('…a page tab inside it keeps the pop-up', await at(), 'xpm 1 true');
     await q.click('#peekbar [data-peek="close"]');
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     eq('✕ Close: back on the Code page', await at(), 'cod 0 false');
     ok(
       '…on the same row, lit',
@@ -3274,17 +3348,17 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await drill();
     await q.keyboard.press('Escape');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     eq('Esc: one level back', await at(), 'cod 0 false');
     await drill();
     await q.click('#peekbar [data-peek="page"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'Open as a page: the page stays, a ‹ Back button in the command bar',
       (await at()) === 'xpm 0 false' && !!(await q.$('#cmdbar #peekback'))
     );
     await q.click('#peekback');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     eq('…‹ Back returns to the Code page', await at(), 'cod 0 false');
     await drill();
     ok(
@@ -3292,26 +3366,26 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate(() => /Coding/.test(document.querySelector('#mods .mod.on').textContent))
     );
     await q.$eval('.xlf .open2', (x) => x.click()); // the item in the "Lines of …" chip opens it
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       '…the item in the "Lines of …" chip opens the item',
       await q.evaluate(() => document.getElementById('drawer').classList.contains('open'))
     );
     await q.keyboard.press('Escape');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     eq(
       'Esc with the drawer open closes the drawer only',
       [await at(), await q.evaluate(() => document.getElementById('drawer').classList.contains('open'))],
       ['xpm 1 true', false]
     );
     await q.$$eval('#tabs button', (a) => a[0].click());
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('the main menu ends the pop-up', (await at()).endsWith(' 0 false'));
     await drill();
     await q.click('#peekbar [data-peek="page"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await q.$$eval('#mods [data-mod]', (a) => a[a.length - 1].click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok('…and the ‹ Back button goes with your next move in the menu', !(await q.$('#peekback')));
     await c26.close();
   }
@@ -3320,9 +3394,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const { ctx: c18, p: q } = await open(APP);
     await q.evaluate(() => document.body.classList.add('navpin'));
     await navClick(q, '#bReports');
-    await q.waitForTimeout(200);
+    await settle(q, 200);
     await q.click('#repm [data-rgo="cinv"]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'the Reports menu opens Client invoices',
       await q.$eval('#cli', (e) => /Invoice register/.test(e.textContent) && !!e.querySelector('.civc'))
@@ -3348,14 +3422,14 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq('…cost to date in the tree = the CJI3 cost to the cut', X.cost, X.cji, 1);
     const iv = await q.$('#cli [data-civi]');
     await iv.click();
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…an invoice opens its lines by WBS',
       await q.$eval('#drawer', (e) => e.classList.contains('open') && /Invoice/.test(e.textContent))
     );
     await q.click('#dClose');
     await q.click('[data-civt="w"]');
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…tab 2: WBS × month with cost and margin',
       await q.$eval('#cli', (e) => /Cost to date/.test(e.textContent) && /Margin/.test(e.textContent))
@@ -3419,7 +3493,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       fB = await mk('Done to date', 'cost_report_layout3.xlsx');
     const { ctx: c19, p: q } = await open(APP);
     await q.evaluate(() => __GO('bud'));
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     const read = async (f) => {
       const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.$eval('[data-bud="read"]', (b) => b.click())]);
       await fc.setFiles(f);
@@ -3471,7 +3545,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     await q.selectOption('#bmx [data-bmx="dp.c.ev"]', {
       label: (await q.$$eval('#bmx [data-bmx="dp.c.ev"] option', (o) => o.map((x) => x.textContent))).find((t) => /^Done to date/.test(t)),
     });
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       '…after the pick: BAC and EV checked against the file, Read on',
       await q.$eval(
@@ -3480,7 +3554,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.click('#bmx [data-bmx-a="go"]');
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     eq('…read with your pick', await q.evaluate(() => __ST.bud.file), 'cost_report_layout3.xlsx');
     await q.evaluate(() => (__ST.bud = null));
     await read(fB);
@@ -3494,9 +3568,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('7k. A row coded under a filter stays (marked) until the filter changes or Refresh');
     const { ctx: c15, p: q } = await open(APP);
     await q.$eval('#tabs [data-s="cod"]', (x) => x.click());
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     await q.click('[data-cm="todo"]');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     const n0 = await q.evaluate(() => R.rows.length);
     for (const [f, v] of [
       ['pkg', 'T81'],
@@ -3506,9 +3580,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const inp = q.locator('#tb tr.it').first().locator(`input[data-f="${f}"]`);
       await inp.fill(v);
       await inp.press('Tab');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
     }
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'To code: the row just coded stays, marked, with the note and Refresh',
       await q.evaluate(
@@ -3520,7 +3594,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.$eval('[data-pinr]', (b) => b.click()); // the auto-save question may sit on top
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok('Refresh: it leaves the list', await q.evaluate((n) => R.rows.length === n - 1 && !document.querySelector('#tb tr.pin'), n0));
     // VAT before date: the date box sits inside the side navigation, on its own line
     {
@@ -3528,11 +3602,11 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       if (later) await later.click(); // the auto-save question after the first code
     }
     await q.evaluate(() => __GO('dash')); // the menu is folded while coding
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     await more(q);
     await q.selectOption('#vat', 'Include VAT before date');
     await q.hover('#vat');
-    await q.waitForTimeout(500);
+    await settle(q, 500);
     ok(
       'VAT before date: the date box is on the More page, under the VAT list, inside its card',
       await q.evaluate(() => {
@@ -3619,9 +3693,9 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     {
       const { ctx: c11, p: p11 } = await open(APP);
       await p11.evaluate(() => __GO('chk'));
-      await p11.waitForTimeout(300);
+      await settle(p11, 300);
       await p11.$eval('#side [data-gt="dlog"]', (x) => x.click());
-      await p11.waitForTimeout(700);
+      await settle(p11, 700);
       ok(
         'Check › Data log: this build, coverage by month',
         await p11.evaluate(
@@ -3678,7 +3752,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         it.pkg = 'T99';
         return __DL.save();
       }, k);
-      await p11.waitForTimeout(500);
+      await settle(p11, 500);
       const bytes = Buffer.from(
         await p11.evaluate(() => {
           // the data file out of the browser as base64 text (a number array of a large file is too big to pass)
@@ -3762,7 +3836,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await p.waitForTimeout(2500);
       eq('…a PKG typed on the Lines sheet is read back for that line', await p.evaluate((x) => (__OVR()[x] || {}).pkg, id), 'ZZ9');
       await p.keyboard.press('Control+z');
-      await p.waitForTimeout(500);
+      await settle(p, 500);
     }
     {
       const JSZip = require('jszip'),
@@ -3902,7 +3976,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     ({ c, q } = await fresh());
     await openDb(q, f2);
     await q.waitForFunction(() => document.querySelector('#tabs button'), null, { timeout: 120000 });
-    await q.waitForTimeout(1000);
+    await settle(q, 1000);
     const f3 = path.join(SP, 'm2.db');
     {
       const [fc] = await Promise.all([q.waitForEvent('filechooser'), more(q).then(() => q.click('#bAdd'))]);
@@ -3933,7 +4007,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.evaluate(() => __GO('chk'));
     await q.$eval('#side [data-gt="dlog"]', (x) => x.click());
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     ok(
       'Data log compares with the last update: the CJI3 grew by the month the first file did not have',
       await q.evaluate(() => {
@@ -3949,9 +4023,13 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq('difference 0', await q.evaluate(() => R.diff), 0);
     await c.close();
     // two last reports at the create (the earlier Material and Subcontractor reports, made in section 8): both are read
-    const oi = path.join(OUT, 'old_inventory_coding.xlsx'),
-      os2 = path.join(OUT, 'old_subcontract_coding.xlsx');
-    if (fs.existsSync(oi) && fs.existsSync(os2)) {
+    // run as a second part (npm test), section 8 runs at the same time in the main part: wait for its fresh reports there
+    const RD = PART ? path.join(ROOT, 'out', 'test', SET) : OUT,
+      oi = path.join(RD, 'old_inventory_coding.xlsx'),
+      os2 = path.join(RD, 'old_subcontract_coding.xlsx'),
+      fresh8 = () => [oi, os2].every((f) => fs.existsSync(f) && (!PART || fs.statSync(f).mtimeMs >= t0));
+    for (let w = 0; PART && !fresh8() && w < 300; w++) await new Promise((r) => setTimeout(r, 1000));
+    if (fresh8()) {
       ({ c, q } = await fresh());
       await q.click('#sDbNew');
       await q.waitForFunction(() => /_register\.db/.test(document.querySelector('.dbc').textContent));
@@ -4083,7 +4161,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       )
     );
     await q.evaluate(() => __GO('cod'));
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     {
       const m = await q.$('#asLater');
       if (m) await m.click();
@@ -4091,7 +4169,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const iq = await q.$('#tb input[data-f="pkg"]');
     await iq.fill('T55');
     await iq.press('Enter');
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     {
       const m = await q.$('#asLater');
       if (m) await m.click();
@@ -4117,7 +4195,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     await q.mouse.click(700, 400);
     await q.waitForFunction(() => DBF.db && DBF.st === 'ok', null, { timeout: 30000 });
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     ok(
       'first click: the browser asks once, the data file is connected',
       await q.evaluate(
@@ -4139,7 +4217,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       await q.evaluate((ww) => (window.__writes || 0) > ww && JSON.parse(dbOne('SELECT codes FROM builds WHERE id = 1').codes).at > '', w)
     );
     await more(q).then(() => q.click('#bDb'));
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     ok(
       'side navigation › Data file: open another, new, download a copy, data log',
       (await q.$$eval('#dbm.on [data-dbm]', (b) => b.map((x) => x.dataset.dbm).join(','))) === 'open,new,copy,log'
@@ -4184,7 +4262,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const m1 = await q.evaluate(() => ({ cut: __DL.data.META.cut, files: dbBuildFiles(DBF.cur).length }));
     ok('month 1 built into the data file, with its SAP files kept in it', m1.files === first.length, JSON.stringify(m1));
     await q.evaluate(() => __GO('cod'));
-    await q.waitForTimeout(300);
+    await settle(q, 300);
     {
       const m = await q.$('#asLater');
       if (m) await m.click();
@@ -4192,7 +4270,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     const iq = await q.$('#tb input[data-f="pkg"]');
     await iq.fill('T66');
     await iq.press('Enter');
-    await q.waitForTimeout(600);
+    await settle(q, 600);
     {
       const m = await q.$('#asLater');
       if (m) await m.click();
@@ -4239,7 +4317,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     eq('…your code came along', await q.evaluate((kk) => __BK.flatMap((b) => b.items).find((x) => x.k === kk).pkg, k), 'T66');
     await q.evaluate(() => __GO('chk'));
     await q.$eval('#side [data-gt="dlog"]', (x) => x.click());
-    await q.waitForTimeout(800);
+    await settle(q, 800);
     ok(
       'Data log › Updates: both updates with their SAP files',
       await q.evaluate(
@@ -4248,7 +4326,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     );
     // Data: the SAP files as uploaded, from the data file
     await q.evaluate(() => document.getElementById('bDx').click());
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     const fk = await q.evaluate(() => (__DX.list().find((x) => x.k.startsWith('f:') && /CJI3/.test(x.name)) || {}).k);
     ok('Data lists the SAP files kept in the data file', !!fk);
     if (fk) {
@@ -4312,7 +4390,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
         await q.$eval('#updm', (e) => e.textContent.slice(0, 300))
       );
       await q.click('#updm [data-upd="force"]');
-      await q.waitForTimeout(300);
+      await settle(q, 300);
       ok(
         '…Replace anyway replaces it',
         await q.evaluate(
@@ -4328,7 +4406,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   const eachPage = async (q, fn) => {
     for (const s of await q.evaluate(() => __SECS())) {
       await q.evaluate((x) => __GO(x), s);
-      await q.waitForTimeout(250);
+      await settle(q, 250);
       const side = await q.$$eval('#side [data-gt]', (x) => [
         ...new Set(x.map((y) => [y.dataset.gt, y.dataset.bk || '', y.dataset.uv || '', y.dataset.sv || ''].join('|'))),
       ]);
@@ -4339,7 +4417,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
             `#side [data-gt="${gt}"]${bk ? `[data-bk="${bk}"]` : ''}${uv ? `[data-uv="${uv}"]` : ''}${sv ? `[data-sv="${sv}"]` : ''}`,
             (x) => x.click()
           );
-          await q.waitForTimeout(200);
+          await settle(q, 200);
         }
         await fn(s + (k ? ' › ' + k.split('|').filter(Boolean).join(' · ') : ''));
       }
@@ -4353,7 +4431,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
       const bad = [];
       for (const m of await q.$$eval('#mods [data-mod]', (x) => x.map((y) => y.dataset.mod))) {
         await q.evaluate((k) => document.querySelector(`#mods [data-mod="${k}"]`).click(), m);
-        await q.waitForTimeout(400);
+        await settle(q, 400);
         const r = await q.evaluate(() => {
           const bx = (s) => {
               const e = document.querySelector(s);
@@ -4387,8 +4465,19 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     head('12. A SAP file left out (no ZSCPRG01): every page still opens, the PO register says which file to add');
     const o2 = { ...o };
     delete o2.zscprg01;
-    const D2 = toAppData(await prepare(o2), o2),
-      APP2 = path.join(OUT, 'test_app_no_zscprg01.html');
+    const CACHE2 = path.join(OUT, 'engine-cache-no-zscprg01.json');
+    let D2 = null;
+    try {
+      const c = JSON.parse(fs.readFileSync(CACHE2, 'utf8'));
+      if (c.stamp === stamp) D2 = c.D;
+    } catch (e) {
+      /* no cache yet */
+    }
+    if (!D2) {
+      D2 = toAppData(await prepare(o2), o2);
+      fs.writeFileSync(CACHE2, JSON.stringify({ stamp, D: D2 }));
+    }
+    const APP2 = path.join(OUT, 'test_app_no_zscprg01.html');
     ok('built without ZSCPRG01 (no subcontractor invoice detail)', D2.SUB === null);
     fs.writeFileSync(APP2, require('../tools/build-app').page('const DATA0=' + JSON.stringify(D2) + ';'));
     const { ctx: c, p: q } = await open(APP2),
@@ -4405,7 +4494,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     });
     ok('no ZSCPRG01: every page opens with no error and is not empty', !bad.length, bad.slice(0, 5).join(' || '));
     await navClick(q, '#nrep [data-ngo="sub:reg"]');
-    await q.waitForTimeout(400);
+    await settle(q, 400);
     ok(
       'no ZSCPRG01: PO register shows "Load ZSCPRG01 …" with the Update button – not the last page’s table',
       await q.evaluate(
@@ -4479,7 +4568,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
     {
       // contrast (information, not a failure yet): visible text under 4.5 : 1 on the Summary
       await q.evaluate(() => __GO('dash'));
-      await q.waitForTimeout(400);
+      await settle(q, 400);
       const low = await q.evaluate(() => {
         const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number),
           lum = ([r, g, b]) => {
@@ -4519,7 +4608,7 @@ const RUN = (k) => (!ONLY || ONLY.includes(k)) && !(QUICK && (k === '9' || k ===
   head('Page errors');
   ok('no JavaScript errors on any page', errs.length === 0, [...new Set(errs)].slice(0, 5).join(' | '));
 
-  if (UPDATE) {
+  if (UPDATE && !PART) {
     fs.writeFileSync(EXP, JSON.stringify(got, null, 1) + '\n');
     console.log('\n' + path.basename(EXP) + ' updated');
   }
