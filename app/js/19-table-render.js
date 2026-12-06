@@ -1157,6 +1157,7 @@ $('tb').addEventListener('click', (e) => {
   }
   if (e.target.matches('a.open')) {
     e.preventDefault();
+    if (r.it && CDI >= 0 && r.it.bi === CDI) return civGoGl(itemCode(r.it)); // client deductions: their lines are on Client Invoices
     if (ST.tab === 'xpm' && xpPage() !== 'lines') xpGoLines(r.it, r.e && r.e.pkg !== undefined ? r.e : null);
     else openDrawer(r.it);
     return;

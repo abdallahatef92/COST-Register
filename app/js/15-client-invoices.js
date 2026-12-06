@@ -3,7 +3,7 @@
 // Tab 1 · Invoice register: by month, one row per invoice (Ref. document) with its gross, each deduction GL and net.
 // Tab 2 · WBS × month: following the WBS structure, net invoiced per month, cost to date on that WBS and below, margin.
 // Cost on WBS that are never invoiced has its own row, so the total ties to the CJI3 cost.
-const CIV = { tab: 'r', open: null, mfold: new Set(), q: '' };
+const CIV = { tab: 'r', open: null, mfold: new Set(), q: '', gl: '' }; // gl: only the invoices with this client-deduction GL (from Coding, 5.38)
 const civHas = () => REV.length && REV[0].length > 7; // a build made before v4.10 has no invoice details
 // the revenue lines of the report, to the cut: { k: invoice key, p: period (0 = opening), ... }
 function civRows() {
@@ -72,6 +72,15 @@ function civTree(rows) {
   }
   return T;
 }
+// Coding › Client deductions: a GL's lines are revenue-side postings – open them here, filtered to that GL (5.38)
+function civGoGl(gl) {
+  CIV.tab = 'r';
+  CIV.q = '';
+  CIV.gl = gl;
+  CIV.mfold = new Set();
+  CURMOD = 'inv';
+  modGo('cinv');
+}
 function renderCiv() {
   const el = $('cli');
   if (!civHas()) {
@@ -92,12 +101,14 @@ function renderCiv() {
     f = (v) => (Math.abs(v) < 0.5 ? '-' : fmt(v));
   if (!CIV.open) CIV.open = new Set([...T.values()].filter((n) => n.lv < 2).map((n) => n.k));
   const cards = `<div class="civc"><div><span>INVOICED (GROSS)</span><b>${f(G)}</b></div><div class="r"><span>CLIENT DEDUCTIONS</span><b>${D ? '−' + f(D) : '-'}</b></div><div class="g"><span>NET INVOICED</span><b>${f(G - D)}</b></div><div><span>CJI3 COST TO DATE</span><b>${f(costAll)}</b></div><div class="${mg < 0 ? 'r' : 'g'}"><span>MARGIN</span><b>${f(mg)} · ${pc(mg, G - D)}</b></div><div><span>INVOICES · LAST</span><b>${nInv}${last ? ' · ' + dt(last) : ''}</b></div></div>`;
-  const head = `<div class="civh"><h2>Client invoices</h2><span class="help">the client invoices in CJI3 (billing documents RV) and the opening balance · to the cut ${esc(ST.cut)}</span><span class="sp"></span><button data-civ="xl">⇩ Excel</button></div>${cards}<div class="civbar"><span class="mrtabs"><button data-civt="r" class="${CIV.tab === 'r' ? 'on' : ''}">1 · Invoice register</button><button data-civt="w" class="${CIV.tab === 'w' ? 'on' : ''}">2 · WBS × month</button></span><input type="search" data-civq="1" value="${esc(CIV.q)}" placeholder="Search…  invoice, text, WBS">${CIV.tab === 'r' ? '<button data-civ="fold">− Fold months</button><button data-civ="unfold">+ Open all</button>' : '<button data-civ="wopen">+ Open all</button><button data-civ="wfold">− Fold all</button>'}</div>`;
+  const head = `<div class="civh"><h2>Client invoices</h2><span class="help">the client invoices in CJI3 (billing documents RV) and the opening balance · to the cut ${esc(ST.cut)}</span><span class="sp"></span><button data-civ="xl">⇩ Excel</button></div>${cards}<div class="civbar"><span class="mrtabs"><button data-civt="r" class="${CIV.tab === 'r' ? 'on' : ''}">1 · Invoice register</button><button data-civt="w" class="${CIV.tab === 'w' ? 'on' : ''}">2 · WBS × month</button></span><input type="search" data-civq="1" value="${esc(CIV.q)}" placeholder="Search…  invoice, text, WBS">${CIV.gl && CIV.tab === 'r' ? `<button class="chip on" data-civ="nogl" title="Show every invoice again">GL ${esc(CIV.gl)} only ✕</button>` : ''}${CIV.tab === 'r' ? '<button data-civ="fold">− Fold months</button><button data-civ="unfold">+ Open all</button>' : '<button data-civ="wopen">+ Open all</button><button data-civ="wfold">− Fold all</button>'}</div>`;
   el.innerHTML = `<div class="civ">${head}${CIV.tab === 'r' ? civRegister(inv, f, dt) : civWbs(T, rows, f, pc)}</div>`;
 }
 function civRegister(inv0, f, dt) {
   const q = CIV.q.toLowerCase(),
-    inv = q ? inv0.filter((e) => [e.ref, e.doc, e.txt, ...e.wbs].join(' ').toLowerCase().includes(q)) : inv0,
+    inv = (q ? inv0.filter((e) => [e.ref, e.doc, e.txt, ...e.wbs].join(' ').toLowerCase().includes(q)) : inv0).filter(
+      (e) => !CIV.gl || Math.abs(e.dd[CIV.gl] || 0) >= 0.005
+    ),
     gls = [...new Set(inv0.flatMap((e) => Object.keys(e.dd)))].sort(),
     gname = (g) => {
       for (const e of inv0) for (const k of e.idx) if (S[REV[k][4]] === g) return S[REV[k][5]];
@@ -119,13 +130,13 @@ function civRegister(inv0, f, dt) {
       body += es
         .map(
           (e) =>
-            `<tr><td>${dt(e.d)}</td><td><a class="lk" data-civi="${esc(e.key)}">${esc(e.ref || '(no ref.)')}</a></td><td>${esc(e.doc)} <s>${esc(e.ty)}</s></td><td dir="auto">${esc(e.txt)}</td><td class="n">${e.wbs.size}</td><td class="n">${f(e.g)}</td>${gls.map((gl) => `<td class="n red">${e.dd[gl] ? '−' + f(e.dd[gl]) : '-'}</td>`).join('')}<td class="n b">${f(e.g - e.dt)}</td><td class="n">${f(cumOf.get(e.key))}</td></tr>`
+            `<tr><td>${dt(e.d)}</td><td><a class="lk" data-civi="${esc(e.key)}">${esc(e.ref || '(no ref.)')}</a></td><td>${esc(e.doc)} <s>${esc(e.ty)}</s></td><td dir="auto">${esc(e.txt)}</td><td class="n">${e.wbs.size}</td><td class="n">${f(e.g)}</td>${gls.map((gl) => `<td class="n red">${e.dd[gl] ? '−' + f(e.dd[gl]) : '-'}</td>`).join('')}<td class="n b">${f(e.g - e.dt)}</td><td class="n">${CIV.gl ? '' : f(cumOf.get(e.key))}</td></tr>`
         )
         .join('');
   }
   const G = inv.reduce((s, e) => s + e.g, 0),
     D = inv.reduce((s, e) => s + e.dt, 0);
-  return `<table class="civt"><thead><tr><th>Posting date</th><th>Invoice<small>Ref. document</small></th><th>SAP document</th><th>Text</th><th class="n">WBS</th><th class="n">Gross<small>4… income</small></th>${gls.map((gl) => `<th class="n dg">${esc(gname(gl))}<small>${esc(gl)}</small></th>`).join('')}<th class="n">Net</th><th class="n">Cumulative</th></tr></thead><tbody>${body || `<tr><td colspan="${nc}" class="help">No client invoice (RV) in CJI3 up to the cut.</td></tr>`}</tbody><tfoot><tr><td colspan="5">TOTAL${q ? ' (search)' : ''}</td><td class="n">${f(G)}</td>${gls.map((gl) => `<td class="n">${f(-inv.reduce((s, e) => s + (e.dd[gl] || 0), 0))}</td>`).join('')}<td class="n">${f(G - D)}</td><td></td></tr></tfoot></table><div class="mrnote">Click an invoice → its lines by WBS · months fold with − / + · Net = gross − client deductions · the total ties to the Summary: Revenue − Client deductions (invoices and opening)</div>`;
+  return `<table class="civt"><thead><tr><th>Posting date</th><th>Invoice<small>Ref. document</small></th><th>SAP document</th><th>Text</th><th class="n">WBS</th><th class="n">Gross<small>4… income</small></th>${gls.map((gl) => `<th class="n dg">${esc(gname(gl))}<small>${esc(gl)}</small></th>`).join('')}<th class="n">Net</th><th class="n">Cumulative</th></tr></thead><tbody>${body || `<tr><td colspan="${nc}" class="help">No client invoice (RV) in CJI3 up to the cut.</td></tr>`}</tbody><tfoot><tr><td colspan="5">TOTAL${q || CIV.gl ? ' (filtered)' : ''}</td><td class="n">${f(G)}</td>${gls.map((gl) => `<td class="n">${f(-inv.reduce((s, e) => s + (e.dd[gl] || 0), 0))}</td>`).join('')}<td class="n">${f(G - D)}</td><td></td></tr></tfoot></table><div class="mrnote">Click an invoice → its lines by WBS · months fold with − / + · Net = gross − client deductions · the total ties to the Summary: Revenue − Client deductions (invoices and opening)</div>`;
 }
 function civWbs(T, rows, f, pc) {
   const ps = [...new Set(rows.map((r) => r.p))].sort((a, b) => a - b),
@@ -228,7 +239,10 @@ $('cli').addEventListener('click', (e) => {
   const b = e.target.closest('[data-civ]');
   if (!b) return;
   const a = b.dataset.civ;
-  if (a === 'rebuild') updRebuild();
+  if (a === 'nogl') {
+    CIV.gl = '';
+    renderCiv();
+  } else if (a === 'rebuild') updRebuild();
   else if (a === 'xl') civExport();
   else if (a === 'fold' || a === 'unfold') {
     CIV.mfold = a === 'fold' ? new Set(civInvoices(civRows()).map((x) => x.p)) : new Set();

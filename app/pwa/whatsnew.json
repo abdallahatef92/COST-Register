@@ -1,5 +1,11 @@
 [
   {
+    "v": "5.371",
+    "n": [
+      "On Coding, clicking a client-deduction GL opens its lines on Client Invoices, filtered to that GL – the 'GL … only ✕' chip shows every invoice again"
+    ]
+  },
+  {
     "v": "5.37",
     "n": [
       "Client deductions you count as cost are now a bucket on Coding – one item per GL – coded with PKG, MNL and cost element like any item",
