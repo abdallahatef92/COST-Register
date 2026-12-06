@@ -389,7 +389,7 @@ function pageDef() {
         v: (r) => (sugOf(r.it) || {}).why || '',
         h: (r) => {
           const s = sugOf(r.it);
-          return `<td class="help" title="${esc(s ? s.why : '')}">${s ? `<span class="ent">↵</span> <span style="color:#2F5597">${esc(s.why)}</span>` : 'no suggestion – type a code'}</td>`;
+          return `<td class="help" title="${esc(s ? s.why : 'no suggestion – type a code')}">${s ? `<span class="ent">↵</span> <span style="color:#2F5597">${esc(s.why)}</span>` : 'no suggestion – type a code'}</td>`;
         },
       });
       cols.unshift({ k: 'rk', l: '#', w: 64, num: 1, fixW: 1, v: (r) => r.rk, h: (r) => `<td class="num help">${r.rk}</td>` });

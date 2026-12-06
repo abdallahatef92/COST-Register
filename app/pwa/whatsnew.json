@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.343",
+    "n": [
+      "Easier to read: no text in the Tool is smaller than 12 px any more – badges, menu labels, captions, units and the status bar",
+      "Summary › This month by bucket: amounts in millions (33.83M) and thousands (363K); point at a figure for the full amount. The Coded column now always fits: a red 0% still to code, ✓ fully coded",
+      "Top 5 cost drivers: amounts with 2 decimals (121.31M), like the bucket table",
+      "Coding: a cell that says 'no suggestion' shows its full text when you point at it"
+    ]
+  },
+  {
     "v": "5.342",
     "n": [
       "Screen readers now name every tick box, link and list – row selection, Open its CJI3 lines, the Mapping lists, Cost flow months, owner-material rates",

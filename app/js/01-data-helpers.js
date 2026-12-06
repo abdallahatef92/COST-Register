@@ -15,6 +15,11 @@ const $ = (id) => document.getElementById(id),
 const fmt = (v) => (Math.abs(v) < 0.5 ? '-' : Math.round(v).toLocaleString('en-US')),
   fmt2 = (v) => (Math.abs(v) < 0.005 ? '-' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const fmtM = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : fmt(v)),
+  // short amount for the Summary cards (5.35): millions with 2 decimals, under a million in thousands – the full figure goes in the title
+  fMK = (v) => {
+    const a = Math.abs(v);
+    return a >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : a >= 500 ? (v < 0 ? '-' : '') + Math.round(a / 1e3) + 'K' : '0';
+  },
   fq = (v) => (Math.abs(v) < 1e-9 ? '-' : v.toLocaleString('en-US', { maximumFractionDigits: 3 })),
   pct = (a, b) => (b ? ((100 * a) / b).toFixed(1) + '%' : '-');
 const r2 = (v) => Math.round(v * 100) / 100;
