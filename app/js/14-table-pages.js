@@ -1594,7 +1594,9 @@ function subDef() {
               cls: () => 'ded',
               h: (r) => `<td class="num ded"><b>${fmt(r.d.reduce((s, x) => s + x, 0))}</b></td>`,
             }),
-            numC('net', 'Net', 112, (r) => r.t.td - r.d[0] - r.d[1] - r.d[2]),
+            numC('net', 'Net (excl. additional)', 150, (r) => r.t.td - r.d[0] - r.d[1] - r.d[2], {
+              tip: 'To date − retention − withholding tax − VAT · the additional deductions are already in To date (CJI3 credits)',
+            }),
           ]
         : []),
     ];
@@ -1608,7 +1610,9 @@ function subDef() {
           : 'every PO and its status',
         tools,
         lead: DD
-          ? '<span class="dednote" title="Retention, withholding tax and VAT are not project cost; the additional deductions are already in CJI3 as credits">Deductions (ZSCD04) do not change cost</span>'
+          ? '<span class="dednote" title="Retention, withholding tax and VAT are not project cost; the additional deductions are already in CJI3 as credits">Deductions (ZSCD04) to ' +
+            esc(dLong(String(ST.cut))) +
+            ' · not in cost</span>'
           : '',
       },
       foot: (rs) => ({

@@ -192,7 +192,7 @@ const gtyCol = {
 const xpGrp = (e) => (ST.xsm === 'pkg' ? (e.pkg || '(no PKG)') + ' › ' + BK[e.b].id : BK[e.b].id);
 const xpBkOf = (g) => BK.findIndex((b) => b.id === (ST.xsm === 'pkg' ? g.split(' › ').slice(1).join(' › ') : g));
 const xpGLabel = (g, rs) =>
-  `<span class="bkc"><i style="background:${bkColor(xpBkOf(g))}"></i>${esc(g)}</span><span class="gm">${rs.length.toLocaleString('en-US')} rows</span>`;
+  `<span class="bkc"><i style="background:${bkColor(xpBkOf(g))}"></i>${esc(g)}</span><span class="gm">${rs.length.toLocaleString('en-US')} row${rs.length === 1 ? '' : 's'}</span>`;
 const xpGrpSeg = () =>
   `<span class="seg">${[
     ['', 'Bucket › Item'],

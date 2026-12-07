@@ -248,7 +248,8 @@ const pgName = () =>
 function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
-    stepName = n >= 0 ? SECS.find((x) => x[0] === sec)[1] : '',
+    // the step's name – the cost report pages of the Budget module are titled Budget (5.38)
+    stepName = n >= 0 ? (sec === 'bud' && modNow().k === 'bud' ? 'Budget' : SECS.find((x) => x[0] === sec)[1]) : '',
     grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoices)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';

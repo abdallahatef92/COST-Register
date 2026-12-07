@@ -353,7 +353,7 @@ try {
   HID = {};
 }
 // hidden until shown with Columns ▾ – the PO register with ZSCD04 deductions keeps PO, subcontractor, invoices, to date in view
-const HID0 = { cod: ['pe', 'n', 'nw'], 'sub:reg': ['title', 'tow', 'con', 'first', 'last', 'op', 'pv', 'tm', 'pe', 'un'] },
+const HID0 = { cod: ['pe', 'n', 'nw'], 'sub:reg': ['title', 'tow', 'con', 'n', 'first', 'last', 'op', 'pv', 'tm', 'pe', 'un'] },
   hidSet = () =>
     new Set(HID[cwK('')] || (ST.tab === 'sub' ? (ST.sub === 'reg' && SUB && SUB.ded ? HID0['sub:reg'] : []) : HID0[ST.tab]) || []);
 document.addEventListener('click', (e) => {
