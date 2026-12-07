@@ -15,7 +15,6 @@ function renderSummary() {
     dm = P ? (T / P - 1) * 100 : 0,
     sh = (b) =>
       ({
-        'Subcontractor deductions': 'Sub deductions',
         'Other direct cost': 'Other direct',
         'Fleet / transportation': 'Fleet / transport',
         'Asset depreciation': 'Depreciation',

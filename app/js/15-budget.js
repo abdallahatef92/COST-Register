@@ -892,7 +892,7 @@ function budApply(b) {
       (was ? ' (replaces ' + was.file + ')' : ''),
     1
   );
-  if (ST.tab !== 'bpkg' && ST.tab !== 'bprog') ST.tab = 'bsum';
+  if (ST.tab !== 'bpkg' && ST.tab !== 'bprog') ST.tab = 'bca'; // the cost report is read in Budget (5.39)
   render();
   toast(`Cost report read: ${b.items.length} BOQ items · ${b.res.length} resource lines · ${new Set(b.res.map((x) => x.p)).size} PKGs`);
 }

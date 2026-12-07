@@ -1036,3 +1036,5 @@ th .tip{cursor:help}
 body.navfold #nav:not(.nopen) .nleg{display:none}
 #cnt .tie{font-weight:600;white-space:nowrap} #cnt .tie.ok{color:#1E7B34} #cnt .tie.bad{color:#9B2C2C}
 body:has(#mjob:not([hidden])) .asm.asbar{right:536px} body:has(#gloss:not([hidden])) .asm.asbar{right:456px} /* never over a side panel */
+#pkl .ft{white-space:normal} /* the hint wraps: never past the screen edge (5.39) */
+body:has(#mjob:not([hidden])) .pkask{right:536px} body:has(#gloss:not([hidden])) .pkask{right:456px}

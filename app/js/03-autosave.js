@@ -139,7 +139,7 @@ const ASK_IDLE = () => (typeof window.__ASK_IDLE === 'number' ? window.__ASK_IDL
 // another question or panel is open: the data-file question waits for it
 const asBusy = () =>
   !!document.querySelector(
-    '#updm:not([hidden]), #pkask:not([hidden]), .fpop:not([hidden]), #pop.show, #mjob:not([hidden]), .bmd, #drawer.open, #gloss:not([hidden])'
+    '#updm:not([hidden]), #pkask:not([hidden]), #pkl:not([hidden]), .fpop:not([hidden]), #pop.show, #mjob:not([hidden]), .bmd, #drawer.open, #gloss:not([hidden])'
   );
 function asAsk() {
   if (!AS.ready || AS.h || AS.asked || DBF.db || DBF.pendH || $('asm')) return;

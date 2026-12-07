@@ -3986,7 +3986,7 @@ const settle = async (pg, ms) => {
         rep.join(',')
       );
       ok('Data adjustment: its questions with the decision', wb.getWorksheet('Data adjustment').rowCount >= 5);
-      if (await p.evaluate(() => SUBI >= 0))
+      if (await p.evaluate(() => __BK.some((b) => b.id === 'Subcontractor')))
         ok(
           'PO register sheet: one row per PO under the header',
           sheets.includes('PO register') && wb.getWorksheet('PO register').rowCount > 5
