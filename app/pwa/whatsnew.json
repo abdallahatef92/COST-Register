@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.382",
+    "n": [
+      "Bucket colours easier to tell apart, also for red-green colour blindness: Labor khaki, Fleet lighter violet, House rent slate, Depreciation lighter cyan",
+      "Data: each report card shows its 'Last posting' date – 'Cut' is only the register's cut in the top bar"
+    ]
+  },
+  {
     "v": "5.381",
     "n": [
       "One date format everywhere: 30 Sep 2026 – also in Your changes, Client invoices, the PO register's first / last invoice and the month bar",

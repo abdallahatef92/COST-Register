@@ -83,7 +83,7 @@ function luCard(c, D, cutYm, up) {
   return `<div class="luc ${st[0]}" data-rep="${c.k}"><div class="luh"><b>${c.n}</b><span class="${c.req ? 'req' : 'opt'}">${c.req ? 'required' : 'optional'}</span></div>
     <div class="lup">${c.wb ? '<span class="tc wb">Excel workbook</span>' : `<span class="tc"><small>T-code</small> ${c.t}</span>${c.lay ? `<span class="lay">layout ${c.lay}</span>` : ''}`}</div>
     <div class="lus ${st[0]}"><i></i>${st[1]}</div>
-    ${line('Covers', covers)}${c.k === 'bud' ? '' : line('Cut date', dLong(cutD))}${line('Uploaded', dLong(upD))}${det}
+    ${line('Covers', covers)}${c.k === 'bud' ? '' : line('Last posting', dLong(cutD))}${line('Uploaded', dLong(upD))}${det}
     <div class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${bl}</button>${has ? `<a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</div></div>`;
 }
 function renderLast() {

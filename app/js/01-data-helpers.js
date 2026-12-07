@@ -155,16 +155,16 @@ function applyCRules(onlyNew) {
 // coded = every code filled (no 'partly'), or every line of it coded by its WBS (Mapping rules › WBS rules)
 const statusOf = (it) => (codeF(it.bi).every((f) => it[f]) || (it.n > 0 && it.nw === it.n) ? 'Coded' : 'Not coded');
 const PAL = [
-  '#1F4E9A',
-  '#5E35B1', // 5.38: violet · taupe · dark brown in place of orange, gold and red – those stay for status (amber, red)
-  '#2A9D8F',
-  '#7CB342',
-  '#A1887F',
+  '#244F8C',
+  '#5E35B1', // 5.38: violet · khaki · dark brown in place of orange, gold and red – those stay for status (amber, red)
+  '#2B9B93', // 5.382: every pair of buckets at least ΔE 18 apart, also for red-green colour blindness
+  '#7BAF42',
+  '#AA9569',
   '#6D4C41',
-  '#8E5EA2',
-  '#6D7B8D',
-  '#3BA3C7',
-  '#D6457A',
+  '#8C63C6',
+  '#7373A3',
+  '#46B9CC',
+  '#D44275',
   '#4F7CAC',
   '#7D8F3A',
 ]; // clear, distinct – the same colour for a bucket everywhere   // muted accents (packages, groups, chart series)
