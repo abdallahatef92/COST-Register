@@ -38,7 +38,7 @@ function jobSteps() {
       d: 'Drop the new SAP files on the register – the footer must show Difference to CJI3 0.00 ✓',
       done: ok,
       s:
-        (b0 ? `updated ${String(b0.built).slice(0, 10)} · cut ${b0.cut}` : `built ${META.built} · cut ${META.cut}`) +
+        (b0 ? `updated ${dLong(b0.built)} · cut ${dLong(b0.cut)}` : `built ${dLong(META.built)} · cut ${dLong(META.cut)}`) +
         (ok ? ' · difference 0.00 ✓' : ' · difference ' + fmt2(R.diff) + ' – open the checks'),
       go: ok ? 'upd' : 'chk',
       gl: ok ? (DBF.db ? 'Update ›' : 'Data log ›') : 'Checks ›',

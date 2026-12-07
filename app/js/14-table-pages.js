@@ -144,7 +144,7 @@ const stCell = (it) => {
 // the ZSCD04 deduction columns of the PO register: [key, label, index in the per-month array]
 const DED_COLS = [
   ['dret', 'Retention', 0],
-  ['dwht', 'Withholding tax', 1],
+  ['dwht', 'W/H tax', 1],
   ['dvat', 'VAT', 2],
   ['dadd', 'Additional', 3],
   ['doth', 'Other deductions', 4],
@@ -1556,7 +1556,7 @@ function subDef() {
       {
         k: 'sup',
         l: 'Subcontractor',
-        w: 200,
+        w: DD ? 170 : 200,
         v: (r) => subOf('supn', r.po),
         h: (r) => `<td dir="auto">${esc(subOf('supn', r.po))}</td>`,
       },
@@ -1577,8 +1577,14 @@ function subDef() {
           `<td>${r.c.contract === 'A2' ? 'Incl. VAT (A2)' : r.c.contract === 'A1' ? 'Excl. VAT (A1)' : esc(r.c.contract || '')}</td>`,
       },
       numC('n', 'Invoices', 90, (r) => r.c.n || 0),
-      { k: 'first', l: 'First invoice', w: 90, v: (r) => r.c.first || '', h: (r) => `<td>${esc(r.c.first || '')}</td>` },
-      { k: 'last', l: 'Last invoice', w: 90, v: (r) => r.c.last || '', h: (r) => `<td>${esc(r.c.last || '')}</td>` },
+      {
+        k: 'first',
+        l: 'First invoice',
+        w: 90,
+        v: (r) => r.c.first || '',
+        h: (r) => `<td>${esc(dLong(r.c.first) || r.c.first || '')}</td>`,
+      },
+      { k: 'last', l: 'Last invoice', w: 90, v: (r) => r.c.last || '', h: (r) => `<td>${esc(dLong(r.c.last) || r.c.last || '')}</td>` },
       numC('op', 'Opening', 104, (r) => r.t.op),
       numC('pv', 'Previous', 110, (r) => r.t.td - r.t.tm),
       numC('tm', 'This month', 108, (r) => r.t.tm, { cls: () => 'cutc' }),
@@ -1588,14 +1594,20 @@ function subDef() {
       ...(DD
         ? [
             ...DED_COLS.filter(([, , i]) => i < 4 || SUB.dedTot.oth).map(([k, l, i]) =>
-              numC(k, l, l.length > 12 ? 118 : 96, (r) => r.d[i], { cls: () => 'ded' })
+              numC(k, l, { dvat: 72, dret: 90, dadd: 96 }[k] || 116, (r) => r.d[i], {
+                cls: () => 'ded',
+                tip: { dwht: 'Withholding tax (ZSCD04)', doth: 'Down / advance payment, backcharges, insurances, hold amount …' }[k],
+                noI: 1,
+              })
             ),
-            numC('dtot', 'Total deductions', 124, (r) => r.d.reduce((s, x) => s + x, 0), {
+            numC('dtot', 'Deductions', 108, (r) => r.d.reduce((s, x) => s + x, 0), {
               cls: () => 'ded',
+              tip: 'Total deductions: retention + withholding tax + VAT + additional',
+              noI: 1,
               h: (r) => `<td class="num ded"><b>${fmt(r.d.reduce((s, x) => s + x, 0))}</b></td>`,
             }),
-            numC('net', 'Net (excl. additional)', 150, (r) => r.t.td - r.d[0] - r.d[1] - r.d[2], {
-              tip: 'To date − retention − withholding tax − VAT · the additional deductions are already in To date (CJI3 credits)',
+            numC('net', 'Net', 100, (r) => r.t.td - r.d[0] - r.d[1] - r.d[2], {
+              tip: 'Net, without the additional deductions: To date − retention − withholding tax − VAT · the additional deductions are already in To date (CJI3 credits)',
             }),
           ]
         : []),

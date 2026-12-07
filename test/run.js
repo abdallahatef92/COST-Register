@@ -1322,7 +1322,7 @@ const settle = async (pg, ms) => {
                 0
               );
           ok(
-            'PO register with ZSCD04: Retention · Withholding tax · VAT · Additional · Total deductions · Net',
+            'PO register with ZSCD04: Retention · W/H tax · VAT · Additional · Deductions · Net',
             ['dret', 'dwht', 'dvat', 'dadd', 'dtot', 'net'].every((k) => g.c.includes(k)),
             g.c.join(',')
           );
@@ -1345,7 +1345,7 @@ const settle = async (pg, ms) => {
           );
           ok('…the deductions do not change the cost: difference 0', Math.abs(g.diff) < 0.01);
           const hd = XL.utils.sheet_to_json(wr.Sheets['PO register'], { header: 1 }).slice(0, 6).flat().join('|');
-          ok('…and the Excel export has the deduction columns', /Retention/.test(hd) && /Total deductions/.test(hd), hd.slice(0, 200));
+          ok('…and the Excel export has the deduction columns', /Retention/.test(hd) && /Deductions/.test(hd), hd.slice(0, 200));
         }
         await p8.evaluate(() => __GO('cod'));
         await settle(p8, 400);

@@ -19,7 +19,7 @@ function renderLog() {
           const d = day(x.at),
             h = d !== last ? d : '';
           last = d;
-          return `<tr><td style="text-align:left;font-weight:600">${h}</td><td style="text-align:left">${tm(x.at)}</td><td style="text-align:left" dir="auto">${esc(x.label)}</td><td>${x.n}</td><td>${esc(x.cut || '')}</td></tr>`;
+          return `<tr><td style="text-align:left;font-weight:600">${dLong(h)}</td><td style="text-align:left">${tm(x.at)}</td><td style="text-align:left" dir="auto">${esc(x.label)}</td><td>${x.n}</td><td>${esc(dLong(x.cut) || x.cut || '')}</td></tr>`;
         })
         .join('') || '<tr><td colspan="5" class="help" style="text-align:left">No changes yet.</td></tr>'
     }</table></div>`;

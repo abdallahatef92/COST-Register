@@ -28,7 +28,7 @@ function stepTasks(k) {
     t(
       true,
       'SAP files in',
-      b0 ? `updated ${String(b0.built).slice(0, 10)} · cut ${b0.cut}` : `built ${META.built} · cut ${META.cut}`,
+      b0 ? `updated ${dLong(b0.built)} · cut ${dLong(b0.cut)}` : `built ${dLong(META.built)} · cut ${dLong(META.cut)}`,
       'last',
       1
     );

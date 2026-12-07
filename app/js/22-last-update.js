@@ -44,7 +44,9 @@ function luCard(c, D, cutYm, up) {
       : ['a', 'Not uploaded']
     : old
       ? ['a', 'Older than the cut']
-      : ['g', snap || c.k === 'bud' ? 'Uploaded' : 'Up to date'];
+      : snap
+        ? ['n', 'Stock list · no dates'] // MB52 is a snapshot: nothing to be old or new against the cut
+        : ['g', c.k === 'bud' ? 'Uploaded' : 'Up to date'];
   const cutD =
       c.k === 'bud'
         ? ''
@@ -180,6 +182,6 @@ $('last').addEventListener('keydown', (e) => {
 // ⋯ More: the short state next to each choice
 function renderMore() {
   const b0 = DBF.db ? dbBuilds()[0] : null;
-  $('mhDlog').textContent = 'last: ' + (b0 ? String(b0.built).slice(0, 16) : META.built);
+  $('mhDlog').textContent = 'last: ' + dLong(b0 ? b0.built : META.built);
   $('mhDb').textContent = DBF.db ? DBF.name || 'open' : 'not saved to a file';
 }

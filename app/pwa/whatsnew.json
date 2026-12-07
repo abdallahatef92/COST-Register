@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.381",
+    "n": [
+      "One date format everywhere: 30 Sep 2026 – also in Your changes, Client invoices, the PO register's first / last invoice and the month bar",
+      "PO register: the deduction columns fit on a 1280 px screen (W/H tax, Deductions – point at a header for its full name)",
+      "Data: the MB52 card says 'Stock list · no dates' (grey); Settings: the last card is 'New project'"
+    ]
+  },
+  {
     "v": "5.38",
     "n": [
       "Data is one page now: a card per SAP report with its T-code and layout, whether it is up to date, what it covers, its cut date and when it was uploaded – one button to upload or replace",
