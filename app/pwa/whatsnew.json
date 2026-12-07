@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.383",
+    "n": [
+      "With ZSCD04, Coding › Subcontractor deductions has one item per PO – 'PO … · subcontractor – type of deduction' – instead of one 'Other Deduction' item, so each deduction can get the PKG of its PO",
+      "A CJI3 deduction line ZSCD04 does not explain stays under 'No ZSCD04 detail'; without ZSCD04 nothing changes, and the cost is the same"
+    ]
+  },
+  {
     "v": "5.382",
     "n": [
       "Bucket colours easier to tell apart, also for red-green colour blindness: Labor khaki, Fleet lighter violet, House rent slate, Depreciation lighter cyan",

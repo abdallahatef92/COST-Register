@@ -23,11 +23,11 @@
  "cost": 143636944.95,
  "lines": 8086,
  "lineSum": 153150535.96,
- "items": 782,
+ "items": 804,
  "bucketItems": [
   "Material:552",
   "Subcontractor:97",
-  "Subcontractor deductions:1",
+  "Subcontractor deductions:23",
   "Labor:1",
   "Equipment / fuel:7",
   "Fleet / transportation:98",
