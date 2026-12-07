@@ -54,8 +54,9 @@ const BUCKETS = [
     short: 'Sub deductions',
     tab: '2F5597',
     mnl: 'SUB',
-    key: (l) => l.cen || '(none)',
-    cols: [['Cost element name', 34]],
+    // by PO when ZSCD04 is read (5.383) – else by cost element name, as before
+    key: (l) => l.dedPo || (l.dedNone ? 'No ZSCD04 detail' : l.cen || '(none)'),
+    cols: [['Description', 44]],
   },
   {
     id: 'Other direct cost',
@@ -162,6 +163,16 @@ function descriptors(b, first, groups) {
         : { vals: [first.order || '(no order)', first.order ? first.orderName : first.cen, ''], headLabel: ZI.G_CJI };
     case 'G&A':
       return { vals: [first.sub || 'G&A', first.cen] };
+    case 'Subcontractor deductions':
+      return {
+        vals: [
+          first.dedPo
+            ? first.dedDesc || first.cen
+            : first.dedNone
+              ? 'CJI3 deduction lines no ZSCD04 line explains – download ZSCD04 for their months'
+              : first.cen,
+        ],
+      };
     default:
       return { vals: [first.cen] };
   }

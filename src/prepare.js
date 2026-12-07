@@ -85,6 +85,7 @@ function prepare(opts) {
   // ZSCD04: subcontractor deductions per PO – information on the PO register, the cost does not change
   const ded = opts.zscd04 && [].concat(opts.zscd04).filter(Boolean).length ? require('./zscd04').readDed(opts.zscd04) : null;
   if (ded) log(`ZSCD04: ${ded.files.length} file(s), ${ded.pos} POs with deductions (not in cost)`);
+  let dedRes = null;
   let zRes = null;
   if (opts.zintc1 && [].concat(opts.zintc1).filter(Boolean).length) {
     step('Order charges (ZINTC1)');
@@ -115,6 +116,10 @@ function prepare(opts) {
       l.sub = NO_ORDER_GA;
       noOrd++;
     }
+  }
+  if (ded) {
+    dedRes = require('./zscd04').dedDetail(lines, ded);
+    log(`ZSCD04: ${dedRes.n} CJI3 subcontractor-deduction lines by PO, ${dedRes.none} without ZSCD04 detail`);
   }
   if (noOrd) log(`${noOrd} Equipment / Fleet / House rent lines without an internal order → G&A · ${NO_ORDER_GA}`);
   for (const l of lines)
