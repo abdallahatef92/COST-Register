@@ -2052,7 +2052,7 @@ const settle = async (pg, ms) => {
       __ST.tab = 'bpkg';
       __ST.bpk = 'TST-01';
     });
-    await q.$eval('#side [data-gt="bpkg"]', (x) => x.click());
+    await q.evaluate(() => __MOD.go('bpkg')); // Forecast › PKG pages (the read opens Budget, 5.39)
     await settle(q, 500);
     ok(
       'PKG pages: one side tab; the page starts with the group chips and the PKGs as tabs that wrap, this PKG lit',
