@@ -202,12 +202,13 @@ function renderYourRules() {
           cji3: by('cji3'),
           zscprg01: by('zscprg01'),
           zscsrv1: by('zscsrv1'),
+          zscd04: by('zscd04'),
           zintc1: by('zintc1'),
           mb52: by('mb52'),
           me2n: by('me2n'),
           prev: { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snap)) },
         };
-      for (const k of ['zscprg01', 'zscsrv1', 'zintc1', 'mb52', 'me2n']) if (!fl[k].length) delete fl[k];
+      for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n']) if (!fl[k].length) delete fl[k];
       const data = Engine.build(fl, { project: META.project, rules: ur });
       await idbSet('lastBuild', data);
       location.reload();

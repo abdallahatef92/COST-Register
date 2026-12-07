@@ -1,11 +1,21 @@
 // =====================================================================================  Check › Data log + saving to the data file (SQLite .db)
 // The log of this build comes with the build (META.dlog). The data file adds the earlier builds: what changed since the last one.
-const DLSRC = { cji3: 'CJI3', zscprg01: 'ZSCPRG01', zscsrv1: 'ZSCSRV1', zintc1: 'ZINTC1', mb52: 'MB52', me2n: 'ME2N', prev: 'Last report' };
+const DLSRC = {
+  cji3: 'CJI3',
+  zscprg01: 'ZSCPRG01',
+  zscsrv1: 'ZSCSRV1',
+  zscd04: 'ZSCD04',
+  zintc1: 'ZINTC1',
+  mb52: 'MB52',
+  me2n: 'ME2N',
+  prev: 'Last report',
+};
 const DLWHAT = {
   cji3: 'actual cost line items',
   zscprg01: 'subcontractor invoices',
   zscsrv1: 'PO services',
-  zintc1: 'order charges (equipment, fuel, fleet, house rent)',
+  zscd04: 'subcontractor deductions (not in cost)',
+  zintc1: 'internal orders (equipment, fuel, fleet, house rent)',
   mb52: 'stock – material groups',
   me2n: 'purchase orders – material groups',
   prev: 'your codes of last month',
@@ -401,7 +411,7 @@ function dlAgainst(full) {
 // register, kept in the data file with your codes); only what is in use, as on the start page
 const DLGRP = [
   ['SAP – actuals', 'built into the register', ['cji3', 'zscprg01', 'zintc1']],
-  ['SAP – lookups', 'names, groups and types of works', ['mb52', 'me2n', 'zscsrv1']],
+  ['SAP – lookups', 'names, groups, types of works and deductions', ['mb52', 'me2n', 'zscsrv1', 'zscd04']],
   ['Budget & your work', 'read in the register, kept in the data file with your codes', ['zsdps', 'bud', 'prev']],
 ];
 // ex(o) draws a budget row from { src, file, covers, cut, rows, amt, merge, chk }

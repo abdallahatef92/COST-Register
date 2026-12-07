@@ -20,7 +20,7 @@ const idb = (mode, fn) =>
 const idbGet = (k) => idb('readonly', (st) => st.get(k)),
   idbSet = (k, v) => idb('readwrite', (st) => st.put(v, k));
 // files are recognised by their content (column headers), not by their names; several CJI3 / ZSCPRG01 / ZSCSRV1 / MB52 files are merged
-const KIND_ORDER = ['cji3', 'zscprg01', 'zscsrv1', 'zintc1', 'mb52', 'me2n', 'prev', 'ignore'],
+const KIND_ORDER = ['cji3', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n', 'prev', 'ignore'],
   picked = [];
 const esc = (s) =>
   String(s ?? '')
@@ -38,7 +38,8 @@ function showStart(canCancel) {
     cji3: ['CJI3', 'project cost'],
     zscprg01: ['ZSCPRG01', 'subcontractor invoices'],
     zscsrv1: ['ZSCSRV1', 'PO services'],
-    zintc1: ['ZINTC1', 'equipment, fuel, fleet, house rent'],
+    zscd04: ['ZSCD04', 'subcontractor deductions · optional'],
+    zintc1: ['ZINTC1', 'internal orders'],
     mb52: ['MB52', 'material groups'],
     prev: ['Last codes', 'a codes file or an export · optional'],
   };
@@ -76,7 +77,7 @@ function showStart(canCancel) {
     <div class="stw"><div class="stc"><div class="ch">Open your register</div><div class="bd">${dbCard()}
       <div class="stor">or start a new project</div>
       <label id="drop" class="drop"><b>Drop the SAP files here, or click</b>All at once – any file names.<input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.json,.db" hidden></label>
-      ${slot('cji3')}${slot('zscprg01')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}
+      ${slot('cji3')}${slot('zscprg01')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${picked.some((f) => f.kind === 'zscd04') ? slot('zscd04') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}
       ${bad.map((x) => `<div class="slot bad"><div class="ic">?</div><div style="min-width:0"><b>Not recognised</b><div class="f" style="color:#C00000">${esc(x.f.name)}<button data-x="${x.i}">✕</button></div><div class="s">It is: <select data-i="${x.i}">${KIND_ORDER.map((k) => `<option value="${k}" ${x.f.kind === k ? 'selected' : ''}>${K[k]}</option>`).join('')}</select></div></div></div>`).join('')}
       <div class="help" style="margin-top:6px">Report month: from the last CJI3 posting – you can change it later.</div>
       <div class="stchk">${chk.join('<br>')}</div>
@@ -200,12 +201,13 @@ function showStart(canCancel) {
             cji3: by('cji3'),
             zscprg01: by('zscprg01'),
             zscsrv1: by('zscsrv1'),
+            zscd04: by('zscd04'),
             zintc1: by('zintc1'),
             mb52: by('mb52'),
             me2n: by('me2n'),
             prev: by('prev')[0],
           };
-        for (const k of ['zscprg01', 'zscsrv1', 'zintc1', 'mb52', 'me2n']) if (!files[k].length) delete files[k];
+        for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n']) if (!files[k].length) delete files[k];
         if (!files.prev) delete files.prev;
         if (!files.prev && DBF.db) {
           const c = dbCodes();

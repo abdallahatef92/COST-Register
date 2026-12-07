@@ -47,7 +47,14 @@ const SETS = {
     dir: 'data-sbay',
     exp: 'expected-sbay.json',
     other: '',
-    F: { cji3: 'cji3.xlsx', zscprg01: 'zscprg01.xlsx', zscsrv1: 'zscsrv1.xlsx', zintc1: ['zintc1.xlsx'], mb52: 'mb52.xlsx' },
+    F: {
+      cji3: 'cji3.xlsx',
+      zscprg01: 'zscprg01.xlsx',
+      zscsrv1: 'zscsrv1.xlsx',
+      zscd04: 'zscd04.xlsx',
+      zintc1: ['zintc1.xlsx'],
+      mb52: 'mb52.xlsx',
+    },
   },
 };
 if (!SETS[SET]) {
@@ -188,6 +195,7 @@ const settle = async (pg, ms) => {
     cji3: path.join(DATA, F.cji3),
     zscprg01: path.join(DATA, F.zscprg01),
     zscsrv1: path.join(DATA, F.zscsrv1),
+    ...(F.zscd04 ? { zscd04: path.join(DATA, F.zscd04) } : {}),
     zintc1: F.zintc1.map((f) => path.join(DATA, f)),
     mb52: path.join(DATA, F.mb52),
     log: () => {},
@@ -716,18 +724,27 @@ const settle = async (pg, ms) => {
       await p7.evaluate(() => __GO('cod'));
       await settle(p7, 450);
       ok('…and it stays open in Coding too', (await navW()) > 200);
-      // 1 Update opens on Last update: what the files brought, difference 0, the checks on one line
+      // Data opens on SAP reports (5.38): one card per report with its T-code, CJI3 ties, the checks on one line
       await p7.evaluate(() => __GO('chk'));
       await settle(p7, 400);
       ok(
-        '1 Update opens on Last update: every SAP file, difference 0, the checks folded to one OK line',
+        'Data opens on SAP reports: a card per report with its T-code, difference 0, the checks folded to one OK line',
         await p7.evaluate(
           () =>
             __ST.tab === 'last' &&
-            document.querySelectorAll('#last .dlt tr').length >= 3 &&
-            /Difference to CJI3\s*0\.00/.test(document.getElementById('last').innerText) &&
-            /all OK/.test(document.querySelector('#last .lurow').innerText)
+            document.querySelectorAll('#last .luc').length === 6 &&
+            /CJI3N/.test(document.querySelector('#last .luc[data-rep="cji3"]').innerText) &&
+            /Up to date/.test(document.querySelector('#last .luc[data-rep="cji3"]').innerText) &&
+            /CJI3 ties \(difference 0\.00\)/.test(document.querySelector('#last .lutop').innerText) &&
+            /all OK/.test(document.querySelector('#last .lurow').innerText) &&
+            document.getElementById('side').className === 'hid'
         )
+      );
+      await p7.click('#last [data-lgo="det"][data-k="cji3"]');
+      await settle(p7, 200);
+      ok(
+        '…Details › grows the CJI3 card in place (file, cut type, rows used)',
+        await p7.evaluate(() => /Rows used/.test(document.querySelector('#last .luc[data-rep="cji3"] .ludet').innerText))
       );
       await p7.click('#last .lurow[data-lgo="chk"]');
       await settle(p7, 300);
@@ -1281,6 +1298,55 @@ const settle = async (pg, ms) => {
           '…and it exports to Excel',
           wr.SheetNames[0] === 'PO register' && XL.utils.sheet_to_json(wr.Sheets['PO register'], { header: 1 }).length > 10
         );
+        if (F.zscd04) {
+          // ZSCD04 (5.38): the deductions per PO up to the cut – information only, the cost does not change
+          const g = await p8.evaluate(() => {
+            const c = R.D.cols.map((x) => x.k),
+              tot = (k) => R.D.rows.reduce((s, r) => s + R.D.cols.find((x) => x.k === k).v(r), 0);
+            return {
+              c,
+              ret: tot('dret'),
+              wht: tot('dwht'),
+              vat: tot('dvat'),
+              add: tot('dadd'),
+              net: tot('net'),
+              td: tot('td'),
+              diff: R.diff,
+            };
+          });
+          const D4 = require('../src/zscd04').readDed([path.join(DATA, F.zscd04)]),
+            cutYm = String(await p8.evaluate(() => __ST.cut)).slice(0, 7),
+            sum = (i) =>
+              Object.values(D4.byPo).reduce(
+                (s, o) => s + Object.entries(o).reduce((a, [ym, v]) => a + (!ym || ym <= cutYm ? v[i] : 0), 0),
+                0
+              );
+          ok(
+            'PO register with ZSCD04: Retention · Withholding tax · VAT · Additional · Total deductions · Net',
+            ['dret', 'dwht', 'dvat', 'dadd', 'dtot', 'net'].every((k) => g.c.includes(k)),
+            g.c.join(',')
+          );
+          ok(
+            '…each column ties to ZSCD04 up to the cut',
+            [g.ret - sum(0), g.wht - sum(1), g.vat - sum(2), g.add - sum(3)].every((x) => Math.abs(x) < 0.01),
+            JSON.stringify(g)
+          );
+          ok(
+            '…Net = To date − retention − withholding tax − VAT (additional is already in CJI3)',
+            Math.abs(g.net - (g.td - g.ret - g.wht - g.vat)) < 0.01
+          );
+          eq(
+            '…deductions up to the cut (retention, WHT, VAT, additional)',
+            [g.ret, g.wht, g.vat, g.add].map((x) => Math.round(x)),
+            want(
+              'zscd04:cut',
+              [g.ret, g.wht, g.vat, g.add].map((x) => Math.round(x))
+            )
+          );
+          ok('…the deductions do not change the cost: difference 0', Math.abs(g.diff) < 0.01);
+          const hd = XL.utils.sheet_to_json(wr.Sheets['PO register'], { header: 1 }).slice(0, 6).flat().join('|');
+          ok('…and the Excel export has the deduction columns', /Retention/.test(hd) && /Total deductions/.test(hd), hd.slice(0, 200));
+        }
         await p8.evaluate(() => __GO('cod'));
         await settle(p8, 400);
         ok('2 Code has no Packages tab: Subcontractor is coded on Items', !(await p8.$('[data-cv="subpk"]')));
@@ -2110,7 +2176,7 @@ const settle = async (pg, ms) => {
     eq(
       'the menu: the 4 steps of the month',
       await q.$$eval('#tabs button', (b) => b.map((x) => x.querySelector('.ni').textContent + ' ' + x.querySelector('.tx').textContent)),
-      ['1 Update', '2 Code', '3 Data adjustment', '4 Forecast']
+      ['1 Data', '2 Coding', '3 Data adjustment', '4 Forecast']
     );
     ok(
       'Data in: CJI3 with the months it covers and the cut line',
@@ -4553,7 +4619,7 @@ const settle = async (pg, ms) => {
     head('13. Accessibility: every button, link and box has a name; the top bar works by keyboard');
     const { ctx: c, p: q } = await open(APP, { viewport: { width: 1440, height: 900 } });
     {
-      // the ⚙ in the top bar opens Files & settings (5.344) and shows it is open
+      // the ⚙ in the top bar opens Settings (5.344, named Settings in 5.38) and shows it is open
       await q.focus('#hSet');
       await q.keyboard.press('Enter');
       await settle(q, 600);
@@ -4564,8 +4630,8 @@ const settle = async (pg, ms) => {
         name: document.getElementById('hSet').getAttribute('aria-label'),
       }));
       ok(
-        '⚙ in the top bar (by keyboard) opens Files & settings, marked as open',
-        g.sec === 'more' && g.on && g.cur === 'page' && /Files & settings/.test(g.name),
+        '⚙ in the top bar (by keyboard) opens Settings, marked as open',
+        g.sec === 'more' && g.on && g.cur === 'page' && /^Settings$/.test(g.name),
         JSON.stringify(g)
       );
       await q.evaluate(() => document.querySelector('[data-mod="act"]').click());

@@ -285,7 +285,7 @@ async function adjExport() {
         .replace(/<[^>]+>/g, ' ')
         .replace(/\s+/g, ' ')
         .trim(),
-    cut = new Date(ST.cut + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }),
+    cut = dLong(ST.cut),
     sub = `${META.project}  ·  cut date ${cut}  ·  CJI3 is the source`;
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Cost Register · by A. Atef';

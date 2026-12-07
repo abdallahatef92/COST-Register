@@ -56,6 +56,7 @@ function dataLog(P, o) {
       name: f.name,
       first: f.fm,
       last: f.lm,
+      lastDate: String(f.last || '').slice(0, 10),
       cut: cutType(f.fm, f.lm, ce),
       rows: f.lines,
       used: f.lines - f.dropped,
@@ -76,6 +77,7 @@ function dataLog(P, o) {
         name: f.name,
         first: ymOf(f.first),
         last: ymOf(f.last),
+        lastDate: String(f.last || '').slice(0, 10),
         cut: 'Cumulative · by invoice serial',
         rows: f.rows,
         used: f.used,
@@ -113,6 +115,25 @@ function dataLog(P, o) {
         note: '',
       })
     );
+  // ZSCD04 – subcontractor deductions (information on the PO register)
+  if (P.ded) {
+    P.ded.files.forEach((f) =>
+      files.push({
+        src: 'zscd04',
+        name: f.name,
+        first: ymOf(f.first),
+        last: ymOf(f.last),
+        lastDate: f.last,
+        cut: 'Deductions per invoice · not in cost',
+        rows: f.rows,
+        used: f.used,
+        amt: f.amt,
+        merge: 'Entry sheet + PO + serial + type · latest file wins',
+        note: f.badDate ? f.badDate + ' rows with a mistyped year (left out of the dates)' : '',
+      })
+    );
+    cov.zscd04 = P.ded.cov;
+  }
   // ZINTC1
   if (P.Z) {
     P.Z.files.forEach((f) =>

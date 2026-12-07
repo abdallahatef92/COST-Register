@@ -1,4 +1,4 @@
-:root{--navy:#1F3864;--navy2:#2F5597;--gold:#BF8F00;--line:#DDE2EA;--bg:#F3F5F9;--txt:#1d2433;--mut:#6b7280;--ok:#E2EFDA;--okT:#2e6b1f;--part:#FFF2CC;--partT:#8a6500;--not:#FCE4D6;--notT:#a33a00;--sel:#DCE9F9;--code:#EEF3FB;--codeB:#C9D6EA;--miss:#FFF0E8;--missB:#F2B79A;--ovr:#F8CBAD}
+:root{--navy:#1F3864;--navy2:#2F5597;--gold:#BF8F00;--line:#DDE2EA;--bg:#F3F5F9;--txt:#1d2433;--mut:#4B5563;--ok:#E2EFDA;--okT:#2e6b1f;--part:#FFF2CC;--partT:#8a6500;--not:#FCE4D6;--notT:#a33a00;--sel:#DCE9F9;--code:#EEF3FB;--codeB:#C9D6EA;--miss:#FFF0E8;--missB:#F2B79A;--ovr:#F8CBAD}
 *{box-sizing:border-box}
 body{margin:0;font:13px/1.35 "Segoe UI",Arial,sans-serif;color:var(--txt);background:var(--bg);height:100vh;display:flex;flex-direction:column}
 button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;color:var(--txt)}
@@ -985,3 +985,32 @@ header.top .mod.right{margin-left:17px !important;position:relative;border-left:
 .cwhy b{color:#B91C1C} .cwhy .help{color:#7F1D1D;opacity:.85}
 .updm .k.old{background:#FFF8E6;border-left:4px solid #B45309;color:#5B3A06}
 
+/* PO register: the ZSCD04 deduction columns (information – not in cost) */
+#pg-tbl #tb td.ded,.t td.ded{background:#F7F3EA}
+.dednote{display:inline-block;margin-right:8px;padding:3px 9px;border-radius:12px;background:#EEF2F8;color:#1F3864;font-size:12.5px;font-weight:600;white-space:nowrap}
+/* Data › SAP reports (5.38): one card per report, 2 columns */
+.lutop{display:flex;align-items:center;gap:14px;border-radius:10px;padding:10px 16px;border:1px solid #E7C66A;background:#FFF8E1}
+.lutop.done{border-color:#B7DCC1;background:#EEF8F1}
+.lutop h3{margin:0 0 2px;font-size:17px;color:#14254A} .lutop span{color:#374151;font-size:13px} .lutop .sp{flex:1} .lutop .help{text-align:right;font-size:12.5px;color:#4B5563}
+.lugrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.luc{background:#fff;border:1px solid #DCE3EE;border-top:4px solid #B7DCC1;border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.luc.a{border-top-color:#E7B45A} .luc.r{border-top-color:#C62828}
+.luh{display:flex;align-items:baseline;gap:8px} .luh b{font-size:15.5px;color:#14254A;flex:1;min-width:0} .luh .req{color:#B42318;font-size:12px;font-weight:700} .luh .opt{color:#4B5563;font-size:12px}
+.lup{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}
+.lup .tc{background:#1F3864;color:#fff;border-radius:6px;padding:3px 9px;font-weight:700;font-size:13.5px;white-space:nowrap} .lup .tc small{color:#F2C14E;font-weight:600;font-size:11.5px;margin-right:2px}
+.lup .tc.wb{background:#EEF1F5;color:#1F2937;font-weight:600} .lup .lay{background:#EEF1F5;color:#1F2937;border-radius:6px;padding:3px 9px;font-weight:600;font-size:12.5px;white-space:nowrap}
+.lus{font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px;margin-bottom:2px} .lus i{width:9px;height:9px;border-radius:50%;display:inline-block;background:currentColor}
+.lus.g{color:#2E7D46} .lus.a{color:#8A5A00} .lus.r{color:#C62828}
+.lul{font-size:13.5px;color:#1F2937} .lul span{color:#4B5563}
+.ludet{background:#F5F7FA;border-radius:8px;padding:8px 10px;margin-top:6px;font-size:13px;color:#1F2937;display:flex;flex-direction:column;gap:2px} .ludet hr{border:0;border-top:1px solid #E1E6EE;margin:5px 0}
+.lub{display:flex;align-items:center;gap:12px;margin-top:8px} .lub button{min-height:34px;padding:4px 14px;font-weight:700}
+.lublk{background:#fff;border:1px solid #DCE3EE;border-radius:10px;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.luh2{display:flex;align-items:center;gap:12px;flex-wrap:wrap} .luh2 b{font-size:15px;color:#14254A} .luh2 .sp{flex:1}
+.lunodb{background:#FFF8E1;border-radius:8px;padding:8px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.lut{max-width:760px} .luful{align-self:flex-start;font-size:13px}
+@media (max-width:900px){.lugrid{grid-template-columns:1fr}}
+/* 5.38 design batch 1: full module names (icons give way below 1400 px), "Not saved" always readable, contrast */
+@media (max-width:1600px){header.top .mod svg{display:none} header.top .mod{gap:4px}}
+@media (max-width:1320px){header.top .asv.red .ash{display:inline !important}}
+#nmod .ng,#nmod .nmh small{color:#4B5563}
+header.top .mod b.ok{background:#2E7D46} header.top .mod b.bad,header.top .mod b.r{background:#C62828}

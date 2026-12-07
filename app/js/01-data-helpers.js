@@ -156,11 +156,11 @@ function applyCRules(onlyNew) {
 const statusOf = (it) => (codeF(it.bi).every((f) => it[f]) || (it.n > 0 && it.nw === it.n) ? 'Coded' : 'Not coded');
 const PAL = [
   '#1F4E9A',
-  '#E07B39',
+  '#5E35B1', // 5.38: violet · taupe · dark brown in place of orange, gold and red – those stay for status (amber, red)
   '#2A9D8F',
   '#7CB342',
-  '#E9B949',
-  '#C0504D',
+  '#A1887F',
+  '#6D4C41',
   '#8E5EA2',
   '#6D7B8D',
   '#3BA3C7',
@@ -196,3 +196,11 @@ function toast(m) {
   clearTimeout(tt);
   tt = setTimeout(() => t.classList.remove('show'), 3000);
 }
+
+// one date format everywhere (5.38): 30 Sep 2026 (the browser's en-GB short month says "Sept")
+const dLong = (d) => {
+  const m = String(d || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m
+    ? +m[3] + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+m[2] - 1] + ' ' + m[1]
+    : '';
+};

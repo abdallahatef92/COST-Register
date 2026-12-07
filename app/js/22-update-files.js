@@ -5,8 +5,8 @@
 // (CJI3: a line in both counts once; ZINTC1: order + month, newest file).
 // Guard: a new CJI3 whose cost for the months it shares with the register is LOWER than the register's
 // looks like a part download (fewer WBS) – the old file is kept too, unless you choose "Replace anyway".
-const UPD_SNAP = new Set(['zscsrv1', 'mb52', 'me2n', 'zscprg01']);
-const UPD_NAME = { cji3: 'CJI3', zscprg01: 'ZSCPRG01', zscsrv1: 'ZSCSRV1', zintc1: 'ZINTC1', mb52: 'MB52', me2n: 'ME2N' };
+const UPD_SNAP = new Set(['zscsrv1', 'zscd04', 'mb52', 'me2n', 'zscprg01']);
+const UPD_NAME = { cji3: 'CJI3', zscprg01: 'ZSCPRG01', zscsrv1: 'ZSCSRV1', zscd04: 'ZSCD04', zintc1: 'ZINTC1', mb52: 'MB52', me2n: 'ME2N' };
 const ymL = (ym) => (ym ? MON[+ym.slice(5, 7) - 1] + '-' + ym.slice(2, 4) : '');
 const span = (a, b) => (a ? ymL(a) + (b && b !== a ? ' – ' + ymL(b) : '') : '');
 const ymNext = (ym) => {

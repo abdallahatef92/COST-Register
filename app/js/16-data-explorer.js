@@ -15,7 +15,7 @@ function dxList() {
     const id = latestId(),
       fs = dbBuildFiles(id).filter((f) => f.role !== 'replaced'),
       rows = new Map(((META.dlog || {}).files || []).map((f) => [f.name, f.rows]));
-    ['cji3', 'zscprg01', 'zintc1', 'zscsrv1', 'mb52', 'me2n'].forEach((k) => {
+    ['cji3', 'zscprg01', 'zscd04', 'zintc1', 'zscsrv1', 'mb52', 'me2n'].forEach((k) => {
       const of = fs.filter((f) => f.kind === k);
       of.forEach((f) =>
         T.push({

@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.38",
+    "n": [
+      "Data is one page now: a card per SAP report with its T-code and layout, whether it is up to date, what it covers, its cut date and when it was uploaded – one button to upload or replace",
+      "New report ZSCD04 (layout SUBDED): the PO register shows each PO's retention, withholding tax, VAT and additional deductions up to the cut, and Net – the cost does not change",
+      "Back / Next follow the top bar: Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices; the ⚙ page is now called Settings",
+      "Clearer screens: full module names, 'Not saved' always readable, darker grey text, one date format (30 Sep 2026) and new bucket colours (violet, taupe, dark brown)"
+    ]
+  },
+  {
     "v": "5.371",
     "n": [
       "On Coding, clicking a client-deduction GL opens its lines on Client Invoices, filtered to that GL – the 'GL … only ✕' chip shows every invoice again"

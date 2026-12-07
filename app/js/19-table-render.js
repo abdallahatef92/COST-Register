@@ -352,8 +352,10 @@ try {
 } catch (e) {
   HID = {};
 }
-const HID0 = { cod: ['pe', 'n', 'nw'] },
-  hidSet = () => new Set(HID[cwK('')] || HID0[ST.tab] || []);
+// hidden until shown with Columns ▾ – the PO register with ZSCD04 deductions keeps PO, subcontractor, invoices, to date in view
+const HID0 = { cod: ['pe', 'n', 'nw'], 'sub:reg': ['title', 'tow', 'con', 'first', 'last', 'op', 'pv', 'tm', 'pe', 'un'] },
+  hidSet = () =>
+    new Set(HID[cwK('')] || (ST.tab === 'sub' ? (ST.sub === 'reg' && SUB && SUB.ded ? HID0['sub:reg'] : []) : HID0[ST.tab]) || []);
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#bCols');
   const cp = $('cpop');
@@ -977,7 +979,7 @@ function renderTable() {
       .join('');
   })();
   $('cnt').innerHTML =
-    `${rows.length.toLocaleString('en-US')} rows${sig}` +
+    `${rows.length.toLocaleString('en-US')} row${rows.length === 1 ? '' : 's'}${sig}` +
     (PIN.shown.size
       ? ` <span class="pinb" title="You coded them here – they stay in the list until you change the filter">↻ ${PIN.shown.size} coded row${PIN.shown.size > 1 ? 's' : ''} no longer match the filter <button data-pinr="1">Refresh</button></span>`
       : '');

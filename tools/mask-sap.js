@@ -46,6 +46,7 @@ const RULES = {
   'ZMSC_HD_STATUS-SIMULATED_BY': (v) => tag('U', v),
   'Account Number of Supplier': (v) => tag('Supplier', v),
   'Subcontractor Name': (v) => tag('Subcontractor', v),
+  'Supplier Name': (v) => tag('Subcontractor', v), // ZSCD04
   'Business Partner De': (v) => tag('Partner', v),
   'Short Text': TEXT,
   'Partner object name': (v) => (/شق[ةه]|عمار[ةه]|شاليه|فيل[اه]|شارع|flat|villa|street/i.test(v) ? tag('Flat', v) : scrub(v)), // flat addresses; equipment / WBS names stay

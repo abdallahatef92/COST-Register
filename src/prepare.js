@@ -82,6 +82,9 @@ function prepare(opts) {
       `Subcontractor: ${prog.lines.length} certificate lines; ${st.docs} of ${st.cjiDocs} CJI3 documents explained; certificates ${st.certPosted}; opening ${st.openRep} (CJI3 ${st.cjiOpen}, difference ${st.openDiff}); ${st.docAdjN} documents differ by 1 EGP or more (${st.docAdj}), ${st.roundN} by cents; ${st.cjiOnlyN} CJI3-only lines`
     );
   }
+  // ZSCD04: subcontractor deductions per PO – information on the PO register, the cost does not change
+  const ded = opts.zscd04 && [].concat(opts.zscd04).filter(Boolean).length ? require('./zscd04').readDed(opts.zscd04) : null;
+  if (ded) log(`ZSCD04: ${ded.files.length} file(s), ${ded.pos} POs with deductions (not in cost)`);
   let zRes = null;
   if (opts.zintc1 && [].concat(opts.zintc1).filter(Boolean).length) {
     step('Order charges (ZINTC1)');
@@ -143,6 +146,7 @@ function prepare(opts) {
     zRes,
     serv,
     prog,
+    ded,
     Z,
     vatOpt,
     prev,

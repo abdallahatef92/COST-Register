@@ -7,10 +7,7 @@ const CUTS = (() => {
   return c.length ? c : META.cuts;
 })(); // no cut date after the last CJI3 posting
 if (!CUTS.includes(ST.cut)) ST.cut = CUTS[CUTS.length - 1];
-$('cut').innerHTML = CUTS.map(
-  (c) =>
-    `<option value="${c}">${new Date(c + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })}</option>`
-).join('');
+$('cut').innerHTML = CUTS.map((c) => `<option value="${c}">${dLong(c)}</option>`).join('');
 $('cut').onchange = (e) => {
   ST.cut = e.target.value;
   after('Cut date ' + e.target.selectedOptions[0].text);
@@ -868,12 +865,7 @@ $('bExport').onclick = async (ev) => {
     cell(1, 1, 'Project');
     cell(1, 2, META.project, { b: 1 });
     cell(2, 1, 'Cut off Date');
-    cell(
-      2,
-      2,
-      new Date(ST.cut + 'T00:00:00Z').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }),
-      { b: 1 }
-    );
+    cell(2, 2, dLong(ST.cut), { b: 1 });
     wp2.mergeCells(1, 3, 2, 4);
     cell(1, 3, 'Cost Report Grand Summary', { b: 1, h: 'center', fc: 'FF1F3864' });
     wp2.getCell(1, 3).font = { name: A, size: 14, bold: true, color: { argb: 'FF1F3864' } };
@@ -1220,12 +1212,7 @@ document.addEventListener('click', async (e) => {
     },
     headerFooter: { oddFooter: `&L&8${name} – ${META.project}&C&8Page &P of &N&R&8Cost Register · CJI3 is the source` },
   });
-  const cut = new Date(ST.cut + 'T00:00:00Z').toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+  const cut = dLong(ST.cut);
   const txt = (h) =>
     String(h || '')
       .replace(/<[^>]+>/g, ' ')

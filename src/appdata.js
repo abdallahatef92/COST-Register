@@ -190,6 +190,8 @@ function toAppData(P, o) {
         title: serv ? Object.fromEntries(serv.poTitle) : {},
         type: serv ? Object.fromEntries(serv.poType) : {},
         supn: serv ? Object.fromEntries(serv.poSup) : {},
+        ded: P.ded ? P.ded.byPo : null, // ZSCD04 deductions per PO (information, not in cost)
+        dedTot: P.ded ? P.ded.tot : null,
       }
     : null;
   const META = {
@@ -200,7 +202,7 @@ function toAppData(P, o) {
     months,
     built: new Date().toISOString().slice(0, 16).replace('T', ' '),
     files: Object.fromEntries(
-      ['cji3', 'mb52', 'me2n', 'zscprg01', 'zscsrv1', 'zintc1', 'prev'].map((k) => [k, [].concat(o[k] || []).map(baseName)])
+      ['cji3', 'mb52', 'me2n', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'prev'].map((k) => [k, [].concat(o[k] || []).map(baseName)])
     ),
     cji3: [].concat(o.cji3).map(baseName).join(' + '),
     cjiFiles: P.cji.files,

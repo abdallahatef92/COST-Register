@@ -141,6 +141,14 @@ const stCell = (it) => {
   const s = statusOf(it);
   return `<td><span class="st ${s.split(' ')[0]}">${s}</span></td>`;
 };
+// the ZSCD04 deduction columns of the PO register: [key, label, index in the per-month array]
+const DED_COLS = [
+  ['dret', 'Retention', 0],
+  ['dwht', 'Withholding tax', 1],
+  ['dvat', 'VAT', 2],
+  ['dadd', 'Additional', 3],
+  ['doth', 'Other deductions', 4],
+];
 const numC = (k, l, w, get, o = {}) => ({
   k,
   l,
@@ -1523,9 +1531,18 @@ function subDef() {
     };
   }
   if (ST.sub === 'reg') {
-    const pos = new Set([...poTot.keys(), ...Object.keys(SUB.unpostedByPo)]);
+    // ZSCD04 deductions per PO up to the cut (information – the cost does not change)
+    const DD = SUB.ded,
+      cutYm = String(ST.cut).slice(0, 7),
+      dedOf = (po) => {
+        const d = [0, 0, 0, 0, 0];
+        for (const [ym, v] of Object.entries((DD && DD[po]) || {})) if (!ym || ym <= cutYm) v.forEach((x, i) => (d[i] += x));
+        return d;
+      };
+    const pos = new Set([...poTot.keys(), ...Object.keys(SUB.unpostedByPo), ...Object.keys(DD || {})]);
     const rows = [...pos]
-      .map((po) => ({ po, t: poTot.get(po) || { td: 0, tm: 0, pe: 0, op: 0, n: 0 }, c: SUB.po[po] || {} }))
+      .map((po) => ({ po, t: poTot.get(po) || { td: 0, tm: 0, pe: 0, op: 0, n: 0 }, c: SUB.po[po] || {}, d: dedOf(po) }))
+      .filter((r) => !DD || poTot.has(r.po) || SUB.unpostedByPo[r.po] || r.d.some((x) => Math.abs(x) >= 0.005))
       .sort((a, b) => b.t.td - a.t.td);
     const cols = [
       { k: 'po', l: 'PO', w: 100, fz: 1, v: (r) => r.po, h: (r) => `<td><a class="lk gopo" data-po="${esc(r.po)}">${esc(r.po)}</a></td>` },
@@ -1568,12 +1585,40 @@ function subDef() {
       numC('td', 'To date', 112, (r) => r.t.td, { h: (r) => `<td class="num"><b>${fmt(r.t.td)}</b></td>` }),
       numC('pe', 'Pending', 96, (r) => r.t.pe),
       numC('un', 'Approved, not in CJI3', 120, (r) => SUB.unpostedByPo[r.po] || 0),
+      ...(DD
+        ? [
+            ...DED_COLS.filter(([, , i]) => i < 4 || SUB.dedTot.oth).map(([k, l, i]) =>
+              numC(k, l, l.length > 12 ? 118 : 96, (r) => r.d[i], { cls: () => 'ded' })
+            ),
+            numC('dtot', 'Total deductions', 124, (r) => r.d.reduce((s, x) => s + x, 0), {
+              cls: () => 'ded',
+              h: (r) => `<td class="num ded"><b>${fmt(r.d.reduce((s, x) => s + x, 0))}</b></td>`,
+            }),
+            numC('net', 'Net', 112, (r) => r.t.td - r.d[0] - r.d[1] - r.d[2]),
+          ]
+        : []),
     ];
     return {
       cols,
       rows,
-      rpt: { title: '<b class="xpt">PO register</b>', hint: 'every PO and its status', tools },
+      rpt: {
+        title: '<b class="xpt">PO register</b>',
+        hint: DD
+          ? 'every PO and its status · deductions from ZSCD04 up to the cut – they do not change cost (the additional deductions are already in CJI3) · Net = To date − retention − withholding tax − VAT'
+          : 'every PO and its status',
+        tools,
+        lead: DD
+          ? '<span class="dednote" title="Retention, withholding tax and VAT are not project cost; the additional deductions are already in CJI3 as credits">Deductions (ZSCD04) do not change cost</span>'
+          : '',
+      },
       foot: (rs) => ({
+        ...(DD
+          ? Object.fromEntries([
+              ...DED_COLS.map(([k, , i]) => [k, fmt(rs.reduce((s, r) => s + r.d[i], 0))]),
+              ['dtot', fmt(rs.reduce((s, r) => s + r.d.reduce((a, x) => a + x, 0), 0))],
+              ['net', fmt(rs.reduce((s, r) => s + r.t.td - r.d[0] - r.d[1] - r.d[2], 0))],
+            ])
+          : {}),
         op: fmt(rs.reduce((s, r) => s + r.t.op, 0)),
         pv: fmt(rs.reduce((s, r) => s + r.t.td - r.t.tm, 0)),
         tm: fmt(rs.reduce((s, r) => s + r.t.tm, 0)),

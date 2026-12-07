@@ -1,8 +1,8 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', 'Update', ['last', 'chk', 'log', 'dlog']],
-  ['cod', 'Code', ['cod', 'lines']],
+  ['chk', 'Data', ['last', 'chk', 'log', 'dlog']],
+  ['cod', 'Coding', ['cod', 'lines']],
   [
     'adj',
     'Data adjustment',
@@ -195,7 +195,7 @@ const PGNAME = {
   res: 'Resources',
   data: 'Data',
   rlist: 'Resource List',
-  more: 'More',
+  more: 'Settings',
   flow: 'Cost flow',
   drv: 'Cost drivers',
   mrate: 'Material rates',
@@ -213,7 +213,7 @@ const PGNAME = {
 };
 // what each page is for, in one line (the page header)
 const PGLINE = {
-  chk: 'the new SAP files are in and every line ties to CJI3',
+  chk: 'every check that the register ties to CJI3',
   cod: 'give the new items their PKG, MNL and cost element – the largest cost first',
   adj: 'what is not in CJI3 yet – add it to the cost or not',
   bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
@@ -222,7 +222,7 @@ const PGLINE = {
   rlist: 'the company’s SAP resource codes – Material · Labour · Plant · Subcontractor',
   data: 'every table behind the register – the SAP files as uploaded, the register with your codes, the budget',
   res: 'the resource budget (ZSDPS) against the actuals – quantity and rate, by material group and service group',
-  last: 'what came in with the last SAP files – and that it ties to CJI3',
+  last: 'the SAP reports in the tool',
   more: 'data, codes, VAT, help and a new project',
   flow: 'where the cost goes: bucket › PKG',
   drv: 'rates and monthly costs behind the cost',
@@ -262,9 +262,9 @@ function renderProg() {
     const b0 = DBF.db ? dbBuilds()[0] : null;
     fig =
       diff +
-      kp('CJI3 cost', fmt(META.cost)) +
-      kp('Lines without a bucket', (META.unclassified || 0).toLocaleString('en-US'), META.unclassified ? 'r' : '') +
-      kp('Last update', b0 ? String(b0.built).slice(0, 10) : META.built);
+      kp('Cut date', dLong(String(ST.cut))) +
+      kp('Last update', dLong(b0 ? b0.built : META.built)) +
+      (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
   } else if (sec === 'cod') {
     const ls = leftStats(),
       nn = pkNoName().length;
@@ -299,7 +299,7 @@ function renderProg() {
     line =
       (xpn
         ? (XPAGES.find((x) => x[0] === xpPage()) || [])[2] || PGLINE.xpm
-        : PGLINE[n >= 0 ? sec : ST.tab] ||
+        : PGLINE[n >= 0 ? (sec === 'chk' ? ST.tab : sec) : ST.tab] ||
           (ST.tab === 'sub'
             ? ST.sub === 'pkg'
               ? 'rate per unit by PO and month, grouped by the PKG on the items'
@@ -308,18 +308,22 @@ function renderProg() {
   $('phd').innerHTML =
     `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
-  $('cmdNav').innerHTML =
-    n >= 0
-      ? `${n ? `<button data-stp="${STEPS[n - 1]}">‹ Back: ${esc(SECS.find((x) => x[0] === STEPS[n - 1])[1])}</button>` : ''}${n < STEPS.length - 1 ? `<button class="nx" data-stp="${STEPS[n + 1]}">Next: ${esc(SECS.find((x) => x[0] === STEPS[n + 1])[1])} ›</button>` : '<button class="nx" data-stp="rep">Reports ›</button>'}`
-      : '';
+  $('cmdNav').innerHTML = (() => {
+    // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
+    const ord = MODS.filter((m) => m.k !== 'map'),
+      i = ord.findIndex((m) => m.k === modNow().k);
+    if (i < 0) return '';
+    const p = ord[i - 1],
+      q = ord[i + 1];
+    return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;
+  })();
 }
 $('cmdNav').onclick = (e) => {
-  const b = e.target.closest('[data-stp]');
+  const b = e.target.closest('[data-stm]');
   if (!b) return;
-  if (b.dataset.stp === 'rep') {
-    ST.tab = 'sum';
-    render();
-  } else goSec(b.dataset.stp);
+  const m = document.querySelector(`#mods [data-mod="${b.dataset.stm}"]`);
+  if (m) m.click();
+  $('wrap').scrollTop = 0;
 };
 // the 4 steps of the month, each with where it is: ✓ done · gold = the step you are on · number = still to do
 function stepState() {
@@ -769,23 +773,10 @@ function renderSide() {
         'CD',
       ]);
   } else if (sec === 'chk') {
-    head = '1 Update';
+    head = 'Data';
     const ok = Math.abs(R.diff) < 0.01,
       nBad = nChkBad(); // the same checks the Reconciliation card counts – the tab ticks only when all are OK (5.32)
-    items.push([
-      'data-gt="last"',
-      ST.tab === 'last',
-      '#2E7D32',
-      'Last update',
-      '',
-      (() => {
-        const b0 = DBF.db ? dbBuilds()[0] : null;
-        return 'what came in · ' + (b0 ? String(b0.built).slice(0, 16) : META.built);
-      })(),
-      '',
-      undefined,
-      'Upd',
-    ]);
+    items.push(['data-gt="last"', ST.tab === 'last', '#2E7D32', '‹ SAP reports', '', 'what to upload · what is in', '', undefined, 'Upd']);
     items.push([
       'data-gt="chk"',
       ST.tab === 'chk',
@@ -902,7 +893,8 @@ function renderSide() {
       'GL',
     ]);
   }
-  el.className = items.length ? 'tabs' + (sec === 'dash' ? ' nosub' : '') : 'hid';
+  // Data › SAP reports is one page (5.38): its tabs show only on the pages behind it (checks, changes, bridge, data log)
+  el.className = items.length && !(sec === 'chk' && ST.tab === 'last') ? 'tabs' + (sec === 'dash' ? ' nosub' : '') : 'hid';
   el.innerHTML = `<div class="ls">${items
     .filter((x) => x[0] !== 'sec')
     .map((x, k) => sdi(...x.slice(0, 8)) + (extra[k] || ''))

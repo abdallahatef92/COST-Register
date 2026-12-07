@@ -8,14 +8,13 @@ const MODS = [
     k: 'data',
     n: 'Data',
     g: [
-      ['Month close', [['sec:chk', 'Update', '◎', 'the SAP files are in and every line ties to CJI3']]],
+      ['Files', [['sec:chk', 'SAP reports', '◎', 'what to run in SAP, what is in, and that it ties to CJI3']]],
       [
         'Data',
         [
           ['data', 'Data explorer', '▦', 'every table behind the register – filter and export'],
-          ['dlog', 'Data log', '▤', 'every file read, what it covers and how it is merged'],
-          ['log', 'Changes', '▤', 'every change you made, with time'],
-          ['more', 'Files & settings', '⋯', 'data file · import / save codes · VAT · monthly job · new project'],
+          ['log', 'Your changes', '▤', 'every change you made, with time'],
+          ['more', 'Settings', '⋯', 'data file · import / save codes · VAT · monthly job · new project'],
         ],
       ],
     ],
@@ -128,7 +127,7 @@ const MODI = ((d) =>
   inv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
   map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
 });
-const MODS_SHORT = { adj: 'Adjust', inv: 'Client Invoices' }; // short names for a narrower screen
+const MODS_SHORT = { inv: 'Client Invoices' }; // short names for a narrower screen
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
 // the groups of a module – Coding lists the buckets of the register
