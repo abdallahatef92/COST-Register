@@ -18,6 +18,7 @@
 - Show a PNG mock-up and ask before any design change.
 - Before building a design change, quote the request back in one line ("you want X, kept Y — correct?") when the words can be read two ways.
 - Every design edit gets a reviewer pass before it is shown: an agent acting as a senior UI/UX reviewer checks the change against the owner's comment and good practice; its findings go in the report.
+- Every edit gets a workflow-tester pass before it is shown: an agent (Sonnet) walks the monthly job end to end as the new user, with knowledge-management eyes (findability, one name per thing, help where it is needed, a trail and a hand-over), re-runs its re-test checklist and suggests requirements; its findings go in the report.
 - Ask questions as multiple choice.
 - Follow the owner's files and concepts; keep it simple and consistent.
 - CJI3 is the single source of truth; the difference to CJI3 must be 0.
