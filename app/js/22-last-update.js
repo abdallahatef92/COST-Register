@@ -6,7 +6,7 @@ const REPS = [
   { k: 'cji3', n: 'Actual cost lines', t: 'CJI3N', lay: 'FICO2', req: 1 },
   { k: 'zscprg01', n: 'Subcontractor invoices', t: 'ZSCPRG01', lay: 'SC BYDATE2' },
   { k: 'zscd04', n: 'Subcontractor deductions', t: 'ZSCD04', lay: 'SUBDED' },
-  { k: 'zintc1', n: 'Internal Orders', t: 'ZINTC1', lay: 'ORDER COST' },
+  { k: 'zintc1', n: 'Internal orders', t: 'ZINTC1', lay: 'ORDER COST' },
   { k: 'mb52', n: 'Material groups', t: 'MB52', lay: 'MB52-MAT G' },
   { k: 'bud', n: 'Cost report', wb: 1 },
 ];
@@ -77,13 +77,20 @@ function luCard(c, D, cutYm, up) {
               .join('<hr>')
       }</div>`
     : '';
-  const btn = c.k === 'bud' ? `data-bud="read"` : `data-lgo="upload"`,
+  const btn = c.k === 'bud' ? `data-bud="read"` : `data-lgo="upload"`, // the cost report is read here or in Budget
     bl = has ? '⇄ Replace…' : '⇪ Upload…',
     aria = (has ? 'Replace ' : 'Upload ') + (c.t || c.n);
   return `<div class="luc ${st[0]}" data-rep="${c.k}"><div class="luh"><b>${c.n}</b><span class="${c.req ? 'req' : 'opt'}">${c.req ? 'required' : 'optional'}</span></div>
     <div class="lup">${c.wb ? '<span class="tc wb">Excel workbook</span>' : `<span class="tc"><small>T-code</small> ${c.t}</span>${c.lay ? `<span class="lay">layout ${c.lay}</span>` : ''}`}</div>
     <div class="lus ${st[0]}"><i></i>${st[1]}</div>
-    ${line('Covers', covers)}${c.k === 'bud' ? '' : line('Last posting', dLong(cutD))}${line('Uploaded', dLong(upD))}${det}
+    ${
+      c.k === 'bud'
+        ? // the cost report: its file, what it holds and when it was read (owner, 5.39)
+          line('File', ST.bud ? ST.bud.file : '') +
+          line('Holds', ST.bud ? fmt(ST.bud.items.length) + ' BOQ items · ' + fmt(budPkgs(budCalc()).length) + ' PKGs' : '') +
+          line('Read on', dLong(upD))
+        : line('Covers', covers) + line('Last posting', dLong(cutD)) + line('Uploaded', dLong(upD))
+    }${det}
     <div class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${bl}</button>${has ? `<a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</div></div>`;
 }
 function renderLast() {

@@ -1,5 +1,5 @@
 // =====================================================================================  the tasks of each step: what is open, and where to do it
-// A step (1 Update · 2 Code · 3 Decide · 4 Forecast) opens on its first open task; the menu badge and the page header count them.
+// A step (Data · Data adjustment · Coding · Budget · Forecast) opens on its first open task; the menu badge and the page header count them.
 function stepTasks(k) {
   const T = [],
     t = (ok, title, sub, go, info) => T.push({ ok, title, sub, go, info });
@@ -99,9 +99,10 @@ function stepTasks(k) {
       );
     if (!T.length) t(true, 'Nothing to decide this month', 'no orders, pending invoices, owner material or depreciation', 'adjl');
   } else if (k === 'bud') {
-    if (!ST.bud) t(false, 'Read the cost report', 'the budget, BOQ items and progress come from it', 'bsum');
+    // Budget (5.39): the cost report and the progress
+    if (!ST.bud) t(false, 'Read the cost report', 'the budget, BOQ items and progress come from it', 'bca');
     else {
-      t(true, 'Cost report: ' + ST.bud.file, 'read ' + String(ST.bud.at).slice(0, 10), 'bsum', 1);
+      t(true, 'Cost report: ' + ST.bud.file, 'read ' + dLong(String(ST.bud.at)), 'bca', 1);
       const started = ST.bud.items.filter((x) => budDone(x).reduce((s, v) => s + budNum(v), 0)).length;
       t(
         started > 0,
@@ -109,6 +110,11 @@ function stepTasks(k) {
         'type the done quantity per BOQ item',
         'bprog'
       );
+    }
+  } else if (k === 'fc') {
+    // Forecast (5.39): ETC and EAC per PKG
+    if (!ST.bud) t(false, 'Read the cost report first', 'in Budget – the ETC and EAC per PKG need it', 'bca');
+    else {
       const C = budCalc(),
         over = budPkgs(C).filter((p) => budSum([...C.pk.get(p).values()]).vac < -0.5);
       t(

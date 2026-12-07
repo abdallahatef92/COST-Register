@@ -439,7 +439,7 @@ function dlFlow(D, row, ex, cols = 9) {
         cut: 'Budget · cost report',
         rows: (ST.bud.res || []).length,
         amt: (ST.bud.res || []).reduce((x, r) => x + (r.bac || 0), 0),
-        merge: 'Latest read wins · 4 Forecast · read ' + String(ST.bud.at || '').slice(0, 10),
+        merge: 'Latest read wins · Budget · read ' + String(ST.bud.at || '').slice(0, 10),
         chk: '<span class="ok">✓</span>',
       })
     );

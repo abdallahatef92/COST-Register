@@ -625,9 +625,9 @@ $('bExport').onclick = async (ev) => {
       wr.getColumn(i + 1).width = wd;
     });
   }
-  // Material families › groups by month
+  // Material groups by month
   if (MATI >= 0 && hasFam(BK[MATI])) {
-    const wf = wb.addWorksheet('Material families', {
+    const wf = wb.addWorksheet('Material groups', {
       properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } },
     });
     title(wf, 'Material – families › groups, cost per month', note);
@@ -677,7 +677,7 @@ $('bExport').onclick = async (ev) => {
     const D0 = pkData(),
       P = pkRates(),
       list = D0.list,
-      wp = wb.addWorksheet('Packages', { properties: { tabColor: { argb: NAVY } } });
+      wp = wb.addWorksheet('PKG names', { properties: { tabColor: { argb: NAVY } } });
     title(wp, 'Subcontractor packages – review', note);
     head(wp, 4, ['Package', 'Name', 'POs', 'Work items', 'To date', 'This month', 'Last month', 'Coded %', 'Work items with spread ≥ 10%']);
     let rr = 5;
@@ -952,7 +952,7 @@ $('bExport').onclick = async (ev) => {
   }
   {
     budExport(wb); // Budget: a summary tab and a tab per PKG (when the cost report was read)
-    const wl2 = wb.addWorksheet('Changes', { properties: { tabColor: { argb: 'FF5F6B7A' } } });
+    const wl2 = wb.addWorksheet('Your changes', { properties: { tabColor: { argb: 'FF5F6B7A' } } });
     wl2.addRow(['Date', 'Time', 'Change', 'Cells', 'Cut date']);
     ST.log
       .slice()
@@ -1138,6 +1138,127 @@ $('bExport').onclick = async (ev) => {
   [18, 30, 10, 8, 14, 8].forEach((w, i) => {
     wo.getColumn(i + 1).width = w;
   });
+  // the trail (owner, 5.39): the file carries what was read, what was decided and every PO – a reviewer needs no Tool to follow it
+  {
+    const TRAIL = 'FFBF8F00',
+      tnote = `${META.project} · cut date ${dLong(ST.cut)} · exported ${dLong(new Date().toISOString())} · difference to CJI3 ${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}`,
+      trail = (name, t, heads, rows, widths, fmts = {}) => {
+        const w = wb.addWorksheet(name, { properties: { tabColor: { argb: TRAIL } }, views: [{ state: 'frozen', ySplit: 4 }] });
+        title(w, t, tnote);
+        head(w, 4, heads);
+        rows.forEach((r, i) => put(w, 5 + i, r, fmts));
+        widths.forEach((x, i) => (w.getColumn(i + 1).width = x));
+        return w;
+      };
+    // Data log: every SAP file read, what it covers, how it is merged; then the updates of the data file
+    const D = META.dlog || { files: [] },
+      KN = {
+        cji3: 'CJI3',
+        zscprg01: 'ZSCPRG01',
+        zscsrv1: 'ZSCSRV1',
+        zscd04: 'ZSCD04',
+        zintc1: 'ZINTC1',
+        mb52: 'MB52',
+        me2n: 'ME2N',
+        prev: 'Last report',
+      };
+    const dl = (D.files || []).map((f) => [
+      KN[f.src] || f.src,
+      f.name || '',
+      f.first || '',
+      f.last || '',
+      f.lastDate ? dLong(f.lastDate) : '',
+      f.rows == null ? '' : f.rows,
+      f.used == null ? '' : f.used,
+      f.cut || '',
+      f.merge || '',
+    ]);
+    if (ST.bud)
+      dl.push(['Cost report', ST.bud.file || '', '', '', '', ST.bud.items.length, '', 'Budget', 'read ' + dLong(String(ST.bud.at))]);
+    const wdl = trail(
+      'Data log',
+      'Data log – the SAP reports read',
+      ['Report', 'File', 'From', 'To', 'Last posting', 'Rows', 'Rows used', 'Cut type', 'Merged by'],
+      dl,
+      [12, 40, 10, 10, 14, 10, 10, 14, 44],
+      { 5: '#,##0', 6: '#,##0' }
+    );
+    const bs = typeof dbBuilds === 'function' ? dbBuilds() : [];
+    if (bs.length) {
+      let r = 6 + dl.length;
+      head(wdl, r, ['Updated on', 'Cut date', 'CJI3 cost', 'Files']);
+      bs.forEach((b) => put(wdl, ++r, [dLong(b.built), dLong(b.cut), b.cji3_cost || 0, String(b.files || '')], { 2: NUM2 }));
+    }
+    // Data adjustment: each question, what was decided, what it adds or takes out
+    const dec = (m) =>
+        !m || m === 'none'
+          ? 'not decided'
+          : m === 'all'
+            ? 'all lines'
+            : m === 'pick'
+              ? 'the ticked lines'
+              : m === 'cut'
+                ? 'up to the cut'
+                : m,
+      adj = [];
+    if (HASUNS && R.unsMk && R.unsMk.o.size) adj.push(['Orders not settled (ZINTC1)', dec(ST.uns.mode), R.unsInK.o, 0]);
+    if (HASUNS && R.unsMk && R.unsMk.c.size) adj.push(['Pending subcontractor invoices (ZSCPRG01)', dec(ST.unsc.mode), R.unsInK.c, 0]);
+    if (HASOWN) {
+      const o = ownStats();
+      adj.push(['Owner-supplied material', o.noRate ? o.noRate + ' without a rate' : 'every one has a rate', R.ownIn || 0, 0]);
+    }
+    if (DEPI >= 0) adj.push(['Asset depreciation', dec(ST.depx.mode), 0, R.depExc || 0]);
+    if (HASCD)
+      adj.push([
+        'Client deductions',
+        ST.cdx.mode && ST.cdx.mode !== 'none' ? dec(ST.cdx.mode) : 'kept with revenue',
+        R.cdIn || 0,
+        R.cdOut || 0,
+      ]);
+    if (R.vatIn) adj.push(['VAT', ST.vat, R.vatIn, 0]);
+    if (R.excl) adj.push(['Lines taken out (Coding › Incl. = No)', '', 0, R.excl]);
+    if (!adj.length) adj.push(['Nothing to decide this month', '', 0, 0]);
+    trail(
+      'Data adjustment',
+      'Data adjustment – the decisions of the month',
+      ['Question', 'Decision', 'Added to the cost', 'Taken out'],
+      adj,
+      [44, 28, 18, 18],
+      { 2: NUM, 3: NUM }
+    );
+    // PO register: every PO and its status, as on the page (the columns on screen)
+    if (SUBI >= 0)
+      try {
+        const t0 = ST.tab,
+          s0 = ST.sub;
+        ST.tab = 'sub';
+        ST.sub = 'reg';
+        let d;
+        try {
+          d = subDef();
+        } finally {
+          ST.tab = t0;
+          ST.sub = s0;
+        }
+        const cs = d.cols.filter((c) => c.v && c.k !== 'sel'),
+          tx = (v) =>
+            typeof v === 'number'
+              ? v
+              : String(v ?? '')
+                  .replace(/<[^>]+>/g, ' ')
+                  .trim();
+        trail(
+          'PO register',
+          'PO register – every PO and its status',
+          cs.map((c) => c.l),
+          d.rows.map((r) => cs.map((c) => tx(c.v(r)))),
+          cs.map((c) => Math.max(8, Math.min(40, Math.round((c.w || 90) / 7)))),
+          Object.fromEntries(cs.map((c, i) => [i, c.num ? NUM : undefined]).filter((x) => x[1]))
+        );
+      } catch (e) {
+        /* the register can not be built: no PO register sheet */
+      }
+  }
   // Checks
   const wk = wb.addWorksheet('Checks');
   title(wk, 'Checks', note);

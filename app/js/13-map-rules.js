@@ -440,7 +440,7 @@ function mrTab2() {
   const dl = `<datalist id="dl-mrgl">${[...ind, ...[...C.nm.keys()].filter((g) => !ind.has(g) && !g.startsWith('4')).sort()]
     .map((g) => `<option value="${esc(g)}">${esc(C.nm.get(g) || '')}</option>`)
     .join('')}</datalist>`;
-  return `<div class="mrlv"><b>Indirect line → PKG Indirect + cost element</b><span>for the lines in the buckets G&amp;A · Equipment / fuel · Fleet / transportation · House rent · Asset depreciation</span></div>
+  return `<div class="mrlv"><b>Indirect line → PKG Indirect + cost element</b><span>for the lines in the buckets G&amp;A · Equipment / fuel · Fleet / transport · House rent · Asset depreciation</span></div>
   <div class="mrhow"><div><b>PKG</b> = Indirect</div><div><b>MNL</b> = EQU for Equipment / fuel and Fleet · OTHER for the rest</div><div><b>Cost element</b> = by the GL that carries most of the item's cost · <b>Inhouse Charge EQ 30103100</b> by the equipment name</div><div>your own code on an item always wins</div></div>
   <table class="mrtb mr2"><tr><th style="width:96px">Cost element</th><th style="width:290px">Name</th><th>GL (name · number · lines) – ✕ take off · + GL add</th><th class="n" style="width:80px">Lines</th><th class="n" style="width:120px">Amount</th></tr>${D.groups
     .map(
@@ -722,7 +722,7 @@ const mrWc = (k) =>
     .join('');
 const mrWl = (k, n) =>
   n
-    ? `<a class="lk" data-mrwl="${esc(k)}" title="Open these lines in 2 Code › SAP transaction lines">${n.toLocaleString('en-US')}</a>`
+    ? `<a class="lk" data-mrwl="${esc(k)}" title="Open these lines in Coding › SAP transaction lines">${n.toLocaleString('en-US')}</a>`
     : '0';
 // WBS rules: one WBS per line and what is assigned on it – built-in (… .IN-02-1 payroll) and yours
 function mrTabWbs() {

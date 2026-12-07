@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.39",
+    "n": [
+      "Budget and Forecast are two steps: Budget reads the cost report and the progress, Forecast shows ETC and EAC per PKG – each with its own sign in the top bar",
+      "The Monthly job and the start page use the top-bar names: Data · Data adjustment · Coding · Actual · Budget · Forecast · Client Invoices, each with 'Done when'",
+      "New '?' in the top bar: a glossary of the Tool's words; the ⓘ on PKG, MNL and Cost el. opens its word, PKG with your project's PKG list",
+      "The Excel report now carries the trail – Data log, Data adjustment and PO register sheets; the data-file question waits until you stop typing (30 s) and never covers another question"
+    ]
+  },
+  {
     "v": "5.383",
     "n": [
       "With ZSCD04, Coding › Subcontractor deductions has one item per PO – 'PO … · subcontractor – type of deduction' – instead of one 'Other Deduction' item, so each deduction can get the PKG of its PO",

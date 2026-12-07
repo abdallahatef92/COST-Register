@@ -132,7 +132,7 @@ function dxTable(t) {
     return {
       cols: cols.map((h, j) => ({ h, reg: j >= 6 && j <= 9 })),
       rows,
-      note: 'every item of every bucket with its codes – code them on 2 Code',
+      note: 'every item of every bucket with its codes – code them in Coding',
     };
   }
   if (t.k === 'rules') {
@@ -197,7 +197,7 @@ function dxTable(t) {
     return {
       cols: ks.map((h) => ({ h })),
       rows: rs.map((r) => ks.map((k) => (r[k] && typeof r[k] === 'object' ? '' : (r[k] ?? '')))),
-      note: `${ST.bud.file} – the cost report's resources (4 Forecast)`,
+      note: `${ST.bud.file} – the cost report's resources (Budget)`,
     };
   }
   // an SAP file as uploaded: its first sheet, from the header row on, every column

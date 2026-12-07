@@ -224,6 +224,8 @@ tr.obr td{background:#FFF8E1!important}
 .asm .bx{background:#fff;border-radius:12px;width:500px;max-width:calc(100vw - 32px);padding:22px 24px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-size:14.5px;line-height:1.55;color:#1B2A41}
 .asm h3{margin:0 0 8px;font-size:19px;color:#1F3864} .asm .f{margin:12px 0;background:#F5F8FD;border:1px solid #C9D3E3;border-radius:8px;padding:9px 12px;font-size:13.5px}
 .asm .bt{display:flex;gap:8px;justify-content:flex-end;margin-top:16px} .asm .bt button{padding:7px 16px;font-weight:600}
+.asm.asbar{inset:auto 16px 40px auto;background:none;display:block;z-index:150} .asm.asbar .bx{width:400px;padding:14px 16px;font-size:13.5px;line-height:1.45;border:1px solid #D4A72C;border-left:4px solid #D4A72C;box-shadow:0 10px 30px rgba(20,37,74,.25)}
+.asm.asbar h3{font-size:16px;margin:0 0 4px} .asm.asbar .d{color:#374151} .asm.asbar .bt{justify-content:flex-start;align-items:center;margin-top:10px;flex-wrap:wrap} .asm.asbar .q{color:#6B7280;font-size:12px}
 .gs.kb{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;background:#FFFBEB;border:1px solid #F3E2A9;border-left:4px solid #D4A72C;padding:6px 12px;color:#5B4A12;font-size:12.5px}
 .gs.kb kbd{background:#fff;border:1px solid #D6C68E;border-bottom-width:2px;border-radius:4px;padding:0 5px;font:600 11.5px Consolas,monospace;color:#1B2A41}
 input.sug::placeholder{color:#8A94A6;font-style:italic;opacity:1}
@@ -277,6 +279,7 @@ header.top .bl{display:inline} @media (max-width:1320px){ header.top .bl{display
 #pkl{position:fixed;z-index:80;min-width:270px;max-width:420px;max-height:292px;overflow:auto;background:#fff;border:1px solid #9DB7E0;border-radius:9px;box-shadow:0 10px 28px rgba(20,40,80,.22);padding:5px;font-size:13px} #pkl[hidden]{display:none}
 #pkl div{display:flex;gap:10px;padding:6px 9px;border-radius:6px;cursor:pointer;white-space:nowrap} #pkl div b{min-width:52px} #pkl div span{color:#4B5563;overflow:hidden;text-overflow:ellipsis} #pkl div span i{color:#B0B6C0} #pkl div em{margin-left:auto;font-style:normal;color:#8A93A3;font-size:12px}
 #pkl div em.pk{background:#EEF2F8;color:#374151;border-radius:4px;padding:0 6px;font-weight:600} #pkl div.on,#pkl div[data-i]:hover{background:#DCE7F7} #pkl .ft{border-top:1px solid #EEF1F5;color:#8A93A3;font-size:12px;border-radius:0;margin-top:3px;cursor:default;position:sticky;bottom:-5px;background:#fff}
+#pkl div{flex-wrap:wrap} #pkl div small.why{flex-basis:100%;color:#6B7280;font-size:11.5px;white-space:normal;margin-top:-2px}
 #sbar .sp{flex:1}
 /* ===== v16: dark top bar (logo · project › page · cut date), side navigation that hides by itself, Cost flow ===== */
 body{--nw:56px} body.navpin{--nw:232px} #mainrow,#sbar{margin-left:var(--nw)}
@@ -380,6 +383,7 @@ body.dropping::after{content:'Drop the new SAP files to update the register';pos
 .mjob .st{display:flex;gap:12px;padding:14px 20px;border-top:1px solid #EEF1F5} .mjob .tx{flex:1;min-width:0} .mjob .n{flex:none;width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff}
 .mjob .ok .n{background:#2E7D32} .mjob .now .n{background:#D4A72C;color:#14254A} .mjob .todo .n{background:#C9D3E3;color:#14254A} .mjob .now{background:#FFFCF2}
 .mjob .st b{font-size:14.5px;color:#14254A} .mjob .d{color:#4B5563;font-size:12.5px;margin:2px 0 6px} .mjob .s{font-size:12.5px;font-weight:600} .mjob .ok .s{color:#2E7D32} .mjob .now .s{color:#8A4B00} .mjob .todo .s{color:#6B7280}
+.mjob .w{color:#374151;font-size:12px;margin:-2px 0 6px}
 .mjob .go{align-self:center;border:1px solid #C9D3E3;border-radius:7px;padding:5px 12px;font-weight:600;background:#fff;color:#14254A;white-space:nowrap;cursor:pointer} .mjob .now .go{background:#14254A;color:#fff;border-color:#14254A} .mjob .ft{padding:12px 20px;color:#6B7280;font-size:12px;border-top:1px solid #EEF1F5}
 #bJob small{margin-left:6px;color:#D4A72C;font-weight:700}
 .mjob .gos{align-self:center;display:flex;flex-direction:column;gap:6px;align-items:stretch} .mjob .go.x2{background:#fff;color:#14254A;border-color:#14254A}
@@ -1015,3 +1019,20 @@ header.top .mod.right{margin-left:17px !important;position:relative;border-left:
 #nmod .ng,#nmod .nmh small{color:#4B5563}
 header.top .mod b.ok{background:#2E7D46} header.top .mod b.bad,header.top .mod b.r{background:#C62828}
 .luc.n{border-top-color:#C9D1DC} .lus.n{color:#4B5563}
+
+/* 5.39 Glossary: a side panel from the "?" in the top bar */
+header.top .hhelp{margin-right:0;font-weight:800;font-size:19px}
+.gloss{position:fixed;right:0;top:52px;bottom:30px;width:440px;max-width:96vw;background:#fff;border-left:1px solid #C9D3E3;box-shadow:-12px 0 30px rgba(20,37,74,.18);z-index:95;display:flex;flex-direction:column;font-size:13.5px}
+.gloss[hidden]{display:none} .gloss .glh{display:flex;align-items:center;padding:14px 18px 6px} .gloss h2{margin:0;font-size:19px;color:#14254A} .gloss .x{margin-left:auto;border:0;background:none;font-size:18px;color:#6B7280;cursor:pointer;min-width:32px;min-height:32px}
+.gloss #glq{margin:4px 18px 10px;padding:7px 10px;border:1px solid #C9D3E3;border-radius:8px;font-size:14px}
+.gloss .gll{overflow:auto;padding:0 18px 16px} .gloss .gle{padding:10px 0;border-top:1px solid #EEF1F5} .gloss .gle b{color:#14254A;font-size:14.5px} .gloss .gle p{margin:3px 0 4px;color:#374151;line-height:1.45}
+.gloss .gle.on{background:#FFFCF2;box-shadow:inset 3px 0 0 #D4A72C;padding-left:10px;margin:0 -10px;padding-right:10px}
+.gloss .glp{background:#F5F8FD;border:1px solid #DCE3EE;border-radius:8px;padding:8px 10px;margin:6px 0;font-size:12.5px} .gloss .glp div{display:flex;gap:10px;padding:2px 0} .gloss .glp span{min-width:56px;font-weight:700;color:#14254A} .gloss .glp i{color:#9CA3AF}
+th .tip{cursor:help}
+/* 5.39 status legend: the same signs on every module, at the foot of the menu */
+#nav .nleg{display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 10px 2px;border-top:1px solid #E4E8EF;font-size:11.5px;color:#4B5563;flex:none}
+#nav .nleg span{display:flex;align-items:center;gap:4px;white-space:nowrap} #nav .nleg b{font-size:11px;font-weight:700;border-radius:9px;padding:0 5px;line-height:15px;background:#E5E7EB;color:#374151}
+#nav .nleg b.ok{background:#DCF3E3;color:#1E7B34} #nav .nleg b.w{background:#FFF1D6;color:#8A5A00} #nav .nleg b.bad{background:#FBE1E1;color:#9B2C2C}
+body.navfold #nav:not(.nopen) .nleg{display:none}
+#cnt .tie{font-weight:600;white-space:nowrap} #cnt .tie.ok{color:#1E7B34} #cnt .tie.bad{color:#9B2C2C}
+body:has(#mjob:not([hidden])) .asm.asbar{right:536px} body:has(#gloss:not([hidden])) .asm.asbar{right:456px} /* never over a side panel */

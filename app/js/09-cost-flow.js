@@ -90,7 +90,7 @@ function renderFlow() {
       .join('')}</span>
     <span class="fltm" title="Any month or any range up to the cut date. ◀ ▶ move the period one month"><button data-flp="prev" ${F0 <= 0 ? 'disabled' : ''}>◀</button><select id="flFrom" aria-label="From month">${opt(F0)}</select><span>to</span><select id="flTo" aria-label="To month">${opt(F1)}</select><button data-flp="next" ${F1 >= FL ? 'disabled' : ''}>▶</button></span>
     ${seg('lvl', [
-      ['pkg', 'Packages'],
+      ['pkg', 'PKGs'],
       ['grp', 'Groups'],
     ])} <span class="help">Breakdown</span>${seg('bd', [
       ['off', 'Hide'],

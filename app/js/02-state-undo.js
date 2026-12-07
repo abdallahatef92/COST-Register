@@ -209,7 +209,7 @@ function change(list, label) {
   redo = [];
   setDirty(DIRTY + 1);
   logIt(label, rec.length);
-  if (!AS.boot) setTimeout(asAsk, 400);
+  if (!AS.boot) asAsk(); // waits until you stop typing (5.39)
   after(label + ' · ' + rec.length + ' change' + (rec.length > 1 ? 's' : ''));
 }
 function doUndo() {

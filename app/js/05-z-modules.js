@@ -1,5 +1,5 @@
 // =====================================================================================  two-layer navigation: the modules on top, the module's pages on the left
-// Top bar = the main modules (Data · Mapping · Actual · Budget · Forecast · Client Invoices). Left pane = the pages and reports of
+// Top bar = the main modules (Data · Data adjustment · Coding · Actual · Budget · Forecast · Client Invoices · Mapping). Left pane = the pages and reports of
 // the module picked, in groups. The month close (1 Update › 2 Code › 3 Decide › 4 Forecast) is a strip under the top bar –
 // each step opens its page in its module. The pages themselves (and their own tabs) are unchanged.
 // A left item is a "go" spec: a page id, 'sec:<step>' (a month-close step), 'rules:<tab>', 'res:x', 'sub:reg', 'rates', 'gl'.
@@ -164,7 +164,7 @@ const modGroups = (m) =>
                 [
                   // lines of every bucket (Month › a part, WBS rules › Lines): "All buckets" on top, lit
                   ['bk:-1', 'All buckets', '▦', 'every item of every bucket in one list (Items · SAP transaction lines)'],
-                  ...BK.map((b, i) => ['bk:' + i, b.short || b.id, '◫', b.id + ' – give its items their PKG, MNL and cost element']),
+                  ...BK.map((b, i) => ['bk:' + i, bkName(b.id), '◫', bkName(b.id) + ' – give its items their PKG, MNL and cost element']), // full names (5.39)
                 ],
               ]
             : [g, its]
@@ -242,6 +242,13 @@ function modGo(go) {
   render();
   $('wrap').scrollTop = 0;
 }
+// Forecast's badge (5.39): ! = no cost report, a number = PKGs over budget, ✓ = none
+function fcBadge() {
+  if (!ST.bud) return ['!', 'bad', 'read the cost report in Budget first'];
+  const C = budCalc(),
+    n = budPkgs(C).filter((p) => budSum([...C.pk.get(p).values()]).vac < -0.5).length;
+  return n ? [String(n), 'w', n + ' PKG' + (n === 1 ? '' : 's') + ' over budget – check the ETC'] : ['✓', 'ok'];
+}
 // the badge of a left item / a module
 function modBadge(go) {
   if (go === 'sec:chk') return chkBadge();
@@ -278,7 +285,9 @@ function modBadge(go) {
     const x = leftStats().bk[+go.slice(3)];
     return x && x.n ? [String(x.n), 'w'] : ['✓', 'ok'];
   }
-  if (go === 'bsum' || go === 'bpkg') return go === 'bsum' ? (ST.bud ? null : ['!', 'bad']) : null;
+  if (go === 'bca') return ST.bud ? ['✓', 'ok'] : ['!', 'bad', 'the cost report is not read yet'];
+  if (go === 'bsum') return fcBadge();
+  if (go === 'bpkg') return null;
   if (go === 'rules:g') {
     const um = mapUnmapped();
     return um ? [String(um), 'bad'] : ['✓', 'ok'];
@@ -293,7 +302,7 @@ function modBadge(go) {
   }
   return null;
 }
-const MODB = { data: 'sec:chk', adj: 'sec:adj', cod: 'sec:cod', fc: 'bsum', map: 'rules:g' };
+const MODB = { data: 'sec:chk', adj: 'sec:adj', cod: 'sec:cod', bud: 'bca', fc: 'bsum', map: 'rules:g' };
 function renderMods() {
   const m = modNow();
   CURMOD = m.k;

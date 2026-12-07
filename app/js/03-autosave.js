@@ -132,19 +132,52 @@ async function asStart() {
   }
   renderStatus();
 }
-// the first coding of a session, with no file linked yet: ask once
+// the first coding of a session, with no file linked yet: ask – calmly (owner, 5.39). A small bar at the bottom right, shown only
+// after 30 s without typing, never while a cell is being edited and never over another question; "Not now" = quiet for 50 changes.
+const ASK_IDLE = () => (typeof window.__ASK_IDLE === 'number' ? window.__ASK_IDLE : 30000),
+  ASK_QUIET = 50;
+// another question or panel is open: the data-file question waits for it
+const asBusy = () =>
+  !!document.querySelector(
+    '#updm:not([hidden]), #pkask:not([hidden]), .fpop:not([hidden]), #pop.show, #mjob:not([hidden]), .bmd, #drawer.open, #gloss:not([hidden])'
+  );
 function asAsk() {
-  if (!AS.ready || AS.h || AS.asked || DBF.db || DBF.pendH) return;
+  if (!AS.ready || AS.h || AS.asked || DBF.db || DBF.pendH || $('asm')) return;
+  if (AS.quiet && DIRTY < AS.quiet) return; // "Not now": quiet for the next 50 changes
+  clearTimeout(AS.askT);
+  AS.askT = setTimeout(function wait() {
+    if (AS.h || DBF.db || DBF.pendH || $('asm')) return;
+    if (asBusy()) {
+      AS.askT = setTimeout(wait, Math.min(ASK_IDLE(), 5000) || 300);
+      return;
+    }
+    AS.askT = 0;
+    asShow();
+  }, ASK_IDLE());
+}
+// typing anywhere starts the quiet time again: the question comes only once you stop
+document.addEventListener(
+  'keydown',
+  () => {
+    if (AS.askT && !$('asm')) asAsk();
+  },
+  true
+);
+function asShow() {
   AS.asked = true;
   const m = document.createElement('div');
-  m.className = 'asm';
+  m.className = 'asm asbar';
   m.id = 'asm';
-  m.innerHTML = `<div class="bx"><h3>Keep your work in a data file?</h3>Create one file <b>once</b>. The Tool then saves every build and every change to it by itself – no Save button.
-    <div class="f">🗄 Name: <b>${esc(META.project)}_register.db</b> &nbsp;·&nbsp; keep it next to the Tool (OneDrive or the project share).<br><span style="color:#4B5563">Every month you update the same file with the new SAP files – your codes stay in it, and the Data log shows what changed.</span></div>
-    <span style="color:#6B7280;font-size:13px">If you choose <b>Later</b>, your work stays only in this browser.</span>
-    <div class="bt"><button id="asLater">Later</button><button class="pri" id="asPick">Create data file…</button></div></div>`;
+  m.setAttribute('role', 'dialog');
+  m.setAttribute('aria-label', 'Keep your work in a data file?');
+  m.innerHTML = `<div class="bx"><h3>Keep your work in a data file?</h3><div class="d">Your changes are only in this browser now. A data file keeps your codes, the update history and the checks on your computer: <b>${esc(META.project)}_register.db</b>.</div>
+    <div class="bt"><button class="pri" id="asPick">Create data file…</button><button id="asLater">Not now</button><span class="q">ask again after ${ASK_QUIET} more changes</span></div></div>`;
   document.body.appendChild(m);
-  $('asLater').onclick = () => m.remove();
+  $('asLater').onclick = () => {
+    m.remove();
+    AS.asked = false;
+    AS.quiet = DIRTY + ASK_QUIET;
+  };
   $('asPick').onclick = () => {
     m.remove();
     asPick();

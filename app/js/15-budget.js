@@ -404,6 +404,10 @@ const bfNote = (pg) =>
 function renderBudget() {
   const el = $('bud');
   if (!ST.bud) {
+    if (secOf(ST.tab) === 'fc') {
+      el.innerHTML = `<div class="bd-empty"><h2>Forecast</h2><p>The ETC and EAC per PKG need your <b>cost report</b>. It is read in <b>Budget</b> – one file per project.</p><button class="pri" data-bud="read">Read the cost report…</button> <span class="bd-sub">or drop it here</span></div>`;
+      return;
+    }
     el.innerHTML = `<div class="bd-empty"><h2>Budget</h2><p>Read your <b>cost report</b> (the workbook with <i>Direct plan</i> and <i>Cost Analysis</i>, .xlsb or .xlsx): the budget per PKG and resource, the BOQ items and their progress come from it. Your actuals come from this register's coding (PKG + cost element).</p><button class="pri" data-bud="read">Read the cost report…</button> <span class="bd-sub">or drop it here</span></div>`;
     return;
   }
@@ -796,31 +800,36 @@ function budProgress(el) {
 }
 
 // ---------------------------------------------------------------- the side navigation of Budget
+// the tabs over the page: Budget = Cost Analysis · Progress; Forecast = All PKGs · PKG pages (two steps, 5.39)
 function budSide(items) {
+  if (secOf(ST.tab) === 'bud') {
+    items.push([
+      'data-gt="bca"',
+      ST.tab === 'bca',
+      '#3B5BA9',
+      'Cost Analysis',
+      '',
+      ST.bud ? 'the budget: BOQ items and their resources' : 'read the cost report',
+      '',
+      undefined,
+      'CA',
+    ]);
+    if (ST.bud)
+      items.push(['data-gt="bprog"', ST.tab === 'bprog', '#2E7D32', 'Progress', '', 'done qty per BOQ item', '', undefined, 'Prg']);
+    return;
+  }
   items.push([
     'data-gt="bsum"',
     ST.tab === 'bsum',
     '#14254A',
     'All PKGs',
     '',
-    ST.bud ? 'grouped as your report · EAC per PKG' : 'read the cost report',
+    ST.bud ? 'grouped as your report · EAC per PKG' : 'read the cost report in Budget first',
     '',
     undefined,
     'All',
   ]);
   if (!ST.bud) return;
-  items.push([
-    'data-gt="bca"',
-    ST.tab === 'bca',
-    '#3B5BA9',
-    'Cost Analysis',
-    '',
-    'the budget: BOQ items and their resources',
-    '',
-    undefined,
-    'CA',
-  ]);
-  items.push(['data-gt="bprog"', ST.tab === 'bprog', '#2E7D32', 'Progress', '', 'done qty per BOQ item', '', undefined, 'Prg']);
   const C = budCalc(),
     ps = budPkgs(C);
   if (ps.length)
@@ -956,7 +965,7 @@ function budMatchDraw() {
       can = false;
     }
   $('bmx').innerHTML =
-    `<div class="bmd"><div class="bmh"><h2>Match the columns</h2><span>${esc(file)} · the budget (4 Forecast)</span><button data-bmx-a="x">✕</button></div>
+    `<div class="bmd"><div class="bmh"><h2>Match the columns</h2><span>${esc(file)} · the budget (Budget)</span><button data-bmx-a="x">✕</button></div>
   <div class="bmw">${miss.length ? 'The tool could not find every column by its header. Pick the column for each red line – the rest it found by itself.' : 'Every required column is found – check them, change any, then read.'} Done once: the matching is kept with your codes and this layout reads in one click next time.</div>
   <div class="bmc"><div class="bmb"><h3>Direct plan ${sheetSel('dp')} <small>header row</small> ${rowSel('dp', D)}</h3><table>${M.dp.hr >= 0 ? BUD_F.dp.map((f) => row('dp', f, H)).join('') : ''}</table><div class="bms">The item totals only – no building columns · an item's PKG comes from the Cost Analysis · rows with no unit and no quantity are headings and name the PKG</div></div>
   <div class="bmb"><h3>Cost Analysis ${sheetSel('ca')} <small>header row</small> ${rowSel('ca', A)} <label><input type="checkbox" data-bmx="ca.two" ${M.ca.two ? 'checked' : ''}> sub-headers one row below</label></h3><table>${

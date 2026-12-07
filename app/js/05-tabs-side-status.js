@@ -8,7 +8,8 @@ const SECS = [
     'Data adjustment',
     ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : []), ...(HASCD ? ['cdx'] : [])],
   ],
-  ['bud', 'Forecast', ['bsum', 'bca', 'bprog', 'bpkg']],
+  ['bud', 'Budget', ['bca', 'bprog']], // Budget and Forecast are two steps (owner, 5.39)
+  ['fc', 'Forecast', ['bsum', 'bpkg']],
   ['dash', 'Reports', ['sum', 'flow', 'drv', ...(MATI >= 0 ? ['mrate'] : [])]],
   ['xp', 'Reports', ['xpm']],
   ['rep', 'Reports', ['psum', 'gl', 'wbs']],
@@ -22,7 +23,7 @@ const SECS = [
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
-const STEPS = ['chk', 'cod', 'adj', 'bud'],
+const STEPS = ['chk', 'adj', 'cod', 'bud', 'fc'], // in the order of the top bar (owner, 5.39)
   REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon', 'res'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
 const SUBSEC = { po: 'cod', pkg: 'dash', reg: 'reg', bridge: 'chk' };
@@ -206,7 +207,7 @@ const PGNAME = {
   pkl: 'PKG names',
   rules: 'Mapping rules',
   cinv: 'Client invoices',
-  bsum: 'Budget',
+  bsum: 'All PKGs',
   bca: 'Cost Analysis',
   bprog: 'Progress',
   bpkg: 'PKG pages',
@@ -216,7 +217,8 @@ const PGLINE = {
   chk: 'every check that the register ties to CJI3',
   cod: 'give the new items their PKG, MNL and cost element – the largest cost first',
   adj: 'what is not in CJI3 yet – add it to the cost or not',
-  bud: 'the budget from your cost report · progress · ETC and EAC per PKG',
+  bud: 'the budget from your cost report · progress per BOQ item',
+  fc: 'ETC and EAC per PKG',
   sum: 'the month on one screen',
   mon: 'one month: what accrued, where its codes come from, what is left to code',
   rlist: 'the company’s SAP resource codes – Material · Labour · Plant · Subcontractor',
@@ -244,12 +246,11 @@ const pgName = () =>
       ? 'Rates · Subcontractor'
       : ST.tab === 'sub' && ST.sub === 'bridge'
         ? 'Bridge to CJI3'
-        : PGNAME[ST.tab] || (ST.tab === 'dlog' ? 'Data log' : ST.tab === 'log' ? 'Changes' : '');
+        : PGNAME[ST.tab] || (ST.tab === 'dlog' ? 'Data log' : ST.tab === 'log' ? 'Your changes' : '');
 function renderProg() {
   const sec = secOf(ST.tab),
     n = STEPS.indexOf(sec),
-    // the step's name – the cost report pages of the Budget module are titled Budget (5.38)
-    stepName = n >= 0 ? (sec === 'bud' && modNow().k === 'bud' ? 'Budget' : SECS.find((x) => x[0] === sec)[1]) : '',
+    stepName = n >= 0 ? SECS.find((x) => x[0] === sec)[1] : '',
     grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoices)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
@@ -284,16 +285,30 @@ function renderProg() {
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
       diff;
   } else if (sec === 'bud') {
+    // Budget (5.39): the cost report, its budget and the progress
     if (ST.bud) {
       const C = budCalc(),
-        t = budSum(budPkgs(C).flatMap((p) => [...C.pk.get(p).values()]));
+        t = budSum(budPkgs(C).flatMap((p) => [...C.pk.get(p).values()])),
+        started = ST.bud.items.filter((x) => budDone(x).reduce((s, v) => s + budNum(v), 0)).length;
+      fig =
+        kp('Cost report', 'read ' + dLong(String(ST.bud.at)), 'g') +
+        kp('Budget (BAC)', fmtM(t.bac)) +
+        kp('Progress', started.toLocaleString('en-US') + ' of ' + ST.bud.items.length.toLocaleString('en-US') + ' BOQ items started');
+    } else fig = kp('Cost report', 'not read', 'r') + kp('Budget (BAC)', '–') + kp('Progress', '–');
+  } else if (sec === 'fc') {
+    // Forecast (5.39): ETC and EAC per PKG
+    if (ST.bud) {
+      const C = budCalc(),
+        ps = budPkgs(C),
+        t = budSum(ps.flatMap((p) => [...C.pk.get(p).values()])),
+        over = ps.filter((p) => budSum([...C.pk.get(p).values()]).vac < -0.5).length;
       fig =
         kp('BAC', fmtM(t.bac)) +
-        kp('EV', fmtM(t.ev)) +
-        kp('AC', fmtM(t.ac)) +
         kp('EAC', fmtM(t.eac)) +
-        kp('VAC', fmtM(t.vac), t.vac < -0.5 ? 'r' : 'g');
-    } else fig = kp('Cost report', 'not read yet', 'w');
+        kp('VAC', fmtM(t.vac), t.vac < -0.5 ? 'r' : 'g') +
+        kp('PKGs over budget', over ? over + ' of ' + ps.length : '✓ none', over ? 'w' : 'g') +
+        diff;
+    } else fig = kp('Cost report', 'not read – read it in Budget', 'r') + diff;
   }
   const cd = new Date(String(ST.cut) + 'T00:00:00'),
     cutTxt = isNaN(cd) ? '' : ' · to ' + cd.getDate() + ' ' + MON[cd.getMonth()] + ' ' + cd.getFullYear(),
@@ -328,12 +343,11 @@ $('cmdNav').onclick = (e) => {
 };
 // the 4 steps of the month, each with where it is: ✓ done · gold = the step you are on · number = still to do
 function stepState() {
-  const J = jobSteps(),
-    ok = J[1].done;
+  const J = Object.fromEntries(jobSteps().map((x) => [x.k, x]));
   return {
-    chk: [ok, ok ? 'SAP files in · difference 0.00 ✓' : J[1].s],
+    chk: [J.chk.done, J.chk.done ? 'SAP files in · difference 0.00 ✓' : J.chk.s],
     cod: [
-      J[2].done,
+      J.cod.done,
       (() => {
         const ls = leftStats(),
           nn = pkNoName().length;
@@ -344,8 +358,9 @@ function stepState() {
         );
       })(),
     ],
-    adj: [J[3].done, J[3].s],
-    bud: [!!ST.bud, ST.bud ? 'progress · ETC per PKG' : 'read the cost report first'],
+    adj: [J.adj.done, J.adj.s],
+    bud: [J.bud.done, J.bud.s],
+    fc: [J.fc.done, J.fc.s],
   };
 }
 // the SAP files in the register and the months they cover, against the cut (gold line)
@@ -408,6 +423,7 @@ function navBadges() {
       return o ? [String(o), 'w'] : ['✓', 'ok'];
     })(),
     bud: ST.bud ? ['✓', 'ok'] : ['!', 'bad'],
+    fc: fcBadge(),
   };
   const st = stepState();
   document.querySelectorAll('#tabs button').forEach((b, n) => {
@@ -793,7 +809,7 @@ function renderSide() {
       'data-gt="log"',
       ST.tab === 'log',
       '#5F6B7A',
-      'Changes',
+      'Your changes',
       String(ST.log.length),
       'every change you made, with time',
       '',
@@ -826,8 +842,8 @@ function renderSide() {
         'Log',
       ]);
     }
-  } else if (sec === 'bud') {
-    head = 'Budget';
+  } else if (sec === 'bud' || sec === 'fc') {
+    head = sec === 'fc' ? 'Forecast' : 'Budget';
     budSide(items);
   } else if (sec === 'codes') {
     head = 'Your codes';

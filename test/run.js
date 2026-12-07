@@ -292,6 +292,7 @@ const settle = async (pg, ms) => {
     browser.newContext = async (o) => {
       const c = await nc(o);
       await c.addInitScript(TRACK);
+      await c.addInitScript(() => (window.__ASK_IDLE = 300)); // the data-file question waits 30 s idle in the Tool (5.39); 0.3 s here
       return c;
     };
   }
@@ -308,7 +309,11 @@ const settle = async (pg, ms) => {
   const { ctx, p } = await open(APP);
   head('4. Opening the register');
   eq('opens on the Summary (Reports)', await p.evaluate(() => __SEC()), 'dash');
-  eq('the 4 steps of the month', await p.$$eval('#tabs button', (b) => b.map((x) => x.dataset.s)), ['chk', 'cod', 'adj', 'bud']);
+  eq(
+    'the steps of the month, in the order of the top bar (Budget and Forecast apart, 5.39)',
+    await p.$$eval('#tabs button', (b) => b.map((x) => x.dataset.s)),
+    ['chk', 'adj', 'cod', 'bud', 'fc']
+  );
   ok(
     'Summary: 4 cards, the 6-month average on the chart, no Reconciliation box',
     await p.evaluate(
@@ -429,6 +434,9 @@ const settle = async (pg, ms) => {
     const first = await p.$('#tb input[data-f="pkg"]');
     await first.fill('T01');
     await first.press('Enter');
+    await settle(p, 900);
+    ok('…not while another question is open (name the new PKG)', !(await p.$('#asm')));
+    if (await p.$('#pkask:not([hidden]) #pkaskL')) await p.click('#pkaskL');
     await settle(p, 900);
     ok(
       'first coding asks: Keep your work in a data file?',
@@ -1674,6 +1682,8 @@ const settle = async (pg, ms) => {
       await i4.fill('T03');
       await i4.press('Enter');
       await settle(p4, 900);
+      if (await p4.$('#pkask:not([hidden]) #pkaskL')) await p4.click('#pkaskL'); // the data-file question waits for this one (5.39)
+      await p4.waitForSelector('#asPick', { timeout: 10000 });
       await p4.click('#asPick');
       await p4.waitForFunction(() => DBF.cur > 0 && DBF.st === 'ok' && dbOne('SELECT count(*) AS n FROM codes').n > 0, null, {
         timeout: 60000,
@@ -1905,29 +1915,38 @@ const settle = async (pg, ms) => {
   }
 
   if (RUN('7j')) {
-    head('7j. Monthly job: the 4 steps of the menu with their status, Go opens the place, then the export');
+    head('7j. Monthly job: the steps of the top bar with their status, Go opens the place, then the export');
     const { ctx: c14, p: q } = await open(APP);
-    ok('⋯ More shows Monthly job n / 4', /Monthly job[\s\S]*\d \/ 4/.test(await q.$eval('#bJob', (e) => e.textContent)));
+    ok('⋯ More shows Monthly job n / 7', /Monthly job[\s\S]*\d \/ 7/.test(await q.$eval('#bJob', (e) => e.textContent)));
     await more(q).then(() => q.click('#bJob'));
     await settle(q, 500);
+    eq(
+      'the panel: the steps with the top-bar names (5.39)',
+      await q.$$eval('#mjob .st:not(.end) .tx > b', (b) => b.map((x) => x.textContent)),
+      ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoices']
+    );
     ok(
-      'the panel: the 4 steps of the menu + the closing export; Update done (difference 0)',
+      '…each says when it is done, the closing export, Data done (difference 0)',
       await q.evaluate(
         () =>
-          document.querySelectorAll('#mjob .st:not(.end)').length === 4 &&
+          document.querySelectorAll('#mjob .st:not(.end) .w').length === 7 &&
           !!document.querySelector('#mjob .st.end') &&
-          document.querySelectorAll('#mjob .st.ok:not(.end)').length >= 1 &&
+          document.querySelector('#mjob .st').classList.contains('ok') &&
           /difference 0\.00/.test(document.getElementById('mjob').textContent)
       )
     );
-    await q.click('#mjob .now .go');
-    await settle(q, 600);
-    ok('"Now" step › Go opens it (Coding)', await q.evaluate(() => __ST.tab === 'cod'));
     {
-      const g3 = await q.evaluate(() => document.querySelectorAll('#mjob .st')[2].querySelector('.go').dataset.job),
-        g4 = await q.evaluate(() => document.querySelectorAll('#mjob .st')[3].querySelector('.go').dataset.job);
-      ok('step 3 Decide › Go points at a place of Decide (' + g3 + ')', ['uns', 'dep', 'own', 'adjl'].includes(g3));
-      eq('step 4 Forecast › Go opens the budget', g4, 'bsum');
+      const g = await q.evaluate(() => document.querySelector('#mjob .now .go').dataset.job);
+      await q.click('#mjob .now .go');
+      await settle(q, 600);
+      const t = await q.evaluate(() => __ST.tab);
+      ok('"Now" step › Go opens it (' + g + ' → ' + t + ')', g === t || (g === 'uns' && t === 'uns') || (g === 'cod' && t === 'cod'));
+    }
+    if (await q.evaluate(() => document.getElementById('mjob').hidden)) await more(q).then(() => q.click('#bJob'));
+    {
+      const go = await q.$$eval('#mjob .st:not(.end) .go:not(.x2)', (b) => b.map((x) => x.dataset.job));
+      ok('Data adjustment › Go points at one of its places (' + go[1] + ')', ['uns', 'dep', 'own', 'adjl'].includes(go[1]));
+      eq('Budget › Go opens Cost Analysis, Forecast › All PKGs', [go[4], go[5]], ['bca', 'bsum']);
     }
     // from the Expenses page, where the top Export Excel exports only the page: the panel's button exports the monthly report
     if (await q.evaluate(() => document.getElementById('mjob').hidden)) await more(q).then(() => q.click('#bJob'));
@@ -2078,7 +2097,7 @@ const settle = async (pg, ms) => {
     await q.$eval('#bRedo', (b) => b.click());
     await settle(q, 300);
     // progress per BOQ item: done 80 → EV 80% = 84,000
-    await q.$eval('#side [data-gt="bprog"]', (x) => x.click());
+    await q.evaluate(() => __MOD.go('bprog')); // Budget › Progress (Budget and Forecast apart, 5.39)
     await settle(q, 400);
     {
       const inp = q.locator('#bud input[data-bd="R-TST-01-1-01"]');
@@ -2093,7 +2112,7 @@ const settle = async (pg, ms) => {
     );
     eq('…the difference to CJI3 stays 0', await q.evaluate(() => R.diff), 0);
     // a filter on the PKG page: only M-100; the sum follows
-    await q.$eval('#side [data-gt="bpkg"]', (x) => x.click());
+    await q.evaluate(() => __MOD.go('bpkg'));
     await settle(q, 300);
     await q.locator('#bud input[data-bflt="pkg:TST-01|0"]').fill('M-100');
     await settle(q, 800);
@@ -2108,7 +2127,7 @@ const settle = async (pg, ms) => {
     await q.$eval('[data-bfclr]', (b) => b.click());
     await settle(q, 300);
     // the Cost Analysis tab: the BOQ item and its 2 resources
-    await q.$eval('#side [data-gt="bca"]', (x) => x.click());
+    await q.evaluate(() => __MOD.go('bca'));
     await settle(q, 400);
     eq(
       'Cost Analysis tab: the BOQ item with its 2 resources, BAC 105,000',
@@ -2176,7 +2195,7 @@ const settle = async (pg, ms) => {
     eq(
       'the menu: the 4 steps of the month',
       await q.$$eval('#tabs button', (b) => b.map((x) => x.querySelector('.ni').textContent + ' ' + x.querySelector('.tx').textContent)),
-      ['1 Data', '2 Coding', '3 Data adjustment', '4 Forecast']
+      ['1 Data', '2 Data adjustment', '3 Coding', '4 Budget', '5 Forecast']
     );
     ok(
       'Data in: CJI3 with the months it covers and the cut line',
@@ -3244,6 +3263,43 @@ const settle = async (pg, ms) => {
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.querySelector('.ml').textContent.trim())),
       ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoices', 'Mapping']
     );
+    // 5.39: the status legend on every module, the glossary from "?" and from the PKG ⓘ
+    ok(
+      'the status legend at the foot of the menu (✓ · number · !)',
+      await q.$eval('#nleg', (e) => /✓[\s\S]*open[\s\S]*!/.test(e.textContent))
+    );
+    await q.click('#hHelp');
+    await settle(q, 300);
+    ok(
+      '"?" opens the glossary with PKG, MNL, Cost element, cut date and the two kinds of rules',
+      await q.evaluate(
+        () =>
+          !document.getElementById('gloss').hidden &&
+          ['PKG', 'MNL', 'Cost element', 'Cut date', 'Your rules', 'Coding rules'].every((w) => __GL.words().includes(w))
+      )
+    );
+    await q.keyboard.press('Escape');
+    ok('Esc closes it', await q.evaluate(() => document.getElementById('gloss').hidden));
+    await q.evaluate(() => __GO('cod'));
+    await settle(q, 400);
+    if (await q.$('#th th .tip')) {
+      await q.evaluate(() =>
+        [...document.querySelectorAll('#th th')]
+          .find((t) => /^PKG/.test(t.textContent))
+          .querySelector('.tip')
+          .click()
+      );
+      await settle(q, 300);
+      ok(
+        'the PKG ⓘ opens PKG in the glossary, with the PKG list',
+        await q.evaluate(
+          () => /PKG/.test(document.querySelector('#gloss .gle.on b').textContent) && !!document.querySelector('#gloss .gle.on .glp')
+        )
+      );
+      await q.evaluate(() => __GL.close());
+    }
+    await q.click('#mods [data-mod="act"]');
+    await settle(q, 300);
     ok(
       '…it opens on Actual (the Summary), the Actual pages on the left',
       await q.evaluate(() => __MOD.now() === 'act' && /OVERVIEW/.test(document.getElementById('nmod').textContent))
@@ -3913,6 +3969,29 @@ const settle = async (pg, ms) => {
     const sheets = wb.worksheets.map((w) => w.name);
     ok('the export opens in Excel format', sheets.length > 5, sheets.join(', '));
     for (const n of ['Summary', 'Expenses', 'PKG summary', 'Lines', 'Checks']) ok(`sheet "${n}"`, sheets.includes(n));
+    // the trail (5.39): what was read, what was decided, every PO – and one name per thing
+    for (const n of ['Data log', 'Data adjustment', 'Your changes', 'Material groups', 'PKG names'])
+      ok(`sheet "${n}" (the trail · one name per thing)`, sheets.includes(n));
+    ok(
+      'no old sheet names (Changes, Packages, Material families)',
+      !['Changes', 'Packages', 'Material families'].some((n) => sheets.includes(n))
+    );
+    {
+      const wd = wb.getWorksheet('Data log'),
+        rep = [];
+      wd.eachRow((r, n) => n > 4 && r.getCell(1).value && rep.push(String(r.getCell(1).value)));
+      ok(
+        'Data log: a row for CJI3, with the difference to CJI3 in its header',
+        rep.includes('CJI3') && /difference to CJI3 0\.00/.test(String(wd.getCell('A2').value)),
+        rep.join(',')
+      );
+      ok('Data adjustment: its questions with the decision', wb.getWorksheet('Data adjustment').rowCount >= 5);
+      if (await p.evaluate(() => SUBI >= 0))
+        ok(
+          'PO register sheet: one row per PO under the header',
+          sheets.includes('PO register') && wb.getWorksheet('PO register').rowCount > 5
+        );
+    }
     {
       // Lines: the CJI3 Name next to the description, and the sheet reads back with nothing changed
       const wl = wb.getWorksheet('Lines'),
@@ -4234,6 +4313,7 @@ const settle = async (pg, ms) => {
     fs.rmSync(dir, { recursive: true, force: true });
     const launch = async () => {
       const c = await chromium.launchPersistentContext(dir, { viewport: { width: 1600, height: 900 } });
+      await c.addInitScript(() => (window.__ASK_IDLE = 300));
       await c.addInitScript(FAKE);
       const q = c.pages()[0] || (await c.newPage());
       q.on('pageerror', (e) => errs.push(e.message));
@@ -4342,6 +4422,7 @@ const settle = async (pg, ms) => {
     fs.rmSync(dir, { recursive: true, force: true });
     const launch = async () => {
       const c = await chromium.launchPersistentContext(dir, { viewport: { width: 1600, height: 900 } });
+      await c.addInitScript(() => (window.__ASK_IDLE = 300));
       await c.addInitScript(FAKE);
       const q = c.pages()[0] || (await c.newPage());
       q.on('pageerror', (e) => errs.push(e.message));

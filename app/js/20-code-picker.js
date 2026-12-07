@@ -52,6 +52,9 @@ function pklRows(t) {
     .filter((x) => x.h)
     .sort((a, b) => b.sg - a.sg || b.h - a.h || (a.b === 'b' ? 0 : 1) - (b.b === 'b' ? 0 : 1));
   if (!q && sg && !rows.some((x) => x.sg)) rows.unshift({ c: sg, n: '', h: 2, sg: true });
+  // why the suggestion (5.39): the item it copies, shown under the suggested code
+  const why = sg && r && r.it && r.i === undefined ? (sugOf(r.it) || {}).why || '' : '';
+  rows.forEach((x) => x.sg && (x.why = why));
   return rows;
 }
 function pklShow(t) {
@@ -69,15 +72,24 @@ function pklShow(t) {
       if (d && PKL.t) pklTake(PKL.rows[+d.dataset.i]);
     });
   }
-  if (!rows.length) {
+  if (!rows.length && t.value.trim()) {
     PKL.el.hidden = true;
+    return;
+  }
+  if (!rows.length) {
+    // no code yet: say what typing does (5.39)
+    PKL.el.innerHTML = `<div class="ft">${t.dataset.f === 'pkg' ? 'no PKG in this project yet – type a new code (e.g. 01); it goes to PKG names' : 'no cost element yet – type one'}</div>`;
+    PKL.el.hidden = false;
+    const rc = t.getBoundingClientRect();
+    PKL.el.style.left = Math.max(4, rc.left) + 'px';
+    PKL.el.style.top = rc.bottom + 3 + 'px';
     return;
   }
   PKL.el.innerHTML =
     rows
       .map(
         (x, i) =>
-          `<div data-i="${i}" class="${i === PKL.hi || (PKL.hi < 0 && x.sg) ? 'on' : ''}"><b>${esc(x.c)}</b><span dir="auto">${esc(x.n) || '<i>no name yet</i>'}</span>${x.b === 'b' ? '<em class="bdg">budget</em>' : x.b === 'n' ? '<em class="nbd">not in budget</em>' : ''}${x.sg ? '<em>suggested ↵</em>' : x.p ? `<em class="pk">${esc(x.p)}</em>` : ''}</div>`
+          `<div data-i="${i}" class="${i === PKL.hi || (PKL.hi < 0 && x.sg) ? 'on' : ''}"><b>${esc(x.c)}</b><span dir="auto">${esc(x.n) || '<i>no name yet</i>'}</span>${x.b === 'b' ? '<em class="bdg">budget</em>' : x.b === 'n' ? '<em class="nbd">not in budget</em>' : ''}${x.sg ? '<em>suggested ↵</em>' : x.p ? `<em class="pk">${esc(x.p)}</em>` : ''}${x.why ? `<small class="why">${esc(x.why)}</small>` : ''}</div>`
       )
       .join('') +
     `<div class="ft">${t.dataset.f === 'pkg' ? 'your PKG list' + (rows.some((x) => x.b) ? ' · <em class="bdg">budget</em> = a PKG of the cost report' : '') : rows.some((x) => x.b === 'b') ? 'the budget resources of this PKG first – pick one so the cost lands on its budget' : rows.some((x) => x.p) ? 'no PKG on this row yet – picking a cost element fills its PKG too' : 'cost elements of this PKG'} · type to filter · ↑ ↓ to choose</div>`;
