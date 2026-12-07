@@ -15,7 +15,11 @@ const $ = (id) => document.getElementById(id),
       .replace(/"/g, '&quot;');
 // one name per thing (owner, 5.39): the bucket name shown everywhere – the stored key stays as it is in the data files
 const BKNAME = { 'Fleet / transportation': 'Fleet / transport' },
-  bkName = (id) => BKNAME[id] || id;
+  bkName = (id) => BKNAME[id] || id,
+  codingSheet = (id) =>
+    bkName(id)
+      .replace(/[\\/?*[\]:]/g, '-')
+      .slice(0, 24) + ' Coding'; // as src/names.js
 const fmt = (v) => (Math.abs(v) < 0.5 ? '-' : Math.round(v).toLocaleString('en-US')),
   fmt2 = (v) => (Math.abs(v) < 0.005 ? '-' : v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 const fmtM = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : fmt(v)),

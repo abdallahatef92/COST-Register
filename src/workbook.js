@@ -1,5 +1,6 @@
 'use strict';
 // The bucket sheets: <Bucket> Coding (unique list), <Bucket> Data (one row per CJI3 line) and <Bucket> per Month (allocation per month).
+const { codingSheet } = require('./names');
 const ExcelJS = require('exceljs');
 const { r2, r3, colL, ymLabel } = require('./util');
 const { famOf, FAMILY } = require('./groups');
@@ -283,7 +284,7 @@ function bucketSheets(wb, b, model, opts) {
           id: k + 12,
           key: k + 13,
         };
-  const nCod = def.short + ' Coding',
+  const nCod = codingSheet(def.id), // the full bucket name (5.39)
     nDat = def.short + ' Data',
     nPm = def.pmName || def.short + ' per Month';
   const wsC = wb.addWorksheet(nCod, { properties: { tabColor: { argb: 'FF' + GOLD }, outlineProperties: { summaryBelow: false } } });

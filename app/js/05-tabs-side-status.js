@@ -260,6 +260,9 @@ function renderProg() {
     ok = Math.abs(R.diff) < 0.01,
     diff = kp('Difference to CJI3', ok ? '0.00 ✓' : fmt2(R.diff), ok ? 'g' : 'r');
   let fig = '';
+  // the cost not on a cost-report PKG (owner, 5.39): the ✓ of Budget / Forecast says nothing about it, so the page shows it
+  const gapK = (C) =>
+    kp('Not on a cost-report PKG', Math.abs(C.off) < 0.5 ? '0 ✓' : fmtM(C.off) + ' ⚠', Math.abs(C.off) < 0.5 ? 'g' : 'w');
   if (sec === 'chk') {
     const b0 = DBF.db ? dbBuilds()[0] : null;
     fig =
@@ -293,7 +296,8 @@ function renderProg() {
       fig =
         kp('Cost report', 'read ' + dLong(String(ST.bud.at)), 'g') +
         kp('Budget (BAC)', fmtM(t.bac)) +
-        kp('Progress', started.toLocaleString('en-US') + ' of ' + ST.bud.items.length.toLocaleString('en-US') + ' BOQ items started');
+        kp('Progress', started.toLocaleString('en-US') + ' of ' + ST.bud.items.length.toLocaleString('en-US') + ' BOQ items started') +
+        gapK(C);
     } else fig = kp('Cost report', 'not read', 'r') + kp('Budget (BAC)', '–') + kp('Progress', '–');
   } else if (sec === 'fc') {
     // Forecast (5.39): ETC and EAC per PKG
@@ -307,6 +311,7 @@ function renderProg() {
         kp('EAC', fmtM(t.eac)) +
         kp('VAC', fmtM(t.vac), t.vac < -0.5 ? 'r' : 'g') +
         kp('PKGs over budget', over ? over + ' of ' + ps.length : '✓ none', over ? 'w' : 'g') +
+        gapK(C) +
         diff;
     } else fig = kp('Cost report', 'not read – read it in Budget', 'r') + diff;
   }

@@ -1,5 +1,6 @@
 'use strict';
 // Last month's register: the codes (Coding sheets, by item key) and the codes/include typed over on Data sheets (by line id) carry over.
+const { codingSheet } = require('./names');
 const { XLSX, readBook } = require('./io');
 const { str } = require('./util');
 const { BUCKETS } = require('./model');
@@ -14,7 +15,7 @@ function readPrev(file) {
   let items = 0,
     typed = 0;
   for (const b of BUCKETS) {
-    const sc = wb.Sheets[b.short + ' Coding'];
+    const sc = wb.Sheets[codingSheet(b.id)] || wb.Sheets[b.short + ' Coding']; // full name (5.39), else the short name of older files
     if (sc) {
       const rows = XLSX.utils.sheet_to_json(sc, { header: 1, raw: true, defval: null, blankrows: false });
       const hi = rows.findIndex((r) => r.includes('Item key'));

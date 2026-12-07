@@ -125,7 +125,7 @@ async function importCodes(f) {
       }
     }
     BK.forEach((b, bi) => {
-      let name = wb.SheetNames.find((n) => n === b.short + ' Coding');
+      let name = wb.SheetNames.find((n) => n === codingSheet(b.id) || n === b.short + ' Coding'); // full name (5.39) or the short one of older files
       if (!name && wb.SheetNames.includes('Coding')) {
         const t = hdrOf('Coding');
         if (t.hi >= 0 && ((bi === MATI && t.h.includes('Material')) || (isSub(bi) && t.h.includes('Service') && !t.h.includes('Material'))))
@@ -984,8 +984,8 @@ $('bExport').onclick = async (ev) => {
   }
   // one Coding sheet per bucket (readable as "last report" by the register build)
   BK.forEach((b, bi) => {
-    const wc = wb.addWorksheet(b.short + ' Coding', { properties: { tabColor: { argb: GOLD } } });
-    title(wc, b.id + ' Coding', note);
+    const wc = wb.addWorksheet(codingSheet(b.id), { properties: { tabColor: { argb: GOLD } } });
+    title(wc, bkName(b.id) + ' Coding', note);
     const cf = codeF(bi),
       labs = [
         ...b.cols,
