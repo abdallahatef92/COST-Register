@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.41",
+    "n": [
+      "Coding fits a laptop screen: the toolbar takes two rows and PKG, MNL and Cost el. stay on screen at 1280 px",
+      "A table total says what it covers ('of 699,214,225 To date'); the ✓ against CJI3 is only in the footer. Forecast shows full figures",
+      "One menu: the page tabs that repeated the left menu are gone; Data's menu now lists All checks, Bridge to CJI3 and Data log",
+      "Export to Excel on the top bar is always the whole register; each report has its own 'Export this table'"
+    ]
+  },
+  {
     "v": "5.401",
     "n": [
       "Budget and Forecast: click the 'Outside the cost report' figure to open those items in Coding",
