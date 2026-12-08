@@ -981,11 +981,13 @@ function renderTable() {
       .join('');
   })();
   // what the total ties to (owner, 5.39): the register to CJI3 – the same sign as the footer bar
-  const tie = sig
-    ? Math.abs(R.diff) < 0.01
-      ? ' · <span class="tie ok" title="The register (To date + Pending + Excluded …) equals the CJI3 total – see the footer bar">ties to CJI3 · difference 0.00 ✓</span>'
-      : ` · <span class="tie bad" title="The register does not equal the CJI3 total – open Data › SAP reports">difference to CJI3 ${fmt2(R.diff)} !</span>`
-    : '';
+  const tie = !sig
+    ? ''
+    : ST.outBud && ST.bud && ST.tab === 'cod'
+      ? ' · <span class="tie" title="Only the items outside the cost report – the ✕ on the chip shows every item">part of the register: outside the cost report</span>'
+      : Math.abs(R.diff) < 0.01
+        ? ' · <span class="tie ok" title="The register (To date + Pending + Excluded …) equals the CJI3 total – see the footer bar">ties to CJI3 · difference 0.00 ✓</span>'
+        : ` · <span class="tie bad" title="The register does not equal the CJI3 total – open Data › SAP reports">difference to CJI3 ${fmt2(R.diff)} !</span>`;
   $('cnt').innerHTML =
     `${rows.length.toLocaleString('en-US')} row${rows.length === 1 ? '' : 's'}${sig}${tie}` +
     (PIN.shown.size

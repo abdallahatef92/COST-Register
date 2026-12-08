@@ -2157,9 +2157,13 @@ const settle = async (pg, ms) => {
         await a.click();
         await settle(q, 600);
         eq(
-          'Outside the cost report: Coding opens with the chip, To code / Coded / All not lit',
-          await q.evaluate(() => [!!document.querySelector('.outchip'), document.querySelectorAll('[data-cm].on').length]),
-          [true, 0]
+          "Outside the cost report: Coding opens with the chip, To code / Coded / All not lit, no 'ties to CJI3' beside the part total",
+          await q.evaluate(() => [
+            !!document.querySelector('.outchip'),
+            document.querySelectorAll('[data-cm].on').length,
+            /ties to CJI3/.test(document.getElementById('cnt').textContent),
+          ]),
+          [true, 0, false]
         );
         await q.$eval('[data-outbud="x"]', (b) => b.click());
         await settle(q, 400);
