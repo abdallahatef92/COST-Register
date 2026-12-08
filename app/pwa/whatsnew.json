@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.424",
+    "n": [
+      "Coding: Esc drops what you half-typed – the box shows its saved code or the grey suggestion again – and closes the list",
+      "The code list closes once a code is accepted; type or press ↓ to open it on the next box"
+    ]
+  },
+  {
     "v": "5.423",
     "n": [
       "Coding: Enter on a suggestion shows both codes at once – the box you were in no longer looks empty",

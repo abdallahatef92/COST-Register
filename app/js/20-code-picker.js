@@ -128,6 +128,7 @@ function pklTake(x) {
     t.value = x.c;
     t.dispatchEvent(new Event('change', { bubbles: true }));
   }
+  globalThis.__pklQuiet = true;
   setTimeout(() => {
     const row = k && document.querySelector(`#tb tr[data-k="${k}"]`),
       nx =
@@ -137,10 +138,15 @@ function pklTake(x) {
       nx.focus();
       nx.select();
     }
+    globalThis.__pklQuiet = false;
   }, 0);
 }
 const pklIs = (t) => !!(t && t.matches && t.matches('#tb input[data-f="pkg"], #tb input[data-f="ce"]'));
 document.addEventListener('focusin', (e) => {
+  if (globalThis.__pklQuiet) {
+    globalThis.__pklQuiet = false; // a code was just accepted: the next box gets the focus without the list (5.424) – type or ↓ opens it
+    return;
+  }
   if (pklIs(e.target)) {
     PKL.hi = -1;
     pklShow(e.target);
@@ -160,6 +166,11 @@ document.addEventListener(
   (e) => {
     const t = e.target;
     if (!pklIs(t)) return;
+    if (e.key === 'Escape') {
+      t.value = t.defaultValue; // Esc: drop what you half-typed – the box shows its saved code (or the grey suggestion) again (5.424)
+      pklHide();
+      return;
+    }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       e.stopPropagation();

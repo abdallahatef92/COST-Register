@@ -1226,6 +1226,7 @@ $('tb').addEventListener('keydown', (e) => {
         x.focus();
         x.select();
       }
+      globalThis.__pklQuiet = false;
     }, 0);
   if (e.key === 'Enter' && r && r.i === undefined && !t.value.trim() && t.dataset.sug) {
     // accept the suggestion of the row (PKG and cost element)
@@ -1237,6 +1238,8 @@ $('tb').addEventListener('keydown', (e) => {
     if (!r.it.ce && s.ce) ch.push({ t: 'item', bi: r.it.bi, ii: r.it.ii, f: 'ce', v: s.ce });
     globalThis.__codeSet = true;
     change(ch, 'Suggested codes accepted · ' + itemCode(r.it));
+    if (typeof pklHide === 'function') pklHide();
+    globalThis.__pklQuiet = true; // the list closes once the code is accepted (5.424)
     goTo(k + 1);
     return;
   }
@@ -1255,6 +1258,7 @@ $('tb').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
     t.blur();
+    globalThis.__pklQuiet = true; // a typed code accepted with Enter: the next box opens without the list (5.424)
     setTimeout(() => {
       const n = k + 1,
         x = list()[n];
@@ -1262,6 +1266,7 @@ $('tb').addEventListener('keydown', (e) => {
         x.focus();
         x.select();
       }
+      globalThis.__pklQuiet = false;
     }, 0);
   }
 });
