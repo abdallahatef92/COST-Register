@@ -418,7 +418,7 @@ function renderBudget() {
   return budSummary(el, C);
 }
 function budHead(title, sub) {
-  return `<div class="bd-hd"><h2>${title}</h2><span class="bd-sub">${sub}</span><span class="bd-sp"></span><input type="search" class="bd-srch" data-bsr="1" value="${esc(ST.bsr || '')}" placeholder="Search…  code, resource, item"><span class="bd-sub">cost report: ${esc(ST.bud.file || '')} · read ${esc(String(ST.bud.at).slice(0, 10))}</span><button data-bud="read">Read again…</button><button data-bud="read" data-ask="1" title="Read the cost report and check which column the tool takes for each field">Check the columns…</button></div>`;
+  return `<div class="bd-hd"><h2>${title}</h2><span class="bd-sub">${sub}</span><span class="bd-sp"></span><input type="search" class="bd-srch" data-bsr="1" value="${esc(ST.bsr || '')}" placeholder="Search…  code, resource, item"><span class="bd-sub">cost report: ${esc(ST.bud.file || '')} · read ${esc(dLong(String(ST.bud.at)))}</span><button data-bud="read">Read again…</button><button data-bud="read" data-ask="1" title="Read the cost report and check which column the tool takes for each field">Check the columns…</button></div>`;
 }
 // the PKG navigation: the groups as chips (Civil · Arch · MEP …), the PKGs of the group picked as tabs that wrap (no sideways
 // scroll), and for a long list a picker with search and ‹ › to step PKG by PKG

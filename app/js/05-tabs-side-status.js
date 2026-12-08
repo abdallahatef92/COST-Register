@@ -262,7 +262,11 @@ function renderProg() {
   let fig = '';
   // the cost not on a cost-report PKG (owner, 5.39): the ✓ of Budget / Forecast says nothing about it, so the page shows it
   const gapK = (C) =>
-    kp('Not on a cost-report PKG', Math.abs(C.off) < 0.5 ? '0 ✓' : fmtM(C.off) + ' ⚠', Math.abs(C.off) < 0.5 ? 'g' : 'w');
+    kp(
+      '<span title="cost coded to a PKG that is not in the cost report, or not coded yet – fix it in Coding">Outside the cost report</span>',
+      Math.abs(C.off) < 0.5 ? '0 ✓' : fmtM(C.off) + ' ⚠',
+      Math.abs(C.off) < 0.5 ? 'g' : 'w'
+    );
   if (sec === 'chk') {
     const b0 = DBF.db ? dbBuilds()[0] : null;
     fig =
@@ -296,7 +300,7 @@ function renderProg() {
       fig =
         kp('Cost report', 'read ' + dLong(String(ST.bud.at)), 'g') +
         kp('Budget (BAC)', fmtM(t.bac)) +
-        kp('Progress', started.toLocaleString('en-US') + ' of ' + ST.bud.items.length.toLocaleString('en-US') + ' BOQ items started') +
+        kp('Progress', started.toLocaleString('en-US') + ' of ' + ST.bud.items.length.toLocaleString('en-US') + ' BOQ items') +
         gapK(C);
     } else fig = kp('Cost report', 'not read', 'r') + kp('Budget (BAC)', '–') + kp('Progress', '–');
   } else if (sec === 'fc') {
@@ -311,8 +315,7 @@ function renderProg() {
         kp('EAC', fmtM(t.eac)) +
         kp('VAC', fmtM(t.vac), t.vac < -0.5 ? 'r' : 'g') +
         kp('PKGs over budget', over ? over + ' of ' + ps.length : '✓ none', over ? 'w' : 'g') +
-        gapK(C) +
-        diff;
+        gapK(C); // the difference to CJI3 is in the footer bar – the header stays one row (5.40)
     } else fig = kp('Cost report', 'not read – read it in Budget', 'r') + diff;
   }
   const cd = new Date(String(ST.cut) + 'T00:00:00'),

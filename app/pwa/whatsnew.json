@@ -2,7 +2,7 @@
   {
     "v": "5.40",
     "n": [
-      "Budget and Forecast show 'Not on a cost-report PKG': the cost coded to other PKGs or not coded yet – the ✓ in the top bar does not cover it",
+      "Budget and Forecast show 'Outside the cost report': the cost coded to a PKG not in the cost report, or not coded yet – the ✓ in the top bar does not cover it",
       "The Excel Coding sheets carry the full bucket names (Subcontractor deductions Coding, Fleet - transport Coding …); older files with the short names still import"
     ]
   },

@@ -1038,3 +1038,6 @@ body.navfold #nav:not(.nopen) .nleg{display:none}
 body:has(#mjob:not([hidden])) .asm.asbar{right:536px} body:has(#gloss:not([hidden])) .asm.asbar{right:456px} /* never over a side panel */
 #pkl .ft{white-space:normal} /* the hint wraps: never past the screen edge (5.39) */
 body:has(#mjob:not([hidden])) .pkask{right:536px} body:has(#gloss:not([hidden])) .pkask{right:456px}
+@media (max-width:1400px){header.top .hset{width:34px;margin:0 3px 0 2px} header.top .mod b{padding:0 4px}} /* 5.40: Mapping keeps clear of ? at 1280 */
+@media (max-width:1500px){.phd .kp{gap:18px}} /* 5.40: Budget / Forecast figures stay on one row at 1280 */
+@media (max-width:1320px){.phd .kp{gap:13px} .phd .kp b{font-size:16px}}
