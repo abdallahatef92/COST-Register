@@ -532,3 +532,29 @@ function renderDlog() {
   el.innerHTML = h;
 }
 globalThis.__DL = { fill: dbFillLines, save: dbSave, render: renderDlog, data: DATA }; // for the checks (test/run.js)
+
+// Checks · Data log on one page (owner 5.41): the checks, the Bridge to CJI3 link, then every file read (the Data log)
+const DLEL = $('dlog');
+let CHKLAST = '';
+function renderChkLog() {
+  renderChecks();
+  const c = $('chk');
+  if (SUBI >= 0)
+    c.insertAdjacentHTML(
+      'beforeend',
+      '<div class="chkbr"><a class="lk" data-chkgo="sub:bridge" role="button" tabindex="0">Bridge to CJI3 ›</a><span class="help">subcontractor invoices (ZSCPRG01) against CJI3, invoice by invoice</span></div>'
+    );
+  c.insertAdjacentHTML(
+    'beforeend',
+    '<h3 class="chkdlh" id="chkdl">Data log <span class="help">every file read, what it covers and how it is merged</span></h3>'
+  );
+  DLEL.classList.remove('dash');
+  c.appendChild(DLEL);
+  renderDlog();
+  if (ST.tab === 'dlog' && CHKLAST !== 'dlog') requestAnimationFrame(() => $('chkdl') && $('chkdl').scrollIntoView({ block: 'start' }));
+  CHKLAST = ST.tab;
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-chkgo]');
+  if (a) modGo(a.dataset.chkgo);
+});

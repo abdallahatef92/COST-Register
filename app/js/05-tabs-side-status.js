@@ -501,6 +501,10 @@ $('bDlog').onclick = () => {
   ST.tab = 'dlog';
   render();
 };
+$('bYlog').onclick = () => {
+  ST.tab = 'log';
+  render();
+};
 $('bPkl').onclick = () => {
   ST.tab = 'pkl';
   render();
@@ -1273,7 +1277,7 @@ function render() {
     $('pg-' + p).classList.toggle(
       'on',
       !isPk &&
-        ((p === 'dlog' && ST.tab === 'dlog') ||
+        ((p === 'chk' && ST.tab === 'dlog') || // Checks · Data log: one page (owner 5.41)
           (p === 'bud' && ['bsum', 'bca', 'bprog', 'bpkg'].includes(ST.tab)) ||
           (p === 'sum' && ST.tab === 'sum') ||
           (p === 'flow' && ST.tab === 'flow') ||
@@ -1325,7 +1329,7 @@ function render() {
   if (isOv) renderSov();
   else if (isPk) renderPkg();
   else if (ST.tab === 'sum') renderSummary();
-  else if (ST.tab === 'chk') renderChecks();
+  else if (ST.tab === 'chk' || ST.tab === 'dlog') renderChkLog();
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();
@@ -1338,7 +1342,6 @@ function render() {
   else if (ST.tab === 'log') renderLog();
   else if (ST.tab === 'drv') renderDrivers();
   else if (ST.tab === 'flow') renderFlow();
-  else if (ST.tab === 'dlog') renderDlog();
   else if (['bsum', 'bca', 'bprog', 'bpkg'].includes(ST.tab)) renderBudget();
   else if (ST.tab === 'psum' || ST.tab === 'pkl') renderPsum();
   else renderTable();

@@ -12,17 +12,8 @@ const MODS = [
         'Files',
         [
           ['sec:chk', 'SAP reports', '◎', 'what to run in SAP, what is in, and that it ties to CJI3'],
-          ['chk', 'All checks', '↳', 'the difference to CJI3 and every check'],
-          ['sub:bridge', 'Bridge to CJI3', '↳', 'subcontractor invoices (ZSCPRG01) against CJI3'],
-          ['dlog', 'Data log', '↳', 'files · coverage · updates'],
-        ],
-      ],
-      [
-        'Data',
-        [
+          ['chk', 'Checks · Data log', '↳', 'every check that the register ties to CJI3, the bridge, and every file read'],
           ['data', 'Data explorer', '▦', 'every table behind the register – filter and export'],
-          ['log', 'Your changes', '▤', 'every change you made, with time'],
-          ['more', 'Settings', '⋯', 'data file · import / save codes · VAT · monthly job · new project'],
         ],
       ],
     ],
@@ -192,6 +183,7 @@ function modIs(go) {
   if (go === 'res') return t === 'res' && rv !== 'x';
   if (go === 'sub:reg') return t === 'sub' && ST.sub === 'reg';
   if (go === 'sub:bridge') return t === 'sub' && ST.sub === 'bridge';
+  if (go === 'chk') return t === 'chk' || t === 'dlog' || (t === 'sub' && ST.sub === 'bridge');
   if (go === 'rates') return t === 'mrate' || (t === 'sub' && ST.sub === 'pkg');
   if (go === 'gl') return t === 'gl' || t === 'wbs';
   if (go === 'bpkg') return t === 'bpkg';
