@@ -917,7 +917,9 @@ function renderSide() {
     ]);
   }
   // Data › SAP reports is one page (5.38): its tabs show only on the pages behind it (checks, changes, bridge, data log)
-  el.className = items.length && !(sec === 'chk' && ST.tab === 'last') ? 'tabs' + (sec === 'dash' ? ' nosub' : '') : 'hid';
+  // one navigation (owner 5.41): the module menu on the left lists these pages – no second tab strip for them
+  const dup = ['chk', 'bud', 'fc', 'dash'].includes(sec) || head === 'Reports';
+  el.className = items.length && !dup ? 'tabs' : 'hid';
   el.innerHTML = `<div class="ls">${items
     .filter((x) => x[0] !== 'sec')
     .map((x, k) => sdi(...x.slice(0, 8)) + (extra[k] || ''))
@@ -1231,13 +1233,7 @@ function render() {
       }
     }
   }
-  {
-    const rp = ST.tab === 'xpm' || ST.tab === 'own' || ST.tab === 'adjl' || (ST.tab === 'sub' && ST.sub === 'reg');
-    $('bExport').innerHTML = '⇩ Export to Excel';
-    $('bExport').title = rp
-      ? 'This report only, as on screen – as an Excel file (Shift+click: the full register)'
-      : 'Light Excel report: values, formatted, cut date as now';
-  }
+  $('bExport').title = 'The whole register as an Excel report – every sheet, cut date as now (a table alone: its Export this table button)';
   if (!(ST.tab === 'sub' && ST.sub === 'pkg')) {
     LASTT[secOf(ST.tab)] = ST.tab;
     if (ST.tab === 'sub') LASTS[secOf('sub')] = ST.sub;

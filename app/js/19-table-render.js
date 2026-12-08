@@ -391,6 +391,23 @@ document.addEventListener('change', (e) => {
   }
   render();
 });
+// Coding on a laptop (owner 5.41): the code columns (PKG, MNL, Cost el.) stay on screen – the widest text columns give way
+// (never below 120 px; a column you sized by hand keeps its width), their text ends in … with the full text on hover
+function squeezeCols(cols, x0) {
+  const room = ($('wrap').clientWidth || 0) - 24,
+    last = cols.map((c) => !!c.code).lastIndexOf(true),
+    head = cols.slice(0, last + 1);
+  let over = x0 + head.reduce((t, c) => t + c.w, 0) - room;
+  if (room < 500 || over <= 0) return;
+  const fl = head.filter((c) => !c.num && !c.code && !c.fz && c.w > 120 && !CW[cwK(c.k)]);
+  while (over > 0) {
+    const c = fl.reduce((a, b) => (b.w > (a ? a.w : 120) ? b : a), null);
+    if (!c) break;
+    const d = Math.min(over, 8, c.w - 120);
+    c.w -= d;
+    over -= d;
+  }
+}
 function fitCols(D) {
   const rs = D.rows,
     n = rs.length,
@@ -762,6 +779,7 @@ function renderTable() {
     }
   }
   if (D.after) D.after(rows);
+  if (CODM && cols.some((c) => c.code)) squeezeCols(cols, D.sel ? 34 : 0);
   $('cg').innerHTML =
     (D.sel ? '<col style="width:34px">' : '') + cols.map((c) => `<col data-k="${esc(c.k)}" style="width:${c.w}px">`).join('');
   $('tbl').style.width = (D.sel ? 34 : 0) + cols.reduce((t, c) => t + c.w, 0) + 'px'; // exact width: keeps the fixed layout, so columns never move and frozen columns line up
@@ -980,14 +998,22 @@ function renderTable() {
       .map((c) => ` · <b>Σ ${esc(c.l)}</b> ${String(ft[c.k]).replace(/<[^>]+>/g, '')}`)
       .join('');
   })();
-  // what the total ties to (owner, 5.39): the register to CJI3 – the same sign as the footer bar
-  const tie = !sig
-    ? ''
-    : ST.outBud && ST.bud && ST.tab === 'cod'
-      ? ' · <span class="tie" title="Only the items outside the cost report – the ✕ on the chip shows every item">part of the register: outside the cost report</span>'
-      : Math.abs(R.diff) < 0.01
-        ? ' · <span class="tie ok" title="The register (To date + Pending + Excluded …) equals the CJI3 total – see the footer bar">ties to CJI3 · difference 0.00 ✓</span>'
-        : ` · <span class="tie bad" title="The register does not equal the CJI3 total – open Data › SAP reports">difference to CJI3 ${fmt2(R.diff)} !</span>`;
+  // the scope of the total (owner, 5.41): the ✓ to CJI3 stays in the footer bar; a part total says "of" the whole To date
+  const tie = (() => {
+    const c = ft && cols.find((x) => x.k === 'td' && ft.td !== undefined);
+    if (!sig || !c) return '';
+    const v = Number(
+      String(ft.td)
+        .replace(/<[^>]+>/g, '')
+        .replace(/[−–]/g, '-')
+        .replace(/[^\d.-]/g, '')
+    );
+    if (!isFinite(v)) return '';
+    const out = ST.outBud && ST.bud && ST.tab === 'cod' ? 'outside the cost report · ' : '';
+    return Math.abs(v - R.toDate) < 1 && !out
+      ? ' · <span class="tie" title="The whole register To date – its tie to CJI3 is in the footer bar">the whole To date</span>'
+      : ` · <span class="tie" title="Only part of the register – the whole To date and its tie to CJI3 are in the footer bar">${out}of ${fmt(R.toDate)} To date</span>`;
+  })();
   $('cnt').innerHTML =
     `${rows.length.toLocaleString('en-US')} row${rows.length === 1 ? '' : 's'}${sig}${tie}` +
     (PIN.shown.size

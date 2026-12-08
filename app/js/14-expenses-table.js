@@ -152,7 +152,7 @@ document.addEventListener('click', (e) => {
 // kept for the table code: an Expenses row is never a CJI3 line selection
 const xpLinesOf = () => [];
 const xpExport = (t) =>
-  ` <button id="bXpX" class="hp" title="${t || 'This page as it is on screen (filters and folds apply), as an Excel file'}">⇩ Export</button>`;
+  ` <button id="bXpX" class="hp" title="${t || 'This page as it is on screen (filters and folds apply), as an Excel file'}">⇩ Export this table</button>`;
 const xpPv = () =>
   `<span class="seg">${['Months', 'Quarters', 'Years'].map((v) => `<button data-pv="${v}" class="${(v === 'Months' && !PF.size) || (v === 'Years' && [...PF].some((x) => x[0] === 'Y')) || (v === 'Quarters' && PF.size && ![...PF].some((x) => x[0] === 'Y')) ? 'on' : ''}">${v}</button>`).join('')}</span>`;
 const xpTitle = () => `<b class="xpt">${esc((XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1])}</b>`;

@@ -8,7 +8,15 @@ const MODS = [
     k: 'data',
     n: 'Data',
     g: [
-      ['Files', [['sec:chk', 'SAP reports', '◎', 'what to run in SAP, what is in, and that it ties to CJI3']]],
+      [
+        'Files',
+        [
+          ['sec:chk', 'SAP reports', '◎', 'what to run in SAP, what is in, and that it ties to CJI3'],
+          ['chk', 'All checks', '↳', 'the difference to CJI3 and every check'],
+          ['sub:bridge', 'Bridge to CJI3', '↳', 'subcontractor invoices (ZSCPRG01) against CJI3'],
+          ['dlog', 'Data log', '↳', 'files · coverage · updates'],
+        ],
+      ],
       [
         'Data',
         [
@@ -177,11 +185,13 @@ function modIs(go) {
     rv = typeof RESV !== 'undefined' ? RESV.tab : 'm';
   if (go.startsWith('uns:')) return t === 'uns' && ST.unsView === go.slice(4);
   if (go.startsWith('bk:')) return secOf(t) === 'cod' && (t === 'sub' ? SUBI : ST.bk) === +go.slice(3);
-  if (go.startsWith('sec:')) return secOf(t) === go.slice(4) && !(t === 'sub' && ST.sub !== 'bridge' && go === 'sec:chk');
+  if (go === 'sec:chk') return t === 'last'; // its pages behind it are their own items (owner 5.41: one navigation)
+  if (go.startsWith('sec:')) return secOf(t) === go.slice(4);
   if (go.startsWith('rules:')) return t === 'rules' && (typeof MRV !== 'undefined' ? MRV.tab : 'g') === go.slice(6);
   if (go === 'res:x') return t === 'res' && rv === 'x';
   if (go === 'res') return t === 'res' && rv !== 'x';
   if (go === 'sub:reg') return t === 'sub' && ST.sub === 'reg';
+  if (go === 'sub:bridge') return t === 'sub' && ST.sub === 'bridge';
   if (go === 'rates') return t === 'mrate' || (t === 'sub' && ST.sub === 'pkg');
   if (go === 'gl') return t === 'gl' || t === 'wbs';
   if (go === 'bpkg') return t === 'bpkg';
@@ -224,6 +234,9 @@ function modGo(go) {
   } else if (go === 'sub:reg') {
     ST.tab = 'sub';
     return goSub('reg');
+  } else if (go === 'sub:bridge') {
+    ST.tab = 'sub';
+    return goSub('bridge');
   } else if (go === 'rates') {
     if (ST.rates === 's' || MATI < 0) {
       ST.tab = 'sub';

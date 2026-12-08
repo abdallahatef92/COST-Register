@@ -848,14 +848,6 @@ function mrGlSet(g, b, sub) {
   renderRules();
   toast(b ? `GL ${g} → ${b}${b === 'G&A' && sub ? ' · ' + sub : ''} – rebuild to move its lines` : `GL ${g}: back to the built-in rule`);
 }
-const MR_TABS = [
-  ['g', 'GL list', 'GL → bucket · group · indirect'],
-  ['d', 'Document types', 'checked first'],
-  ['w', 'WBS rules', 'one WBS per line'],
-  ['s', 'Special rules', 'the few exceptions'],
-  ['i', 'Indirect', 'heads and cost elements'],
-  ['y', 'Your rules', 'your own rules · settings'],
-];
 // lines waiting for a change of yours (GL list, document types, WBS rules): they move at the next build
 function mrWaitBar() {
   const own = ST.rules.filter((r) => r.bucket && (r.ce || r.cen || r.type || r.wbs));
@@ -872,10 +864,9 @@ function mrWaitBar() {
 }
 function renderRules() {
   const um = mapUnmapped(),
-    t = MRV.tab,
-    on = t === 'b' ? 's' : t;
+    t = MRV.tab;
   $('rul').innerHTML =
-    `<div class="mrpg"><div class="mrhd"><span class="mrtabs">${MR_TABS.map(([k, l, d]) => `<button data-mrt="${k}" class="${on === k ? 'on' : ''}">${l}<small>${d}</small></button>`).join('')}</span><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? 'Lines without a bucket: ' + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri">⇩ Export to Excel</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
+    `<div class="mrpg"><div class="mrhd"><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? 'Lines without a bucket: ' + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri">⇩ Export this table</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
   const F = { g: mrTabGl, d: mrTabDt, w: mrTabWbs, s: mrTabSp, b: mrTab1, i: mrTabInd }[t];
   if (F) $('rulY').innerHTML = F();
   else renderYourRules();

@@ -347,8 +347,8 @@ const budSum = (rows) => {
 const budPkgs = (C) => [...C.pk.keys()].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
 const budName = (p) => (ST.bud && ST.bud.names[p]) || '';
 
-// ---------------------------------------------------------------- formatting (amounts in thousands on screen)
-const bK = (v) => (Math.abs(v) < 50 ? '-' : (v / 1000).toLocaleString('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+// ---------------------------------------------------------------- formatting (full amounts on screen, owner 5.41 – as Budget and the rest of the Tool)
+const bK = (v) => (Math.abs(v) < 0.5 ? '-' : Math.round(v).toLocaleString('en-US'));
 const bQ = (v) => (Math.abs(v) < 0.005 ? '-' : v.toLocaleString('en-US', { maximumFractionDigits: Math.abs(v) >= 100 ? 0 : 2 }));
 const bP = (v) => (Math.abs(v) < 0.005 ? '-' : Math.round(100 * v) + '%');
 const bCol = (v) => (Math.abs(v) < 50 ? '' : v < 0 ? ' style="color:#B42318"' : ' style="color:#1E7B34"');
@@ -552,10 +552,10 @@ function budSummary(el, C) {
   });
   const T = budSum(all);
   el.innerHTML =
-    budHead('Budget · All PKGs', 'grouped as in your report · amounts in thousands (EGP 000) · click a PKG for its page' + bfNote(pg)) +
+    budHead('Forecast · All PKGs', 'grouped as in your report · full amounts · click a PKG for its page' + bfNote(pg)) +
     budKpi(T) +
     `<div class="bd-wrap"><table class="bd-t"><tr>${HD.map((h, i) => `<th class="${i < 2 ? 'bd-l' : ''}">${h}</th>`).join('')}</tr>${bfRow(pg, HD.length)}${body}${tot(`TOTAL direct · ${all.length} PKGs`, T, 'bd-tot')}</table></div>
-    <div class="bd-note">Actual = the register's cost coded to a PKG of the cost report (its code, or the Direct plan division code such as S03) · cost coded to other PKGs or not coded: <b>${bK(C.off)}</b> thousand – not on this page · AC = actual + add / omission + provision · EAC = AC + ETC · VAC = BAC − EAC</div>`;
+    <div class="bd-note">Actual = the register's cost coded to a PKG of the cost report (its code, or the Direct plan division code such as S03) · cost coded to other PKGs or not coded: <b>${bK(C.off)}</b> – not on this page · AC = actual + add / omission + provision · EAC = AC + ETC · VAC = BAC − EAC</div>`;
 }
 function budKpi(T) {
   const k = (l, v, c) => `<div class="bd-k"><i>${l}</i><b${c || ''}>${v}</b></div>`;
@@ -664,7 +664,7 @@ function budPkgPage(el, C, p) {
   }
   el.innerHTML =
     budNav(C, p) +
-    budHead(`${esc(p)} · ${esc(budName(p))}`, 'PKG · resource-wise · amounts in thousands (EGP 000) · yellow = you type it' + bfNote(pg)) +
+    budHead(`${esc(p)} · ${esc(budName(p))}`, 'PKG · resource-wise · full amounts · yellow = you type it' + bfNote(pg)) +
     budKpi(T) +
     `<div class="bd-wrap"><table class="bd-t bd-pkg">${head}${body}${sumRow('TOTAL ' + esc(p), T, 'bd-tot')}</table></div>
     <div class="bd-note">Budget = take-off qty × UR (Cost Analysis) · EV qty = the BOQ items' done qty (Progress) × the resource qty per item unit · Qty variance = EV qty − actual qty − add/omit qty · Grand total = actual + add/omission + provision · CV = EV − grand total · ETC = qty × rate (qty starts at the remaining resource qty, rate at the UR – type over them) · EAC = grand total + ETC · VAC = total budget − EAC · actual loss = EV qty − used qty · a <span class="bd-tag">no budget</span> line: cost coded to this PKG with a cost element that is not one of its budget resources – fix the cost element in Coding, or give it an ETC</div>`;

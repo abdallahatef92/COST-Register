@@ -1058,17 +1058,19 @@ const settle = async (pg, ms) => {
       ok('Quarters fold the months', await p8.$$eval('#th th', (x) => x.some((e) => /^Q\d-\d\d total/.test(e.textContent.trim()))));
       await p8.click('[data-pv="Months"]');
       await settle(p8, 600);
-      const [dx] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
+      const [dx] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bXpX')]);
       const fx = path.join(OUT, 'expenses.xlsx');
       await dx.saveAs(fx);
       const XL = require('xlsx'),
         wx = XL.readFile(fx),
         ax = XL.utils.sheet_to_json(wx.Sheets[wx.SheetNames[0]], { header: 1, defval: '' });
       {
-        const [dt] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
+        const [dt] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bXpX')]);
         ok(
-          'the top-bar button on a report page exports only that report',
-          /^Per_month_/.test(dt.suggestedFilename()) && /Export to Excel/.test(await p8.$eval('#bExport', (e) => e.textContent)),
+          "a report page's own button 'Export this table' exports only that report; the top bar says it is the whole register",
+          /^Per_month_/.test(dt.suggestedFilename()) &&
+            /Export this table/.test(await p8.$eval('#bXpX', (e) => e.textContent)) &&
+            /whole register/.test(await p8.$eval('#bExport', (e) => e.title)),
           dt.suggestedFilename()
         );
       }
@@ -1157,7 +1159,7 @@ const settle = async (pg, ms) => {
         await settle(p8, 600);
       }
       {
-        const [di] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
+        const [di] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bXpX')]);
         const fi = path.join(OUT, 'indirect.xlsx');
         await di.saveAs(fi);
         const ai = XL.utils.sheet_to_json(XL.readFile(fi).Sheets[XL.readFile(fi).SheetNames[0]], { header: 1, defval: '' }),
@@ -1298,7 +1300,7 @@ const settle = async (pg, ms) => {
           'Reports › PO register (its own page, no tabs)',
           await p8.evaluate(() => __ST.sub === 'reg' && __SEC() === 'reg' && document.querySelectorAll('#tb tr.it').length > 5)
         );
-        const [dr] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bExport')]);
+        const [dr] = await Promise.all([p8.waitForEvent('download', { timeout: 120000 }), p8.click('#bXpX')]);
         const frg = path.join(OUT, 'po_register.xlsx');
         await dr.saveAs(frg);
         const wr = XL.readFile(frg);
@@ -1787,7 +1789,7 @@ const settle = async (pg, ms) => {
       eq("…VAT in lines add up to the footer's VAT in", r2(g.vat), r2(g.vatIn), 1);
       ok('…grouped by kind (+ / −)', await q.evaluate(() => R.D.groups && new Set(R.rows.map((r) => r.g)).size >= 1));
       {
-        const [d] = await Promise.all([q.waitForEvent('download', { timeout: 120000 }), q.click('#bExport')]);
+        const [d] = await Promise.all([q.waitForEvent('download', { timeout: 120000 }), q.click('#bXpX, [data-adjx]')]);
         const f = path.join(OUT, 'adjustment_lines.xlsx');
         await d.saveAs(f);
         const wb = require('xlsx').readFile(f),
@@ -2274,16 +2276,16 @@ const settle = async (pg, ms) => {
       )
     );
     ok('…the bucket as its colour square', await q.$$eval('#rul .mrbk i', (x) => x.length > 50));
-    await q.click('[data-mrt="d"]');
+    await q.click('#nmod [data-mgo="rules:d"]');
     await settle(q, 300);
     ok(
       '…Document types: WA → Material, SC → Subcontractor',
       await q.$eval('#rul', (e) => /WA/.test(e.textContent) && /goods issue/.test(e.textContent))
     );
-    await q.click('[data-mrt="w"]');
+    await q.click('#nmod [data-mgo="rules:w"]');
     await settle(q, 300);
     ok('…WBS rules: one WBS per line', await q.$eval('#rul', (e) => /IN-02-1/.test(e.textContent) && /Other labour/.test(e.textContent)));
-    await q.click('[data-mrt="s"]');
+    await q.click('#nmod [data-mgo="rules:s"]');
     await settle(q, 300);
     await q.click('#rul a[data-mrt="b"]');
     await settle(q, 300);
@@ -2296,14 +2298,14 @@ const settle = async (pg, ms) => {
       await q.$eval('#drawer', (e) => e.classList.contains('open') && /CJI3 lines/.test(e.textContent))
     );
     await q.click('#dClose');
-    await q.click('[data-mrt="i"]');
+    await q.click('#nmod [data-mgo="rules:i"]');
     await settle(q, 300);
     ok(
       '…Indirect: each head filled, its cost elements underneath',
       (await q.$eval('#rul', (e) => /Personnel and Manning/.test(e.textContent) && /SF-01/.test(e.textContent))) &&
         (await q.$$eval('#rul .mrind tr.hd', (x) => x.length >= 5))
     );
-    await q.click('[data-mrt="y"]');
+    await q.click('#nmod [data-mgo="rules:y"]');
     await settle(q, 300);
     ok('…tab 3: your rules and the settings', await q.$eval('#rul', (e) => /Your rules/.test(e.textContent) && !!e.querySelector('#rAdd')));
     await c16.close();
@@ -2338,14 +2340,14 @@ const settle = async (pg, ms) => {
     );
     ok('…items coded by the list follow it (fewer on ' + pick.ce + ')', (await coded()) < n0, (await coded()) + ' vs ' + n0);
     if (await q.$('#asLater')) await q.click('#asLater'); // the first change asks for a data file
-    await q.click('[data-mrt="i"]');
+    await q.click('#nmod [data-mgo="rules:i"]');
     await settle(q, 400);
     ok('…the Indirect tab lists it as not on a cost element yet', await q.$eval('#rul .mrun', (e, g) => e.textContent.includes(g), pick.g));
     await q.selectOption(`[data-mrmv="${pick.g}"]`, pick.ce);
     await settle(q, 500);
     eq('placing it back: the items get their cost element again', await coded(), n0, 0);
     eq('…the list is the built-in one again (nothing of yours kept)', await q.evaluate(() => __ST.indgl), null);
-    await q.click('[data-mrt="g"]');
+    await q.click('#nmod [data-mgo="rules:g"]');
     await settle(q, 400);
     await q.selectOption(`[data-mrgc="${pick.g}"]`, 'SP-01');
     await settle(q, 500);
@@ -2362,7 +2364,7 @@ const settle = async (pg, ms) => {
     await settle(q, 500);
     eq('Ctrl+Z undoes it: list and items', [await q.evaluate(() => __ST.indgl), await coded()], [null, n0]);
     // a bucket changed in the GL list: kept as your rule (GL number → bucket); its lines wait for the next build
-    await q.click('[data-mrt="g"]');
+    await q.click('#nmod [data-mgo="rules:g"]');
     await settle(q, 400);
     await q.selectOption(`[data-mrgb="${pick.g}"]`, 'Other direct cost');
     await settle(q, 500);
@@ -2379,7 +2381,7 @@ const settle = async (pg, ms) => {
     await q.selectOption(`[data-mrgb="${pick.g}"]`, back);
     await settle(q, 500);
     ok('…back to the built-in bucket: your rule is gone', await q.evaluate((g) => !__ST.rules.some((r) => r.ce === g), pick.g), back);
-    await q.click('[data-mrt="d"]');
+    await q.click('#nmod [data-mgo="rules:d"]');
     await settle(q, 400);
     const dt = await q.$eval('#rul [data-mrdb]', (e) => e.dataset.mrdb);
     await q.selectOption(`[data-mrdb="${dt}"]`, 'G&A');
@@ -2393,7 +2395,7 @@ const settle = async (pg, ms) => {
     await q.selectOption(`[data-mrdb="${dt}"]`, '');
     await settle(q, 500);
     ok('…the first choice brings back the built-in rule', await q.evaluate((t) => !__ST.rules.some((r) => r.type === t), dt));
-    await q.click('[data-mrt="w"]');
+    await q.click('#nmod [data-mgo="rules:w"]');
     await settle(q, 400);
     const wb = await q.$eval('#rul select[data-mrwb][data-f="bucket"]', (e) => e.dataset.mrwb);
     await q.selectOption(`select[data-mrwb="${wb}"][data-f="bucket"]`, 'Labor');
@@ -2937,7 +2939,7 @@ const settle = async (pg, ms) => {
     const { ctx: c21, p: q } = await open(APP);
     await navClick(q, '#bRules');
     await settle(q, 300);
-    await q.click('#rul [data-mrt="w"]');
+    await q.click('#nmod [data-mgo="rules:w"]');
     await settle(q, 400);
     // a WBS with lines in more than one item, one bucket: make a WBS rule on it (its bucket as today, so nothing moves at the next build)
     const W = await q.evaluate(() => {
@@ -3347,7 +3349,7 @@ const settle = async (pg, ms) => {
     await settle(q, 400);
     ok(
       'Mapping › WBS rules opens the WBS rules tab',
-      await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#rul [data-mrt="w"].on'))
+      await q.evaluate(() => __ST.tab === 'rules' && !!document.querySelector('#nmod [data-mgo="rules:w"].on'))
     );
     // Coding: the buckets on the left (not as tabs on top), each with what is left to code
     await q.click('#mods [data-mod="cod"]');

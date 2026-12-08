@@ -222,7 +222,7 @@ function adjDef() {
   // the KPI cards: CJI3 + each kind = To date + Pending (every counted line, so it ties to the footer)
   const sm = adjSum();
   const chips = `<span class="seg"><button data-adjall="0" class="${ST.adjAll ? '' : 'on'}">Counted</button><button data-adjall="1" class="${ST.adjAll ? 'on' : ''}">+ not added</button></span>
-    <button data-adjx class="hp" title="A summary sheet, then one sheet per kind with every line (counted or not)">⇩ Export to Excel</button>`;
+    <button data-adjx class="hp" title="A summary sheet, then one sheet per kind with every line (counted or not)">⇩ Export this page</button>`;
   return {
     cols,
     rows: rows.filter((r) => !ST.adjK0 || r.g === ST.adjK0),

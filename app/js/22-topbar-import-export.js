@@ -300,17 +300,9 @@ $('bSave').onclick = () => {
   toast("Codes saved to a file – keep it with this month's files");
 };
 // ---- light Excel report (values, formatted)
-// on a report page (Expenses 1–3, PO register) the top-bar button exports only that report; elsewhere the full register
-const isReportPage = () =>
-  ST.tab === 'xpm' || ST.tab === 'own' || ST.tab === 'adjl' || ST.tab === 'uns' || (ST.tab === 'sub' && ST.sub === 'reg');
-$('bExport').onclick = async (ev) => {
-  if (isReportPage() && !(ev && ev.shiftKey)) {
-    const b = $('bXpX');
-    if (b) {
-      b.click();
-      return;
-    }
-  }
+// the full register, from any page; a report page's own table: its 'Export this table' button (#bXpX)
+$('bExport').onclick = async () => {
+  // the top bar always exports the whole register (owner 5.41); a page's own table has its 'Export this table' button
   try {
     localStorage.setItem(JOBK(), ST.cut); // Monthly job › step 5: the report of this cut was exported
   } catch (e) {
