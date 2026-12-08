@@ -1050,3 +1050,4 @@ body:has(#mjob:not([hidden])) .pkask{right:536px} body:has(#gloss:not([hidden]))
 .codm #tools{flex-wrap:wrap;overflow-x:visible;row-gap:8px}
 /* 5.41: Checks · Data log on one page */
 #chk #dlog{padding:0} .chkbr{display:flex;gap:10px;align-items:center;margin:4px 0 18px;font-size:13.5px} .chkbr .lk{font-weight:600} .chkdlh{margin:8px 0 10px;font-size:17px;color:#14254A} .chkdlh .help{font-size:12.5px;font-weight:400;margin-left:8px}
+.chkjump{margin:0 0 12px;font-size:13px;color:#4B5563} .chkjump .lk{font-weight:600}

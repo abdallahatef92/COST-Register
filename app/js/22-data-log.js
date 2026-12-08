@@ -535,14 +535,18 @@ globalThis.__DL = { fill: dbFillLines, save: dbSave, render: renderDlog, data: D
 
 // Checks · Data log on one page (owner 5.41): the checks, the Bridge to CJI3 link, then every file read (the Data log)
 const DLEL = $('dlog');
-let CHKLAST = '';
 function renderChkLog() {
+  const keep = globalThis.__chkLast ? $('chk').scrollTop : 0; // a redraw keeps where you are on the page
   renderChecks();
   const c = $('chk');
+  c.insertAdjacentHTML(
+    'afterbegin',
+    `<div class="chkjump">On this page: <a class="lk" data-chkto="top">Checks</a>${SUBI >= 0 ? ' · <a class="lk" data-chkto="br">Bridge to CJI3</a>' : ''} · <a class="lk" data-chkto="chkdl">Data log</a></div>`
+  );
   if (SUBI >= 0)
     c.insertAdjacentHTML(
       'beforeend',
-      '<div class="chkbr"><a class="lk" data-chkgo="sub:bridge" role="button" tabindex="0">Bridge to CJI3 ›</a><span class="help">subcontractor invoices (ZSCPRG01) against CJI3, invoice by invoice</span></div>'
+      '<div class="chkbr" id="chkbr"><a class="lk" data-chkgo="sub:bridge" role="button" tabindex="0">Bridge to CJI3 ›</a><span class="help">subcontractor invoices (ZSCPRG01) against CJI3, invoice by invoice</span></div>'
     );
   c.insertAdjacentHTML(
     'beforeend',
@@ -551,10 +555,19 @@ function renderChkLog() {
   DLEL.classList.remove('dash');
   c.appendChild(DLEL);
   renderDlog();
-  if (ST.tab === 'dlog' && CHKLAST !== 'dlog') requestAnimationFrame(() => $('chkdl') && $('chkdl').scrollIntoView({ block: 'start' }));
-  CHKLAST = ST.tab;
+  // opened as the Data log (Settings › Data log): the page scrolls to it, once per visit
+  if (ST.tab === 'dlog' && globalThis.__chkLast !== 'dlog')
+    requestAnimationFrame(() => $('chkdl') && $('chkdl').scrollIntoView({ block: 'start' }));
+  else if (keep) c.scrollTop = keep;
+  globalThis.__chkLast = ST.tab;
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-chkgo]');
   if (a) modGo(a.dataset.chkgo);
+  const t = e.target.closest('[data-chkto]');
+  if (t) {
+    const k = t.dataset.chkto;
+    if (k === 'top') $('chk').scrollTop = 0;
+    else if ($(k === 'br' ? 'chkbr' : k)) $(k === 'br' ? 'chkbr' : k).scrollIntoView({ block: 'start' });
+  }
 });

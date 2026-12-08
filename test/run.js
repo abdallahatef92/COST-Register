@@ -3286,6 +3286,45 @@ const settle = async (pg, ms) => {
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.querySelector('.ml').textContent.trim())),
       ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoices', 'Mapping']
     );
+    // owner 5.41: the Data menu has 3 items; Checks · Data log is one page; Settings › Data log opens it at the log
+    {
+      await q.click('#mods [data-mod="data"]');
+      await settle(q, 500);
+      eq(
+        'Data menu: SAP reports · Checks · Data log · Data explorer',
+        await q.$$eval('#nmod [data-mgo] .tx', (x) => x.map((e) => e.textContent.trim())),
+        ['SAP reports', 'Checks · Data log', 'Data explorer']
+      );
+      await q.click('#nmod [data-mgo="chk"]');
+      await settle(q, 500);
+      ok(
+        '…Checks · Data log: the checks, the jump links and the Data log on one page',
+        await q.evaluate(
+          () =>
+            !!document.querySelector('#chk .chkjump') &&
+            !!document.querySelector('#chk #chkdl') &&
+            !!document.querySelector('#chk #dlog .dlcard')
+        )
+      );
+      await q.click('#hSet');
+      await settle(q, 500);
+      ok('…Settings has Your changes', !!(await q.$('#bYlog')));
+      await q.click('#bDlog');
+      await settle(q, 1500);
+      ok(
+        '…Settings › Data log opens the page with the Data log heading on screen',
+        await q.evaluate(() => {
+          const t = document.getElementById('chkdl').getBoundingClientRect().top;
+          return __ST.tab === 'dlog' && t >= 0 && t < innerHeight - 100;
+        })
+      );
+      await q.keyboard.press('Escape');
+      await settle(q, 400);
+      await q.click('#mods [data-mod="data"]');
+      await settle(q, 300);
+      await q.click('#nmod [data-mgo="sec:chk"]'); // back to SAP reports, as the checks below expect
+      await settle(q, 300);
+    }
     // 5.39: the status legend on every module, the glossary from "?" and from the PKG ⓘ
     ok(
       'the status legend at the foot of the menu (✓ · number · !)',

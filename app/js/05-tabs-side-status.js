@@ -214,7 +214,7 @@ const PGNAME = {
 };
 // what each page is for, in one line (the page header)
 const PGLINE = {
-  chk: 'every check that the register ties to CJI3',
+  chk: 'the checks that the register ties to CJI3, the bridge and the data log',
   cod: 'give the new items their PKG, MNL and cost element – the largest cost first',
   adj: 'what is not in CJI3 yet – add it to the cost or not',
   bud: 'the budget from your cost report · progress per BOQ item',
@@ -1326,6 +1326,7 @@ function render() {
   renderStatus();
   renderSide();
   modTidy();
+  if (ST.tab !== 'chk' && ST.tab !== 'dlog') globalThis.__chkLast = ''; // the next Data log visit scrolls to it again
   if (isOv) renderSov();
   else if (isPk) renderPkg();
   else if (ST.tab === 'sum') renderSummary();
