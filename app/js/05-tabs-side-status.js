@@ -262,11 +262,9 @@ function renderProg() {
   let fig = '';
   // the cost not on a cost-report PKG (owner, 5.39): the ✓ of Budget / Forecast says nothing about it, so the page shows it
   const gapK = (C) =>
-    kp(
-      '<span title="cost coded to a PKG that is not in the cost report, or not coded yet – fix it in Coding">Outside the cost report</span>',
-      Math.abs(C.off) < 0.5 ? '0 ✓' : fmtM(C.off) + ' ⚠',
-      Math.abs(C.off) < 0.5 ? 'g' : 'w'
-    );
+    Math.abs(C.off) < 0.5
+      ? kp('Outside the cost report', '0 ✓', 'g')
+      : `<div><span>Outside the cost report</span><a class="kpl w" data-outbud="go" role="button" tabindex="0" title="Cost coded to a PKG that is not in the cost report, or not coded yet – click to open these items in Coding">${fmtM(C.off)} ⚠ ›</a></div>`;
   if (sec === 'chk') {
     const b0 = DBF.db ? dbBuilds()[0] : null;
     fig =

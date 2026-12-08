@@ -377,4 +377,14 @@ document.addEventListener('change', (e) => {
   render();
   $('wrap').scrollTop = 0;
 });
+// Budget / Forecast › Outside the cost report: Coding › All buckets with only those items (5.41); ✕ shows every item again
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-outbud]');
+  if (!b) return;
+  ST.outBud = b.dataset.outbud === 'go';
+  if (ST.outBud) {
+    CURMOD = 'cod';
+    modGo('bk:-1');
+  } else render();
+});
 globalThis.__MOD = { now: () => modNow().k, go: modGo, MODS }; // for the checks (test/run.js)

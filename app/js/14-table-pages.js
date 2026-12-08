@@ -188,7 +188,9 @@ function codAllDef() {
       all: all.length,
     };
   pinSync();
-  const list = ST.next ? inc.filter((it) => statusOf(it) !== 'Coded' || pinIt(it)) : all,
+  // from Budget / Forecast › Outside the cost report (owner, 5.41): the items whose cost is on no PKG of the cost report
+  const out = ST.outBud && ST.bud ? inc.filter((it) => Math.abs(it.td) >= 0.5 && !budPkgOf(it.pkg)) : null;
+  const list = out || (ST.next ? inc.filter((it) => statusOf(it) !== 'Coded' || pinIt(it)) : all),
     gt = new Map();
   list.forEach((it) => gt.set(it.bi, (gt.get(it.bi) || 0) + Math.abs(it.td)));
   const rows = list
@@ -261,7 +263,9 @@ function codAllDef() {
     status: true,
     groups: true,
     cm,
-    extraTools: '',
+    extraTools: out
+      ? `<span class="outchip" title="Items coded to a PKG that is not in the cost report, or not coded yet – give them a PKG of the cost report">Outside the cost report · ${out.length.toLocaleString('en-US')} item${out.length === 1 ? '' : 's'} · ${fmtM(out.reduce((s, it) => s + it.td, 0))} <button data-outbud="x" aria-label="Show every item again">✕</button></span>`
+      : '',
     gSpanK: 'ce',
     gCells: (g, rs) => ({ td: fmt(rs.reduce((x, r) => x + r.it.td, 0)) }),
     gLabel: (g, rs) =>

@@ -2149,6 +2149,23 @@ const settle = async (pg, ms) => {
     );
     await q.locator('#bud input[data-bsr]').fill('');
     await settle(q, 600);
+    // 'Outside the cost report' opens those items in Coding; the ✕ shows every item again
+    {
+      const off = await q.evaluate(() => Math.round(__BUD.calc().off));
+      const a = await q.$('[data-outbud="go"]');
+      if (a && Math.abs(off) >= 1) {
+        await a.click();
+        await settle(q, 600);
+        eq(
+          'Outside the cost report: Coding opens with the chip, To code / Coded / All not lit',
+          await q.evaluate(() => [!!document.querySelector('.outchip'), document.querySelectorAll('[data-cm].on').length]),
+          [true, 0]
+        );
+        await q.$eval('[data-outbud="x"]', (b) => b.click());
+        await settle(q, 400);
+        eq('…the ✕ clears the filter', await q.evaluate(() => !!document.querySelector('.outchip')), false);
+      }
+    }
     eq(
       'Coding pick list: the division code T91 is a budget PKG (TST-01, named); its MAT resources = M-100, its SUB resources = S-50',
       await q.evaluate(() => {

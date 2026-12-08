@@ -677,7 +677,9 @@ function renderTable() {
         ['coded', 'Coded'],
         ['all', 'All'],
       ]
-        .map(([k, l]) => `<button data-cm="${k}" class="${cur === k ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`)
+        .map(
+          ([k, l]) => `<button data-cm="${k}" class="${cur === k && !(ST.outBud && ST.bud) ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`
+        )
         .join('')}</span>
       ${nNew ? `<button class="chip new ${S0.st === 'New' ? 'on' : ''}" data-st="New" title="Items that first appear this month – code them first">New this month · ${nNew}</button>` : ''} ${D.extraTools || ''}<span class="sp"></span>
       <input type="search" id="q" placeholder="Search…  ( / )" value="${esc(S0.q)}"> <button id="bClr" class="clr">✕ Clear filters</button> <button id="bCols" title="Show or hide columns">Columns ▾</button><button id="bFit" title="Fit every column to its content (drops the widths you dragged)">↔ Fit</button> <span class="help" id="cnt"></span>`;
@@ -1238,6 +1240,7 @@ document.addEventListener('click', (e) => {
   if (!b) return;
   const m = b.dataset.cm;
   if (ST.tab === 'cod') {
+    ST.outBud = false; // To code · Coded · All: every item again
     ST.next = m === 'todo';
     if (!ST.next) vs().st = m === 'coded' ? 'Coded' : 'All';
   } else vs().st = m === 'todo' ? 'Not coded' : m === 'coded' ? 'Coded' : 'All';

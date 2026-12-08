@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.401",
+    "n": [
+      "Budget and Forecast: click the 'Outside the cost report' figure to open those items in Coding",
+      "In Coding the chip 'Outside the cost report' shows the count and total; its ✕ shows every item again"
+    ]
+  },
+  {
     "v": "5.40",
     "n": [
       "Budget and Forecast show 'Outside the cost report': the cost coded to a PKG not in the cost report, or not coded yet – the ✓ in the top bar does not cover it",
