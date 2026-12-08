@@ -1889,6 +1889,12 @@ function unsDef() {
       )
     )
   );
+  // the page opens as the owner's picture (5.421): every month open, each type of works / bucket in it folded under +
+  const seen = S0.mSeen || (S0.mSeen = new Set());
+  rows.forEach((r) => {
+    const m = T.nodes.get(r.g).tk;
+    if (!seen.has(m)) seen.add(m), S0.fold.add('M:' + m);
+  });
   const ckL = {
     y: 'Added – click to leave it out',
     p: 'Partly added – click to add all of it',

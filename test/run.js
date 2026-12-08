@@ -2500,6 +2500,22 @@ const settle = async (pg, ms) => {
       if (await q.$('#side [data-gt="uns"][data-uv="o"]')) {
         await q.$eval('#side [data-gt="uns"][data-uv="o"]', (x) => x.click());
         await settle(q, 500);
+        ok(
+          "Orders not settled opens as the owner's picture: every month open, each bucket folded under +",
+          await q.evaluate(() => {
+            const m = [...document.querySelectorAll('tr.grp.mid .tg')].map((x) => x.textContent),
+              f = [...document.querySelectorAll('tr.grp:not(.sub):not(.mid) .tg')].map((x) => x.textContent);
+            return (
+              m.length > 0 &&
+              m.every((x) => x === '+') &&
+              f.length > 0 &&
+              f.every((x) => x === '−') &&
+              !document.querySelector('tr.grp.sub')
+            );
+          })
+        );
+        await q.evaluate(() => document.getElementById('bOpen').click()); // 5.421: the page opens with the buckets folded
+        await settle(q, 300);
         await q.evaluate(() => document.getElementById('uNone').click());
         await settle(q, 400);
         // the pivot (v5.28: month › order › line): tick one order of the first month – only its lines are added
@@ -2566,6 +2582,8 @@ const settle = async (pg, ms) => {
             if (x) x.click();
           });
           await settle(q, 400);
+          await q.evaluate(() => document.getElementById('bOpen') && document.getElementById('bOpen').click()); // 5.421: types of works folded at first
+          await settle(q, 300);
           if (await q.evaluate(() => __ST.unsView === 'c' && R.unsMk.c.size > 0 && !!document.getElementById('uCut'))) {
             await q.evaluate(() => document.getElementById('uCut').click());
             await settle(q, 500);

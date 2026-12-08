@@ -914,7 +914,7 @@ function renderTable() {
           if (m !== lastM) {
             lastM = m;
             const mrs = rows.filter((r) => D.mid(r.g) === m),
-              fm = S0.fold.has('M:' + m),
+              fm = S0.fold.has('M:' + m) && !S0.q.trim(), // a search opens the folded rows so its hits show (5.421)
               cells = D.gCells(m, mrs),
               span = D.mSpanK ? spanK(D.mSpanK) : spanOf(),
               lab = D.mLabel(m, mrs),
@@ -927,7 +927,7 @@ function renderTable() {
                   .join('')}</tr>`
             );
           }
-          if (S0.fold.has('M:' + m)) continue;
+          if (S0.fold.has('M:' + m) && !S0.q.trim()) continue;
         }
         const folded = S0.fold.has(g),
           gc = D.pkgColor ? D.pkgColor(g) : D.gColor ? D.gColor(g) : grpCol(g);
