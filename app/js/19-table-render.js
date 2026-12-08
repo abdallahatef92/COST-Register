@@ -929,7 +929,7 @@ function renderTable() {
           }
           if (S0.fold.has('M:' + m) && !S0.q.trim()) continue;
         }
-        const folded = S0.fold.has(g),
+        const folded = S0.fold.has(g) && !(D.mid && S0.q.trim()), // on the month › type pages a search opens every row (5.421)
           gc = D.pkgColor ? D.pkgColor(g) : D.gColor ? D.gColor(g) : grpCol(g);
         if (D.gCells) {
           const cells = D.gCells(g, rs),
@@ -1400,6 +1400,7 @@ $('tools').addEventListener('click', (e) => {
   }
   if (t.id === 'bFold') {
     R.rows.forEach((r) => S0.fold.add(r.g));
+    if (R.D && R.D.mid) R.D.rows.forEach((r) => S0.fold.add('M:' + R.D.mid(r.g))); // back to the opening view: types / buckets folded (5.421)
     render();
   }
   if (t.id === 'bOpen') {

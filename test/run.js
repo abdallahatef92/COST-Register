@@ -2514,6 +2514,19 @@ const settle = async (pg, ms) => {
             );
           })
         );
+        await q.fill('#q', await q.evaluate(() => String(R.D.rows[0].n.desc || R.D.rows[0].o.label).slice(0, 12)));
+        await settle(q, 500);
+        const srOpen = await q.evaluate(
+          () =>
+            document.querySelectorAll('#tb tr:not(.grp)').length > 1 &&
+            [...document.querySelectorAll('tr.grp.mid .tg')].every((x) => x.textContent !== '+')
+        );
+        await q.fill('#q', '');
+        await settle(q, 400);
+        ok(
+          '…a search opens the folded rows: the lines it finds show; clearing it folds them back',
+          srOpen && (await q.evaluate(() => [...document.querySelectorAll('tr.grp.mid .tg')].every((x) => x.textContent === '+')))
+        );
         await q.evaluate(() => document.getElementById('bOpen').click()); // 5.421: the page opens with the buckets folded
         await settle(q, 300);
         await q.evaluate(() => document.getElementById('uNone').click());
