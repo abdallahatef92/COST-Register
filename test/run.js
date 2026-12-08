@@ -1772,7 +1772,7 @@ const settle = async (pg, ms) => {
         sum: R.rows.filter((r) => r.on).reduce((t, r) => t + r.a, 0),
         want: R.toDate + R.pend - __D.N * 0 - 0,
         cost: 0,
-        vat: R.rows.filter((r) => r.g === 'VAT in').reduce((t, r) => t + r.a, 0),
+        vat: R.rows.filter((r) => r.k === 'VAT in').reduce((t, r) => t + r.a, 0),
         vatIn: R.vatIn,
         ties: /✓ ties/.test(document.getElementById('bkbar').textContent), // the To date card (5.28)
         cards: [...document.querySelectorAll('#bkbar .akc[data-adjk]')].length,
@@ -1787,7 +1787,17 @@ const settle = async (pg, ms) => {
         JSON.stringify(g)
       );
       eq("…VAT in lines add up to the footer's VAT in", r2(g.vat), r2(g.vatIn), 1);
-      ok('…grouped by kind (+ / −)', await q.evaluate(() => R.D.groups && new Set(R.rows.map((r) => r.g)).size >= 1));
+      ok(
+        '…grouped by month (dark row) then kind, the kind named once on its row; it opens with the kinds folded',
+        await q.evaluate(
+          () =>
+            R.D.groups &&
+            !!R.D.fam &&
+            R.rows.every((r) => r.g.endsWith('|' + r.k)) &&
+            !R.D.cols.some((c) => c.k === 'kind') &&
+            [...document.querySelectorAll('tr.grp.sub .tg')].every((x) => x.textContent === '+')
+        )
+      );
       {
         const [d] = await Promise.all([q.waitForEvent('download', { timeout: 120000 }), q.click('#bXpX, [data-adjx]')]);
         const f = path.join(OUT, 'adjustment_lines.xlsx');
@@ -1814,7 +1824,7 @@ const settle = async (pg, ms) => {
         await settle(q, 700);
         ok(
           'footer › VAT in opens Adjustment lines, only VAT in',
-          await q.evaluate(() => __ST.tab === 'adjl' && R.rows.length > 0 && R.rows.every((r) => r.g === 'VAT in'))
+          await q.evaluate(() => __ST.tab === 'adjl' && R.rows.length > 0 && R.rows.every((r) => r.k === 'VAT in'))
         );
       }
       await q.click('#sbar [data-sgo="xl"]');

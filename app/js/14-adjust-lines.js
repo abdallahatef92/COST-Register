@@ -2,7 +2,7 @@
 // Like CJI3, one row per line: every amount in the register that is not a plain CJI3 line – what is added (ZINTC1 orders and
 // pending subcontractor invoices not in CJI3 yet, owner material, VAT in) and what is taken out (client deductions, excluded,
 // depreciation out), each in its month. CJI3 + added − taken out = To date + Pending: a KPI card per kind on top (a click filters),
-// the lines grouped by kind under dark rows, and an Excel file with a summary sheet and a sheet per kind (owner, 5.28).
+// the lines grouped by month (dark rows) and kind, and an Excel file with a summary sheet and a sheet per kind (owner, 5.28).
 const ADJORD = [ADJK.ord, ADJK.cert, ADJK.own, ADJK.vat, ADJK.cd, ADJK.exc, ADJK.dep],
   ADJPL = {
     [ADJK.ord]: 'Orders not settled',
@@ -13,7 +13,7 @@ const ADJORD = [ADJK.ord, ADJK.cert, ADJK.own, ADJK.vat, ADJK.cd, ADJK.exc, ADJK
     [ADJK.exc]: 'Excluded',
     [ADJK.dep]: 'Depreciation out',
   },
-  ADJCLS = { [ADJK.vat]: 'vt', [ADJK.own]: 'ow', [ADJK.ord]: 'un', [ADJK.cert]: 'un', [ADJK.exc]: 'ex', [ADJK.dep]: 'ex', [ADJK.cd]: 'cd' };
+  ADJCLS = { [ADJK.vat]: 'vt', [ADJK.own]: 'ow', [ADJK.ord]: 'un', [ADJK.cert]: 'ci', [ADJK.exc]: 'ex', [ADJK.dep]: 'dp', [ADJK.cd]: 'cd' };
 const ADJOUT = new Set([ADJK.exc, ADJK.dep, ADJK.cd]);
 function adjRows(every) {
   const out = [],
@@ -129,19 +129,30 @@ function adjCards(s) {
   return `<div class="akr"><div class="akc cj"><small>CJI3</small><b>${fmt(META.cost)}</b><i>the SAP actual cost</i></div>${kc}<div class="akc td"><small>= To date${Math.abs(R.pend) >= 0.5 ? ' + Pending' : ''}</small><b>${fmt(s.to)}</b><i class="${s.ok ? 'pos' : 'neg'}">${s.ok ? '✓ ties to CJI3' : '✗ off by ' + fmt2(s.diff)}</i></div></div>`;
 }
 function adjDef() {
-  const rows = adjRows().sort(
-    (x, y) => ADJORD.indexOf(x.g) - ADJORD.indexOf(y.g) || (adjDate(x) < adjDate(y) ? -1 : adjDate(x) > adjDate(y) ? 1 : 0)
+  // owner, 5.43: the month on top (as Orders not settled / Pending subcontractor invoices), each kind under it in its own
+  // colour – the kind is named once, on its row, not on every line
+  const pIx = (r) => (r.rv !== undefined ? PER.indexOf(adjPer(r)) : R.per[r.i]),
+    kLab = (k, rs) => {
+      const nx = rs.filter((r) => !r.on).length,
+        n = rs.length - nx;
+      return `<span class="srct ${ADJCLS[k]}">${esc(ADJPL[k] || k)}</span><span class="gm">${n ? plural(n, 'line') + (ADJOUT.has(k) ? ' · taken out of the cost' : ' · added to the cost') : ''}${nx ? (n ? ' · ' : '') + plural(nx, 'line') + ' not added yet' : ''}</span>`;
+    };
+  const rows = adjRows();
+  rows.forEach((r) => {
+    r.k = r.g;
+    r.p = pIx(r);
+    r.g = PER[r.p] + '|' + r.k;
+  });
+  rows.sort(
+    (x, y) => x.p - y.p || ADJORD.indexOf(x.k) - ADJORD.indexOf(y.k) || (adjDate(x) < adjDate(y) ? -1 : adjDate(x) > adjDate(y) ? 1 : 0)
   );
+  // the page opens with the months open and each kind folded under + (as Orders / invoices, 5.421); a row you open stays open
+  const S0 = vs(),
+    seen = S0.gSeen || (S0.gSeen = new Set());
+  rows.forEach((r) => {
+    if (!seen.has(r.g)) seen.add(r.g), S0.fold.add(r.g);
+  });
   const cols = [
-    {
-      k: 'kind',
-      l: 'Adjustment',
-      w: 150,
-      noShrink: 1,
-      fz: 1,
-      v: (r) => r.g,
-      h: (r) => `<td><span class="srct ${ADJCLS[r.g]}">${esc(r.g)}</span></td>`,
-    },
     { k: 'per', l: 'Period', w: 72, v: adjPer, h: (r) => `<td><b>${adjPer(r)}</b></td>` },
     { k: 'date', l: 'Posting date', w: 96, v: adjDate, h: (r) => `<td>${adjDate(r)}</td>` },
     {
@@ -225,9 +236,11 @@ function adjDef() {
     <button data-adjx class="hp" title="A summary sheet, then one sheet per kind with every line (counted or not)">⇩ Export this page</button>`;
   return {
     cols,
-    rows: rows.filter((r) => !ST.adjK0 || r.g === ST.adjK0),
+    rows: rows.filter((r) => !ST.adjK0 || r.k === ST.adjK0),
     groups: true,
-    darkGroups: true,
+    fam: (g) => g.split('|')[0],
+    darkFam: true,
+    fLabel: (f, rs) => `<b>${esc(f)}</b><span class="gm">${plural(rs.length, 'line')}</span>`,
     chips: () => adjCards(sm),
     sel: false,
     status: false,
@@ -235,11 +248,7 @@ function adjDef() {
     gCells: (g, rs) => foot(rs),
     gSpanK: 'auto',
     rowCls: (r) => (r.on ? '' : 'exc uns'), // not added yet: grey italics, as on Data adjustment
-    gLabel: (g, rs) => {
-      const nx = rs.filter((r) => !r.on).length,
-        n = rs.length - nx;
-      return `<span class="srct ${ADJCLS[g]}">${esc(ADJPL[g] || g)}</span><span class="gm">${n ? plural(n, 'line') + (ADJOUT.has(g) ? ' · taken out of the cost' : ' · added to the cost') : ''}${nx ? (n ? ' · ' : '') + plural(nx, 'line') + ' not added yet' : ''}</span>`;
-    },
+    gLabel: (g, rs) => kLab(g.split('|')[1], rs),
     rpt: {
       title: '<b class="xpt">Adjustment lines</b>',
       tools: chips,
