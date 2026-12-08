@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.423",
+    "n": [
+      "Coding: Enter on a suggestion shows both codes at once – the box you were in no longer looks empty",
+      "Picking a cost element from the list on a row without a PKG shows the code, not the letters you typed to find it"
+    ]
+  },
+  {
     "v": "5.422",
     "n": [
       "Adjustment lines are grouped by month like Orders not settled and Pending subcontractor invoices: the month on top, each kind under it",

@@ -1063,7 +1063,7 @@ function renderVirtual() {
   // a redraw keeps the code box you are in (and what you typed), else your typing would go nowhere
   const ae = document.activeElement,
     keep =
-      ae && ae.matches && ae.matches('#tb input[data-f]') && ae.closest('tr.it')
+      !globalThis.__codeSet && ae && ae.matches && ae.matches('#tb input[data-f]') && ae.closest('tr.it')
         ? { k: ae.closest('tr.it').dataset.k, f: ae.dataset.f, v: ae.value, s: ae.selectionStart, e: ae.selectionEnd }
         : null;
   let html = `<tr class="sp" style="height:${a * VROW}px"><td colspan="${nc}" style="border:0;padding:0;height:${a * VROW}px"></td></tr>`;
@@ -1071,6 +1071,7 @@ function renderVirtual() {
   $('tb').innerHTML =
     html +
     `<tr class="sp" style="height:${(d.length - z) * VROW}px"><td colspan="${nc}" style="border:0;padding:0;height:${(d.length - z) * VROW}px"></td></tr>`;
+  globalThis.__codeSet = false; // a code was just saved from the box (Enter on a suggestion, a pick from the list): show it (5.423)
   if (keep) {
     const n = $('tb').querySelector(`tr.it[data-k="${keep.k}"] input[data-f="${keep.f}"]`);
     if (n) {
@@ -1234,6 +1235,7 @@ $('tb').addEventListener('keydown', (e) => {
     const ch = [];
     if (!r.it.pkg && s.pkg) ch.push({ t: 'item', bi: r.it.bi, ii: r.it.ii, f: 'pkg', v: s.pkg });
     if (!r.it.ce && s.ce) ch.push({ t: 'item', bi: r.it.bi, ii: r.it.ii, f: 'ce', v: s.ce });
+    globalThis.__codeSet = true;
     change(ch, 'Suggested codes accepted · ' + itemCode(r.it));
     goTo(k + 1);
     return;

@@ -581,6 +581,13 @@ const settle = async (pg, ms) => {
           return it.pkg === 'T05' && it.ce === 'TCE';
         }, ks)
       );
+      ok(
+        '…and the row shows both codes at once – the box you pressed Enter in is not left empty (5.423)',
+        await p5.evaluate((k) => {
+          const tr = document.querySelector(`#tb tr.it[data-k="${k}"]`);
+          return !tr || (tr.querySelector('input[data-f="pkg"]').value === 'T05' && tr.querySelector('input[data-f="ce"]').value === 'TCE');
+        }, ks)
+      );
       const ins = await p5.$$('#tb input[data-f="pkg"]');
       await ins[0].fill('T06');
       await ins[0].press('Tab');

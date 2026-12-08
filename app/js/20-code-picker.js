@@ -113,7 +113,8 @@ function pklTake(x) {
     ix = [...document.querySelectorAll(`#tb input[data-f="${f}"]`)].indexOf(t);
   pklHide();
   const noPkg = r && x.p && !(r.i !== undefined ? (lnO(r.i) && lnO(r.i).pkg !== undefined ? lnO(r.i).pkg : r.it.pkg) : r.it.pkg);
-  if (noPkg)
+  if (noPkg) {
+    globalThis.__codeSet = true; // the box keeps the code, not the letters typed to find it (5.423)
     change(
       r.i !== undefined
         ? [lineCh(r.i, 'pkg', x.p), lineCh(r.i, 'ce', x.c)]
@@ -123,7 +124,7 @@ function pklTake(x) {
           ],
       'PKG ' + x.p + ' · cost element ' + x.c + ' · ' + itemCode(r.it)
     );
-  else {
+  } else {
     t.value = x.c;
     t.dispatchEvent(new Event('change', { bubbles: true }));
   }
