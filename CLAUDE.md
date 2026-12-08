@@ -17,7 +17,7 @@
 ## Standing rules
 - Show a PNG mock-up and ask before any design change.
 - Before building a design change, quote the request back in one line ("you want X, kept Y — correct?") when the words can be read two ways.
-- Every design edit gets a reviewer pass before it is shown: an agent acting as a senior UI/UX reviewer checks the change against the owner's comment and good practice; its findings go in the report.
+- Every design edit gets a reviewer pass before it is shown: an agent acting as a senior UI/UX reviewer checks the change against the owner's comment and good practice; its findings go in the report. The reviewer checks against `test/ui-checklist.md` and gives its critique score (cognitive load, the 10 heuristics) in the report.
 - Every edit gets a workflow-tester pass before it is shown: an agent (Sonnet) walks the monthly job end to end as the new user, with knowledge-management eyes (findability, one name per thing, help where it is needed, a trail and a hand-over), re-runs its re-test checklist and suggests requirements; its findings go in the report.
 - Ask questions as multiple choice.
 - Follow the owner's files and concepts; keep it simple and consistent.
@@ -32,4 +32,5 @@
 A full UI / user-experience review, as a senior UI manager with SAP PS/CO and cost-control knowledge who opens the tool for the first time.
 - Walk every feature in order: start page (empty), open a data file, the 4 month-close steps and every tab, every report, Settings, the ⋯ More menu, export, undo/redo, search and filters, the drawer, folding the menu, a smaller screen.
 - Measure on every screen: JavaScript errors, sideways overflow, cut-off text, buttons without a name, small click targets, time to show.
+- Check every screen against `test/ui-checklist.md` and give the critique score per screen.
 - Report: what works, findings ranked (blocker · major · minor · polish) with the screen, what a cost controller expects instead, and a screenshot; then the owner's decisions as multiple choice. Findings only – nothing is changed without the owner.
