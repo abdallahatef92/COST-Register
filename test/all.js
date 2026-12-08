@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 'use strict';
-// npm test: builds the Tool once, then checks both projects (SUTH and SBAY) at the same time.
-//   node test/all.js [--quick] [--only 7e,8]   (the options go on to test/run.js)
+// npm test: builds the Tool once, then checks SBAY (owner 5.41: SBAY only). --both adds SUTH, run at the same time.
+//   node test/all.js [--both] [--quick] [--only 7e,8]   (the other options go on to test/run.js)
 const { spawn, execFileSync } = require('child_process'),
   path = require('path');
 const ROOT = path.join(__dirname, '..'),
-  pass = process.argv.slice(2),
+  BOTH = process.argv.includes('--both'),
+  pass = process.argv.slice(2).filter((a) => a !== '--both'),
   t0 = Date.now();
 // the code stays formatted (one statement per line – a comment can never hide code after it): npm run format fixes it
 try {
@@ -22,16 +23,18 @@ execFileSync('node', ['tools/build-app.js'], { cwd: ROOT, stdio: 'inherit' });
 // the full set: SUTH's slow data-file sections (10b, 10c, 10d) run as a second part beside the rest, so SUTH no longer waits on them
 const SPLIT = !pass.includes('--quick') && !pass.includes('--only'),
   SLOW = '10b,10c,10d',
-  jobs = SPLIT
-    ? [
-        ['SUTH', ['--set', 'suth', '--skip', SLOW]],
-        ['SUTH data file', ['--set', 'suth', '--part', 'b', '--only', SLOW]],
-        ['SBAY', ['--set', 'sbay']],
-      ]
-    : [
-        ['SUTH', ['--set', 'suth']],
-        ['SBAY', ['--set', 'sbay']],
-      ];
+  jobs = !BOTH
+    ? [['SBAY', ['--set', 'sbay']]]
+    : SPLIT
+      ? [
+          ['SUTH', ['--set', 'suth', '--skip', SLOW]],
+          ['SUTH data file', ['--set', 'suth', '--part', 'b', '--only', SLOW]],
+          ['SBAY', ['--set', 'sbay']],
+        ]
+      : [
+          ['SUTH', ['--set', 'suth']],
+          ['SBAY', ['--set', 'sbay']],
+        ];
 const run = ([name, a]) =>
   new Promise((ok) => {
     let out = '';

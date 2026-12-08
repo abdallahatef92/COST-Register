@@ -13,6 +13,7 @@
     "build:tool": "node tools/build-app.js",
     "build:site": "node tools/build-site.js",
     "test:only": "node test/all.js --quick --only",
+    "test:both": "node test/all.js --both",
     "format": "prettier --write \"app/js/*.js\" \"app/engine-entry.js\" \"src/*.js\" \"tools/*.js\" \"test/*.js\""
   },
   "dependencies": {
