@@ -551,7 +551,7 @@ function repMenu() {
           ...(HASOWN ? [a('own', 'Owner material', 'quantity × your rate', ST.tab === 'own')] : []),
         ])
       : '') +
-    `<div class="ft">Every report has ⇩ Excel · the monthly report (all of them in one file) is ⇩ Export Excel on the top bar</div>`
+    `<div class="ft">A report table: its ⇩ Export this table · the whole register (every sheet in one file): ⇩ Export to Excel on the top bar</div>`
   );
 }
 const repClose = () => {
