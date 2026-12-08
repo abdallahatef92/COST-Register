@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.42",
+    "n": [
+      "Data has 3 menu items: SAP reports · Checks · Data log · Data explorer",
+      "Checks · Data log is one page: the checks, the Bridge to CJI3 and every file read – jump links at the top",
+      "Your changes is in Settings (⚙); Settings › Data log opens the page at the log"
+    ]
+  },
+  {
     "v": "5.41",
     "n": [
       "Coding fits a laptop screen: the toolbar takes two rows and PKG, MNL and Cost el. stay on screen at 1280 px",
