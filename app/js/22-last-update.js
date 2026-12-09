@@ -87,7 +87,7 @@ function cjiNext() {
   return { from: sap(base + '-01'), to: sap(ymEnd(nx)), base, nx };
 }
 const cjiNextTxt = (x) =>
-  `CJI3N · layout FICO2 · Posting date From <b>${x.from}</b> To <b>${x.to}</b> (the end of ${esc(ymLbl(x.nx))}) · no limit on the number of hits. ${esc(ymLbl(x.base))} is in again on purpose: late postings to it come in, the lines already in the register are skipped. Once a quarter (and at year-end) run it with From blank – the whole project.`;
+  `<b>Monthly</b> – type in SAP: CJI3N · layout FICO2 · Posting date From <b>${x.from}</b> To <b>${x.to}</b> (the next cut date, the end of ${esc(ymLbl(x.nx))}) · no limit on the number of hits.<br><span class="help">${esc(ymLbl(x.base))} is in again on purpose: its late postings come in; the lines already in the register are ignored as duplicates.</span><br><b>Each quarter and at year-end</b> – Posting date From blank: the whole project.`;
 const dShort = (d) => (d ? +d.slice(8, 10) + ' ' + MON[+d.slice(5, 7) - 1] : '');
 // SAP files (owner, 5.43): one table, a row per report – what to run, whether it is in, the posting dates it covers,
 // its lines and amount, when it was uploaded (when CJI3 was pulled from SAP: the CJI3 coverage card, owner 5.44). A row's Details open under it.
@@ -359,7 +359,7 @@ function renderGuide() {
   <path d="M1045 310 C 1045 450 145 460 145 448" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#ga)"/><text x="560" y="458" class="gs" fill="#2F5597">${(() => {
     const x = cjiNext();
     return x
-      ? `next month: CJI3N From ${x.from} To ${x.to} · only the new SAP reports · your codes are kept`
+      ? `next month: CJI3N FICO2 From ${x.from} To ${x.to} (next cut) · no hit limit · your codes are kept`
       : 'next month: run only the new SAP reports – your codes are kept';
   })()}</text></svg>`;
   $('last').innerHTML =

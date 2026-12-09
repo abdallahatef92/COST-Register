@@ -5714,6 +5714,9 @@ body.dropping::after {
 .updm li {
   flex-wrap: wrap;
 }
+.updm .cnt b {
+  color: #374151;
+}
 .updm .cnt {
   flex-basis: 100%;
   margin: 2px 0 0 96px;
