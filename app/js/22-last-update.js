@@ -2,6 +2,16 @@
 // One card per SAP report, in a fixed order: what to run in SAP (T-code + layout), whether it is in, what it covers, its cut
 // date (the last posting date in the file) and when it was uploaded – with one button to upload or replace it. Details grow the
 // card in place. Below: the updates (last 5 · show all) and the checks on one line. The full Data log is one link away.
+// what each SAP file gives the register (Details ›, owner 5.431)
+const REPFEED = {
+  cji3: 'every bucket – the actual cost; the CJI3 total the register ties to',
+  zscprg01: 'Subcontractor bucket – invoice detail per PO; Pending subcontractor invoices',
+  zscsrv1: 'PO titles, units and types of works',
+  zscd04: 'Subcontractor deductions – one item per PO and type of deduction',
+  zintc1: 'Orders: fleet, fuel, trips – the order detail behind CJI3 settlements; Orders not settled',
+  mb52: 'Material names and material groups (lookup)',
+};
+const ymDiff = (a, b) => (+b.slice(0, 4) - +a.slice(0, 4)) * 12 + (+b.slice(5, 7) - +a.slice(5, 7));
 const REPS = [
   { k: 'cji3', n: 'Actual cost lines', t: 'CJI3N', lay: 'FICO2', req: 1 },
   { k: 'zscprg01', n: 'Subcontractor invoices', t: 'ZSCPRG01', lay: 'SC BYDATE2' },
@@ -107,10 +117,19 @@ function luCard(c, D, cutYm, up) {
         c.k === 'bud'
           ? `<div><b>File</b> ${esc(ST.bud.file)}</div><div><b>Read</b> ${fmt(ST.bud.items.length)} BOQ items · ${fmt(ST.bud.res.length)} resource lines</div>`
           : fs
-              .map(
-                (f) =>
-                  `<div dir="auto"><b>File</b> ${esc(f.name)}</div><div><b>Cut type</b> ${esc(f.cut || '')}</div>${f.rows != null ? `<div><b>Rows used</b> ${fmt(f.used == null ? f.rows : f.used)} of ${fmt(f.rows)}</div>` : ''}<div><b>Merged by</b> ${esc(f.merge || '')}</div>${f.note ? `<div class="help">${esc(f.note)}</div>` : ''}`
-              )
+              .map((f) => {
+                // owner 5.431: Details shows months and counts, what the file feeds, its cut type and how it merges
+                const nm = f.first && f.last ? ymDiff(f.first, f.last) + 1 : 0,
+                  cnt = [
+                    f.pos ? fmt(f.pos) + ' POs' : '',
+                    f.certs ? fmt(f.certs) + ' invoices' : '',
+                    f.rows != null ? fmt(f.used == null ? f.rows : f.used) + ' of ' + fmt(f.rows) + ' rows used' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · '),
+                  kv = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
+                return `<dl class="ludl">${kv('File', `<span dir="auto">${esc(f.name)}</span>`)}${kv('Months in the file', nm ? esc(ymLbl(f.first) + ' → ' + ymLbl(f.last)) + ` · ${nm} month${nm > 1 ? 's' : ''}` : 'no dates – a list as of the download')}${kv('Count', esc(cnt))}${kv('Feeds', esc(REPFEED[f.src] || ''))}${kv('Cut type', esc(f.cut || ''))}${kv('Merged by', esc(f.merge || ''))}${f.note ? kv('Note', `<span class="help">${esc(f.note)}</span>`) : ''}</dl>`;
+              })
               .join('<hr>')
       }</td></tr>`
     : '';

@@ -758,8 +758,11 @@ const settle = async (pg, ms) => {
       await p7.click('#last [data-lgo="det"][data-k="cji3"]');
       await settle(p7, 200);
       ok(
-        '…Details › opens the CJI3 row in place (file, cut type, rows used)',
-        await p7.evaluate(() => /Rows used/.test(document.querySelector('#last .luc[data-rep="cji3"] .ludet').innerText))
+        '…Details › opens the CJI3 row in place (file, months, count, feeds, cut type, merged by)',
+        await p7.evaluate(() => {
+          const t = document.querySelector('#last .luc[data-rep="cji3"] .ludet').innerText;
+          return /rows used/.test(t) && /Months in the file/.test(t) && /Feeds/.test(t) && /Merged by/.test(t);
+        })
       );
       await p7.click('#last .lurow[data-lgo="chk"]');
       await settle(p7, 300);

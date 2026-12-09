@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.431",
+    "n": [
+      "Data › SAP files: Details › shows the months in the file, the count (POs, invoices, rows used), what the file feeds, its cut type and how a new file merges",
+      "The Details row now opens across the whole table, one line per item"
+    ]
+  },
+  {
     "v": "5.43",
     "n": [
       "Data has sheet tabs: How it works · SAP files · CJI3 coverage · Checks · Bridge to CJI3 · Data log · Data explorer",
