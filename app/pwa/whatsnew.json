@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.433",
+    "n": [
+      "Data tab tables are lighter: smaller normal text, only the total row in bold",
+      "Less navy: the header row stays navy, the title above each table is pale blue with a green bar"
+    ]
+  },
+  {
     "v": "5.432",
     "n": [
       "Data tab tables in one clear style: a navy header row, a title tab above each table and light stripes on every other row",
