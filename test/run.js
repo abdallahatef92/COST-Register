@@ -769,7 +769,8 @@ const settle = async (pg, ms) => {
             /Merged by/.test(t) &&
             /covers the cut month/.test(t) &&
             h[2] === 'Run in SAP' &&
-            h[3] === 'Layout'
+            h[3] === 'Layout' &&
+            document.querySelectorAll('#last .lutab [data-lgo="dl"]').length === 5
           );
         })
       );

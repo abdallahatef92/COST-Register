@@ -12248,3 +12248,12 @@ table.cvtab tfoot td.neg{color:#9B2C2C} table.cvtab tfoot td.rv{color:#2E5A22}
 #chk .panel > h2{display:inline-flex;align-items:baseline;gap:10px;background:#E8EEF7;color:#14254A;border-left:6px solid #2E6B1F;border-radius:0 8px 0 0;padding:6px 14px 6px 10px;font-size:14px;font-weight:600}
 #chk .panel > h2 .note{color:#5B6678;font-weight:400}
 table.cvtab tbody tr.cm td{font-weight:400}
+/* 5.434 – SAP files: a size bigger, narrower rows; CJI3 coverage: table first, a smaller chart */
+table.lutab td{font-size:13px;padding-top:4px;padding-bottom:4px} table.lutab th{font-size:12px}
+table.lutab .lub button{padding:2px 8px;font-size:12px} table.lutab .lub button.off{opacity:.55}
+table.lutab .lub{white-space:nowrap}
+.cvch svg{max-height:none;max-width:600px}
+.cvst{padding:7px 12px}
+@media (max-width:1600px){.lutab .cpu{display:none}}
+@media (max-width:1300px){table.lutab .lub .bl{display:none}}
+table.lutab .lub button{min-height:26px;height:26px;line-height:1} table.lutab tbody.luc > tr:first-child > td{height:34px}

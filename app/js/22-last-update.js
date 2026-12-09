@@ -161,7 +161,7 @@ function luCard(c, D, cutYm, up) {
     ${td(has && rows ? fmt(rows) : c.k === 'bud' && ST.bud ? fmt(ST.bud.items.length) : '', 'n')}
     ${td(has && amt ? fmt(amt) : '', 'n')}
     ${td(esc(dLong(upD)), 'cup')}
-    <td class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${has ? '⇄ Replace' : '⇪ Upload'}</button>${has ? ` <a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0" aria-expanded="${open}">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</td>
+    <td class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${has ? '⇄ Replace' : '⇪ Upload'}</button>${has && c.k !== 'bud' ? ` <button data-lgo="dl" data-k="${c.k}" title="${DBF.db ? 'Download this SAP file as uploaded, every column, to Excel' : 'Download needs the data file – the SAP files are kept in it (⚙ Settings › Data file)'}" aria-label="Download ${esc(c.t || c.n)}"${DBF.db ? '' : ' class="off"'}>⇩<span class="bl"> Download</span></button>` : ''}${has ? ` <a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0" aria-expanded="${open}">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</td>
   </tr>${det}</tbody>`;
 }
 function renderLast() {
@@ -227,20 +227,13 @@ function renderCov() {
     hasRev = V.has && V.ms.some((m) => Math.abs(C[m].rev) >= 0.5);
   let h = `<div class="cvks">${card('Posting date from', dLong(V.first), 'the first line in the file')}${card('Posting date to', dLong(V.last), V.last >= cut ? '= the cut date ✓' : 'the cut date is ' + dLong(cut), V.last >= cut ? '' : 'w')}${card('Pulled from SAP', V.ent ? dLong(V.ent.slice(0, 10)) + ' ' + V.ent.slice(11, 16) : '–', V.ent ? 'the latest Created on + Time of entry' : 'update once to see it', early ? 'r' : '')}${card('Cost · revenue', fmt(META.cost) + (hasRev ? ' · ' + fmt(-tot('rev')) : ''), hasRev ? 'cost = the CJI3 in the register · revenue kept out' : 'cost = the CJI3 in the register')}</div>`;
   const warn = [];
-  if (early)
-    warn.push(
-      `it was pulled from SAP on ${dLong(V.ent.slice(0, 10))}, <b>before the cut date ${dLong(cut)}</b> – postings up to the cut may be missing: run CJI3N again`
-    );
-  if (short)
-    warn.push(
-      `the last posting is ${dLong(V.last)}, before the cut date ${dLong(cut)} – if SAP has later postings, run CJI3N again with <b>Posting date To</b> = the cut date`
-    );
-  if (gaps.length) warn.push(`<b>no posting at all in ${gaps.map(ymLbl).join(', ')}</b> – a month left out when CJI3N was run?`);
-  h += `<div class="cvst${warn.length ? ' w' : ''}"><b>The file covers every posting from ${dLong(V.first)} to ${dLong(V.last)}.</b> ${
-    warn.length
-      ? 'But ' + warn.join('; ') + '.'
-      : `Every month from ${ymLbl(V.ms[0])} to ${ymLbl(V.ms[V.ms.length - 1])} has postings${V.last >= cut ? '; the last one is on the cut date' : ''}.`
-  } If the project posted cost before ${dLong(V.first)}, run CJI3N again with <b>Posting date From</b> left blank.</div>`;
+  if (early) warn.push(`pulled from SAP before the cut date – run CJI3N again`);
+  if (short) warn.push(`ends before the cut date – run CJI3N again with Posting date To = ${dLong(cut)}`);
+  if (gaps.length) warn.push(`no postings in ${gaps.map(ymLbl).join(', ')}`);
+  // owner 5.434: one short line – what it covers and, if anything, what to do
+  h += `<div class="cvst${warn.length ? ' w' : ''}" title="To include cost posted before ${esc(dLong(V.first))}, run CJI3N with Posting date From left blank"><b>${warn.length ? '⚠' : '✓'} Covers ${dLong(V.first)} – ${dLong(V.last)}</b> · ${V.ms.length} month${V.ms.length > 1 ? 's' : ''}${
+    warn.length ? ' · ' + warn.join(' · ') : ' · every month has postings' + (V.last >= cut ? ' · ends on the cut date' : '')
+  }</div>`;
   // the chart: per month the cost (net) and the revenue, side by side; the lines under the month
   const net = (m) => C[m].amt,
     rev = (m) => (V.has ? -C[m].rev : 0),
@@ -293,7 +286,7 @@ function renderCov() {
         ? ''
         : '<div class="help">Update the register once (any SAP file) to see the cost debit / credit, the revenue and when CJI3 was pulled from SAP.</div>'
     }</div>`;
-  h += `<div class="cvgrid">${chart}${tbl}</div>`;
+  h += `<div class="cvgrid">${tbl}${chart}</div>`;
   $('last').innerHTML = h;
 }
 // How it works (owner, 5.43): the start page picture, alive – each SAP report with what it covers, the tool, the month's job with
@@ -371,6 +364,7 @@ $('last').addEventListener('click', (e) => {
   const g = a.dataset.lgo;
   if (g === 'cod' || g === 'adj') return goSec(g);
   if (g === 'upload') return $('bAdd').click();
+  if (g === 'dl') return luDownload(a.dataset.k);
   if (g === 'cov') return document.querySelector('#dtabs [data-mgo="dcov"]').click();
   if (g === 'det') {
     LUO.open.has(a.dataset.k) ? LUO.open.delete(a.dataset.k) : LUO.open.add(a.dataset.k);
@@ -400,4 +394,19 @@ function renderMore() {
   const b0 = DBF.db ? dbBuilds()[0] : null;
   $('mhDlog').textContent = 'last: ' + dLong(b0 ? b0.built : META.built);
   $('mhDb').textContent = DBF.db ? DBF.name || 'open' : 'not saved to a file';
+}
+
+// ⇩ Download on SAP files (owner 5.434): the SAP file as uploaded, every column, from the data file – the Data explorer export
+async function luDownload(k) {
+  if (!DBF.db) return toast('Download needs the data file – the SAP files are kept in it (⚙ Settings › Data file)');
+  const t = dxList().find((x) => x.f && x.f.kind === k);
+  if (!t) return toast('This file is not in the data file yet – it is kept from the next update on');
+  const keep = { ...DXV, f: { ...DXV.f } };
+  Object.assign(DXV, { t: t.k, q: '', f: {}, sort: null });
+  try {
+    dxPrep();
+    await dxExport();
+  } finally {
+    Object.assign(DXV, keep);
+  }
 }

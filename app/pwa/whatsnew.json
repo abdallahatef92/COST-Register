@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.434",
+    "n": [
+      "SAP files: a size bigger and narrower rows; ⇩ Download next to Replace gives the SAP file back as uploaded (from your data file)",
+      "CJI3 coverage: one short line says what the file covers, the month table comes first and the chart under it"
+    ]
+  },
+  {
     "v": "5.433",
     "n": [
       "Data tab tables are lighter: smaller normal text, only the total row in bold",
