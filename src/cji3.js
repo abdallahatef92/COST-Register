@@ -12,6 +12,17 @@ function indexHeader(row) {
   return ix;
 }
 
+// a time of day from SAP ("08:45:07", a time-only date or an Excel day fraction) as hh:mm:ss
+function tod(v) {
+  if (v === null || v === undefined || v === '') return '';
+  if (v instanceof Date) return v.toISOString().slice(11, 19);
+  if (typeof v === 'number') {
+    const t = Math.round((v % 1) * 86400);
+    return [t / 3600, (t % 3600) / 60, t % 60].map((x) => String(Math.floor(x)).padStart(2, '0')).join(':');
+  }
+  const m = String(v).match(/(\d{1,2}):(\d\d)(?::(\d\d))?/);
+  return m ? m[1].padStart(2, '0') + ':' + m[2] + ':' + (m[3] || '00') : '';
+}
 function readOne(file) {
   const wb = readBook(file, { cellDates: true });
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
@@ -61,6 +72,7 @@ function readOne(file) {
       refDoc: str(g(r, 'Ref. document number')),
       stock: str(g(r, 'Name of offsetting account')),
       created: isoDate(g(r, 'Created on')),
+      time: tod(g(r, 'Time of Entry')),
       user: str(g(r, 'User Name')),
       issue: '',
     });
@@ -107,13 +119,26 @@ function readCji3(files) {
     cov = {};
   for (const { l, k } of byId.values()) {
     if (!l.ym) continue;
-    const c = cov[l.ym] || (cov[l.ym] = { f: [], n: 0, amt: 0 });
+    const c = cov[l.ym] || (cov[l.ym] = { f: [], n: 0, amt: 0, dr: 0, cr: 0, rev: 0, first: '', last: '', days: new Set(), ent: '' });
     if (!c.f.includes(k)) c.f.push(k);
     c.n++;
-    if (l.ce[0] !== '4') c.amt += l.amt;
+    if (l.ce[0] !== '4') {
+      c.amt += l.amt;
+      if (l.amt >= 0) c.dr += l.amt;
+      else c.cr += l.amt;
+    } else c.rev += l.amt; // revenue (4xxxxxxx – client invoices) is not cost: shown apart on Data › CJI3 coverage (owner, 5.43)
+    if (l.date && (!c.first || l.date < c.first)) c.first = l.date;
+    if (l.date > c.last) c.last = l.date;
+    if (l.date) c.days.add(l.date);
+    const e = l.created ? l.created + (l.time ? ' ' + l.time : '') : ''; // when the line was entered in SAP (Created on + Time of entry)
+    if (e > c.ent) c.ent = e;
   } // cost only (revenue 4xxxxxxx is not cost)
   Object.values(cov).forEach((c) => {
     c.amt = r2(c.amt);
+    c.dr = r2(c.dr);
+    c.cr = r2(c.cr);
+    c.rev = r2(c.rev);
+    c.days = c.days.size;
   });
   return {
     lines,

@@ -11,8 +11,13 @@ const MODS = [
       [
         'Files',
         [
-          ['sec:chk', 'SAP reports', '◎', 'what to run in SAP, what is in, and that it ties to CJI3'],
-          ['chk', 'Checks · Data log', '↳', 'every check that the register ties to CJI3, the bridge, and every file read'],
+          // owner, 5.43: these are the sheet tabs of the Data page (no left menu) – in this order; Data opens on SAP files
+          ['dguide', 'How it works', '?', 'the tool on one picture – where you are this month; click a box to go there'],
+          ['sec:chk', 'SAP files', '◎', 'what to run in SAP, what is in, what it covers'],
+          ['dcov', 'CJI3 coverage', '▥', 'which posting dates CJI3 covers, month by month – cost and revenue apart'],
+          ['chk', 'Checks', '✓', 'every check that the register ties to CJI3'],
+          ['sub:bridge', 'Bridge to CJI3', '⇄', 'subcontractor invoices (ZSCPRG01) against CJI3, invoice by invoice'],
+          ['dlog', 'Data log', '☰', 'every file read, what it covers and how it is merged · the updates'],
           ['data', 'Data explorer', '▦', 'every table behind the register – filter and export'],
         ],
       ],
@@ -183,7 +188,7 @@ function modIs(go) {
   if (go === 'res') return t === 'res' && rv !== 'x';
   if (go === 'sub:reg') return t === 'sub' && ST.sub === 'reg';
   if (go === 'sub:bridge') return t === 'sub' && ST.sub === 'bridge';
-  if (go === 'chk') return t === 'chk' || t === 'dlog' || (t === 'sub' && ST.sub === 'bridge');
+  if (go === 'chk') return t === 'chk';
   if (go === 'rates') return t === 'mrate' || (t === 'sub' && ST.sub === 'pkg');
   if (go === 'gl') return t === 'gl' || t === 'wbs';
   if (go === 'bpkg') return t === 'bpkg';
@@ -339,6 +344,17 @@ function renderMods() {
             .join('')}`
       )
       .join('');
+  // Data (owner, 5.43): its pages are sheet tabs on the page, like Excel – no left menu
+  document.body.classList.toggle('moddata', m.k === 'data' && ST.tab !== 'more');
+  $('dtabs').innerHTML =
+    m.k === 'data' && ST.tab !== 'more'
+      ? modItems(m)
+          .map(([go, l, , d]) => {
+            const b = go === 'sec:chk' ? modBadge(go) : null; // SAP files: ✓ when every report is in and it ties
+            return `<button class="dtab${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${modIs(go) ? ' aria-current="page"' : ''}>${esc(l)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+          })
+          .join('')
+      : '';
   document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
   document.body.classList.toggle('modadj', m.k === 'adj'); // Data adjustment: its pages are on the left too
   // the month-close strip: which step you are on
@@ -355,10 +371,10 @@ document.addEventListener('click', (e) => {
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);
     CURMOD = m.k;
-    modGo(LASTM[m.k] || (m.k === 'cod' ? 'sec:cod' : modItems(m)[0][0])); // Coding opens on the bucket with the most left
+    modGo(LASTM[m.k] || (m.k === 'cod' ? 'sec:cod' : m.k === 'data' ? 'sec:chk' : modItems(m)[0][0])); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
     return;
   }
-  const it = e.target.closest('#nmod [data-mgo]');
+  const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo]');
   if (it) {
     CURMOD = modNow().k;
     modGo(it.dataset.mgo);

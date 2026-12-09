@@ -533,41 +533,24 @@ function renderDlog() {
 }
 globalThis.__DL = { fill: dbFillLines, save: dbSave, render: renderDlog, data: DATA }; // for the checks (test/run.js)
 
-// Checks · Data log on one page (owner 5.41): the checks, the Bridge to CJI3 link, then every file read (the Data log)
-const DLEL = $('dlog');
-function renderChkLog() {
-  const keep = globalThis.__chkLast ? $('chk').scrollTop : 0; // a redraw keeps where you are on the page
-  renderChecks();
-  const c = $('chk');
-  c.insertAdjacentHTML(
-    'afterbegin',
-    `<div class="chkjump">On this page: <a class="lk" data-chkto="top">Checks</a>${SUBI >= 0 ? ' · <a class="lk" data-chkto="br">Bridge to CJI3</a>' : ''} · <a class="lk" data-chkto="chkdl">Data log</a></div>`
-  );
-  if (SUBI >= 0)
-    c.insertAdjacentHTML(
-      'beforeend',
-      '<div class="chkbr" id="chkbr"><a class="lk" data-chkgo="sub:bridge" role="button" tabindex="0">Bridge to CJI3 ›</a><span class="help">subcontractor invoices (ZSCPRG01) against CJI3, invoice by invoice</span></div>'
-    );
-  c.insertAdjacentHTML(
-    'beforeend',
-    '<h3 class="chkdlh" id="chkdl">Data log <span class="help">every file read, what it covers and how it is merged</span></h3>'
-  );
-  DLEL.classList.remove('dash');
-  c.appendChild(DLEL);
+// The Data log is its own sheet tab again (owner 5.43): every file read, what it covers, and the updates – 10 to a page
+const DLPG = { p: 0 };
+function renderDlogPage() {
   renderDlog();
-  // opened as the Data log (Settings › Data log): the page scrolls to it, once per visit
-  if (ST.tab === 'dlog' && globalThis.__chkLast !== 'dlog')
-    requestAnimationFrame(() => $('chkdl') && $('chkdl').scrollIntoView({ block: 'start' }));
-  else if (keep) c.scrollTop = keep;
-  globalThis.__chkLast = ST.tab;
+  const t = $('dlog').querySelector('table.dlt'),
+    rs = t ? [...t.querySelectorAll('tr')].slice(1) : [],
+    n = Math.ceil(rs.length / 10);
+  if (n <= 1) return;
+  DLPG.p = Math.min(DLPG.p, n - 1);
+  rs.forEach((r, k) => (r.hidden = Math.floor(k / 10) !== DLPG.p));
+  t.insertAdjacentHTML(
+    'afterend',
+    `<div class="dlpg"><span class="help">${rs.length} updates · 10 to a page</span><span class="sp"></span><button data-dlpg="-1"${DLPG.p ? '' : ' disabled'} aria-label="Newer updates">‹</button><span>page ${DLPG.p + 1} of ${n}</span><button data-dlpg="1"${DLPG.p < n - 1 ? '' : ' disabled'} aria-label="Older updates">›</button></div>`
+  );
 }
-document.addEventListener('click', (e) => {
-  const a = e.target.closest('[data-chkgo]');
-  if (a) modGo(a.dataset.chkgo);
-  const t = e.target.closest('[data-chkto]');
-  if (t) {
-    const k = t.dataset.chkto;
-    if (k === 'top') $('chk').scrollTop = 0;
-    else if ($(k === 'br' ? 'chkbr' : k)) $(k === 'br' ? 'chkbr' : k).scrollIntoView({ block: 'start' });
-  }
+$('dlog').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dlpg]');
+  if (!b) return;
+  DLPG.p += +b.dataset.dlpg;
+  renderDlogPage();
 });

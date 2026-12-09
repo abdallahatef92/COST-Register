@@ -25,6 +25,44 @@ function luUploaded() {
     }
   return m;
 }
+// CJI3: what the file covers (owner, 5.43) – the posting dates from / to, when it was pulled from SAP (the latest Created on +
+// Time of entry) and per month the cost (debit, credit) and the revenue (4xxxxxxx, kept out of the cost) apart
+function cjCov() {
+  const c = (META.dlog && META.dlog.cov && META.dlog.cov.cji3) || {},
+    ms = Object.keys(c).sort(),
+    fs = ((META.dlog && META.dlog.files) || []).filter((f) => f.src === 'cji3'),
+    has = ms.length > 0 && c[ms[0]].dr !== undefined; // a register built before 5.43: no split yet – the next update adds it
+  const first = has
+      ? ms
+          .map((m) => c[m].first)
+          .filter(Boolean)
+          .sort()[0] || ''
+      : fs
+          .map((f) => f.firstDate || (f.first ? f.first + '-01' : ''))
+          .filter(Boolean)
+          .sort()[0] || '',
+    last = has
+      ? ms
+          .map((m) => c[m].last)
+          .filter(Boolean)
+          .sort()
+          .pop() || ''
+      : fs
+          .map((f) => f.lastDate || ymEnd(f.last))
+          .filter(Boolean)
+          .sort()
+          .pop() || '',
+    ent = has
+      ? ms
+          .map((m) => c[m].ent || '')
+          .sort()
+          .pop() || ''
+      : '';
+  return { c, ms, has, first, last, ent };
+}
+const dShort = (d) => (d ? +d.slice(8, 10) + ' ' + MON[+d.slice(5, 7) - 1] : '');
+// SAP files (owner, 5.43): one table, a row per report – what to run, whether it is in, the posting dates it covers, when it was
+// pulled from SAP, its lines and amount, when it was uploaded. A row's Details open under it.
 function luCard(c, D, cutYm, up) {
   const fs = c.k === 'bud' ? [] : D.files.filter((f) => f.src === c.k || (c.k === 'mb52' && f.src === 'me2n')),
     has = c.k === 'bud' ? !!ST.bud : fs.length > 0,
@@ -47,14 +85,13 @@ function luCard(c, D, cutYm, up) {
       : snap
         ? ['n', 'Stock list · no dates'] // MB52 is a snapshot: nothing to be old or new against the cut
         : ['g', c.k === 'bud' ? 'Uploaded' : 'Up to date'];
-  const cutD =
-      c.k === 'bud'
-        ? ''
-        : fs
-            .map((f) => f.lastDate || ymEnd(f.last))
-            .filter(Boolean)
-            .sort()
-            .pop() || '',
+  const cv = c.k === 'cji3' ? cjCov() : null,
+    toD =
+      fs
+        .map((f) => f.lastDate || ymEnd(f.last))
+        .filter(Boolean)
+        .sort()
+        .pop() || '',
     upD =
       c.k === 'bud'
         ? String((ST.bud && ST.bud.at) || '').slice(0, 10)
@@ -62,11 +99,11 @@ function luCard(c, D, cutYm, up) {
             .map((f) => up.get(f.name) || String(META.built).slice(0, 10))
             .sort()
             .pop() || '',
-    covers = c.k === 'bud' ? (ST.bud ? esc(ST.bud.file) : '') : snap ? (has ? 'stock list' : '') : first ? span(first, last) : '';
-  const line = (l, v) => `<div class="lul"><span>${l}</span> ${v ? esc(v) : '–'}</div>`;
+    rows = fs.reduce((t, f) => t + (f.used == null ? f.rows || 0 : f.used), 0),
+    amt = c.k === 'cji3' ? META.cost : fs.reduce((t, f) => t + (f.amt || 0), 0);
   const open = LUO.open.has(c.k) && has;
   const det = open
-    ? `<div class="ludet">${
+    ? `<tr class="ludet"><td></td><td colspan="10">${
         c.k === 'bud'
           ? `<div><b>File</b> ${esc(ST.bud.file)}</div><div><b>Read</b> ${fmt(ST.bud.items.length)} BOQ items · ${fmt(ST.bud.res.length)} resource lines</div>`
           : fs
@@ -75,23 +112,36 @@ function luCard(c, D, cutYm, up) {
                   `<div dir="auto"><b>File</b> ${esc(f.name)}</div><div><b>Cut type</b> ${esc(f.cut || '')}</div>${f.rows != null ? `<div><b>Rows used</b> ${fmt(f.used == null ? f.rows : f.used)} of ${fmt(f.rows)}</div>` : ''}<div><b>Merged by</b> ${esc(f.merge || '')}</div>${f.note ? `<div class="help">${esc(f.note)}</div>` : ''}`
               )
               .join('<hr>')
-      }</div>`
+      }</td></tr>`
     : '';
   const btn = c.k === 'bud' ? `data-bud="read"` : `data-lgo="upload"`, // the cost report is read here or in Budget
-    bl = has ? '⇄ Replace…' : '⇪ Upload…',
-    aria = (has ? 'Replace ' : 'Upload ') + (c.t || c.n);
-  return `<div class="luc ${st[0]}" data-rep="${c.k}"><div class="luh"><b>${c.n}</b><span class="${c.req ? 'req' : 'opt'}">${c.req ? 'required' : 'optional'}</span></div>
-    <div class="lup">${c.wb ? '<span class="tc wb">Excel workbook</span>' : `<span class="tc"><small>T-code</small> ${c.t}</span>${c.lay ? `<span class="lay">layout ${c.lay}</span>` : ''}`}</div>
-    <div class="lus ${st[0]}"><i></i>${st[1]}</div>
-    ${
+    aria = (has ? 'Replace ' : 'Upload ') + (c.t || c.n),
+    td = (v, cls) => `<td class="${cls || ''}">${v || '<span class="help">–</span>'}</td>`,
+    dates =
       c.k === 'bud'
-        ? // the cost report: its file, what it holds and when it was read (owner, 5.39)
-          line('File', ST.bud ? ST.bud.file : '') +
-          line('Holds', ST.bud ? fmt(ST.bud.items.length) + ' BOQ items · ' + fmt(budPkgs(budCalc()).length) + ' PKGs' : '') +
-          line('Read on', dLong(upD))
-        : line('Covers', covers) + line('Last posting', dLong(cutD)) + line('Uploaded', dLong(upD))
-    }${det}
-    <div class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${bl}</button>${has ? `<a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</div></div>`;
+        ? `<td colspan="3" class="help">${ST.bud ? esc(ST.bud.file) : 'the budget per PKG – optional'}</td>`
+        : snap
+          ? `<td colspan="3" class="help">${has ? 'a snapshot – as of the download' : 'material groups – optional'}</td>`
+          : !has
+            ? `<td colspan="3" class="help">${c.req ? 'needed – run it in SAP and upload it' : 'optional'}</td>`
+            : td(cv && cv.first ? dLong(cv.first) : esc(ymLbl(first))) +
+              td(esc(dLong(cv && cv.last ? cv.last : toD))) +
+              td(
+                cv && cv.ent
+                  ? `<span title="the latest Created on + Time of entry in the file">${esc(dLong(cv.ent.slice(0, 10)) + ' ' + cv.ent.slice(11, 16))}</span>`
+                  : ''
+              );
+  return `<tbody class="luc ${st[0]}" data-rep="${c.k}"><tr>
+    <td class="help">${REPS.indexOf(c) + 1}</td>
+    <td><b>${c.n}</b>${c.req ? ' <span class="req">required</span>' : ''}</td>
+    <td>${c.wb ? '<span class="lay">Excel workbook</span>' : `<span class="tc">${c.t}</span>${c.lay ? ` <span class="lay">${c.lay}</span>` : ''}`}</td>
+    <td><span class="lus ${st[0]}">${st[1]}</span></td>
+    ${dates}
+    ${td(has && rows ? fmt(rows) : c.k === 'bud' && ST.bud ? fmt(ST.bud.items.length) : '', 'n')}
+    ${td(has && amt ? fmt(amt) : '', 'n')}
+    ${td(esc(dLong(upD)))}
+    <td class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${has ? '⇄ Replace' : '⇪ Upload'}</button>${has ? ` <a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0" aria-expanded="${open}">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</td>
+  </tr>${det}</tbody>`;
 }
 function renderLast() {
   const D = META.dlog || { files: [], cov: {}, ovl: [] },
@@ -118,36 +168,8 @@ function renderLast() {
         : 'the cost report is not uploaded'
       : c.n + (D.files.some((f) => f.src === c.k) ? ' is older than the cut' : ' is not uploaded')
   );
-  let h = `<div class="lutop ${todo.length ? 'todo' : 'done'}"><div><h3>${todo.length ? `${todo.length} report${todo.length === 1 ? '' : 's'} to upload for ${esc(cutL)}` : `All SAP reports are in for ${esc(cutL)}`}</h3><span>${todo.length ? esc(why.join(' · ')) + ' · ' : ''}${ok ? 'CJI3 ties (difference 0.00)' : 'Difference to CJI3 ' + fmt2(R.diff)}</span></div><span class="sp"></span><span class="help">only upload what is new<br>or drop the files anywhere on this page</span></div>`;
-  h += `<div class="lugrid">${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</div>`;
-  // the updates: the last one on a line, the last 5 (or all) under it; without a data file, one to create
-  const bs = DBF.db ? dbBuilds() : [],
-    b0 = bs[0],
-    delta = bs[1] ? (b0.cji3_cost || 0) - (bs[1].cji3_cost || 0) : null;
-  h += `<div class="lublk"><div class="luh2"><b>Updates</b><span class="help">last update ${esc(dLong(b0 ? b0.built : META.built))} · CJI3 ${fmt(META.cost)}${delta != null ? ` · ${delta >= 0 ? '+' : ''}${fmt(delta)}` : ''} · difference ${ok ? '0.00 ✓' : fmt2(R.diff)}</span><span class="sp"></span>${bs.length > 1 ? `<a class="lk" data-lgo="all" role="button" tabindex="0">${LUO.all ? 'Show less ‹' : bs.length > 5 ? 'Show last 5 ›' : 'Show all ›'}</a>` : ''}</div>
-    ${
-      !DBF.db
-        ? `<div class="lunodb">No data file yet – earlier updates are not kept. <button class="pri" data-asgo="pick">Create data file…</button></div>`
-        : LUO.all
-          ? `<table class="s lut"><tr><th>Updated</th><th>Cut date</th><th class="n">CJI3 cost</th><th>Files</th></tr>${bs
-              .slice(0, LUO.more ? bs.length : 5)
-              .map(
-                (b) =>
-                  `<tr><td>${esc(dLong(b.built))} ${esc(String(b.built).slice(11, 16))}</td><td>${esc(dLong(b.cut))}</td><td class="n">${fmt(b.cji3_cost || 0)}</td><td class="help">${esc(
-                    (() => {
-                      try {
-                        return Object.values(JSON.parse(b.files || '{}')).flat().length + ' files';
-                      } catch (e) {
-                        return '';
-                      }
-                    })()
-                  )}</td></tr>`
-              )
-              .join(
-                ''
-              )}</table>${bs.length > 5 && !LUO.more ? '<a class="lk" data-lgo="more5" role="button" tabindex="0">Show all ' + bs.length + ' ›</a>' : ''}`
-          : ''
-    }<a class="lk luful" data-lgo="dlog">Full data log ›</a></div>`;
+  let h = `<div class="lutop ${todo.length ? 'todo' : 'done'}"><div><h3>${todo.length ? `${todo.length} report${todo.length === 1 ? '' : 's'} to upload for ${esc(cutL)}` : `All SAP reports are in for ${esc(cutL)}`}</h3><span>${todo.length ? esc(why.join(' · ')) + ' · ' : ''}${ok ? 'CJI3 ties (difference 0.00)' : 'Difference to CJI3 ' + fmt2(R.diff)}</span></div><span class="sp"></span><button class="pri" data-lgo="upload">⇪ Upload files…</button><span class="help">only what is new · or drop the files on the page</span></div>`;
+  h += `<div class="lutw"><table class="s lutab"><thead><tr><th>#</th><th>Report</th><th>Run in SAP</th><th>Status</th><th>Posting from</th><th>Posting to</th><th title="CJI3: the latest Created on + Time of entry in the file">Pulled from SAP</th><th class="n">Lines</th><th class="n">Amount</th><th>Uploaded</th><th></th></tr></thead>${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</table></div>`;
   // the checks: one line when all is OK; the failing ones open by themselves, in red
   const rec = checkRows().filter((x) => x[2] !== 'info'),
     bad = rec.filter(checkBad);
@@ -157,7 +179,171 @@ function renderLast() {
     : `<a class="lurow" data-lgo="chk"><b>Checks</b><span>${rec.length} checks</span><span class="okc">all OK ✓</span><span class="sp"></span><span class="lk">open ›</span></a>`;
   $('last').innerHTML = h;
 }
+// CJI3 coverage (owner, 5.43): what the file covers, clearly – posting dates from / to, when it was pulled from SAP, and month by
+// month the lines, the cost (debit · credit · net) and the revenue apart (a client invoice made a month look negative)
+function renderCov() {
+  const V = cjCov(),
+    cut = String(ST.cut),
+    cutYm = cut.slice(0, 7),
+    card = (l, v, n, cls) => `<div class="cvk"><small>${l}</small><b class="${cls || ''}">${v}</b><span class="help">${n}</span></div>`;
+  if (!V.ms.length) {
+    $('last').innerHTML = '<div class="lunodb">No CJI3 in the register yet – upload it on SAP files.</div>';
+    return;
+  }
+  const C = V.c,
+    // the months between the first and the last posting with no line at all
+    all = [];
+  for (let y = +V.ms[0].slice(0, 4), m = +V.ms[0].slice(5, 7); ; m++) {
+    if (m > 12) y++, (m = 1);
+    const ym = y + '-' + String(m).padStart(2, '0');
+    all.push(ym);
+    if (ym >= V.ms[V.ms.length - 1] || all.length > 240) break;
+  }
+  const gaps = all.filter((ym) => !C[ym]),
+    early = V.ent && V.ent.slice(0, 10) < cut, // pulled before the cut date: postings up to the cut may be missing
+    short = V.last && V.last < cut && cutYm >= V.ms[V.ms.length - 1], // the last posting is before the cut date
+    tot = (k) => V.ms.reduce((t, m) => t + (C[m][k] || 0), 0),
+    hasRev = V.has && V.ms.some((m) => Math.abs(C[m].rev) >= 0.5);
+  let h = `<div class="cvks">${card('Posting date from', dLong(V.first), 'the first line in the file')}${card('Posting date to', dLong(V.last), V.last >= cut ? '= the cut date ✓' : 'the cut date is ' + dLong(cut), V.last >= cut ? '' : 'w')}${card('Pulled from SAP', V.ent ? dLong(V.ent.slice(0, 10)) + ' ' + V.ent.slice(11, 16) : '–', V.ent ? 'the latest Created on + Time of entry' : 'update once to see it', early ? 'r' : '')}${card('Cost · revenue', fmt(META.cost) + (hasRev ? ' · ' + fmt(-tot('rev')) : ''), hasRev ? 'cost = the CJI3 in the register · revenue kept out' : 'cost = the CJI3 in the register')}</div>`;
+  const warn = [];
+  if (early)
+    warn.push(
+      `it was pulled from SAP on ${dLong(V.ent.slice(0, 10))}, <b>before the cut date ${dLong(cut)}</b> – postings up to the cut may be missing: run CJI3N again`
+    );
+  if (short)
+    warn.push(
+      `the last posting is ${dLong(V.last)}, before the cut date ${dLong(cut)} – if SAP has later postings, run CJI3N again with <b>Posting date To</b> = the cut date`
+    );
+  if (gaps.length) warn.push(`<b>no posting at all in ${gaps.map(ymLbl).join(', ')}</b> – a month left out when CJI3N was run?`);
+  h += `<div class="cvst${warn.length ? ' w' : ''}"><b>The file covers every posting from ${dLong(V.first)} to ${dLong(V.last)}.</b> ${
+    warn.length
+      ? 'But ' + warn.join('; ') + '.'
+      : `Every month from ${ymLbl(V.ms[0])} to ${ymLbl(V.ms[V.ms.length - 1])} has postings${V.last >= cut ? '; the last one is on the cut date' : ''}.`
+  } If the project posted cost before ${dLong(V.first)}, run CJI3N again with <b>Posting date From</b> left blank.</div>`;
+  // the chart: per month the cost (net) and the revenue, side by side; the lines under the month
+  const net = (m) => C[m].amt,
+    rev = (m) => (V.has ? -C[m].rev : 0),
+    mx = Math.max(1, ...V.ms.map((m) => Math.max(Math.abs(net(m)), Math.abs(rev(m))))),
+    W = Math.max(520, V.ms.length * 74),
+    bw = hasRev ? 26 : 40,
+    y0 = 170,
+    sc = 140 / mx,
+    M = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : Math.round(v / 1e3) + 'k');
+  const bars = V.ms
+    .map((m, i) => {
+      const x = 20 + i * 74,
+        a = net(m) * sc,
+        r = rev(m) * sc,
+        cur = m === cutYm;
+      return `<g><title>${ymLbl(m)} · cost ${fmt(net(m))}${hasRev ? ' · revenue ' + fmt(rev(m)) : ''} · ${fmt(C[m].n)} lines</title><rect x="${x}" y="${a >= 0 ? y0 - a : y0}" width="${bw}" height="${Math.max(1, Math.abs(a))}" rx="3" fill="${cur ? '#2F5597' : '#8FA8D6'}"/><text x="${x + bw / 2}" y="${(a >= 0 ? y0 - a : y0 - 2) - 5}" text-anchor="middle" class="cvv">${M(net(m))}</text>${
+        hasRev && Math.abs(r) >= 0.5
+          ? `<rect x="${x + bw + 3}" y="${r >= 0 ? y0 - r : y0}" width="${bw}" height="${Math.max(1, Math.abs(r))}" rx="3" fill="#7BB972"/><text x="${x + bw * 1.5 + 3}" y="${(r >= 0 ? y0 - r : y0) - 5}" text-anchor="middle" class="cvv g">${M(rev(m))}</text>`
+          : ''
+      }<text x="${x + (hasRev ? bw + 1 : bw / 2)}" y="${y0 + 16}" text-anchor="middle">${ymLbl(m)}${cur ? ' ▲' : ''}</text><text x="${x + (hasRev ? bw + 1 : bw / 2)}" y="${y0 + 31}" text-anchor="middle" class="cvn">${fmt(C[m].n)} lines</text></g>`;
+    })
+    .join('');
+  const chart = `<div class="cvch"><div class="cvt"><b>Per month</b> <span class="help">${hasRev ? 'blue = cost (debit + credit) · green = revenue / client invoices (4xxxxxxx)' : 'cost per month'} · ▲ = the cut month</span></div><svg viewBox="0 0 ${W} 215" width="100%" role="img" aria-label="Cost per month"><line x1="10" y1="${y0}" x2="${W - 10}" y2="${y0}" stroke="#9CA3AF"/>${bars}</svg></div>`;
+  const st = (m) =>
+    m > cutYm
+      ? ['a', 'after the cut']
+      : m === V.ms[0] && C[m].first && C[m].first.slice(8) !== '01'
+        ? ['a', 'starts ' + dShort(C[m].first)]
+        : m === cutYm
+          ? C[m].last >= cut
+            ? ['g', 'full · cut month']
+            : ['a', 'to ' + dShort(C[m].last) + ' · cut month']
+          : ['g', 'full'];
+  const rows = V.ms
+    .map((m) => {
+      const x = C[m],
+        s = st(m);
+      return `<tr${m === cutYm ? ' class="cm"' : ''}><td><b>${ymLbl(m)}</b></td><td class="n">${fmt(x.n)}</td>${
+        V.has ? `<td class="n">${fmt(x.dr)}</td><td class="n neg">${fmt(x.cr)}</td>` : ''
+      }<td class="n"><b>${fmt(x.amt)}</b></td>${hasRev ? `<td class="n rv">${Math.abs(x.rev) >= 0.5 ? fmt(x.rev) : '–'}</td><td class="n">${fmt(x.amt + x.rev)}</td>` : ''}${
+        V.has
+          ? `<td>${dShort(x.first)} – ${dShort(x.last)}</td><td class="n">${x.days}</td><td>${esc(dShort(x.ent.slice(0, 10)))}</td>`
+          : ''
+      }<td><span class="lus ${s[0]}">${s[1]}</span></td></tr>`;
+    })
+    .join('');
+  const tbl = `<div class="cvtb"><table class="s cvtab"><thead><tr><th>Month</th><th class="n">Lines</th>${V.has ? '<th class="n">Cost debit</th><th class="n">Cost credit</th>' : ''}<th class="n">Cost net</th>${hasRev ? '<th class="n">Revenue</th><th class="n" title="cost + revenue, as the CJI3 file adds up">File total</th>' : ''}${V.has ? '<th>Posted</th><th class="n" title="days with postings">Days</th><th title="the latest Created on in the month">Entered up to</th>' : ''}<th>Covered</th></tr></thead><tbody>${rows}</tbody>
+    <tfoot><tr><td>Total</td><td class="n">${fmt(tot('n'))}</td>${V.has ? `<td class="n">${fmt(tot('dr'))}</td><td class="n neg">${fmt(tot('cr'))}</td>` : ''}<td class="n">${fmt(tot('amt'))}</td>${hasRev ? `<td class="n rv">${fmt(tot('rev'))}</td><td class="n">${fmt(tot('amt') + tot('rev'))}</td>` : ''}${V.has ? '<td colspan="3"></td>' : ''}<td></td></tr></tfoot></table>${
+      V.has
+        ? ''
+        : '<div class="help">Update the register once (any SAP file) to see the cost debit / credit, the revenue and when CJI3 was pulled from SAP.</div>'
+    }</div>`;
+  h += `<div class="cvgrid">${chart}${tbl}</div>`;
+  $('last').innerHTML = h;
+}
+// How it works (owner, 5.43): the start page picture, alive – each SAP report with what it covers, the tool, the month's job with
+// where you are (green = done, orange = to do) and the reports. A click on a box goes there.
+function renderGuide() {
+  const D = META.dlog || { files: [], cov: {} },
+    cutYm = String(ST.cut).slice(0, 7),
+    V = cjCov(),
+    ok = Math.abs(R.diff) < 0.01,
+    rep = REPS.map((c) => {
+      const fs = c.k === 'bud' ? [] : D.files.filter((f) => f.src === c.k || (c.k === 'mb52' && f.src === 'me2n')),
+        has = c.k === 'bud' ? !!ST.bud : fs.length > 0,
+        last =
+          fs
+            .map((f) => f.lastDate || ymEnd(f.last))
+            .filter(Boolean)
+            .sort()
+            .pop() || '',
+        old = has && c.k !== 'mb52' && c.k !== 'bud' && last && last.slice(0, 7) < cutYm;
+      const s = !has
+        ? c.req
+          ? 'needed'
+          : 'not uploaded'
+        : c.k === 'cji3' && V.first
+          ? dShort(V.first) + ' – ' + dShort(V.last)
+          : c.k === 'mb52'
+            ? 'stock list'
+            : c.k === 'bud'
+              ? 'read'
+              : old
+                ? 'older than the cut'
+                : 'to ' + dShort(last);
+      return { c, ok: has && !old, s };
+    });
+  const T = stepTasks('adj'),
+    open = T.filter((x) => !x.ok && !x.info).length,
+    left = leftStats().n,
+    steps = [
+      ['data', 'Data', ok && rep[0].ok ? 'files in · ties to CJI3 ✓' : 'upload CJI3 – the files below', ok && rep[0].ok],
+      ['adj', 'Data adjustment', open ? open + ' open – what is not in CJI3 yet' : 'nothing open ✓', !open],
+      ['cod', 'Coding', left ? left.toLocaleString('en-US') + ' items to code' : 'every item coded ✓', !left],
+      ['act', 'Actual · Budget · Forecast', ST.bud ? 'review the month · ETC / EAC' : 'read the cost report in Budget', false],
+    ];
+  const box = (x, y, w, hh, on, attr) =>
+    `<g class="gbx" ${attr} tabindex="0" role="button"><rect x="${x}" y="${y}" width="${w}" height="${hh}" rx="9" class="${on === true ? 'gd' : on === false ? 'gt' : 'gn'}"/>`;
+  let s = `<svg viewBox="0 0 1180 470" width="100%" class="gsvg" role="img" aria-label="How the tool works"><defs><marker id="ga" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+  <text class="gl" x="20" y="22">1 · RUN IN SAP AND UPLOAD</text><text class="gl" x="330" y="22">2 · THE TOOL READS</text><text class="gl" x="560" y="22">3 · YOUR MONTHLY JOB</text><text class="gl" x="930" y="22">4 · REPORTS</text>`;
+  rep.forEach((r, i) => {
+    const y = 36 + i * 68;
+    s += `${box(20, y, 250, 58, r.ok, `data-ggo="sec:chk" aria-label="${esc(r.c.n)}: ${esc(r.s)}"`)}<text x="34" y="${y + 22}" class="gb">${esc(r.c.t || r.c.n)}${r.c.lay ? ' · ' + esc(r.c.lay) : ''}</text><text x="34" y="${y + 40}" class="gs">${esc(r.c.n.toLowerCase())}</text><text x="258" y="${y + 40}" text-anchor="end" class="${r.ok ? 'gok' : 'gto'}">${esc(r.s)}${r.ok ? ' ✓' : ''}</text></g><path d="M270 ${y + 29} C 300 ${y + 29} 300 230 328 230" fill="none" stroke="#9ca3af" marker-end="url(#ga)"/>`;
+  });
+  s += `${box(330, 150, 215, 160, null, 'data-ggo="sec:chk" aria-label="This tool"')}<text x="346" y="178" class="gb" font-size="15">This tool</text><text x="346" y="204" class="gs">• sorts every line into a bucket</text><text x="346" y="226" class="gs">• adds the SAP detail</text><text x="346" y="248" class="gs">• checks it ties to CJI3</text><text x="346" y="276" class="${ok ? 'gok' : 'gto'}">Difference ${ok ? '0.00 ✓' : fmt2(R.diff)}</text></g><path d="M545 230 L 556 230" stroke="#9ca3af" marker-end="url(#ga)"/>`;
+  steps.forEach((x, i) => {
+    const y = 60 + i * 92;
+    s += `${box(560, y, 320, 70, x[3], `data-gmod="${x[0]}" aria-label="${esc(x[1])}: ${esc(x[2])}"`)}<circle cx="588" cy="${y + 35}" r="14" fill="${x[3] ? '#2E7D32' : '#E7B45A'}"/><text x="588" y="${y + 40}" text-anchor="middle" fill="#fff" font-weight="700">${x[3] ? '✓' : i + 1}</text><text x="614" y="${y + 30}" class="gb" font-size="15">${esc(x[1])}</text><text x="614" y="${y + 50}" class="${x[3] ? 'gok' : 'gto'}" font-weight="400">${esc(x[2])}</text></g>${i < 3 ? `<path d="M720 ${y + 70} L720 ${y + 90}" stroke="#9ca3af" marker-end="url(#ga)"/>` : ''}`;
+  });
+  s += `<path d="M880 375 C 905 375 905 230 928 230" fill="none" stroke="#9ca3af" marker-end="url(#ga)"/>${box(930, 150, 230, 160, null, 'data-gx="1" aria-label="Export to Excel"')}<text x="946" y="178" class="gb" font-size="15">Export to Excel</text><text x="946" y="204" class="gs">• the register with your codes</text><text x="946" y="226" class="gs">• cost report per PKG</text><text x="946" y="248" class="gs">• Client invoices</text></g>
+  <path d="M1045 310 C 1045 450 145 460 145 448" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#ga)"/><text x="560" y="458" class="gs" fill="#2F5597">next month: run only the new SAP reports – your codes are kept</text></svg>`;
+  $('last').innerHTML =
+    `<div class="ghd"><b>How the tool works</b><span class="help">where you are this month – click a box to go there</span><span class="sp"></span><span class="help"><i class="gk gd"></i>done <i class="gk gt"></i>to do</span></div>${s}`;
+}
 $('last').addEventListener('click', (e) => {
+  // How it works: a box goes to its page
+  const gb = e.target.closest('[data-ggo], [data-gmod], [data-gx]');
+  if (gb) {
+    if (gb.dataset.ggo) modGo(gb.dataset.ggo);
+    else if (gb.dataset.gmod) document.querySelector(`#mods [data-mod="${gb.dataset.gmod}"]`).click();
+    else $('bExport').click();
+    $('wrap').scrollTop = 0;
+    return;
+  }
   const a = e.target.closest('[data-lgo]');
   if (!a) return;
   const g = a.dataset.lgo;
@@ -181,7 +367,7 @@ $('last').addEventListener('click', (e) => {
   $('wrap').scrollTop = 0;
 });
 $('last').addEventListener('keydown', (e) => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('a[role="button"]')) {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('a[role="button"], g[role="button"]')) {
     e.preventDefault();
     e.target.click();
   }

@@ -1,7 +1,7 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', 'Data', ['last', 'chk', 'log', 'dlog']],
+  ['chk', 'Data', ['last', 'dguide', 'dcov', 'chk', 'log', 'dlog']],
   ['cod', 'Coding', ['cod', 'lines']],
   [
     'adj',
@@ -214,7 +214,9 @@ const PGNAME = {
 };
 // what each page is for, in one line (the page header)
 const PGLINE = {
-  chk: 'the checks that the register ties to CJI3, the bridge and the data log',
+  chk: 'every check that the register ties to CJI3',
+  dguide: 'the tool on one picture – where you are this month · click a box to go there',
+  dcov: 'which posting dates CJI3 covers – month by month, cost and revenue apart',
   cod: 'give the new items their PKG, MNL and cost element – the largest cost first',
   adj: 'what is not in CJI3 yet – add it to the cost or not',
   bud: 'the budget from your cost report · progress per BOQ item',
@@ -224,7 +226,7 @@ const PGLINE = {
   rlist: 'the company’s SAP resource codes – Material · Labour · Plant · Subcontractor',
   data: 'every table behind the register – the SAP files as uploaded, the register with your codes, the budget',
   res: 'the resource budget (ZSDPS) against the actuals – quantity and rate, by material group and service group',
-  last: 'the SAP reports in the tool',
+  last: 'what to run in SAP, what is in and what it covers',
   more: 'data, codes, VAT, help and a new project',
   flow: 'where the cost goes: bucket › PKG',
   drv: 'rates and monthly costs behind the cost',
@@ -266,10 +268,13 @@ function renderProg() {
       ? kp('Outside the cost report', '0 ✓', 'g')
       : `<div><span>Outside the cost report</span><a class="kpl w" data-outbud="go" role="button" tabindex="0" title="Cost coded to a PKG that is not in the cost report, or not coded yet – click to open these items in Coding">${fmtM(C.off)} ⚠ ›</a></div>`;
   if (sec === 'chk') {
-    const b0 = DBF.db ? dbBuilds()[0] : null;
+    const b0 = DBF.db ? dbBuilds()[0] : null,
+      cv = cjCov();
     fig =
       diff +
       kp('Cut date', dLong(String(ST.cut))) +
+      (cv.first ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
+      (cv.ent ? kp('CJI3 pulled from SAP', dLong(cv.ent.slice(0, 10)), cv.ent.slice(0, 10) < String(ST.cut) ? 'r' : '') : '') +
       kp('Last update', dLong(b0 ? b0.built : META.built)) +
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
   } else if (sec === 'cod') {
@@ -1277,7 +1282,7 @@ function render() {
     $('pg-' + p).classList.toggle(
       'on',
       !isPk &&
-        ((p === 'chk' && ST.tab === 'dlog') || // Checks · Data log: one page (owner 5.41)
+        ((p === 'dlog' && ST.tab === 'dlog') || // the Data log is its own sheet again (owner 5.43)
           (p === 'bud' && ['bsum', 'bca', 'bprog', 'bpkg'].includes(ST.tab)) ||
           (p === 'sum' && ST.tab === 'sum') ||
           (p === 'flow' && ST.tab === 'flow') ||
@@ -1288,7 +1293,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ST.tab === 'last') ||
+          (p === 'last' && ['last', 'dguide', 'dcov'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1299,6 +1304,8 @@ function render() {
               'sum',
               'mon',
               'last',
+              'dguide',
+              'dcov',
               'more',
               'res',
               'data',
@@ -1326,11 +1333,13 @@ function render() {
   renderStatus();
   renderSide();
   modTidy();
-  if (ST.tab !== 'chk' && ST.tab !== 'dlog') globalThis.__chkLast = ''; // the next Data log visit scrolls to it again
   if (isOv) renderSov();
   else if (isPk) renderPkg();
   else if (ST.tab === 'sum') renderSummary();
-  else if (ST.tab === 'chk' || ST.tab === 'dlog') renderChkLog();
+  else if (ST.tab === 'chk') renderChecks();
+  else if (ST.tab === 'dlog') renderDlogPage();
+  else if (ST.tab === 'dguide') renderGuide();
+  else if (ST.tab === 'dcov') renderCov();
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();
