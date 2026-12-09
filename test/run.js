@@ -743,7 +743,7 @@ const settle = async (pg, ms) => {
       await p7.evaluate(() => __GO('chk'));
       await settle(p7, 400);
       ok(
-        'Data opens on SAP reports: a card per report with its T-code, difference 0, the checks folded to one OK line',
+        'Data opens on SAP files: a row per report with its T-code, difference 0, the checks folded to one OK line',
         await p7.evaluate(
           () =>
             __ST.tab === 'last' &&
@@ -758,7 +758,7 @@ const settle = async (pg, ms) => {
       await p7.click('#last [data-lgo="det"][data-k="cji3"]');
       await settle(p7, 200);
       ok(
-        '…Details › grows the CJI3 card in place (file, cut type, rows used)',
+        '…Details › opens the CJI3 row in place (file, cut type, rows used)',
         await p7.evaluate(() => /Rows used/.test(document.querySelector('#last .luc[data-rep="cji3"] .ludet').innerText))
       );
       await p7.click('#last .lurow[data-lgo="chk"]');
@@ -3334,43 +3334,77 @@ const settle = async (pg, ms) => {
       await q.$$eval('#mods [data-mod]', (b) => b.map((x) => x.querySelector('.ml').textContent.trim())),
       ['Data', 'Data adjustment', 'Coding', 'Actual', 'Budget', 'Forecast', 'Client Invoices', 'Mapping']
     );
-    // owner 5.41: the Data menu has 3 items; Checks · Data log is one page; Settings › Data log opens it at the log
+    // owner 5.43: Data has sheet tabs (no left menu): guide, SAP files, CJI3 coverage, checks, bridge, data log, explorer
     {
       await q.click('#mods [data-mod="data"]');
       await settle(q, 500);
       eq(
-        'Data menu: SAP reports · Checks · Data log · Data explorer',
-        await q.$$eval('#nmod [data-mgo] .tx', (x) => x.map((e) => e.textContent.trim())),
-        ['SAP reports', 'Checks · Data log', 'Data explorer']
+        'Data has 7 sheet tabs and no left menu',
+        await q.$$eval('#dtabs [data-mgo]', (x) => x.map((e) => e.textContent.replace(/[✓!\d]/g, '').trim())),
+        ['How it works', 'SAP files', 'CJI3 coverage', 'Checks', 'Bridge to CJI3', 'Data log', 'Data explorer']
       );
-      await q.click('#nmod [data-mgo="chk"]');
-      await settle(q, 500);
       ok(
-        '…Checks · Data log: the checks, the jump links and the Data log on one page',
+        '…it opens on SAP files, that tab lit, the side menu hidden',
         await q.evaluate(
           () =>
-            !!document.querySelector('#chk .chkjump') &&
-            !!document.querySelector('#chk #chkdl') &&
-            !!document.querySelector('#chk #dlog .dlcard')
+            __ST.tab === 'last' &&
+            /SAP files/.test(document.querySelector('#dtabs .on').textContent) &&
+            getComputedStyle(document.getElementById('nav')).display === 'none'
         )
       );
+      await q.click('#dtabs [data-mgo="dcov"]');
+      await settle(q, 500);
+      ok(
+        'CJI3 coverage: posting dates from–to, the month table with cost and revenue apart, the total ties to the file',
+        await q.evaluate(() => {
+          const t = document.querySelector('#last .cvtab');
+          if (!t) return false;
+          const h = [...t.querySelectorAll('thead th')].map((x) => x.textContent.trim()),
+            f = t.querySelector('tfoot').textContent;
+          return (
+            ['Month', 'Cost debit', 'Cost credit', 'Cost net', 'Revenue', 'File total', 'Covered'].every((x) => h.includes(x)) &&
+            /3 May 2026/.test(document.querySelector('#last .cvks').textContent) &&
+            /143,636,945/.test(f) &&
+            /-54,403,560/.test(f) &&
+            /89,233,385/.test(f) &&
+            !!document.querySelector('#last .cvch svg')
+          );
+        })
+      );
+      await q.click('#dtabs [data-mgo="dguide"]');
+      await settle(q, 500);
+      ok(
+        'How it works: the guide picture with the 6 reports, the tool and the 4 steps',
+        await q.evaluate(() => document.querySelectorAll('#last .gsvg g.gbx').length >= 12)
+      );
+      await q.click('#last .gsvg [data-gmod="cod"]');
+      await settle(q, 500);
+      ok('…a click on Coding goes to Coding', await q.evaluate(() => __MOD.now() === 'cod'));
+      await q.click('#mods [data-mod="data"]');
+      await settle(q, 400);
+      await q.click('#dtabs [data-mgo="chk"]');
+      await settle(q, 400);
+      ok(
+        'Checks is its own tab and no longer carries the data log',
+        await q.evaluate(() => __ST.tab === 'chk' && !document.querySelector('#chk #dlog'))
+      );
+      await q.click('#dtabs [data-mgo="dlog"]');
+      await settle(q, 600);
+      ok('Data log is its own tab', await q.evaluate(() => __ST.tab === 'dlog' && !!document.querySelector('#dlog .dlcard')));
       await q.click('#hSet');
       await settle(q, 500);
       ok('…Settings has Your changes', !!(await q.$('#bYlog')));
       await q.click('#bDlog');
       await settle(q, 1500);
       ok(
-        '…Settings › Data log opens the page with the Data log heading on screen',
-        await q.evaluate(() => {
-          const t = document.getElementById('chkdl').getBoundingClientRect().top;
-          return __ST.tab === 'dlog' && t >= 0 && t < innerHeight - 100;
-        })
+        '…Settings › Data log opens the Data log tab',
+        await q.evaluate(() => __ST.tab === 'dlog' && /Data log/.test(document.querySelector('#dtabs .on').textContent))
       );
       await q.keyboard.press('Escape');
       await settle(q, 400);
       await q.click('#mods [data-mod="data"]');
       await settle(q, 300);
-      await q.click('#nmod [data-mgo="sec:chk"]'); // back to SAP reports, as the checks below expect
+      await q.click('#dtabs [data-mgo="sec:chk"]'); // back to SAP files, as the checks below expect
       await settle(q, 300);
     }
     // 5.39: the status legend on every module, the glossary from "?" and from the PKG ⓘ
