@@ -4659,6 +4659,7 @@ const settle = async (pg, ms) => {
         JSON.stringify({ ...C, txt: undefined })
       );
       ok('…the old CJI3 (every line in the new one) leaves the data file', C.gone);
+      if (process.env.SHOT_DIR) await (await q.$('#updm .ub')).screenshot({ path: path.join(process.env.SHOT_DIR, 'upd_month2.png') });
     }
     await q.click('#updm [data-upd="go"]');
     await q.waitForFunction(() => typeof DBF !== 'undefined' && DBF.db && DBF.cur === 2 && document.querySelector('#tabs button'), null, {
@@ -4768,6 +4769,7 @@ const settle = async (pg, ms) => {
           return o.cnt.nw === 0 && o.cnt.dup > 0 && /0 new · /.test(document.getElementById('updm').textContent);
         })
       );
+      if (process.env.SHOT_DIR) await (await q.$('#updm .ub')).screenshot({ path: path.join(process.env.SHOT_DIR, 'upd_part.png') });
       ok(
         '…a CJI3 of exactly 5,000 rows is warned as maybe cut off by SAP',
         await q.evaluate(() => {
