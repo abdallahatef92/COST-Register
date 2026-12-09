@@ -761,7 +761,16 @@ const settle = async (pg, ms) => {
         '…Details › opens the CJI3 row in place (file, months, count, feeds, cut type, merged by)',
         await p7.evaluate(() => {
           const t = document.querySelector('#last .luc[data-rep="cji3"] .ludet').innerText;
-          return /rows used/.test(t) && /Months in the file/.test(t) && /Feeds/.test(t) && /Merged by/.test(t);
+          const h = [...document.querySelectorAll('#last .lutab thead th')].map((x) => x.textContent.trim());
+          return (
+            /rows used/.test(t) &&
+            /Months in the file/.test(t) &&
+            /Feeds/.test(t) &&
+            /Merged by/.test(t) &&
+            /covers the cut month/.test(t) &&
+            h[2] === 'Run in SAP' &&
+            h[3] === 'Layout'
+          );
         })
       );
       await p7.click('#last .lurow[data-lgo="chk"]');

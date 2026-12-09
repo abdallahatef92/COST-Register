@@ -113,7 +113,7 @@ function luCard(c, D, cutYm, up) {
     amt = c.k === 'cji3' ? META.cost : fs.reduce((t, f) => t + (f.amt || 0), 0);
   const open = LUO.open.has(c.k) && has;
   const det = open
-    ? `<tr class="ludet"><td></td><td colspan="10">${
+    ? `<tr class="ludet"><td></td><td colspan="11">${
         c.k === 'bud'
           ? `<div><b>File</b> ${esc(ST.bud.file)}</div><div><b>Read</b> ${fmt(ST.bud.items.length)} BOQ items · ${fmt(ST.bud.res.length)} resource lines</div>`
           : fs
@@ -128,7 +128,7 @@ function luCard(c, D, cutYm, up) {
                     .filter(Boolean)
                     .join(' · '),
                   kv = (k, v) => (v ? `<dt>${k}</dt><dd>${v}</dd>` : '');
-                return `<dl class="ludl">${kv('File', `<span dir="auto">${esc(f.name)}</span>`)}${kv('Months in the file', nm ? esc(ymLbl(f.first) + ' → ' + ymLbl(f.last)) + ` · ${nm} month${nm > 1 ? 's' : ''}` : 'no dates – a list as of the download')}${kv('Count', esc(cnt))}${kv('Feeds', esc(REPFEED[f.src] || ''))}${kv('Cut type', esc(f.cut || ''))}${kv('Merged by', esc(f.merge || ''))}${f.note ? kv('Note', `<span class="help">${esc(f.note)}</span>`) : ''}</dl>`;
+                return `<dl class="ludl">${kv('File', `<span dir="auto">${esc(f.name)}</span>`)}${kv('Months in the file', nm ? esc(ymLbl(f.first) + ' → ' + ymLbl(f.last)) + ` · ${nm} month${nm > 1 ? 's' : ''}` : 'no dates – a list as of the download')}${kv('Count', esc(cnt))}${kv('Against the cut', !f.last ? '' : f.last < cutYm ? `<b class="lus a">stops before the cut</b> – the last month is ${esc(ymLbl(f.last))}, the cut is ${esc(ymLbl(cutYm))}` : f.last > cutYm ? `covers the cut month · goes past it to ${esc(ymLbl(f.last))} – the months after the cut are kept for next month` : 'covers the cut month ✓')}${f.src === 'cji3' ? kv('Posting dates', 'day by day in the <a class="lk" data-lgo="cov">CJI3 coverage</a> tab') : ''}${kv('Feeds', esc(REPFEED[f.src] || ''))}${kv('Cut type', esc(f.cut || ''))}${kv('Merged by', esc(f.merge || ''))}${f.note ? kv('Note', `<span class="help">${esc(f.note)}</span>`) : ''}</dl>`;
               })
               .join('<hr>')
       }</td></tr>`
@@ -154,7 +154,8 @@ function luCard(c, D, cutYm, up) {
   return `<tbody class="luc ${st[0]}" data-rep="${c.k}"><tr>
     <td class="help">${REPS.indexOf(c) + 1}</td>
     <td><b>${c.n}</b>${c.req ? ' <span class="req">required</span>' : ''}</td>
-    <td>${c.wb ? '<span class="lay">Excel workbook</span>' : `<span class="tc">${c.t}</span>${c.lay ? ` <span class="lay">${c.lay}</span>` : ''}`}</td>
+    <td>${c.wb ? '<span class="lay">Excel workbook</span>' : `<span class="tc">${c.t}</span>`}</td>
+    <td><span class="lay">${c.lay || ''}</span></td>
     <td><span class="lus ${st[0]}">${st[1]}</span></td>
     ${dates}
     ${td(has && rows ? fmt(rows) : c.k === 'bud' && ST.bud ? fmt(ST.bud.items.length) : '', 'n')}
@@ -189,7 +190,7 @@ function renderLast() {
       : c.n + (D.files.some((f) => f.src === c.k) ? ' is older than the cut' : ' is not uploaded')
   );
   let h = `<div class="lutop ${todo.length ? 'todo' : 'done'}"><div><h3>${todo.length ? `${todo.length} report${todo.length === 1 ? '' : 's'} to upload for ${esc(cutL)}` : `All SAP reports are in for ${esc(cutL)}`}</h3><span>${todo.length ? esc(why.join(' · ')) + ' · ' : ''}${ok ? 'CJI3 ties (difference 0.00)' : 'Difference to CJI3 ' + fmt2(R.diff)}</span></div><span class="sp"></span><button class="pri" data-lgo="upload">⇪ Upload files…</button><span class="help">only what is new · or drop the files on the page</span></div>`;
-  h += `<div class="lutw"><table class="s lutab"><thead><tr><th>#</th><th>Report</th><th>Run in SAP</th><th>Status</th><th>Posting from</th><th>Posting to</th><th class="cpu" title="CJI3: the latest Created on + Time of entry in the file">Pulled from SAP</th><th class="n">Lines</th><th class="n">Amount</th><th class="cup">Uploaded</th><th></th></tr></thead>${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</table></div>`;
+  h += `<div class="lutw"><table class="s lutab"><thead><tr><th>#</th><th>Report</th><th>Run in SAP</th><th title="the layout to pick in SAP before you export">Layout</th><th>Status</th><th>Posting from</th><th>Posting to</th><th class="cpu" title="CJI3: the latest Created on + Time of entry in the file">Pulled from SAP</th><th class="n">Lines</th><th class="n">Amount</th><th class="cup">Uploaded</th><th></th></tr></thead>${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</table></div>`;
   // the checks: one line when all is OK; the failing ones open by themselves, in red
   const rec = checkRows().filter((x) => x[2] !== 'info'),
     bad = rec.filter(checkBad);
@@ -370,6 +371,7 @@ $('last').addEventListener('click', (e) => {
   const g = a.dataset.lgo;
   if (g === 'cod' || g === 'adj') return goSec(g);
   if (g === 'upload') return $('bAdd').click();
+  if (g === 'cov') return document.querySelector('#dtabs [data-mgo="dcov"]').click();
   if (g === 'det') {
     LUO.open.has(a.dataset.k) ? LUO.open.delete(a.dataset.k) : LUO.open.add(a.dataset.k);
     return renderLast();

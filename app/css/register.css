@@ -12226,3 +12226,5 @@ body.moddata #side {
 .ludl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;margin:2px 0;max-width:900px}
 .ludl dt{color:#6B7280} .ludl dd{margin:0}
 .lutab tr.ludet{display:table-row;padding:0;margin:0;border-radius:0}
+.lutw{flex-shrink:0}
+@media (max-width:1300px){.lutab tbody td:nth-child(2){white-space:normal;min-width:120px}}

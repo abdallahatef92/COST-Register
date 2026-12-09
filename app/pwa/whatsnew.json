@@ -3,7 +3,7 @@
     "v": "5.431",
     "n": [
       "Data › SAP files: Details › shows the months in the file, the count (POs, invoices, rows used), what the file feeds, its cut type and how a new file merges",
-      "The Details row now opens across the whole table, one line per item"
+      "The SAP layout (FICO2, SC BYDATE2 …) has its own Layout column next to the T-code","Details › says whether each file covers the cut month or goes past it; the page grows as you open rows"
     ]
   },
   {
