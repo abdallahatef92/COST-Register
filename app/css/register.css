@@ -12245,3 +12245,4 @@ table.cvtab tfoot td.neg{color:#9B2C2C} table.cvtab tfoot td.rv{color:#2E5A22}
 #chk .panel > h2{display:inline-flex;align-items:baseline;gap:10px;background:#14254A;color:#fff;border-left:8px solid #2E6B1F;border-radius:0 10px 0 0;padding:7px 16px 7px 12px;font-size:15px}
 #chk .panel > h2 .note{color:#C9D6EA}
 .cvgrid > .rtt{justify-self:start;margin-bottom:-12px}
+.dlcard .dlh b.ok{color:#A7E3A0} .dlcard .dlh b.bad{color:#FFB4B4}

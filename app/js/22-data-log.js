@@ -484,7 +484,7 @@ function renderDlog() {
         y++;
       }
     }
-    const COL = ['#5B8BD9', '#C9A227', '#9A7BD0', '#2A9D8F', '#E07A5F', '#6D7B8D'],
+    const COL = ['#5B8BD9', '#3E9BB5', '#9A7BD0', '#2A9D8F', '#E07A5F', '#6D7B8D'],
       fl = (k) => D.files.filter((f) => f.src === k);
     const lab = (k, i) => {
       const f = fl(k)[i];
