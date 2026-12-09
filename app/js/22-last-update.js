@@ -119,17 +119,18 @@ function luCard(c, D, cutYm, up) {
     td = (v, cls) => `<td class="${cls || ''}">${v || '<span class="help">–</span>'}</td>`,
     dates =
       c.k === 'bud'
-        ? `<td colspan="3" class="help">${ST.bud ? esc(ST.bud.file) : 'the budget per PKG – optional'}</td>`
+        ? `<td colspan="2" class="help">${ST.bud ? esc(ST.bud.file) : 'the budget per PKG – optional'}</td><td class="cpu"></td>`
         : snap
-          ? `<td colspan="3" class="help">${has ? 'a snapshot – as of the download' : 'material groups – optional'}</td>`
+          ? `<td colspan="2" class="help">${has ? 'a snapshot – as of the download' : 'material groups – optional'}</td><td class="cpu"></td>`
           : !has
-            ? `<td colspan="3" class="help">${c.req ? 'needed – run it in SAP and upload it' : 'optional'}</td>`
+            ? `<td colspan="2" class="help">${c.req ? 'needed – run it in SAP and upload it' : 'optional'}</td><td class="cpu"></td>`
             : td(cv && cv.first ? dLong(cv.first) : esc(ymLbl(first))) +
               td(esc(dLong(cv && cv.last ? cv.last : toD))) +
               td(
                 cv && cv.ent
                   ? `<span title="the latest Created on + Time of entry in the file">${esc(dLong(cv.ent.slice(0, 10)) + ' ' + cv.ent.slice(11, 16))}</span>`
-                  : ''
+                  : '',
+                'cpu'
               );
   return `<tbody class="luc ${st[0]}" data-rep="${c.k}"><tr>
     <td class="help">${REPS.indexOf(c) + 1}</td>
@@ -139,7 +140,7 @@ function luCard(c, D, cutYm, up) {
     ${dates}
     ${td(has && rows ? fmt(rows) : c.k === 'bud' && ST.bud ? fmt(ST.bud.items.length) : '', 'n')}
     ${td(has && amt ? fmt(amt) : '', 'n')}
-    ${td(esc(dLong(upD)))}
+    ${td(esc(dLong(upD)), 'cup')}
     <td class="lub"><button class="${has ? '' : 'pri'}" ${btn} aria-label="${aria}">${has ? '⇄ Replace' : '⇪ Upload'}</button>${has ? ` <a class="lk" data-lgo="det" data-k="${c.k}" role="button" tabindex="0" aria-expanded="${open}">${open ? 'Less ‹' : 'Details ›'}</a>` : ''}</td>
   </tr>${det}</tbody>`;
 }
@@ -169,7 +170,7 @@ function renderLast() {
       : c.n + (D.files.some((f) => f.src === c.k) ? ' is older than the cut' : ' is not uploaded')
   );
   let h = `<div class="lutop ${todo.length ? 'todo' : 'done'}"><div><h3>${todo.length ? `${todo.length} report${todo.length === 1 ? '' : 's'} to upload for ${esc(cutL)}` : `All SAP reports are in for ${esc(cutL)}`}</h3><span>${todo.length ? esc(why.join(' · ')) + ' · ' : ''}${ok ? 'CJI3 ties (difference 0.00)' : 'Difference to CJI3 ' + fmt2(R.diff)}</span></div><span class="sp"></span><button class="pri" data-lgo="upload">⇪ Upload files…</button><span class="help">only what is new · or drop the files on the page</span></div>`;
-  h += `<div class="lutw"><table class="s lutab"><thead><tr><th>#</th><th>Report</th><th>Run in SAP</th><th>Status</th><th>Posting from</th><th>Posting to</th><th title="CJI3: the latest Created on + Time of entry in the file">Pulled from SAP</th><th class="n">Lines</th><th class="n">Amount</th><th>Uploaded</th><th></th></tr></thead>${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</table></div>`;
+  h += `<div class="lutw"><table class="s lutab"><thead><tr><th>#</th><th>Report</th><th>Run in SAP</th><th>Status</th><th>Posting from</th><th>Posting to</th><th class="cpu" title="CJI3: the latest Created on + Time of entry in the file">Pulled from SAP</th><th class="n">Lines</th><th class="n">Amount</th><th class="cup">Uploaded</th><th></th></tr></thead>${REPS.map((c) => luCard(c, D, cutYm, up)).join('')}</table></div>`;
   // the checks: one line when all is OK; the failing ones open by themselves, in red
   const rec = checkRows().filter((x) => x[2] !== 'info'),
     bad = rec.filter(checkBad);
@@ -338,7 +339,8 @@ $('last').addEventListener('click', (e) => {
   // How it works: a box goes to its page
   const gb = e.target.closest('[data-ggo], [data-gmod], [data-gx]');
   if (gb) {
-    if (gb.dataset.ggo) modGo(gb.dataset.ggo);
+    if (gb.dataset.ggo)
+      document.querySelector(`#dtabs [data-mgo="${gb.dataset.ggo}"]`).click(); // a normal tab change, not a pop-up
     else if (gb.dataset.gmod) document.querySelector(`#mods [data-mod="${gb.dataset.gmod}"]`).click();
     else $('bExport').click();
     $('wrap').scrollTop = 0;

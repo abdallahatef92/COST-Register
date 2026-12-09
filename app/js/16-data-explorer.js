@@ -308,7 +308,7 @@ function renderData() {
     )
     .join(
       ''
-    )}${DBF.db ? '' : '<div class="dxn">The SAP files as uploaded show here once the register is kept in a data file (⋯ More › Data file).</div>'}</div>`;
+    )}${DBF.db ? '' : '<div class="dxn">The SAP files as uploaded show here once the register is kept in a data file (⚙ Settings › Data file).</div>'}</div>`;
   el.innerHTML = `<div class="dxp">${left}<div class="dxm" id="dxm"><div class="dxb"><b>…</b></div><div class="dxw" id="dxw"><div class="dxbusy">Reading the file…</div></div></div></div>`;
   if (busy) setTimeout(() => dxDraw(), 30);
   else dxDraw();

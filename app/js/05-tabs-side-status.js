@@ -330,7 +330,9 @@ function renderProg() {
           (ST.tab === 'sub'
             ? ST.sub === 'pkg'
               ? 'rate per unit by PO and month, grouped by the PKG on the items'
-              : 'subcontractor POs'
+              : ST.sub === 'bridge'
+                ? 'the subcontractor bucket against CJI3 – step by step, the difference must be 0'
+                : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   $('phd').innerHTML =
     `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;

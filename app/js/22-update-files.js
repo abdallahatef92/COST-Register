@@ -216,7 +216,7 @@ async function updStart(fileList) {
 // rebuild the register from the SAP files already in the data file – with the rules of this version (no new file)
 async function updRebuild() {
   if (!DBF.db) {
-    toast('Open your data file first (⋯ More › Data file) – the rebuild uses the SAP files kept in it');
+    toast('Open your data file first (⚙ Settings › Data file) – the rebuild uses the SAP files kept in it');
     return;
   }
   const kept = dbBuildFiles(latestId()).filter((f) => f.role !== 'replaced');

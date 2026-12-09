@@ -48,7 +48,7 @@ function jobSteps() {
         (b0 ? `updated ${dLong(b0.built)} · cut ${dLong(b0.cut)}` : `built ${dLong(META.built)} · cut ${dLong(META.cut)}`) +
         (ok ? ' · difference 0.00 ✓' : ' · difference ' + fmt2(R.diff) + ' – open the checks'),
       go: ok ? 'upd' : 'chk',
-      gl: ok ? (DBF.db ? 'Upload ›' : 'SAP reports ›') : 'Checks ›',
+      gl: ok ? (DBF.db ? 'Upload ›' : 'SAP files ›') : 'Checks ›',
     },
     {
       k: 'adj',
@@ -159,7 +159,7 @@ function renderJob() {
       })
       .join('')}
     <div class="st ${jobExported() ? 'ok' : 'todo'} end"><div class="n">⇩</div><div class="tx"><b>Then: export the monthly report</b><div class="d">the closing action of the month – every report in one Excel file</div><div class="s">${jobExported() ? 'exported for this cut ✓' : 'not exported for this cut yet'}</div></div><div class="gos"><button class="go" data-job="xl">⇩ Export the monthly report</button><button class="go x2" data-job="rep">Expenses ›</button></div></div>
-    <div class="ft">How to code a row: Coding guide (side navigation) · this panel opens by itself after each update</div>`;
+    <div class="ft">How to code a row: ⚙ Settings › Help › Coding guide · this panel opens by itself after each update</div>`;
 }
 function jobOpen(on) {
   let m = $('mjob');

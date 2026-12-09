@@ -5,7 +5,7 @@
       "Data has sheet tabs: How it works · SAP files · CJI3 coverage · Checks · Bridge to CJI3 · Data log · Data explorer",
       "SAP files is one table – report, what to run, status, posting dates, lines, amount – with Replace and Details on each row",
       "CJI3 coverage shows which posting dates the file covers, month by month, with cost (debit, credit, net) and revenue apart",
-      "How it works: the whole tool on one picture – click a box to go there"
+      "How it works: the whole tool on one picture – click a box to go there. Coding: the code list now closes on Esc and on Enter"
     ]
   },
   {

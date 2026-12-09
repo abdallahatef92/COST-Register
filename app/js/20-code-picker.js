@@ -142,12 +142,12 @@ function pklTake(x) {
   }, 0);
 }
 const pklIs = (t) => !!(t && t.matches && t.matches('#tb input[data-f="pkg"], #tb input[data-f="ce"]'));
+// the list opens on a click in the box, on typing or on ↓ – not when Enter / Esc / Tab moves the focus on (5.43, workflow tester)
+let pklPtr = 0;
+document.addEventListener('pointerdown', () => (pklPtr = performance.now()), true);
 document.addEventListener('focusin', (e) => {
-  if (globalThis.__pklQuiet) {
-    globalThis.__pklQuiet = false; // a code was just accepted: the next box gets the focus without the list (5.424) – type or ↓ opens it
-    return;
-  }
-  if (pklIs(e.target)) {
+  if (globalThis.__pklQuiet) globalThis.__pklQuiet = false;
+  if (pklIs(e.target) && performance.now() - pklPtr < 600) {
     PKL.hi = -1;
     pklShow(e.target);
   }

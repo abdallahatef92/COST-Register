@@ -1257,6 +1257,7 @@ $('tb').addEventListener('keydown', (e) => {
   }
   if (e.key === 'Enter') {
     e.preventDefault();
+    pklHide(); // the code list closes once the typed code is accepted (5.43)
     t.blur();
     globalThis.__pklQuiet = true; // a typed code accepted with Enter: the next box opens without the list (5.424)
     setTimeout(() => {
