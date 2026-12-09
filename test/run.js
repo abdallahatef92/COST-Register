@@ -4548,6 +4548,17 @@ const settle = async (pg, ms) => {
       ),
       await q.$eval('#hasv', (e) => e.textContent)
     );
+    // 5.434: SAP files › ⇩ Download gives the SAP file back as uploaded, from the data file
+    {
+      await q.evaluate(() => __GO('chk'));
+      await settle(q, 500);
+      const [d] = await Promise.all([q.waitForEvent('download'), q.click('#last [data-lgo="dl"][data-k="cji3"]')]);
+      ok(
+        'SAP files › ⇩ Download gives CJI3 back as uploaded (from the data file)',
+        /CJI3/i.test(d.suggestedFilename()),
+        d.suggestedFilename()
+      );
+    }
     const w = await q.evaluate(() => window.__writes || 0);
     await q.evaluate((kk) => {
       __BK.flatMap((b) => b.items).find((x) => x.k === kk).pkg = 'T56';
