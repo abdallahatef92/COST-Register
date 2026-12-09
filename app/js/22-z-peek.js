@@ -139,7 +139,7 @@ function peekMenu() {
     now = peekSnap(),
     cm = CURMOD,
     lm = { ...LASTM },
-    bc = ['modcod', 'modadj'].map((c) => document.body.classList.contains(c));
+    bc = ['modcod', 'modadj', 'moddata'].map((c) => document.body.classList.contains(c));
   PEEK_K.forEach((k) => (ST[k] = o[k]));
   try {
     renderMods();
@@ -148,7 +148,7 @@ function peekMenu() {
     CURMOD = cm;
     Object.keys(LASTM).forEach((k) => delete LASTM[k]);
     Object.assign(LASTM, lm);
-    ['modcod', 'modadj'].forEach((c, i) => document.body.classList.toggle(c, bc[i]));
+    ['modcod', 'modadj', 'moddata'].forEach((c, i) => document.body.classList.toggle(c, bc[i]));
   }
 }
 // back to a place you were: the page, its scroll and the row (lit for 3 s, then a mark until your next click)

@@ -3340,7 +3340,7 @@ const settle = async (pg, ms) => {
       await settle(q, 500);
       eq(
         'Data has 7 sheet tabs and no left menu',
-        await q.$$eval('#dtabs [data-mgo]', (x) => x.map((e) => e.textContent.replace(/[✓!\d]/g, '').trim())),
+        await q.$$eval('#dtabs [data-mgo]', (x) => x.map((e) => e.firstChild.textContent.trim())),
         ['How it works', 'SAP files', 'CJI3 coverage', 'Checks', 'Bridge to CJI3', 'Data log', 'Data explorer']
       );
       ok(
@@ -3397,8 +3397,8 @@ const settle = async (pg, ms) => {
       await q.click('#bDlog');
       await settle(q, 1500);
       ok(
-        '…Settings › Data log opens the Data log tab',
-        await q.evaluate(() => __ST.tab === 'dlog' && /Data log/.test(document.querySelector('#dtabs .on').textContent))
+        '…Settings › Data log opens the Data log as a pop-up',
+        await q.evaluate(() => __ST.tab === 'dlog' && !!document.querySelector('#dlog .dlcard'))
       );
       await q.keyboard.press('Escape');
       await settle(q, 400);
