@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.45",
+    "n": [
+      "Update box: the new CJI3 lines by posting month (lines · cost) – tie the new month to CJI3 before you press Update",
+      "A CJI3 that starts after a missing month is warned: the missing months and the From date to run again",
+      "The next CJI3N run is written for you: Posting date From the 1st of last month To the new cut date – in SAP files › Details and on How it works"
+    ]
+  },
+  {
     "v": "5.44",
     "n": [
       "Upload a CJI3 full to the cut date or just the new month: the update box counts rows read · new · already in the register (ignored as duplicates)",

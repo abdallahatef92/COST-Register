@@ -99,22 +99,50 @@ function cjiDrop(old, good, repl) {
   }
   return by;
 }
-// a new CJI3 against the register: rows read · new · duplicates (same line, same amount) · changed (same line, other amount)
+// a new CJI3 against the register: rows read · new · duplicates (same line, same amount) · changed (same line, other amount);
+// the new lines by posting month (lines · cost), so the new month ties to CJI3 before Update (owner, 5.45)
 function cjiCount(o, regIds) {
   let dup = 0,
     chg = 0;
+  const byM = {};
   if (o.ids)
     for (const [k, a] of o.ids) {
-      if (!regIds.has(k)) continue;
-      if (regIds.get(k) === a) dup++;
+      if (!regIds.has(k)) {
+        const m = byM[a[1] || ''] || (byM[a[1] || ''] = { n: 0, c: 0 });
+        m.n++;
+        if (a[2]) m.c += a[0];
+        continue;
+      }
+      if (regIds.get(k)[0] === a[0]) dup++;
       else chg++;
     }
   const rows = o.rows || 0;
-  return { rows, dup, chg, nw: Math.max(0, rows - dup - chg) };
+  return { rows, dup, chg, nw: Math.max(0, rows - dup - chg), byM };
 }
-const nN = (n) => n.toLocaleString('en-US');
+// the new lines by posting month: "Nov-26: 214 lines · 1,234,567 · Dec-26: 3,150 lines · 41,250,300"
+const cjiByMTxt = (c) =>
+  Object.keys(c.byM || {})
+    .sort()
+    .map((m) => `${m ? ymL(m) : 'no date'}: ${nN(c.byM[m].n)} line${c.byM[m].n === 1 ? '' : 's'} · ${fmt(c.byM[m].c / 100)}`)
+    .join(' · ');
+// a new CJI3 that starts after the month after the register's last CJI3 month: the months between are missing
+function cjiGap(o, old) {
+  if (o.kind !== 'cji3' || !o.first) return null;
+  const last = old
+    .filter((f) => f.kind === 'cji3' && f.last)
+    .map((f) => f.last)
+    .sort()
+    .pop();
+  if (!last || o.first <= ymNext(last)) return null;
+  const ms = [];
+  for (let m = ymNext(last); m < o.first; m = ymNext(m)) ms.push(m);
+  return { last, ms };
+}
+function nN(n) {
+  return n.toLocaleString('en-US');
+}
 const cjiCountTxt = (c) =>
-  `${nN(c.rows)} rows read · ${nN(c.nw)} new · ${nN(c.dup)} already in the register – ignored as duplicates${c.chg ? ` · ${nN(c.chg)} with a new amount – the new amount is kept` : ''}`;
+  `${nN(c.rows)} rows read · ${nN(c.nw)} new · ${nN(c.dup)} already in the register – ignored as duplicates (same document, row and amount)${c.chg ? ` · ${nN(c.chg)} with a new amount – the new amount is kept` : ''}`;
 // SAP stops at "maximum number of hits": a file of exactly 5,000 rows may be cut off
 const CJI_CAP = 5000;
 
@@ -174,7 +202,12 @@ function updPlan(U) {
   cjiDrop(U.old, good, repl).forEach((by, fid) => repl.set(fid, by));
   const regIds = new Map();
   U.old.filter((f) => f.kind === 'cji3' && f.ids).forEach((f) => f.ids.forEach((a, k) => regIds.set(k, a)));
-  good.filter((o) => o.kind === 'cji3').forEach((o) => (o.cnt = cjiCount(o, regIds)));
+  good
+    .filter((o) => o.kind === 'cji3')
+    .forEach((o) => {
+      o.cnt = cjiCount(o, regIds);
+      o.gap = cjiGap(o, U.old);
+    });
   return Object.assign(U, { good, bad: U.nw.filter((o) => !UPD_NAME[o.kind]), repl, kept: U.old.filter((f) => !repl.has(f.fid)) });
 }
 
@@ -209,12 +242,16 @@ function updShow() {
       <button data-upd="force" data-sha="${o.sha}">Replace anyway</button></div>`
         : '';
     const proj = o.proj && o.proj !== META.project ? ` <span class="bad">· project ${esc(o.proj)}</span>` : '';
-    const cnt = o.cnt ? `<div class="cnt">${cjiCountTxt(o.cnt)}</div>` : '';
+    const bm = o.cnt && o.cnt.nw ? cjiByMTxt(o.cnt) : '',
+      cnt = o.cnt ? `<div class="cnt">${cjiCountTxt(o.cnt)}${bm ? `<br><b>New by posting month</b> ${bm}` : ''}</div>` : '';
+    const gap = o.gap
+      ? `<div class="part">⚠ a gap: the register's CJI3 ends ${ymL(o.gap.last)}, this file starts ${ymL(o.first)} – ${o.gap.ms.map(ymL).join(', ')} ${o.gap.ms.length === 1 ? 'is' : 'are'} missing. Run CJI3N again with Posting date From = 01.${o.gap.ms[0].slice(5, 7)}.${o.gap.ms[0].slice(0, 4)}.</div>`
+      : '';
     const cap =
       o.kind === 'cji3' && o.rows === CJI_CAP
         ? `<div class="part">⚠ exactly ${nN(CJI_CAP)} rows – SAP may have stopped at its maximum number of hits, so the file may be cut off. Run CJI3N again with no limit on the number of hits.</div>`
         : '';
-    return `<li><b>${UPD_NAME[o.kind]}</b><span class="n" dir="auto">${esc(o.name)}${proj}</span><span class="d">${updWhat(U, o)}</span>${cnt}${cap}${p}</li>`;
+    return `<li><b>${UPD_NAME[o.kind]}</b><span class="n" dir="auto">${esc(o.name)}${proj}</span><span class="d">${updWhat(U, o)}</span>${cnt}${gap}${cap}${p}</li>`;
   };
   const keptTxt =
     !U.kept.length && U.old.length
@@ -415,4 +452,4 @@ $('bAdd').onclick = () => {
   i.onchange = () => updStart(i.files);
   i.click();
 };
-globalThis.__UPD = { start: updStart, show: () => updShow(), drop: (a, b, c) => cjiDrop(a, b, c) }; // for the checks
+globalThis.__UPD = { start: updStart, show: () => updShow(), drop: (a, b, c) => cjiDrop(a, b, c), gap: (o, old) => cjiGap(o, old) }; // for the checks

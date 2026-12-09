@@ -70,6 +70,24 @@ function cjCov() {
       : '';
   return { c, ms, has, first, last, ent };
 }
+// the next CJI3N run (owner, 5.45): Posting date From = the 1st of the register's last CJI3 month (late postings to it come in;
+// the lines already in the register are skipped), To = the end of the month after – a short file instead of the whole project
+function cjiNext() {
+  const V = cjCov(),
+    base = String(V.last || ST.cut || '').slice(0, 7);
+  if (!/^\d{4}-\d\d$/.test(base)) return null;
+  let y = +base.slice(0, 4),
+    m = +base.slice(5, 7) + 1;
+  if (m > 12) {
+    m = 1;
+    y++;
+  }
+  const nx = y + '-' + String(m).padStart(2, '0'),
+    sap = (d) => d.slice(8, 10) + '.' + d.slice(5, 7) + '.' + d.slice(0, 4);
+  return { from: sap(base + '-01'), to: sap(ymEnd(nx)), base, nx };
+}
+const cjiNextTxt = (x) =>
+  `CJI3N · layout FICO2 · Posting date From <b>${x.from}</b> To <b>${x.to}</b> (the end of ${esc(ymLbl(x.nx))}) · no limit on the number of hits. ${esc(ymLbl(x.base))} is in again on purpose: late postings to it come in, the lines already in the register are skipped. Once a quarter (and at year-end) run it with From blank – the whole project.`;
 const dShort = (d) => (d ? +d.slice(8, 10) + ' ' + MON[+d.slice(5, 7) - 1] : '');
 // SAP files (owner, 5.43): one table, a row per report – what to run, whether it is in, the posting dates it covers,
 // its lines and amount, when it was uploaded (when CJI3 was pulled from SAP: the CJI3 coverage card, owner 5.44). A row's Details open under it.
@@ -116,7 +134,8 @@ function luCard(c, D, cutYm, up) {
     ? `<tr class="ludet"><td></td><td colspan="10">${
         c.k === 'bud'
           ? `<div><b>File</b> ${esc(ST.bud.file)}</div><div><b>Read</b> ${fmt(ST.bud.items.length)} BOQ items · ${fmt(ST.bud.res.length)} resource lines</div>`
-          : fs
+          : (c.k === 'cji3' && cjiNext() ? `<dl class="ludl"><dt>Next run</dt><dd>${cjiNextTxt(cjiNext())}</dd></dl><hr>` : '') +
+            fs
               .map((f) => {
                 // owner 5.431: Details shows months and counts, what the file feeds, its cut type and how it merges
                 const nm = f.first && f.last ? ymDiff(f.first, f.last) + 1 : 0,
@@ -148,7 +167,7 @@ function luCard(c, D, cutYm, up) {
     <td class="help">${REPS.indexOf(c) + 1}</td>
     <td><b>${c.n}</b>${c.req ? ' <span class="req">required</span>' : ''}</td>
     <td>${c.wb ? '<span class="lay">Excel workbook</span>' : `<span class="tc">${c.t}</span>`}</td>
-    <td><span class="lay">${c.lay || ''}</span></td>
+    <td><span class="lay"${c.k === 'cji3' && cjiNext() ? ` title="next run: Posting date From ${cjiNext().from} To ${cjiNext().to}"` : ''}>${c.lay || ''}</span></td>
     <td><span class="lus ${st[0]}">${st[1]}</span></td>
     ${dates}
     ${td(has && rows ? fmt(rows) : c.k === 'bud' && ST.bud ? fmt(ST.bud.items.length) : '', 'n')}
@@ -337,7 +356,12 @@ function renderGuide() {
     s += `${box(560, y, 320, 70, x[3], `data-gmod="${x[0]}" aria-label="${esc(x[1])}: ${esc(x[2])}"`)}<circle cx="588" cy="${y + 35}" r="14" fill="${x[3] ? '#2E7D32' : '#E7B45A'}"/><text x="588" y="${y + 40}" text-anchor="middle" fill="#fff" font-weight="700">${x[3] ? '✓' : i + 1}</text><text x="614" y="${y + 30}" class="gb" font-size="15">${esc(x[1])}</text><text x="614" y="${y + 50}" class="${x[3] ? 'gok' : 'gto'}" font-weight="400">${esc(x[2])}</text></g>${i < 3 ? `<path d="M720 ${y + 70} L720 ${y + 90}" stroke="#9ca3af" marker-end="url(#ga)"/>` : ''}`;
   });
   s += `<path d="M880 375 C 905 375 905 230 928 230" fill="none" stroke="#9ca3af" marker-end="url(#ga)"/>${box(930, 150, 230, 160, null, 'data-gx="1" aria-label="Export to Excel"')}<text x="946" y="178" class="gb" font-size="15">Export to Excel</text><text x="946" y="204" class="gs">• the register with your codes</text><text x="946" y="226" class="gs">• cost report per PKG</text><text x="946" y="248" class="gs">• Client invoices</text></g>
-  <path d="M1045 310 C 1045 450 145 460 145 448" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#ga)"/><text x="560" y="458" class="gs" fill="#2F5597">next month: run only the new SAP reports – your codes are kept</text></svg>`;
+  <path d="M1045 310 C 1045 450 145 460 145 448" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#ga)"/><text x="560" y="458" class="gs" fill="#2F5597">${(() => {
+    const x = cjiNext();
+    return x
+      ? `next month: CJI3N From ${x.from} To ${x.to} · only the new SAP reports · your codes are kept`
+      : 'next month: run only the new SAP reports – your codes are kept';
+  })()}</text></svg>`;
   $('last').innerHTML =
     `<div class="ghd"><b>How the tool works</b><span class="help">where you are this month – click a box to go there</span><span class="sp"></span><span class="help"><i class="gk gd"></i>done <i class="gk gt"></i>to do</span></div>${s}`;
 }

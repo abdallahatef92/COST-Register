@@ -770,6 +770,8 @@ const settle = async (pg, ms) => {
             /covers the cut month/.test(t) &&
             h[2] === 'Run in SAP' &&
             h[3] === 'Layout' &&
+            !h.includes('Pulled from SAP') &&
+            /Next run[\s\S]*From \d\d\.\d\d\.\d{4} To \d\d\.\d\d\.\d{4}/.test(t) &&
             document.querySelectorAll('#last .lutab [data-lgo="dl"]').length === 5
           );
         })
@@ -4659,6 +4661,25 @@ const settle = async (pg, ms) => {
         JSON.stringify({ ...C, txt: undefined })
       );
       ok('…the old CJI3 (every line in the new one) leaves the data file', C.gone);
+      ok(
+        '…the new lines by posting month: their count adds up to the new lines',
+        /New by posting month/.test(C.txt) && Object.values(C.byM).reduce((t, m) => t + m.n, 0) === C.nw,
+        JSON.stringify(C.byM)
+      );
+      ok(
+        '…a CJI3 that starts after a missing month is warned (the gap months named), none when it follows on',
+        await q.evaluate(() => {
+          const old = [{ kind: 'cji3', last: '2026-09' }],
+            g = __UPD.gap({ kind: 'cji3', first: '2026-12' }, old);
+          return (
+            g &&
+            g.ms.join() === '2026-10,2026-11' &&
+            !__UPD.gap({ kind: 'cji3', first: '2026-10' }, old) &&
+            !__UPD.gap({ kind: 'cji3', first: '2026-05' }, old) &&
+            !/a gap:/.test(document.getElementById('updm').textContent)
+          );
+        })
+      );
       if (process.env.SHOT_DIR) await (await q.$('#updm .ub')).screenshot({ path: path.join(process.env.SHOT_DIR, 'upd_month2.png') });
     }
     await q.click('#updm [data-upd="go"]');

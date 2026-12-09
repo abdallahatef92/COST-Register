@@ -45,7 +45,7 @@ function peek(f, kind) {
     });
     // + each line's id and amount: to count new lines and duplicates, and to tell an old file whose every line is in a new one (5.44)
     const ids = new Map();
-    c.lines.forEach((l) => ids.set(l.id, Math.round(l.amt * 100)));
+    c.lines.forEach((l) => ids.set(l.id, [Math.round(l.amt * 100), l.ym, l.ce[0] !== '4'])); // [amount in cents, posting month, cost (not revenue 4xxxxxxx)]
     return {
       first: ym(x.first),
       last: ym(x.last),
