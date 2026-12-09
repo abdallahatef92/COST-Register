@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.43",
+    "n": [
+      "Data has sheet tabs: How it works · SAP files · CJI3 coverage · Checks · Bridge to CJI3 · Data log · Data explorer",
+      "SAP files is one table – report, what to run, status, posting dates, lines, amount – with Replace and Details on each row",
+      "CJI3 coverage shows which posting dates the file covers, month by month, with cost (debit, credit, net) and revenue apart",
+      "How it works: the whole tool on one picture – click a box to go there"
+    ]
+  },
+  {
     "v": "5.424",
     "n": [
       "Coding: Esc drops what you half-typed – the box shows its saved code or the grey suggestion again – and closes the list",
