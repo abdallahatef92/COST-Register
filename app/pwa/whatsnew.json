@@ -1,5 +1,12 @@
 [
   {
+    "v": "5.432",
+    "n": [
+      "Data tab tables in one clear style: a navy header row, a title tab above each table and light stripes on every other row",
+      "Gold marks the cut month only; the total row is a light blue band"
+    ]
+  },
+  {
     "v": "5.431",
     "n": [
       "Data › SAP files: Details › shows the months in the file, the count (POs, invoices, rows used), what the file feeds, its cut type and how a new file merges",

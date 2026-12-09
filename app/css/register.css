@@ -12228,3 +12228,20 @@ body.moddata #side {
 .lutab tr.ludet{display:table-row;padding:0;margin:0;border-radius:0}
 .lutw{flex-shrink:0}
 @media (max-width:1300px){.lutab tbody td:nth-child(2){white-space:normal;min-width:120px}}
+/* owner 5.44 – the reference table style on the Data tab: navy header band, section title tab, light zebra, gold = the cut month,
+   light-blue total band */
+.rtt{align-self:flex-start;display:inline-flex;align-items:baseline;gap:10px;background:#14254A;color:#fff;border-left:8px solid #2E6B1F;border-radius:0 10px 0 0;padding:7px 16px 7px 12px;margin-top:4px}
+.rtt b{font-size:15px} .rtt span{font-size:12px;color:#C9D6EA}
+.lutw,.cvtb{border:1px solid #C9D6EA;border-radius:0 10px 10px 10px;padding:0;overflow:auto}
+table.lutab th,table.cvtab th,#chk table.s tr th,#dlog table.dlt tr:first-child th{background:#14254A;color:#fff;font-weight:700;border-bottom:0;padding-top:9px;padding-bottom:9px}
+.lutab tbody.luc:nth-of-type(even) > tr:first-child > td,.cvtab tbody tr:nth-child(even) td,#chk table.s tr:nth-child(odd):not(:first-child) td,#dlog table.dlt tr:nth-child(odd):not(:first-child) td{background:#EEF3FB}
+.lutab td,.cvtab td,#chk table.s td,#dlog table.dlt td{border-bottom:1px solid #E3E9F3}
+.cvtab tbody tr.cm td{background:#FFF2CC !important} .cvtab tbody tr.cm td:first-child{box-shadow:inset 4px 0 0 #BF8F00}
+table.cvtab tfoot td{background:#DCE9F9;color:#14254A;font-weight:700;border-top:2px solid #14254A}
+table.cvtab tfoot td.neg{color:#9B2C2C} table.cvtab tfoot td.rv{color:#2E5A22}
+.cvtab td.n{font-weight:600}
+.dlh{background:#14254A;color:#fff;border-left:8px solid #2E6B1F;border-radius:10px 10px 0 0}
+.dlh h3{color:#fff} .dlh .help{color:#C9D6EA} .dlh b.ok{color:#A7E3A0} .dlh b.bad{color:#FFB4B4}
+#chk .panel > h2{display:inline-flex;align-items:baseline;gap:10px;background:#14254A;color:#fff;border-left:8px solid #2E6B1F;border-radius:0 10px 0 0;padding:7px 16px 7px 12px;font-size:15px}
+#chk .panel > h2 .note{color:#C9D6EA}
+.cvgrid > .rtt{justify-self:start;margin-bottom:-12px}
