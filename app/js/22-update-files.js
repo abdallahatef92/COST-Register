@@ -3,6 +3,8 @@
 // The files in use come from the data file. A new file replaces an old one of its kind when it covers
 // the same months (ZSCSRV1, MB52, ME2N, ZSCPRG01: always); otherwise both are kept and merged
 // (CJI3: a line in both counts once; ZINTC1: order + month, newest file).
+// CJI3 (5.44): an old file leaves the data file only when a newer one holds every one of its lines; the update box
+// counts each new CJI3: rows read · new · duplicates, and warns at exactly 5,000 rows (SAP's maximum number of hits).
 // Guard: a new CJI3 whose cost for the months it shares with the register is LOWER than the register's
 // looks like a part download (fewer WBS) – the old file is kept too, unless you choose "Replace anyway".
 const UPD_SNAP = new Set(['zscsrv1', 'zscd04', 'mb52', 'me2n', 'zscprg01']);
@@ -64,12 +66,57 @@ async function updRead(list) {
     await pause(20);
     Object.assign(o, Engine.peek(o, o.kind));
   }
+  await cjiIds(inUse);
   // the register's CJI3 cost per month (the last update), to compare a new CJI3 with
   const regCov = new Map(
     dbRows("SELECT month, amount FROM coverage WHERE build_id = ? AND source = 'cji3'", [last]).map((r) => [r.month, r.amount])
   );
   return { last, old: inUse, nw, same, regCov, force: new Set() };
 }
+
+// the line ids of the CJI3 files in the data file: to count a new CJI3's duplicates, and to drop an old file whose every line is in another (5.44)
+async function cjiIds(list) {
+  for (const f of list) {
+    if (f.kind !== 'cji3' || f.ids) continue;
+    const d = dbFileData(f.fid);
+    if (!d) continue;
+    await pause(10);
+    const p = Engine.peek({ name: f.name, data: d }, 'cji3');
+    Object.assign(f, { ids: p.ids, rows: p.rows, lastDate: p.lastDate });
+  }
+}
+// every line of CJI3 a is in CJI3 b (and b is not older): a can leave the data file, nothing is lost
+const cjiIn = (a, b) =>
+  a !== b && a.ids && b.ids && a.ids.size > 0 && (b.lastDate || '') >= (a.lastDate || '') && [...a.ids.keys()].every((k) => b.ids.has(k));
+// the old CJI3 files a new or a kept one holds in full: fid → the file that holds it
+function cjiDrop(old, good, repl) {
+  const by = new Map(),
+    cj = (xs) => xs.filter((f) => f.kind === 'cji3');
+  for (const f of cj(old)) {
+    if (repl.has(f.fid)) continue;
+    const h = cj(good).find((o) => cjiIn(f, o)) || cj(old).find((o) => !by.has(o.fid) && !repl.has(o.fid) && cjiIn(f, o));
+    if (h) by.set(f.fid, h);
+  }
+  return by;
+}
+// a new CJI3 against the register: rows read · new · duplicates (same line, same amount) · changed (same line, other amount)
+function cjiCount(o, regIds) {
+  let dup = 0,
+    chg = 0;
+  if (o.ids)
+    for (const [k, a] of o.ids) {
+      if (!regIds.has(k)) continue;
+      if (regIds.get(k) === a) dup++;
+      else chg++;
+    }
+  const rows = o.rows || 0;
+  return { rows, dup, chg, nw: Math.max(0, rows - dup - chg) };
+}
+const nN = (n) => n.toLocaleString('en-US');
+const cjiCountTxt = (c) =>
+  `${nN(c.rows)} rows read · ${nN(c.nw)} new · ${nN(c.dup)} already in the register – ignored as duplicates${c.chg ? ` · ${nN(c.chg)} with a new amount – the new amount is kept` : ''}`;
+// SAP stops at "maximum number of hits": a file of exactly 5,000 rows may be cut off
+const CJI_CAP = 5000;
 
 // a new CJI3 that is lower than the register for the months both cover: { less, from, to, n }
 function partCheck(o, regCov) {
@@ -112,14 +159,22 @@ function updPlan(U) {
   good.forEach((o) => {
     o.part = partCheck(o, U.regCov);
   });
+  // CJI3: an old file leaves only when a new (or a kept) file holds every one of its lines – nothing is lost (owner, 5.44);
+  // "Replace anyway" on a part download still replaces by months
   for (const f of U.old) {
     const by = good.find(
       (o) =>
         o.kind === f.kind &&
-        (UPD_SNAP.has(f.kind) || (o.first && f.first && o.first <= f.first && o.last >= f.last && (!o.part || U.force.has(o.sha))))
+        (UPD_SNAP.has(f.kind) ||
+          (f.kind !== 'cji3' && o.first && f.first && o.first <= f.first && o.last >= f.last) ||
+          (f.kind === 'cji3' && U.force.has(o.sha) && o.first && f.first && o.first <= f.first && o.last >= f.last))
     );
     if (by) repl.set(f.fid, by);
   }
+  cjiDrop(U.old, good, repl).forEach((by, fid) => repl.set(fid, by));
+  const regIds = new Map();
+  U.old.filter((f) => f.kind === 'cji3' && f.ids).forEach((f) => f.ids.forEach((a, k) => regIds.set(k, a)));
+  good.filter((o) => o.kind === 'cji3').forEach((o) => (o.cnt = cjiCount(o, regIds)));
   return Object.assign(U, { good, bad: U.nw.filter((o) => !UPD_NAME[o.kind]), repl, kept: U.old.filter((f) => !repl.has(f.fid)) });
 }
 
@@ -154,7 +209,12 @@ function updShow() {
       <button data-upd="force" data-sha="${o.sha}">Replace anyway</button></div>`
         : '';
     const proj = o.proj && o.proj !== META.project ? ` <span class="bad">· project ${esc(o.proj)}</span>` : '';
-    return `<li><b>${UPD_NAME[o.kind]}</b><span class="n" dir="auto">${esc(o.name)}${proj}</span><span class="d">${updWhat(U, o)}</span>${p}</li>`;
+    const cnt = o.cnt ? `<div class="cnt">${cjiCountTxt(o.cnt)}</div>` : '';
+    const cap =
+      o.kind === 'cji3' && o.rows === CJI_CAP
+        ? `<div class="part">⚠ exactly ${nN(CJI_CAP)} rows – SAP may have stopped at its maximum number of hits, so the file may be cut off. Run CJI3N again with no limit on the number of hits.</div>`
+        : '';
+    return `<li><b>${UPD_NAME[o.kind]}</b><span class="n" dir="auto">${esc(o.name)}${proj}</span><span class="d">${updWhat(U, o)}</span>${cnt}${cap}${p}</li>`;
   };
   const keptTxt =
     !U.kept.length && U.old.length
@@ -164,6 +224,12 @@ function updShow() {
           U.kept.map((f) => `${UPD_NAME[f.kind] || f.kind}${f.first ? ' ' + span(f.first, f.last) : ''}`).join(' · ') +
           ' · your codes'
         : '';
+  // old CJI3 files a kept one holds in full (not a new one): they leave the data file too
+  const inKept = U.old.filter((f) => U.repl.has(f.fid) && !U.good.includes(U.repl.get(f.fid)));
+  const dropTxt = inKept.length
+    ? 'Removed from the data file (nothing lost): ' +
+      inKept.map((f) => `${UPD_NAME[f.kind]} ${esc(f.name)} – every line is in ${esc(U.repl.get(f.fid).name)}`).join(' · ')
+    : '';
   const oldFile = !U.kept.length && !U.old.length && noCji;
   updBox(`<h3>${oldFile ? 'Pick all your SAP files to update' : U.good.length ? `Update the register with ${U.good.length} new file${U.good.length === 1 ? '' : 's'}` : 'Nothing new to update'}</h3>
     <div class="sub">${esc(DBF.name)} · last update ${esc(String(b0.built || '').slice(0, 10))} · cut ${esc(b0.cut || '')}</div>
@@ -171,6 +237,7 @@ function updShow() {
       ${U.same.map((o) => `<li><b class="help">=</b><span class="n" dir="auto">${esc(o.name)}</span><span class="d help">same file as in the data file – no change</span></li>`).join('')}
       ${U.bad.map((o) => `<li><b class="bad">?</b><span class="n">${esc(o.name)}</span><span class="d bad">not a SAP file the Tool reads – left out</span></li>`).join('')}</ul>
     ${keptTxt ? `<div class="k">${keptTxt}</div>` : ''}
+    ${dropTxt ? `<div class="k">${dropTxt}</div>` : ''}
     ${oldFile ? `<div class="k old"><b>This data file is from before v3.4 and has no SAP files inside.</b> Pick all your SAP files once – CJI3, ZSCPRG01, ZSCSRV1, ZINTC1 (and MB52 if you use it). Your codes come from the data file. After that, each month only the new files.<div style="margin-top:8px"><button class="pri" data-upd="pickall">⇪ Pick all SAP files…</button></div></div>` : ''}
     ${wrong.length ? `<div class="k bad">${wrong.length} file${wrong.length > 1 ? 's are' : ' is'} another project than ${esc(META.project)} – remove ${wrong.length > 1 ? 'them' : 'it'}, or Update anyway.</div>` : ''}
     ${noCji && (U.kept.length || U.old.length) ? '<div class="k bad">A CJI3 is needed – none in the data file or in the new files. Add your CJI3 to the files you pick.</div>' : ''}
@@ -224,7 +291,9 @@ async function updRebuild() {
     toast('There is no CJI3 in the data file – drop the SAP files once (⋯ More › Update with new SAP files)');
     return;
   }
-  R.upd = { kept, good: [], repl: new Map(), rebuild: true };
+  await cjiIds(kept);
+  const repl = cjiDrop(kept, [], new Map());
+  R.upd = { kept: kept.filter((f) => !repl.has(f.fid)), good: [], repl, rebuild: true };
   await updGo();
 }
 async function updGo() {
@@ -255,8 +324,8 @@ async function updGo() {
     dbLog(
       U.rebuild ? 'rebuild' : 'update',
       U.rebuild
-        ? `rebuilt with the rules of __VER__ · cut ${data.META.cut}`
-        : `${U.good.length} new file(s): ${U.good.map((o) => o.name).join(', ')} · ${U.repl.size} replaced · cut ${data.META.cut}`,
+        ? `rebuilt with the rules of __VER__${U.repl.size ? ` · ${U.repl.size} old CJI3 removed – every line is in another` : ''} · cut ${data.META.cut}`
+        : `${U.good.length} new file(s): ${U.good.map((o) => o.name + (o.cnt ? ' (' + cjiCountTxt(o.cnt) + ')' : '')).join(', ')} · ${U.repl.size} replaced · cut ${data.META.cut}`,
       id
     );
     dbTidy();
@@ -346,4 +415,4 @@ $('bAdd').onclick = () => {
   i.onchange = () => updStart(i.files);
   i.click();
 };
-globalThis.__UPD = { start: updStart }; // for the checks
+globalThis.__UPD = { start: updStart, show: () => updShow(), drop: (a, b, c) => cjiDrop(a, b, c) }; // for the checks

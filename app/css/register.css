@@ -5714,6 +5714,12 @@ body.dropping::after {
 .updm li {
   flex-wrap: wrap;
 }
+.updm .cnt {
+  flex-basis: 100%;
+  margin: 2px 0 0 96px;
+  color: #374151;
+  font-size: 12.5px;
+}
 .updm .part .pw {
   margin-top: 4px;
   color: #5b3a00;
@@ -12220,7 +12226,7 @@ body.moddata #side {
 .lutab tbody td {
   text-align: left;
 }
-@media (max-width:1300px){.lutab .cpu,.lutab .cup{display:none}}
+@media (max-width:1300px){.lutab .cup{display:none}}
 
 @media (max-width:1300px){.lutab th,.lutab td{padding:8px 5px;font-size:12.5px}}
 .ludl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;margin:2px 0;max-width:900px}
@@ -12254,6 +12260,5 @@ table.lutab .lub button{padding:2px 8px;font-size:12px} table.lutab .lub button.
 table.lutab .lub{white-space:nowrap}
 .cvch svg{max-height:none;max-width:600px}
 .cvst{padding:7px 12px}
-@media (max-width:1600px){.lutab .cpu{display:none}}
 @media (max-width:1300px){table.lutab .lub .bl{display:none}}
 table.lutab .lub button{min-height:26px;height:26px;line-height:1} table.lutab tbody.luc > tr:first-child > td{height:34px}

@@ -4642,6 +4642,24 @@ const settle = async (pg, ms) => {
       /Update the register with/.test(box) && /replaces/.test(box) && /Kept from the data file/.test(box),
       box.slice(0, 400)
     );
+    {
+      // owner 5.44: the new CJI3 is counted against the register – rows read · new · already in (duplicates); the old CJI3
+      // (every line in the new one) leaves the data file
+      const C = await q.evaluate(() => {
+        const o = R.upd.good.find((x) => x.kind === 'cji3'),
+          f = R.upd.old.find((x) => x.kind === 'cji3');
+        return { ...o.cnt, oldN: f.ids.size, gone: R.upd.repl.has(f.fid), txt: document.getElementById('updm').textContent };
+      });
+      ok(
+        '…the new CJI3 counted: rows read · new · already in the register – ignored as duplicates',
+        /[\d,]+ rows read · [\d,]+ new · [\d,]+ already in the register – ignored as duplicates/.test(C.txt) &&
+          C.dup + C.chg === C.oldN &&
+          C.nw > 0 &&
+          C.nw + C.dup + C.chg === C.rows,
+        JSON.stringify({ ...C, txt: undefined })
+      );
+      ok('…the old CJI3 (every line in the new one) leaves the data file', C.gone);
+    }
     await q.click('#updm [data-upd="go"]');
     await q.waitForFunction(() => typeof DBF !== 'undefined' && DBF.db && DBF.cur === 2 && document.querySelector('#tabs button'), null, {
       timeout: 300000,
@@ -4742,6 +4760,39 @@ const settle = async (pg, ms) => {
             R.upd.kept.some((f) => f.kind === 'cji3')
         ),
         await q.$eval('#updm', (e) => e.textContent.slice(0, 300))
+      );
+      ok(
+        '…every line of the part CJI3 is already in the register: 0 new',
+        await q.evaluate(() => {
+          const o = R.upd.good.find((x) => x.kind === 'cji3');
+          return o.cnt.nw === 0 && o.cnt.dup > 0 && /0 new · /.test(document.getElementById('updm').textContent);
+        })
+      );
+      ok(
+        '…a CJI3 of exactly 5,000 rows is warned as maybe cut off by SAP',
+        await q.evaluate(() => {
+          const o = R.upd.good.find((x) => x.kind === 'cji3'),
+            r = o.rows;
+          o.rows = 5000;
+          __UPD.show();
+          const t = /exactly 5,000 rows – SAP may have stopped/.test(document.getElementById('updm').textContent);
+          o.rows = r;
+          __UPD.show();
+          return t && !/exactly 5,000 rows/.test(document.getElementById('updm').textContent);
+        })
+      );
+      ok(
+        '…an old CJI3 leaves only when another holds every line; of two alike only one leaves',
+        await q.evaluate(() => {
+          const m = (a) => new Map(a.map((k) => [k, 1])),
+            a = { kind: 'cji3', fid: 1, ids: m(['x', 'y']), lastDate: '2026-01-31' },
+            b = { kind: 'cji3', fid: 2, ids: m(['x', 'y', 'z']), lastDate: '2026-02-28' },
+            c = { kind: 'cji3', fid: 3, ids: m(['x', 'w']), lastDate: '2026-03-31' },
+            d = { kind: 'cji3', fid: 4, ids: m(['x', 'y', 'z']), lastDate: '2026-02-28' };
+          const r1 = __UPD.drop([a, b, c], [], new Map()),
+            r2 = __UPD.drop([b, d], [], new Map());
+          return r1.size === 1 && r1.get(1) === b && r2.size === 1;
+        })
       );
       await q.click('#updm [data-upd="force"]');
       await settle(q, 300);

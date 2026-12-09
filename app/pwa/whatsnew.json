@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.44",
+    "n": [
+      "Upload a CJI3 full to the cut date or just the new month: the update box counts rows read · new · already in the register (ignored as duplicates)",
+      "An old CJI3 leaves the data file only when the new one holds every one of its lines – nothing is lost",
+      "A CJI3 of exactly 5,000 rows is warned: SAP may have cut it off at its maximum number of hits",
+      "SAP files: the Pulled from SAP column is gone – it stays as a card on CJI3 coverage"
+    ]
+  },
+  {
     "v": "5.434",
     "n": [
       "SAP files: a size bigger and narrower rows; ⇩ Download next to Replace gives the SAP file back as uploaded (from your data file)",

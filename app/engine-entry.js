@@ -43,7 +43,18 @@ function peek(f, kind) {
     Object.entries(c.cov).forEach(([m, v]) => {
       cov[m] = v.amt;
     });
-    return { first: ym(x.first), last: ym(x.last), cov, wbs: require('../src/datalog').cjiWbs(c.lines) };
+    // + each line's id and amount: to count new lines and duplicates, and to tell an old file whose every line is in a new one (5.44)
+    const ids = new Map();
+    c.lines.forEach((l) => ids.set(l.id, Math.round(l.amt * 100)));
+    return {
+      first: ym(x.first),
+      last: ym(x.last),
+      lastDate: x.last,
+      rows: x.lines,
+      ids,
+      cov,
+      wbs: require('../src/datalog').cjiWbs(c.lines),
+    };
   }
   if (kind === 'zintc1') {
     const x = require('../src/zintc1').readZint([f]).files[0];
