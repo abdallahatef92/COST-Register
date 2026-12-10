@@ -79,6 +79,8 @@ const tieReports = (wb, P, tag) => {
     const j = ex.findIndex((r, k) => k > i && (r[0] === 'Revenue' || String(r[0] || '').endsWith('– total expenses')));
     const rev = j > 0 && ex[j][0] === 'Revenue' ? ex[j][cT] : 0;
     eq(ex[i][cT] + rev, P.stats.get(p).total, `${tag}: Expenses ${p} total expenses + revenue = CJI3`);
+    const nt = ex.find((r, k) => k > i && r[0] === 'Net = CJI3 total');
+    eq(nt[cT], P.stats.get(p).total, `${tag}: Expenses ${p} Net row = CJI3`);
   }
   const ir = XLSX.utils.sheet_to_json(wb.Sheets['Indirect report'], { header: 1, defval: null });
   const t = ir.find((r) => r[0] === 'Total indirect'),

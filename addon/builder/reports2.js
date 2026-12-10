@@ -45,7 +45,7 @@ function indirectReport(ws, P, o) {
     cTD = mc[mc.length - 1].c + 1,
     cAv = cTD + 1,
     cA3 = cTD + 2;
-  ws.o.cols = colWidths([16, 40], mc, early);
+  ws.o.cols = colWidths([18, 58], mc, early);
   ws.row(1, [{ v: 'Indirect per month', s: S.title }]);
   ws.row(2, [
     { v: 'Project', s: S.bold },
@@ -236,6 +236,12 @@ function indirectReport(ws, P, o) {
       s: S.note,
     },
   ]);
+  ws.row(r++, [
+    {
+      v: "Avg per month = the month columns ÷ the project's months from its first month to the cut (All: from the first month). Avg last 3 months = the last 3 month columns ÷ 3.",
+      s: S.note,
+    },
+  ]);
   ws.o.freeze = { x: 2, y: HR };
 }
 
@@ -245,11 +251,17 @@ function expensesReport(ws, P, o) {
   const E0 = early ? 6 : 0,
     mc = monthCols(months, early ? 7 : 6, lastYm),
     last3 = mc.filter((x) => x.kind === 'm').slice(-3);
-  ws.o.cols = colWidths([22, 40, 12, 9, 12], mc, early);
+  ws.o.cols = colWidths([24, 55, 13, 9, 13], mc, early);
   ws.row(1, [{ v: 'Expenses per month', s: S.title }]);
   ws.row(2, [
     {
-      v: `Project › Bucket › Item, as the Tool (Expenses › Per month). Figures as at this export (${P.now ? String(P.now).slice(0, 16).replace('T', ' ') : P.today}) – a code you type on Lines shows here after the next build. + / − folds.`,
+      v: `⚠ Figures as at this export (${P.now ? String(P.now).slice(0, 16).replace('T', ' ') : P.today}) – NOT live: a code you type on Lines shows here after the next build (drop this file in the Builder and export).`,
+      s: S.warn,
+    },
+  ]);
+  ws.row(3, [
+    {
+      v: 'Project › Bucket › Item, as the Tool (Expenses › Per month). + / − on the left opens a bucket; + above a year total opens its months.',
       s: S.note,
     },
   ]);
@@ -341,6 +353,7 @@ function expensesReport(ws, P, o) {
     }
     const rv = pl.filter((l) => l.bucket === 'Revenue');
     if (rv.length) put(r++, ['Revenue', 'shown apart – not in the total'], rv, n, ST_R, { lvl: 1 });
+    put(r++, ['Net = CJI3 total', 'total expenses + revenue – the same as Check (Amount now) and CJI3'], pl, n, ST_R, { lvl: 1 });
     r++;
   }
   if (projs.length > 1) {
@@ -355,7 +368,18 @@ function expensesReport(ws, P, o) {
       s: S.note,
     },
   ]);
-  ws.row(r++, [{ v: 'Total expenses = every cost bucket (Revenue shown apart). It ties to Reports › Total cost and to CJI3.', s: S.note }]);
+  ws.row(r++, [
+    {
+      v: 'Total expenses = every cost bucket (Revenue shown apart). It ties to Reports › Total cost; Net ties to Check and CJI3.',
+      s: S.note,
+    },
+  ]);
+  ws.row(r++, [
+    {
+      v: "Avg per month = the month columns ÷ the project's months from its first month to the cut. Avg last 3 months = the last 3 month columns ÷ 3.",
+      s: S.note,
+    },
+  ]);
   ws.o.freeze = { x: 1, y: HR };
 }
 
