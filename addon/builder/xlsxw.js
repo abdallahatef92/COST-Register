@@ -129,7 +129,8 @@ class Sheet {
     if (cells.length > this.maxC) this.maxC = cells.length;
     if (r > this.maxR) this.maxR = r;
     if (o.hidden) this.hiddenRows.add(r);
-    this.parts.push(x + '</row>');
+    if (this.parts.length && r <= this.parts[this.parts.length - 1][0]) this.unsorted = true;
+    this.parts.push([r, x + '</row>']);
     return this;
   }
   // an Excel table over header row r0 and n data rows; cols: [{ name, f (calculated column formula) }]; filter: [{ col, blank | notEqual }]
@@ -173,7 +174,7 @@ class Sheet {
       `<sheetViews><sheetView workbookViewId="0"${o.grid === false ? ' showGridLines="0"' : ''}${o.active ? ' tabSelected="1"' : ''}>${pane}</sheetView></sheetViews>` +
       `<sheetFormatPr defaultRowHeight="15"/>` +
       (cols ? `<cols>${cols}</cols>` : '') +
-      `<sheetData>${this.parts.join('')}</sheetData>` +
+      `<sheetData>${(this.unsorted ? [...this.parts].sort((a, b) => a[0] - b[0]) : this.parts).map((p) => p[1]).join('')}</sheetData>` +
       (this.af ? `<autoFilter ref="${this.af}"/>` : '') +
       (this.merges.length
         ? `<mergeCells count="${this.merges.length}">${this.merges.map((m) => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`

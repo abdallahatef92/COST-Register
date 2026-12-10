@@ -330,6 +330,25 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   ok(bi.get(ruleId).ind === 'SF-02', 'a pre-filled code follows the new rule from Maps.xlsx (SF-02)');
   eq(Pi.stats.get('SUTH').total, full.SUTH.sum, 'totals unchanged by the indirect mapping');
 
+  // Excel repairs a sheet whose rows or cells are out of order (LibreOffice and SheetJS do not mind)
+  const zx = await require('jszip').loadAsync(fs.readFileSync(r2f));
+  let order = 0;
+  for (const f of Object.keys(zx.files).filter((f) => /^xl\/worksheets\/sheet\d+\.xml$/.test(f))) {
+    const x = await zx.file(f).async('string');
+    let pr = 0;
+    for (const m of x.matchAll(/<row r="(\d+)"[^>]*>(.*?)<\/row>/g)) {
+      if (+m[1] <= pr) order++;
+      pr = +m[1];
+      let pc = 0;
+      for (const c of m[2].matchAll(/<c r="([A-Z]+)(\d+)"/g)) {
+        const n = [...c[1]].reduce((a, ch) => a * 26 + ch.charCodeAt(0) - 64, 0);
+        if (c[2] !== m[1] || n <= pc) order++;
+        pc = n;
+      }
+    }
+  }
+  eq(order, 0, 'every sheet: rows and cells in order (Excel opens without repair)');
+
   console.log('6 earlier fiscal years');
   const Pe = E.plan(readAll([r2f]), { today: '2026-11-06', early: 'sum' });
   const nEarly = Pe.lines.filter((l) => l.early).length;

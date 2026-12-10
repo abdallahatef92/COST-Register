@@ -8,7 +8,7 @@ const { sniffInfo } = require('../../src/sniff');
 const { classify } = require('../../src/rules');
 const IND = require('./indirect');
 
-const VERSION = '0.2';
+const VERSION = '0.21';
 const NO_MAP = '⚠ no map';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
