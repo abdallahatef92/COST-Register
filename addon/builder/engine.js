@@ -245,7 +245,14 @@ function readRegister(src, wb) {
       const l = {};
       fields.forEach((f, k) => {
         const v = ix[k] >= 0 ? r[ix[k]] : null;
-        l[f] = f === 'amt' || f === 'qty' ? num(v) : f === 'date' || f === 'added' ? iso(v) : str(v);
+        l[f] =
+          f === 'amt' || f === 'qty'
+            ? num(v)
+            : f === 'date' || f === 'added'
+              ? iso(v)
+              : f === 'ym'
+                ? iso(v).slice(0, 7) || str(v).slice(0, 7)
+                : str(v);
       });
       if (!l.id) continue;
       l.amt = r2(l.amt);
@@ -279,7 +286,10 @@ function readRegister(src, wb) {
   const lr = sheetRows(wb, 'Log');
   if (lr) {
     const h = lr.findIndex((r) => r && str(r[0]) === 'When');
-    if (h >= 0) lr.slice(h + 1).forEach((r) => r && str(r[0]) && log.push([str(r[0]), str(r[1]), str(r[2])]));
+    if (h >= 0) {
+      const ix = ['When', 'Built by', 'What', 'Files'].map((n) => lr[h].findIndex((c) => str(c) === n));
+      lr.slice(h + 1).forEach((r) => r && str(r[0]) && log.push(ix.map((i) => (i >= 0 ? str(r[i]) : ''))));
+    }
   }
   return {
     name: baseName(src),
@@ -363,11 +373,16 @@ function plan(files, opts = {}) {
     cjis = files.filter((f) => f.kind === 'cji3').map((f) => f.cji),
     notes = [];
   if (regs.length > 1) notes.push(`Two registers dropped – using the last one: ${regs[regs.length - 1].name}.`);
-  // maps: Maps.xlsx wins, else the register's own Maps sheet
+  // maps: the shared Maps.xlsx, then the register's own Maps sheet (your edits in Excel win on the same project + GL)
   const mapsF = files.filter((f) => f.kind === 'maps');
-  const maps = mapsF.length ? mapsF.flatMap((f) => f.maps) : reg ? reg.maps : [];
-  const mapKey = new Map();
-  maps.forEach((m) => mapKey.set((m.proj || 'ALL') + '|' + m.gl, m.bucket));
+  const mapKey = new Map(),
+    mapRow = new Map();
+  [...mapsF.flatMap((f) => f.maps), ...(reg ? reg.maps : [])].forEach((m) => {
+    const k = (m.proj || 'ALL') + '|' + m.gl;
+    mapKey.set(k, m.bucket);
+    mapRow.set(k, m);
+  });
+  const maps = [...mapRow.values()];
   const bucketOf = (l) => mapKey.get(l.proj + '|' + l.ce) || mapKey.get('ALL|' + l.ce) || l.rb;
 
   // the register so far
@@ -390,6 +405,7 @@ function plan(files, opts = {}) {
           lines: 0,
           total: 0,
           toCode: 0,
+          toCodeAmt: 0,
           noMap: 0,
           fileM: new Map(),
           months: new Set(),
@@ -462,7 +478,10 @@ function plan(files, opts = {}) {
       s.early++;
       s.earlyAmt += l.amt;
     } else {
-      if (!l.pkg && l.bucket !== 'Revenue') s.toCode++;
+      if (!l.pkg && l.bucket !== 'Revenue') {
+        s.toCode++;
+        s.toCodeAmt += Math.abs(l.amt);
+      }
       if (l.bucket === NO_MAP) s.noMap++;
     }
     if (l.ym) ymAll.set(l.proj + '|' + l.ym, r2((ymAll.get(l.proj + '|' + l.ym) || 0) + l.amt));
@@ -470,6 +489,7 @@ function plan(files, opts = {}) {
   for (const s of P.values()) {
     s.total = r2(s.total);
     s.earlyAmt = r2(s.earlyAmt);
+    s.toCodeAmt = r2(s.toCodeAmt);
     const ms = [...s.months].sort();
     if (ms.length) s.gaps = monthsBetween(ms[0], ms[ms.length - 1]).filter((m) => !s.months.has(m));
     s.first = ms[0] || '';
@@ -485,16 +505,22 @@ function plan(files, opts = {}) {
     s.fileMonths = [...s.fileM.keys()].sort();
   }
   const projects = [...P.keys()].sort((a, b) => (a === 'Unassigned') - (b === 'Unassigned') || (a < b ? -1 : 1));
-  // order: project, then lines still to code first, then month (newest first), then GL
+  // order: project, then lines still to code first – the largest amount first (code what matters most) – then month (newest first), then GL
   all.sort(
     (a, b) =>
       projects.indexOf(a.proj) - projects.indexOf(b.proj) ||
       (a.pkg || a.bucket === 'Revenue' ? 1 : 0) - (b.pkg || b.bucket === 'Revenue' ? 1 : 0) ||
+      (!a.pkg && a.bucket !== 'Revenue' ? Math.abs(b.amt) - Math.abs(a.amt) : 0) ||
       (a.ym < b.ym ? 1 : a.ym > b.ym ? -1 : 0) ||
       (a.ce < b.ce ? -1 : a.ce > b.ce ? 1 : 0) ||
       (a.id < b.id ? -1 : 1)
   );
   const cut = all.reduce((m, l) => (l.date > m ? l.date : m), '');
+  // a project behind the cut (its CJI3 ends before the cut month), or with no CJI3 this time
+  for (const s of P.values()) {
+    s.behind = s.last && cut && s.last < cut.slice(0, 7) ? monthsBetween(addM(s.last, 1), cut.slice(0, 7)) : [];
+    s.noFile = cjis.length > 0 && s.read === 0 && s.proj !== 'Unassigned';
+  }
   const live = all.filter((l) => !l.early).length;
   if (live > LIMIT)
     notes.push(
@@ -551,6 +577,11 @@ function plan(files, opts = {}) {
       notes.push(
         `⚠ ${p}: last month's register differs from its export by ${s.regDiff.toLocaleString('en-US', { minimumFractionDigits: 2 })} – rows deleted or amounts typed over in Excel?`
       );
+    if (s.noFile) notes.push(`⚠ ${p}: no CJI3 for this project in the files dropped this time – its lines are last month's only.`);
+    if (s.behind.length)
+      notes.push(
+        `⚠ ${p}: no CJI3 lines yet for ${s.behind.map(ymLong).join(', ')} (the cut is ${sapDate(cut)}). If the project posted cost then, run CJI3N for ${p} with Posting date From = ${sapDate(s.behind[0] + '-01')}.`
+      );
     if (s.gaps.length)
       notes.push(
         `⚠ ${p}: no CJI3 lines in ${s.gaps.map(ymLong).join(', ')}. Run CJI3N again with Posting date From = ${sapDate(s.gaps[0] + '-01')}.`
@@ -564,13 +595,15 @@ function plan(files, opts = {}) {
   return {
     version: VERSION,
     today,
+    now: opts.now || '',
+    who: opts.who || '',
     cut,
     projects,
     stats: P,
     lines: all,
     changed,
     maps,
-    mapsFrom: mapsF.length ? mapsF.map((f) => f.name).join(', ') : reg ? reg.name + ' (its Maps sheet)' : '',
+    mapsFrom: [...mapsF.map((f) => f.name), ...(reg && reg.maps.length ? [reg.name + ' (its Maps sheet)'] : [])].join(' + '),
     glList,
     raw,
     reg,

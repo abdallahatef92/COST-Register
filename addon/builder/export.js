@@ -9,9 +9,9 @@ const NAVY = '1F3864',
   GREY = '7F7F7F';
 const COST_BUCKETS = BUCKET_IDS.filter((b) => b !== 'Revenue' && b !== 'Unclassified');
 const RAW_SHEETS = [
-  ['zscprg01', 'PO', 'ZSCPRG01 – subcontractor certificates'],
+  ['zscprg01', 'Certificates', 'ZSCPRG01 – subcontractor certificates'],
   ['zscsrv1', 'Services', 'ZSCSRV1 – PO services (ordered quantities and prices)'],
-  ['zscd04', 'Ded', 'ZSCD04 – subcontractor deductions'],
+  ['zscd04', 'Deductions', 'ZSCD04 – subcontractor deductions'],
   ['zintc1', 'Orders', 'ZINTC1 – internal orders (equipment, fuel, fleet, house rent)'],
   ['mb52', 'Stock', 'MB52 – stock'],
 ];
@@ -44,6 +44,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ln = B.sheet('Lines', { tab: GOLD, freeze: { x: 1, y: 1 }, cols: LC.map((c) => c[2]) });
   const maps = B.sheet('Maps', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 12, 30, 22, 22, 18, 40] });
   const bud = B.sheet('Budget', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 26, 18, 18] });
+  const lg = B.sheet('Log', { tab: GREY, cols: [18, 18, 70, 80] });
 
   // Lines: header + rows; the saved filter shows the lines still to code (PKG blank, not revenue)
   const LST = LC.map((c) => (c[3] === 'amt' ? S.amt : c[3] === 'qty' ? S.qty : c[3] === 'in' ? S.input : 0));
@@ -60,6 +61,7 @@ async function exportBook(P, type = 'nodebuffer') {
       const f = c[1],
         v = l[f];
       if (f === 'bucket') return { f: BUCKET_F, v: l.bucket };
+      if (f === 'ym') return v ? { v: v + '-01', t: 'd', s: S.month } : null;
       if (c[3] === 'date') return v ? { v, t: 'd' } : null;
       if (c[3] === 'amt') return { v: l.amt };
       if (c[3] === 'qty') return l.qty ? { v: l.qty } : null;
@@ -249,7 +251,15 @@ async function exportBook(P, type = 'nodebuffer') {
       a.proj < b.proj ? -1 : a.proj > b.proj ? 1 : a.ym < b.ym ? -1 : a.ym > b.ym ? 1 : a.bucket < b.bucket ? -1 : 1
     );
     let rr = 4;
-    for (const x of rows) ey.row(rr++, [x.proj, x.ym, x.bucket, x.pkg || null, { v: x.n, s: S.int }, { v: r2(x.amt), s: S.amt }]);
+    for (const x of rows)
+      ey.row(rr++, [
+        x.proj,
+        { v: x.ym + '-01', t: 'd', s: S.month },
+        x.bucket,
+        x.pkg || null,
+        { v: x.n, s: S.int },
+        { v: r2(x.amt), s: S.amt },
+      ]);
     ey.table(
       'EarlierYears',
       3,
@@ -282,19 +292,47 @@ async function exportBook(P, type = 'nodebuffer') {
       s: S.note,
     },
   ]);
-  const CH = ['Project', 'Lines', 'Total now', 'Total at export', 'Difference', 'Difference to CJI3', 'To code', 'No map', 'Months'];
+  const CH = [
+    'Project',
+    'Lines',
+    'Amount now',
+    'Amount at export',
+    'Edited since export',
+    'Ties to CJI3 (at build)',
+    'To code (lines)',
+    'To code (amount)',
+    'Done %',
+    'No map',
+    'Months',
+  ];
+  ck.o.cols = [16, 11, 18, 18, 14, 15, 11, 17, 9, 9, 40];
   ck.row(
     5,
     CH.map((h) => ({ v: h, s: S.head })),
-    { ht: 30 }
+    { ht: 32 }
   );
   r = 6;
   const pr0 = r;
+  const monthsTxt = (s) =>
+    s.noFile
+      ? '⚠ no CJI3 for this project this time'
+      : s.gaps.length
+        ? '⚠ gap ' + s.gaps.map(ymLong).join(', ')
+        : s.behind && s.behind.length
+          ? `⚠ no ${s.behind.map(ymLong).join(', ')} yet (CJI3 ends ${ymLong(s.last)})`
+          : s.first
+            ? `✓ ${ymLong(s.first)} – ${ymLong(s.last)}`
+            : '—';
+  let codable = 0;
   for (const p of projects) {
     const s = P.stats.get(p);
     const totF =
       `SUMIFS(${T('amt')},${T('proj')},${crit(r)})` + (hasEarly ? `+SUMIFS(EarlierYears[Amount],EarlierYears[Project],${crit(r)})` : '');
     const linesF = `COUNTIFS(${T('proj')},${crit(r)})` + (hasEarly ? `+SUMIFS(EarlierYears[Lines],EarlierYears[Project],${crit(r)})` : '');
+    const todo = `${T('proj')},${crit(r)},${T('pkg')},"",${T('bucket')},"<>Revenue"`;
+    const nCod = P.lines.filter((l) => l.proj === p && !l.early && l.bucket !== 'Revenue').length;
+    codable += nCod;
+    const warn = s.noFile || s.gaps.length || (s.behind && s.behind.length);
     ck.row(r, [
       { v: p, s: S.bold },
       { f: linesF, v: s.lines, s: S.int },
@@ -302,38 +340,45 @@ async function exportBook(P, type = 'nodebuffer') {
       { v: s.total, s: S.amt },
       { f: `C${r}-D${r}`, v: 0, s: S.amt },
       { v: s.cjiDiff, s: S.amt },
-      { f: `COUNTIFS(${T('proj')},${crit(r)},${T('pkg')},"",${T('bucket')},"<>Revenue")`, v: s.toCode, s: S.int },
-      { f: `COUNTIFS(${T('proj')},${crit(r)},${T('bucket')},${fq(NO_MAP)})`, v: s.noMap, s: S.int },
+      { f: `COUNTIFS(${todo})`, v: s.toCode, s: S.int },
+      { f: `SUMIFS(${T('amt')},${todo},${T('amt')},">0")-SUMIFS(${T('amt')},${todo},${T('amt')},"<0")`, v: s.toCodeAmt, s: S.int },
       {
-        v: s.gaps.length ? '⚠ gap ' + s.gaps.map(ymLong).join(', ') : s.first ? `✓ ${ymLong(s.first)} – ${ymLong(s.last)}` : '—',
-        s: s.gaps.length ? S.warn : 0,
+        f: `IFERROR(1-G${r}/COUNTIFS(${T('proj')},${crit(r)},${T('bucket')},"<>Revenue"),"")`,
+        v: nCod ? 1 - s.toCode / nCod : '',
+        s: S.pct,
       },
+      { f: `COUNTIFS(${T('proj')},${crit(r)},${T('bucket')},${fq(NO_MAP)})`, v: s.noMap, s: S.int },
+      { v: monthsTxt(s), s: warn ? S.warn : 0 },
     ]);
     r++;
   }
   const pr1 = r - 1;
   const sumC = (c, s) => ({ f: `SUM(${c}${pr0}:${c}${pr1})`, v: 0, s });
   const tot = r2(P.lines.reduce((a, l) => a + l.amt, 0));
+  const sv = [...P.stats.values()];
+  const tc = sv.reduce((a, s) => a + s.toCode, 0);
   ck.row(r, [
     { v: 'Total', s: S.textB },
     { ...sumC('B', S.intB), v: P.lines.length },
     { ...sumC('C', S.amtB), v: tot },
     { ...sumC('D', S.amtB), v: tot },
     { ...sumC('E', S.amtB), v: 0 },
-    { ...sumC('F', S.amtB), v: r2([...P.stats.values()].reduce((a, s) => a + s.cjiDiff, 0)) },
-    { ...sumC('G', S.intB), v: [...P.stats.values()].reduce((a, s) => a + s.toCode, 0) },
-    { ...sumC('H', S.intB), v: [...P.stats.values()].reduce((a, s) => a + s.noMap, 0) },
+    { ...sumC('F', S.amtB), v: r2(sv.reduce((a, s) => a + s.cjiDiff, 0)) },
+    { ...sumC('G', S.intB), v: tc },
+    { ...sumC('H', S.intB), v: r2(sv.reduce((a, s) => a + s.toCodeAmt, 0)) },
+    { f: `IFERROR(1-G${r}/COUNTIFS(${T('bucket')},"<>Revenue"),"")`, v: codable ? 1 - tc / codable : '', s: S.pct },
+    { ...sumC('J', S.intB), v: sv.reduce((a, s) => a + s.noMap, 0) },
   ]);
   ck.redIfNot0(`E${pr0}:F${r}`);
-  ck.redIfAbove0(`H${pr0}:H${r}`);
+  ck.redIfAbove0(`J${pr0}:J${r}`);
   r += 2;
-  ck.row(r++, [
-    {
-      v: 'How to read: Difference = the lines now against the export (must stay 0 – a row deleted or an amount typed over shows here). Difference to CJI3 = the register against the new CJI3 file for the months the file covers.',
-      s: S.note,
-    },
-  ]);
-  ck.row(r++, [{ v: 'To code = lines with no PKG (revenue excluded). No map = GL with no bucket – add it on Maps.', s: S.note }]);
+  [
+    'Edited since export: must stay 0 – it shows a row deleted or an amount typed over in Excel since this file was built.',
+    'Ties to CJI3 (at build): the register against the new CJI3 file, for the months the file covers – must be 0 (CJI3 is the source of truth).',
+    "Duplicates: lines of last month's register that the new CJI3 brings again (it starts on the 1st of the previous month) – skipped, never counted twice.",
+    'To code: lines with no PKG (revenue is not coded). Lines shows them first, largest amount first. No map: a GL with no bucket – type one on the Maps sheet.',
+    'Log: every build of this register – when, who, what came in and from which files.',
+  ].forEach((t) => ck.row(r++, [{ v: t, s: S.note }]));
   r++;
   // this month's files
   ck.row(r++, [
@@ -387,10 +432,14 @@ async function exportBook(P, type = 'nodebuffer') {
     { v: '◀ pick a project or All', s: S.note },
   ]);
   rp.validation('B2', `Lists!$A$2:$A$${pickP.length + 1}`);
-  rp.row(3, [
-    { v: 'crit', s: S.note },
-    { f: 'IF(B2="All","*",B2)', v: '*', s: S.note },
-  ]);
+  rp.row(
+    3,
+    [
+      { v: 'helper (hidden): the project the formulas read', s: S.note },
+      { f: 'IF(B2="All","*",B2)', v: '*', s: S.note },
+    ],
+    { hidden: true }
+  );
   const months = [];
   const lastYm = (P.cut || P.today).slice(0, 7);
   for (let k = 11; k >= 0; k--) months.push(addM(lastYm, -k));
@@ -400,7 +449,15 @@ async function exportBook(P, type = 'nodebuffer') {
   const hr = r;
   rp.row(r++, [...RH.map((h) => ({ v: h, s: S.head })), null], { ht: 30 });
   // hidden helper row with the month keys (yyyy-mm) the formulas read
-  rp.row(r++, [{ v: 'month key', s: S.note }, { v: months[0], s: S.note }, ...months.map((m) => ({ v: m, s: S.note }))]);
+  rp.row(
+    r++,
+    [
+      { v: 'helper (hidden): month keys', s: S.note },
+      { v: months[0] + '-01', t: 'd', s: S.month },
+      ...months.map((m) => ({ v: m + '-01', t: 'd', s: S.month })),
+    ],
+    { hidden: true }
+  );
   const keyRow = r - 1;
   const rowsB = [...COST_BUCKETS, NO_MAP];
   const b0 = r;
@@ -437,7 +494,7 @@ async function exportBook(P, type = 'nodebuffer') {
   }
   rp.row(r++, totRow);
   const rv = colVals((l) => l.bucket === 'Revenue');
-  const revCells = [{ v: 'Revenue (GL 4…, client deductions)', s: S.note }];
+  const revCells = [{ v: 'Revenue (GL 4…, client deductions) – shown apart, not in the cost total', s: S.note }];
   revCells.push({
     f:
       `SUMIFS(${T('amt')},${T('proj')},$B$3,${T('bucket')},"Revenue",${T('ym')},"<"&$B$${keyRow})` +
@@ -590,11 +647,10 @@ async function exportBook(P, type = 'nodebuffer') {
   if (!pos.length) po.row(5, [{ v: 'No PO found – add ZSCSRV1 / ZSCPRG01 / ZSCD04 to the drop.', s: S.note }]);
 
   // ------------------------------------------------ Log (carried) + Meta (hidden: totals at export, read back next month)
-  const lg = B.sheet('Log', { tab: GREY, cols: [18, 60, 80] });
   lg.row(1, [{ v: 'Log – every build of this register', s: S.title }]);
   lg.row(
     2,
-    ['When', 'What', 'Files'].map((h) => ({ v: h, s: S.head }))
+    ['When', 'Built by', 'What', 'Files'].map((h) => ({ v: h, s: S.head }))
   );
   const nowTxt = P.today + ' ' + (P.now || '');
   const what = projects
@@ -604,7 +660,7 @@ async function exportBook(P, type = 'nodebuffer') {
     })
     .join(' · ');
   const logRows = [
-    [nowTxt.trim(), `Built ${P.fileName} (cut ${P.cut ? sapD(P.cut) : '—'}): ${what}`, P.files.map((f) => f.name).join(', ')],
+    [nowTxt.trim(), P.who || '', `Built ${P.fileName} (cut ${P.cut ? sapD(P.cut) : '—'}): ${what}`, P.files.map((f) => f.name).join(', ')],
     ...P.log,
   ];
   logRows.forEach((x, i) => lg.row(3 + i, x));

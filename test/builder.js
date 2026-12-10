@@ -90,15 +90,37 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   eq(P1.stats.get('SUTH').lines, nB1, 'SUTH lines month 1');
   eq(P1.stats.get('SBAY').cjiDiff, 0, 'SBAY difference to CJI3');
   eq(P1.stats.get('SUTH').cjiDiff, 0, 'SUTH difference to CJI3');
+  ok(P1.stats.get('SUTH').behind.join() === '2026-09', 'SUTH behind the cut: no Sep 2026 yet');
+  ok(
+    P1.notes.some((n) => /SUTH: no CJI3 lines yet for Sep 2026/.test(n)),
+    'note: SUTH has no Sep 2026 yet'
+  );
+  ok(!P1.stats.get('SBAY').behind.length, 'SBAY not behind');
+  const tc = P1.lines.filter((l) => l.proj === 'SBAY' && !l.pkg && l.bucket !== 'Revenue');
+  ok(
+    tc.every((l, i) => !i || Math.abs(tc[i - 1].amt) >= Math.abs(l.amt)),
+    'lines to code: largest amount first'
+  );
   ok(P1.fileName === 'Register_ALL_2026-09.xlsx', 'file name from the cut: ' + P1.fileName);
   ok(P1.next.from === '01.09.2026' && P1.next.to === '31.10.2026', `next run ${P1.next.from} – ${P1.next.to}`);
   const r1 = path.join(W, P1.fileName);
   fs.writeFileSync(r1, await X.exportBook(P1));
   const wb1 = XLSX.readFile(r1, { cellFormula: true });
   ok(
-    ['Check', 'Reports', 'PO register', 'Lines', 'Maps', 'Budget', 'PO', 'Services', 'Ded', 'Orders', 'Stock', 'Log'].every((n) =>
-      wb1.SheetNames.includes(n)
-    ),
+    [
+      'Check',
+      'Reports',
+      'PO register',
+      'Lines',
+      'Maps',
+      'Budget',
+      'Log',
+      'Certificates',
+      'Services',
+      'Deductions',
+      'Orders',
+      'Stock',
+    ].every((n) => wb1.SheetNames.includes(n)),
     'sheets: ' + wb1.SheetNames.join(', ')
   );
   ok(wb1.SheetNames[0] === 'Check', 'Check is the first sheet');
@@ -115,7 +137,7 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
     'Line ID = company | document | row | year'
   );
   // Check sheet: live formulas
-  ok(/SUMIFS\(Lines\[Amount\]/.test(wb1.Sheets.Check.C6.f || ''), 'Check › Total now is live');
+  ok(/SUMIFS\(Lines\[Amount\]/.test(wb1.Sheets.Check.C6.f || ''), 'Check › Amount now is live');
   // saved filter: the lines still to code are shown, the coded / revenue rows hidden
   const zip = await require('jszip').loadAsync(fs.readFileSync(r1));
   const tx = await zip.file('xl/tables/table1.xml').async('string');
@@ -166,7 +188,7 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   const L2 = XLSX.utils.sheet_to_json(XLSX.readFile(r2f).Sheets.Lines, { defval: '' });
   eq(L2.length, full.SBAY.n + full.SUTH.n, 'month 2 workbook rows');
   ok(
-    XLSX.utils.sheet_to_json(XLSX.readFile(r2f).Sheets.Log, { header: 1 }).filter((r) => /^Built/.test(r[1] || '')).length === 2,
+    XLSX.utils.sheet_to_json(XLSX.readFile(r2f).Sheets.Log, { header: 1 }).filter((r) => /^Built/.test(r[2] || '')).length === 2,
     'Log keeps both builds'
   );
 
@@ -187,6 +209,12 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   wsx[XLSX.utils.encode_cell({ r: 5, c: hdr.Amount })].v += 1234; // an amount typed over in Excel
   const r1x = path.join(W, 'Register_typed_over.xlsx');
   XLSX.writeFile(wbx, r1x);
+  const Pn = E.plan(readAll([r1c, a3]), { today: '2026-11-04' });
+  ok(Pn.stats.get('SUTH').noFile, 'SUTH: no CJI3 this time is flagged');
+  ok(
+    Pn.notes.some((n) => /SUTH: no CJI3 for this project/.test(n)),
+    'note: SUTH no CJI3 this time'
+  );
   const Px = E.plan(readAll([r1x]), { today: '2026-11-04' });
   ok(
     Px.notes.some((n) => /differs from its export by 1,234\.00/.test(n)),
