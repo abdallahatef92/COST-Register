@@ -253,6 +253,83 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   );
 
   // ---------------------------------------------------------------- 6. earlier fiscal years summarised (hidden lines keep the codes)
+  // ---------------------------------------------------------------- 7. indirect mapping (pre-fill like the Tool, Indirect sheet, Maps.xlsx master)
+  console.log('7 indirect mapping');
+  const sal = P2.lines.filter((l) => l.ce === '30301100' && l.pre);
+  ok(
+    sal.length > 0 && sal.every((l) => l.pkg === 'Indirect' && l.mnl === 'OTHER' && l.ind === 'SF-01'),
+    'GL 30301100 lines pre-filled: Indirect · OTHER · SF-01 (' + sal.length + ')'
+  );
+  ok(
+    P2.lines.filter((l) => l.bucket === 'Equipment / fuel' && l.pre).every((l) => l.mnl === 'EQU'),
+    'equipment lines pre-filled with MNL EQU'
+  );
+  ok(
+    [...coded.keys()].every((id) => byId.get(id).ind === '' || !byId.get(id).pre.split('|')[0]),
+    'a PKG you typed is never replaced by the pre-fill'
+  );
+  eq(
+    P2.stats.get('SBAY').indNo + P2.stats.get('SUTH').indNo,
+    P2.lines.filter(
+      (l) =>
+        !l.ind &&
+        (l.pkg === 'Indirect' ||
+          (!l.pkg && ['G&A', 'Equipment / fuel', 'Fleet / transportation', 'House rent', 'Asset depreciation'].includes(l.bucket)))
+    ).length,
+    'Indirect – no code counted'
+  );
+  const wb2 = XLSX.readFile(r2f, { cellFormula: true });
+  ok(wb2.SheetNames.includes('Indirect'), 'Indirect sheet in the workbook');
+  const lh = XLSX.utils.sheet_to_json(wb2.Sheets.Lines, { header: 1 })[0];
+  const cN = lh.indexOf('Indirect name');
+  ok(
+    cN > 0 &&
+      /XLOOKUP\(Lines\[\[#This Row\],\[Indirect code\]\],Indirect\[Code\]/.test(
+        wb2.Sheets.Lines[XLSX.utils.encode_cell({ r: 1, c: cN })].f || ''
+      ),
+    'Indirect name is a live lookup on the Indirect sheet'
+  );
+  ok(
+    XLSX.utils.sheet_to_json(wb2.Sheets.Reports, { header: 1 }).some((r) => r[0] === 'Indirect by code (Indirect sheet)'),
+    'Reports › Indirect by code'
+  );
+  ok(XLSX.utils.sheet_to_json(wb2.Sheets.Check, { header: 1 })[4].includes('Indirect – no code'), 'Check › Indirect – no code');
+  // type over one pre-filled code; then a Maps.xlsx moves GL 30301100 from SF-01 to SF-02
+  const L2s = wb2.Sheets.Lines,
+    r2r = XLSX.utils.decode_range(L2s['!ref']),
+    col = (n) => lh.indexOf(n);
+  let typedId = '',
+    ruleId = '';
+  for (let rr = 1; rr <= r2r.e.r && (!typedId || !ruleId); rr++) {
+    const g = L2s[XLSX.utils.encode_cell({ r: rr, c: col('GL') })];
+    if (!g || String(g.v) !== '30301100') continue;
+    const id = L2s[XLSX.utils.encode_cell({ r: rr, c: col('Line ID') })].v;
+    if (!typedId) {
+      L2s[XLSX.utils.encode_cell({ r: rr, c: col('Indirect code') })] = { t: 's', v: 'SP-28' };
+      typedId = id;
+    } else ruleId = id;
+  }
+  const r2t = path.join(W, 'Register_typed_ind.xlsx');
+  XLSX.writeFile(wb2, r2t);
+  const mi = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(mi, XLSX.utils.aoa_to_sheet([['Project', 'GL', 'GL name', 'Bucket']]), 'Maps');
+  XLSX.utils.book_append_sheet(
+    mi,
+    XLSX.utils.aoa_to_sheet([
+      ['Code', 'Name', 'Group', 'GLs'],
+      ['SF-01', 'Staff Salaries', 'Personnel and Manning', '30301200 30301500 30301400'],
+      ['SF-02', 'In-Direct Labor', 'Personnel and Manning', '30301300 30301100'],
+    ]),
+    'Indirect'
+  );
+  const mif = path.join(W, 'Maps_ind.xlsx');
+  XLSX.writeFile(mi, mif);
+  const Pi = E.plan(readAll([r2t, mif]), { today: '2026-11-08' });
+  const bi = new Map(Pi.lines.map((l) => [l.id, l]));
+  ok(bi.get(typedId).ind === 'SP-28', 'a code you typed over the pre-fill is kept');
+  ok(bi.get(ruleId).ind === 'SF-02', 'a pre-filled code follows the new rule from Maps.xlsx (SF-02)');
+  eq(Pi.stats.get('SUTH').total, full.SUTH.sum, 'totals unchanged by the indirect mapping');
+
   console.log('6 earlier fiscal years');
   const Pe = E.plan(readAll([r2f]), { today: '2026-11-06', early: 'sum' });
   const nEarly = Pe.lines.filter((l) => l.early).length;

@@ -3,6 +3,7 @@
 const { Book, S, colL } = require('./xlsxw');
 const { LC, EC, EF, NO_MAP, KIND_LABEL, VERSION, addM, ymLong, r2 } = require('./engine');
 const { BUCKET_IDS } = require('../../src/rules');
+const IND = require('./indirect');
 
 const NAVY = '1F3864',
   GOLD = 'BF8F00',
@@ -28,6 +29,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ci = (f) => LC.findIndex((c) => c[1] === f); // 0-based column in Lines
   const T = (f) => `Lines[${LC[ci(f)][0]}]`;
   const TR = (f) => `Lines[[#This Row],[${LC[ci(f)][0]}]]`;
+  const IND_NAME_F = `_xlfn.XLOOKUP(${TR('ind')},Indirect[Code],Indirect[Name],"")`;
   const BUCKET_F = `_xlfn.XLOOKUP(${TR('proj')}&"|"&${TR('ce')},Maps[Key],Maps[Bucket],_xlfn.XLOOKUP("ALL|"&${TR('ce')},Maps[Key],Maps[Bucket],${TR('rb')}))`;
 
   // ------------------------------------------------ Check (opens first)
@@ -44,6 +46,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ln = B.sheet('Lines', { tab: GOLD, freeze: { x: 1, y: 1 }, cols: LC.map((c) => c[2]) });
   const maps = B.sheet('Maps', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 12, 30, 22, 22, 18, 40] });
   const bud = B.sheet('Budget', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 26, 18, 18] });
+  const ins = B.sheet('Indirect', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [12, 46, 36, 60] });
   const lg = B.sheet('Log', { tab: GREY, cols: [18, 18, 70, 80] });
 
   // Lines: header + rows; the saved filter shows the lines still to code (PKG blank, not revenue)
@@ -56,16 +59,19 @@ async function exportBook(P, type = 'nodebuffer') {
   let r = 2;
   const fPkg = ci('pkg'),
     fB = ci('bucket');
+  const PRE_I = { pkg: 0, mnl: 1, ind: 2 };
+  const preOf = (l, f) => (l.pre && PRE_I[f] !== undefined ? l.pre.split('|')[PRE_I[f]] : '');
   for (const l of live) {
     const cells = LC.map((c) => {
       const f = c[1],
         v = l[f];
       if (f === 'bucket') return { f: BUCKET_F, v: l.bucket };
+      if (f === 'indName') return { f: IND_NAME_F, v: l.indName || '' };
       if (f === 'ym') return v ? { v: v + '-01', t: 'd', s: S.month } : null;
       if (c[3] === 'date') return v ? { v, t: 'd' } : null;
       if (c[3] === 'amt') return { v: l.amt };
       if (c[3] === 'qty') return l.qty ? { v: l.qty } : null;
-      if (c[3] === 'in') return { v: v || '', s: S.input };
+      if (c[3] === 'in') return { v: v || '', s: v && preOf(l, f) === v ? S.preset : S.input };
       return v === undefined || v === '' ? null : { v: String(v) };
     });
     ln.row(r++, cells, { st: LST, hidden: !!(l.pkg || l.bucket === 'Revenue'), fill: true });
@@ -75,7 +81,7 @@ async function exportBook(P, type = 'nodebuffer') {
     'Lines',
     1,
     1,
-    LC.map((c) => ({ name: c[0], f: c[1] === 'bucket' ? BUCKET_F : null })),
+    LC.map((c) => ({ name: c[0], f: c[1] === 'bucket' ? BUCKET_F : c[1] === 'indName' ? IND_NAME_F : null })),
     live.length,
     [
       { col: fPkg, blank: true },
@@ -135,6 +141,30 @@ async function exportBook(P, type = 'nodebuffer') {
     1,
     MH.map((h) => ({ name: h, f: h === 'Key' ? KEY_F : null })),
     Math.max(mrows.length, 1)
+  );
+
+  // Indirect: the codes, their group and the GLs that take each code (copy of Maps.xlsx › Indirect, the master)
+  ins.row(1, [{ v: 'Indirect – GL → indirect code', s: S.title }]);
+  ins.row(2, [
+    {
+      v: 'Copy of the shared list in Maps.xlsx (sheet Indirect), which wins when it is dropped. Lines on G&A, Equipment / fuel, Fleet, House rent and Depreciation with no code get PKG Indirect, MNL OTHER / EQU and the code of their GL. GL 30103100 (equipment): the code comes from the equipment name.',
+      s: S.note,
+    },
+  ]);
+  const IH = ['Code', 'Name', 'Group', 'GLs'];
+  ins.row(
+    3,
+    IH.map((h) => ({ v: h, s: h === 'GLs' ? S.headIn : S.head })),
+    { ht: 30 }
+  );
+  let ri = 4;
+  for (const x of P.indRows) ins.row(ri++, [x.code, x.name || null, x.group || null, { v: x.gls || '', s: S.input }]);
+  ins.table(
+    'Indirect',
+    3,
+    1,
+    IH.map((h) => ({ name: h })),
+    P.indRows.length
   );
 
   // Lists (hidden): projects and buckets for the pick lists
@@ -234,15 +264,15 @@ async function exportBook(P, type = 'nodebuffer') {
         s: S.note,
       },
     ]);
-    const H = ['Project', 'Month', 'Bucket', 'PKG', 'Lines', 'Amount'];
+    const H = ['Project', 'Month', 'Bucket', 'PKG', 'Indirect code', 'Lines', 'Amount'];
     ey.row(
       3,
       H.map((h) => ({ v: h, s: S.head }))
     );
     const g = new Map();
     for (const l of early) {
-      const k = [l.proj, l.ym, l.bucket, l.pkg].join('\u0001');
-      const x = g.get(k) || { proj: l.proj, ym: l.ym, bucket: l.bucket, pkg: l.pkg, n: 0, amt: 0 };
+      const k = [l.proj, l.ym, l.bucket, l.pkg, l.ind].join('\u0001');
+      const x = g.get(k) || { proj: l.proj, ym: l.ym, bucket: l.bucket, pkg: l.pkg, ind: l.ind, n: 0, amt: 0 };
       x.n++;
       x.amt += l.amt;
       g.set(k, x);
@@ -257,6 +287,7 @@ async function exportBook(P, type = 'nodebuffer') {
         { v: x.ym + '-01', t: 'd', s: S.month },
         x.bucket,
         x.pkg || null,
+        x.ind || null,
         { v: x.n, s: S.int },
         { v: r2(x.amt), s: S.amt },
       ]);
@@ -277,6 +308,12 @@ async function exportBook(P, type = 'nodebuffer') {
       );
   }
 
+  // lines with no indirect code that need one: PKG Indirect, or an indirect bucket and no PKG
+  const IBK = '{' + IND.IND_BK.map(fq).join(',') + '}';
+  const indNoF = (fn, extra, pc) => {
+    const val = fn === 'SUMIFS' ? `${T('amt')},` : '';
+    return `${fn}(${val}${T('proj')},${pc},${T('ind')},"",${T('pkg')},"Indirect"${extra})+SUM(${fn}(${val}${T('proj')},${pc},${T('ind')},"",${T('pkg')},"",${T('bucket')},${IBK}${extra}))`;
+  };
   // ------------------------------------------------ Check
   const crit = (c) => `$A${c}`;
   ck.row(1, [{ v: `Register – all projects · cut ${P.cut ? sapD(P.cut) : '—'}`, s: S.title }]);
@@ -303,9 +340,10 @@ async function exportBook(P, type = 'nodebuffer') {
     'To code (amount)',
     'Done %',
     'No map',
+    'Indirect – no code',
     'Months',
   ];
-  ck.o.cols = [16, 11, 18, 18, 14, 15, 11, 17, 9, 9, 40];
+  ck.o.cols = [16, 11, 18, 18, 14, 15, 11, 17, 9, 9, 11, 40];
   ck.row(
     5,
     CH.map((h) => ({ v: h, s: S.head })),
@@ -348,6 +386,7 @@ async function exportBook(P, type = 'nodebuffer') {
         s: S.pct,
       },
       { f: `COUNTIFS(${T('proj')},${crit(r)},${T('bucket')},${fq(NO_MAP)})`, v: s.noMap, s: S.int },
+      { f: indNoF('COUNTIFS', '', crit(r)), v: s.indNo, s: S.int },
       { v: monthsTxt(s), s: warn ? S.warn : 0 },
     ]);
     r++;
@@ -368,15 +407,18 @@ async function exportBook(P, type = 'nodebuffer') {
     { ...sumC('H', S.intB), v: r2(sv.reduce((a, s) => a + s.toCodeAmt, 0)) },
     { f: `IFERROR(1-G${r}/COUNTIFS(${T('bucket')},"<>Revenue"),"")`, v: codable ? 1 - tc / codable : '', s: S.pct },
     { ...sumC('J', S.intB), v: sv.reduce((a, s) => a + s.noMap, 0) },
+    { ...sumC('K', S.intB), v: sv.reduce((a, s) => a + s.indNo, 0) },
   ]);
   ck.redIfNot0(`E${pr0}:F${r}`);
-  ck.redIfAbove0(`J${pr0}:J${r}`);
+  ck.redIfAbove0(`J${pr0}:K${r}`);
   r += 2;
   [
     'Edited since export: must stay 0 – it shows a row deleted or an amount typed over in Excel since this file was built.',
     'Ties to CJI3 (at build): the register against the new CJI3 file, for the months the file covers – must be 0 (CJI3 is the source of truth).',
     "Duplicates: lines of last month's register that the new CJI3 brings again (it starts on the 1st of the previous month) – skipped, never counted twice.",
     'To code: lines with no PKG (revenue is not coded). Lines shows them first, largest amount first. No map: a GL with no bucket – type one on the Maps sheet.',
+    'Indirect – no code: lines with PKG Indirect (or an indirect bucket and no PKG) and no Indirect code – add the GL to a code on the Indirect sheet, or type the code.',
+    'Pre-filled (italic in the yellow columns): PKG Indirect, MNL and the Indirect code written by the rule; type over them to change – your value is kept.',
     'Log: every build of this register – when, who, what came in and from which files.',
   ].forEach((t) => ck.row(r++, [{ v: t, s: S.note }]));
   r++;
@@ -546,6 +588,85 @@ async function exportBook(P, type = 'nodebuffer') {
     { f: `IF(B${r}=0,"",C${r}/B${r})`, v: tb ? ta / tb : '', s: S.pct },
   ]);
   r += 2;
+  // Indirect by code (groups of the Indirect sheet)
+  rp.row(r++, [{ v: 'Indirect by code (Indirect sheet)', s: S.sub }]);
+  rp.row(
+    r++,
+    ['Group / code', 'Name', 'Before ' + ymLong(months[0]), ...months.map(ymLong), 'To date'].map((h) => ({ v: h, s: S.head })),
+    { ht: 30 }
+  );
+  const iw = months.length + 1; // value columns before To date: Before + 12 months
+  const isNoCode = (l) => !l.ind && (IND.isIndPkg(l.pkg) || (!l.pkg && IND.IND_BK.includes(l.bucket)));
+  const valsBy = (fn) => [sumBy((l) => fn(l) && l.ym < months[0]), ...months.map((m) => sumBy((l) => !l.early && fn(l) && l.ym === m))];
+  const groups = [];
+  for (const x of P.indRows) {
+    let g = groups.find((y) => y.n === (x.group || 'Other'));
+    if (!g) groups.push((g = { n: x.group || 'Other', c: [] }));
+    g.c.push(x);
+  }
+  const grpRows = [];
+  const itot = new Array(iw + 1).fill(0);
+  for (const g of groups) {
+    const gr = r++;
+    grpRows.push(gr);
+    const first = r;
+    const gv = new Array(iw + 1).fill(0);
+    for (const x of g.c) {
+      const v = valsBy((l) => l.ind === x.code),
+        td = r2(v.reduce((a, b) => a + b, 0));
+      v.forEach((a, k) => (gv[k] += a));
+      gv[iw] += td;
+      const cells = [{ v: x.code }, { v: x.name || '' }];
+      cells.push({
+        f:
+          `SUMIFS(${T('amt')},${T('proj')},$B$3,${T('ind')},$A${r},${T('ym')},"<"&$B$${keyRow})` +
+          (hasEarly ? `+SUMIFS(EarlierYears[Amount],EarlierYears[Project],$B$3,EarlierYears[Indirect code],$A${r})` : ''),
+        v: v[0],
+        s: S.int,
+      });
+      months.forEach((m, k) =>
+        cells.push({
+          f: `SUMIFS(${T('amt')},${T('proj')},$B$3,${T('ind')},$A${r},${T('ym')},${colL(3 + k)}$${keyRow})`,
+          v: v[k + 1],
+          s: S.int,
+        })
+      );
+      cells.push({ f: `SUM(C${r}:${colL(2 + iw)}${r})`, v: td, s: S.intB });
+      rp.row(r++, cells);
+    }
+    const last = r - 1;
+    const gc = [
+      { v: g.n, s: S.sub },
+      { v: '', s: S.sub },
+    ];
+    for (let k = 0; k <= iw; k++) {
+      const c = colL(3 + k);
+      gc.push({ f: `SUM(${c}${first}:${c}${last})`, v: r2(gv[k]), s: S.intB });
+      itot[k] += gv[k];
+    }
+    rp.row(gr, gc);
+  }
+  // indirect lines with no code
+  const nv = valsBy(isNoCode),
+    ntd = r2(nv.reduce((a, b) => a + b, 0));
+  const nr = r;
+  const nc = [{ v: '⚠ Indirect – no code', s: S.warn }, { v: '' }];
+  nc.push({ f: indNoF('SUMIFS', `,${T('ym')},"<"&$B$${keyRow}`, '$B$3'), v: nv[0], s: S.int });
+  months.forEach((m, k) => nc.push({ f: indNoF('SUMIFS', `,${T('ym')},${colL(3 + k)}$${keyRow}`, '$B$3'), v: nv[k + 1], s: S.int }));
+  nc.push({ f: `SUM(C${r}:${colL(2 + iw)}${r})`, v: ntd, s: S.intB });
+  rp.row(r++, nc);
+  nv.forEach((a, k) => (itot[k] += a));
+  itot[iw] += ntd;
+  const tc2 = [
+    { v: 'Total indirect', s: S.textB },
+    { v: '', s: S.textB },
+  ];
+  for (let k = 0; k <= iw; k++) {
+    const c = colL(3 + k);
+    tc2.push({ f: grpRows.map((x) => `${c}${x}`).join('+') + `+${c}${nr}`, v: r2(itot[k]), s: S.intB });
+  }
+  rp.row(r++, tc2);
+  r++;
   rp.row(r++, [{ v: 'PO register: see the "PO register" sheet (all projects, filter by Project).', s: S.note }]);
   void hr;
 
@@ -688,6 +809,13 @@ async function exportMaps(P, type = 'nodebuffer') {
   );
   let r = 2;
   for (const m of P.maps) ws.row(r++, [m.proj || null, m.gl, m.cen || null, m.bucket]);
+  const wi = B.sheet('Indirect', { tab: GOLD, freeze: { x: 0, y: 1 }, cols: [12, 46, 36, 60] });
+  wi.row(
+    1,
+    ['Code', 'Name', 'Group', 'GLs'].map((h) => ({ v: h, s: S.head }))
+  );
+  r = 2;
+  for (const x of P.indRows) wi.row(r++, [x.code, x.name || null, x.group || null, x.gls || null]);
   return B.toBuffer(type);
 }
 module.exports = { exportBook, exportMaps, fmt };

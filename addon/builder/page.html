@@ -91,14 +91,14 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
     <button class="btn" id="go" disabled>Export register for coding</button>
     <p class="small" id="gost" aria-live="polite"></p>
     <p><button class="btn2" id="maps" disabled>Save Maps.xlsx</button></p>
-    <p class="small">Maps.xlsx is the shared GL → bucket list. Next month the builder adds your edits from the register's Maps sheet to it (yours win on the same GL); save it and pass it on.</p>
+    <p class="small">Maps.xlsx is the shared GL → bucket list and the Indirect codes (master – it wins on the same code). Next month the builder adds your edits from the register's Maps sheet to it (yours win on the same GL); save it and pass it on.</p>
   </section>
   <section class="card">
     <h2>Then in Excel</h2>
     <ol class="small" style="color:#374151">
       <li>Open <b>Check</b> – "Edited since export" and "Ties to CJI3" must be 0.</li>
-      <li>Open <b>Lines</b> – it opens filtered to the lines to code, largest amount first. Filter a Project, type <b>PKG / MNL / Note</b> in the yellow columns.</li>
-      <li><b>Maps</b> – type a Bucket to move a GL (blank = built-in rule).</li>
+      <li>Open <b>Lines</b> – it opens filtered to the lines to code, largest amount first. Filter a Project, type <b>PKG / MNL / Indirect code / Note</b> in the yellow columns. Italic = pre-filled for indirect cost; type over it to change.</li>
+      <li><b>Maps</b> – type a Bucket to move a GL (blank = built-in rule). <b>Indirect</b> – which GLs take which indirect code.</li>
       <li><b>Reports</b> and <b>PO register</b> update as you type. <b>Log</b> shows every build.</li>
       <li>Next month: drop this file back here with the new SAP files.</li>
     </ol>
@@ -222,6 +222,9 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
     $('proj').innerHTML = h;
     const notes = [...P.notes];
     if (!F.some((f) => f.res.kind === 'register')) notes.unshift('First build: no register dropped, so every line starts without codes. Next month, drop the exported file here with the new SAP files.');
+    const pre = P.projects.reduce((a, p) => a + P.stats.get(p).preset, 0),
+      ino = P.projects.reduce((a, p) => a + P.stats.get(p).indNo, 0);
+    if (pre) notes.push(`Indirect: ${n0(pre)} lines pre-filled (PKG Indirect, MNL, Indirect code from the GL)${ino ? ` · ⚠ ${n0(ino)} indirect lines with no code – see the Indirect sheet` : ''}.`);
     if (P.maps.length) notes.push(`Maps: ${n0(P.maps.length)} GL override${P.maps.length === 1 ? '' : 's'} from ${esc(P.mapsFrom)}.`);
     $('notes').innerHTML = notes.length ? `<div class="note">${notes.map((n) => '<div>' + esc(n) + '</div>').join('')}</div>` : '';
     const live = P.lines.filter((l) => !l.early).length;

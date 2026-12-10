@@ -6,8 +6,9 @@ const { XLSX, readBook: rb0, baseName } = require('../../src/io');
 const readBook = (src, o = {}) => rb0(src, { dense: true, cellText: false, cellHTML: false, ...o });
 const { sniffInfo } = require('../../src/sniff');
 const { classify } = require('../../src/rules');
+const IND = require('./indirect');
 
-const VERSION = '0.1';
+const VERSION = '0.2';
 const NO_MAP = '⚠ no map';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
@@ -43,6 +44,8 @@ const LC = [
   ['Amount', 'amt', 15, 'amt'],
   ['PKG', 'pkg', 11, 'in'],
   ['MNL', 'mnl', 9, 'in'],
+  ['Indirect code', 'ind', 12, 'in'],
+  ['Indirect name', 'indName', 30, 'f'],
   ['Note', 'note', 22, 'in'],
   ['Name / vendor', 'name', 24],
   ['Text', 'text', 32],
@@ -60,6 +63,7 @@ const LC = [
   ['Year', 'fy', 6],
   ['Source file', 'src', 22],
   ['Added', 'added', 11, 'date'],
+  ['Pre-filled', 'pre', 22],
 ];
 // the hidden sheet that keeps the lines of earlier fiscal years once they are summarised (with their codes)
 const EC = [
@@ -71,6 +75,7 @@ const EC = [
   'Amount',
   'PKG',
   'MNL',
+  'Indirect code',
   'Note',
   'PO',
   'Material',
@@ -82,6 +87,7 @@ const EC = [
   'Year',
   'Source file',
   'Added',
+  'Pre-filled',
 ];
 const EF = [
   'proj',
@@ -92,6 +98,7 @@ const EF = [
   'amt',
   'pkg',
   'mnl',
+  'ind',
   'note',
   'po',
   'mat',
@@ -103,6 +110,7 @@ const EF = [
   'fy',
   'src',
   'added',
+  'pre',
 ];
 
 // ---------------------------------------------------------------- CJI3 (all projects)
@@ -228,6 +236,25 @@ function readMapsSheet(wb, sheetName) {
   return maps;
 }
 
+// ---------------------------------------------------------------- the Indirect sheet (Code, Name, Group, GLs) of Maps.xlsx or of a register
+function readIndSheet(wb) {
+  if (!wb.Sheets.Indirect) return null;
+  const rows = XLSX.utils.sheet_to_json(wb.Sheets.Indirect, { header: 1, raw: true, defval: null }),
+    h = rows.findIndex((r) => r && r.some((c) => str(c) === 'Code') && r.some((c) => str(c) === 'GLs'));
+  if (h < 0) return null;
+  const ix = (n) => rows[h].findIndex((c) => str(c) === n),
+    iC = ix('Code'),
+    iN = ix('Name'),
+    iG = ix('Group'),
+    iL = ix('GLs'),
+    out = [];
+  for (const r of rows.slice(h + 1)) {
+    if (!r || !str(r[iC])) continue;
+    out.push({ code: str(r[iC]), name: iN >= 0 ? str(r[iN]) : '', group: iG >= 0 ? str(r[iG]) : '', gls: iL >= 0 ? str(r[iL]) : '' });
+  }
+  return out;
+}
+
 // ---------------------------------------------------------------- last month's register (Register_ALL_….xlsx)
 function sheetRows(wb, n) {
   return wb.Sheets[n] ? XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null }) : null;
@@ -295,6 +322,7 @@ function readRegister(src, wb) {
     name: baseName(src),
     lines: [...lines, ...early],
     maps: wb.Sheets.Maps ? readMapsSheet(wb, 'Maps') || [] : [],
+    ind: readIndSheet(wb),
     meta,
     budget,
     log,
@@ -309,7 +337,7 @@ const KIND_LABEL = {
   zscd04: 'ZSCD04 – deductions',
   zintc1: 'ZINTC1 – internal orders',
   mb52: 'MB52 – stock',
-  maps: 'Maps – GL → bucket',
+  maps: 'Maps – GL → bucket + Indirect codes',
   register: "Last month's register (codes)",
   ignore: 'Not used',
 };
@@ -328,7 +356,7 @@ function readFile(src) {
   if (wb.SheetNames.includes('Maps') || /maps/i.test(nm)) {
     const full = readBook(src);
     const m = readMapsSheet(full, full.SheetNames.includes('Maps') ? 'Maps' : full.SheetNames[0]);
-    if (m) return { name: nm, kind: 'maps', maps: m, rows: m.length };
+    if (m) return { name: nm, kind: 'maps', maps: m, ind: readIndSheet(full), rows: m.length };
   }
   const k = sniffInfo(src).kind;
   if (k === 'cji3') {
@@ -407,6 +435,8 @@ function plan(files, opts = {}) {
           toCode: 0,
           toCodeAmt: 0,
           noMap: 0,
+          indNo: 0,
+          preset: 0,
           fileM: new Map(),
           months: new Set(),
           gaps: [],
@@ -423,7 +453,8 @@ function plan(files, opts = {}) {
     for (const l of reg.lines) {
       const s = st(l.proj);
       s.carried++;
-      if (l.pkg || l.mnl || l.note) s.codes++;
+      const pv = String(l.pre || '').split('|');
+      if ((l.pkg && l.pkg !== pv[0]) || (l.mnl && l.mnl !== pv[1]) || (l.ind && l.ind !== pv[2]) || l.note) s.codes++;
     }
   // register changed in Excel since its export? (Meta keeps the totals)
   if (reg)
@@ -462,6 +493,46 @@ function plan(files, opts = {}) {
     l.rb = l.bucket === 'Unclassified' ? NO_MAP : l.bucket;
     l.bucket = bucketOf(l);
   }
+  // indirect mapping: the Indirect list = the template, then the register's sheet, then Maps.xlsx (the master wins on the same code)
+  const indRow = new Map();
+  [IND.TEMPLATE, (reg && reg.ind) || [], ...mapsF.map((f) => f.ind || [])].forEach((rows) =>
+    rows.forEach((r) => indRow.set(r.code, { ...(indRow.get(r.code) || {}), ...r }))
+  );
+  const indRows = [...indRow.values()];
+  const gm = IND.glMap(indRows);
+  // equipment names: per order, the ZINTC1 activity with the largest amount (else the CJI3 texts)
+  const eqName = new Map();
+  for (const f of files.filter((x) => x.kind === 'zintc1' && x.raw)) {
+    const h = f.raw.head,
+      io = h.indexOf('Order') + 1,
+      ia = h.indexOf('Activity Type Descripti') + 1,
+      iv = h.indexOf('Actual') + 1;
+    if (io < 1 || ia < 1) continue;
+    const best = new Map();
+    for (const row of f.raw.rows) {
+      const o = str(row[io]),
+        v = Math.abs(num(row[iv]));
+      if (o && (!best.has(o) || best.get(o)[1] < v)) best.set(o, [str(row[ia]), v]);
+    }
+    best.forEach((x, o) => eqName.set(o, x[0]));
+  }
+  // pre-fill empty cells only; a value still equal to what the rule wrote last time is the rule's, so it follows the rule again
+  for (const l of all) {
+    const pv = String(l.pre || '').split('|');
+    ['pkg', 'mnl', 'ind'].forEach((f, k) => {
+      if (pv[k] && l[f] === pv[k]) l[f] = '';
+    });
+    const p = IND.preset(l, gm, (eqName.get(l.order) || '') + ' ' + l.name + ' ' + l.text);
+    const got = ['', '', ''];
+    if (p) {
+      if (!l.pkg) l.pkg = got[0] = p.pkg;
+      if (!l.mnl) l.mnl = got[1] = p.mnl;
+      if (!l.ind && p.ind && IND.isIndPkg(l.pkg)) l.ind = got[2] = p.ind;
+    }
+    l.pre = got.some(Boolean) ? got.join('|') : '';
+  }
+  const indName = new Map(indRows.map((r) => [r.code, r.name]));
+  for (const l of all) l.indName = l.ind ? indName.get(l.ind) || '' : '';
   // earlier fiscal years: kept as lines, or summarised (their lines go to a hidden sheet, with the codes)
   const fyMax = all.reduce((m, l) => (l.fy > m ? l.fy : m), '');
   const mode = opts.early || 'auto',
@@ -483,6 +554,8 @@ function plan(files, opts = {}) {
         s.toCodeAmt += Math.abs(l.amt);
       }
       if (l.bucket === NO_MAP) s.noMap++;
+      if (!l.ind && (IND.isIndPkg(l.pkg) || (!l.pkg && IND.IND_BK.includes(l.bucket)))) s.indNo++;
+      if (l.pre) s.preset++;
     }
     if (l.ym) ymAll.set(l.proj + '|' + l.ym, r2((ymAll.get(l.proj + '|' + l.ym) || 0) + l.amt));
   }
@@ -605,6 +678,7 @@ function plan(files, opts = {}) {
     maps,
     mapsFrom: [...mapsF.map((f) => f.name), ...(reg && reg.maps.length ? [reg.name + ' (its Maps sheet)'] : [])].join(' + '),
     glList,
+    indRows,
     raw,
     reg,
     summarise,
