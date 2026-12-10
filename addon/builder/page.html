@@ -91,7 +91,7 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
     <button class="btn" id="go" disabled>Export register for coding</button>
     <p class="small" id="gost" aria-live="polite"></p>
     <p><button class="btn2" id="maps" disabled>Save Maps.xlsx</button></p>
-    <p class="small">Maps.xlsx is the shared list: GL → bucket (sheet Maps) and GL → Indirect code (sheet Indirect). Keep one copy and pass it to the next person; change the Indirect list in Maps.xlsx, not in each register. A bucket you change on a register's Maps sheet is added to it next month.</p>
+    <p class="small">Maps.xlsx is the shared list: GL → bucket (sheet Maps) and GL → Indirect code (sheet Indirect codes, one row per GL). Keep one copy and pass it to the next person; change the Indirect codes in Maps.xlsx, not in each register. A bucket you change on a register's Maps sheet is added to it next month.</p>
   </section>
   <section class="card">
     <h2>Then in Excel</h2>
@@ -226,7 +226,7 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
     if (!F.some((f) => f.res.kind === 'register')) notes.unshift('First build: no register dropped, so every line starts without codes. Next month, drop the exported file here with the new SAP files.');
     const pre = P.projects.reduce((a, p) => a + P.stats.get(p).preset, 0),
       ino = P.projects.reduce((a, p) => a + P.stats.get(p).indNo, 0);
-    if (pre) notes.push(`Indirect: ${n0(pre)} lines pre-filled (PKG Indirect, MNL, Indirect code from the GL)${ino ? ` · ⚠ ${n0(ino)} indirect lines with no code – on Check (column K); in Lines filter PKG = Indirect and Indirect code = blank, or add the GL to the Indirect list in Maps.xlsx` : ''}.`);
+    if (pre) notes.push(`Indirect: ${n0(pre)} lines pre-filled (PKG Indirect, MNL, Indirect code from the GL)${ino ? ` · ⚠ ${n0(ino)} indirect lines with no code – on Check (column K); in Lines filter PKG = Indirect and Indirect code = blank, or add a row for the GL on the Indirect codes sheet of Maps.xlsx` : ''}.`);
     if (P.maps.length) notes.push(`Maps: ${n0(P.maps.length)} GL override${P.maps.length === 1 ? '' : 's'} from ${esc(P.mapsFrom)}.`);
     $('notes').innerHTML = notes.length ? `<div class="note">${notes.map((n) => '<div>' + esc(n) + '</div>').join('')}</div>` : '';
     const live = P.lines.filter((l) => !l.early).length;

@@ -195,7 +195,7 @@ function indirectReport(ws, P, o) {
   const oc = figRow(
     orow,
     'Other codes',
-    'Indirect code not on the Indirect list (or typed since this export)',
+    'Indirect code not on the Indirect codes list (or typed since this export)',
     `${PK},${T('ind')},"<>"`,
     (l) => !!l.ind && !listed.has(l.ind),
     `,EarlierYears[PKG],"Indirect",EarlierYears[Indirect code],"<>"`,
@@ -228,7 +228,10 @@ function indirectReport(ws, P, o) {
   );
   r++;
   ws.row(r++, [
-    { v: 'Heads = the Group column of the Indirect sheet. + opens a code (its GLs); + above a year total opens its months.', s: S.note },
+    {
+      v: 'Heads = the Head column of the Indirect codes sheet. + opens a code (its GLs); + above a year total opens its months.',
+      s: S.note,
+    },
   ]);
   ws.row(r++, [
     {

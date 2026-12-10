@@ -133,4 +133,20 @@ function preset(l, gm, eqName) {
   const code = l.ce === EQ_GL ? eqCode(eqName) : gm.get(l.ce) || '';
   return { pkg: IND_PKG, mnl: ['Equipment / fuel', 'Fleet / transportation'].includes(l.bucket) ? 'EQU' : 'OTHER', ind: code };
 }
-module.exports = { IND_PKG, IND_BK, EQ_GL, TEMPLATE, eqCode, isIndPkg, glMap, preset };
+// a GL from the SAP GL tree (the Tool's): short name, long text, account group, blocked
+const { GL_TREE, GL_GRP } = require('./gltree');
+function glInfo(g) {
+  const t = GL_TREE[g];
+  return t
+    ? { name: t[1] || '', long: t[2] || '', ag: t[0] ? t[0] + ' ' + (GL_GRP[t[0]] || '') : '', blk: !!t[3] }
+    : { name: '', long: '', ag: '', blk: false };
+}
+// the Indirect codes list as one row per GL (a code with no GL keeps one row with the GL blank)
+const perGl = (rows) =>
+  rows.flatMap((x) => {
+    const gs = String(x.gls || '')
+      .split(/[\s,;]+/)
+      .filter(Boolean);
+    return (gs.length ? gs : ['']).map((g) => ({ ...x, gl: g }));
+  });
+module.exports = { IND_PKG, IND_BK, EQ_GL, TEMPLATE, eqCode, isIndPkg, glMap, preset, glInfo, perGl };

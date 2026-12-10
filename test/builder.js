@@ -306,12 +306,28 @@ const tieReports = (wb, P, tag) => {
     'Indirect – no code counted'
   );
   const wb2 = XLSX.readFile(r2f, { cellFormula: true });
-  ok(wb2.SheetNames.includes('Indirect'), 'Indirect sheet in the workbook');
+  ok(wb2.SheetNames.includes('Indirect codes'), 'Indirect codes sheet in the workbook');
+  {
+    const ic = XLSX.utils.sheet_to_json(wb2.Sheets['Indirect codes'], { header: 1, defval: null }),
+      h = ic[2];
+    const sf = ic.filter((r) => r[h.indexOf('Code')] === 'SF-01').map((r) => String(r[h.indexOf('GL')]));
+    ok(sf.includes('30301100') && sf.includes('30301200') && sf.length === 4, 'Indirect codes: one row per GL (SF-01 × 4 GLs)');
+    const r1 = ic.find((r) => String(r[h.indexOf('GL')]) === '30301100');
+    ok(
+      r1[h.indexOf('GL name')] === 'Salaries' && /^3030 /.test(r1[h.indexOf('Account group')]),
+      'GL name and account group from the SAP GL tree'
+    );
+    eq(
+      r1[h.indexOf('Amount')],
+      P2.lines.filter((l) => l.ind === 'SF-01' && l.ce === '30301100').reduce((a, l) => a + l.amt, 0),
+      'Indirect codes: amount per code and GL'
+    );
+  }
   const lh = XLSX.utils.sheet_to_json(wb2.Sheets.Lines, { header: 1 })[0];
   const cN = lh.indexOf('Indirect name');
   ok(
     cN > 0 &&
-      /XLOOKUP\(Lines\[\[#This Row\],\[Indirect code\]\],Indirect\[Code\]/.test(
+      /XLOOKUP\(Lines\[\[#This Row\],\[Indirect code\]\],IndirectCodes\[Code\]/.test(
         wb2.Sheets.Lines[XLSX.utils.encode_cell({ r: 1, c: cN })].f || ''
       ),
     'Indirect name is a live lookup on the Indirect sheet'

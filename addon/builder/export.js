@@ -30,7 +30,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ci = (f) => LC.findIndex((c) => c[1] === f); // 0-based column in Lines
   const T = (f) => `Lines[${LC[ci(f)][0]}]`;
   const TR = (f) => `Lines[[#This Row],[${LC[ci(f)][0]}]]`;
-  const IND_NAME_F = `_xlfn.XLOOKUP(${TR('ind')},Indirect[Code],Indirect[Name],"")`;
+  const IND_NAME_F = `_xlfn.XLOOKUP(${TR('ind')},IndirectCodes[Code],IndirectCodes[Code name],"")`;
   const BUCKET_F = `_xlfn.XLOOKUP(${TR('proj')}&"|"&${TR('ce')},Maps[Key],Maps[Bucket],_xlfn.XLOOKUP("ALL|"&${TR('ce')},Maps[Key],Maps[Bucket],${TR('rb')}))`;
 
   // ------------------------------------------------ Check (opens first)
@@ -49,7 +49,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ln = B.sheet('Lines', { tab: GOLD, freeze: { x: 1, y: 1 }, cols: LC.map((c) => c[2]) });
   const maps = B.sheet('Maps', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 12, 30, 22, 22, 18, 40] });
   const bud = B.sheet('Budget', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 26, 18, 18] });
-  const ins = B.sheet('Indirect', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [12, 46, 36, 60] });
+  const ins = B.sheet('Indirect codes', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [30, 11, 44, 11, 22, 36, 30, 8, 8, 16] });
   const lg = B.sheet('Log', { tab: GREY, cols: [18, 18, 70, 80] });
 
   // Lines: header + rows; the saved filter shows the lines still to code (PKG blank, not revenue)
@@ -146,28 +146,53 @@ async function exportBook(P, type = 'nodebuffer') {
     Math.max(mrows.length, 1)
   );
 
-  // Indirect: the codes, their group and the GLs that take each code (copy of Maps.xlsx › Indirect, the master)
-  ins.row(1, [{ v: 'Indirect – GL → indirect code', s: S.title }]);
+  // Indirect codes: one row per GL, as the Tool's GL list (copy of Maps.xlsx › Indirect codes, the master)
+  ins.row(1, [{ v: 'Indirect codes – one row per GL', s: S.title }]);
   ins.row(2, [
     {
-      v: 'Copy of the shared list in Maps.xlsx (sheet Indirect), which wins when it is dropped. Lines on G&A, Equipment / fuel, Fleet, House rent and Depreciation with no code get PKG Indirect, MNL OTHER / EQU and the code of their GL. GL 30103100 (equipment): the code comes from the equipment name.',
+      v: 'Copy of the shared list in Maps.xlsx (sheet Indirect codes), which wins when it is dropped. To move a GL: change its Code. To add a GL: add a row (Head, Code, Code name, GL). Lines on G&A, Equipment / fuel, Fleet, House rent and Depreciation with no code get PKG Indirect, MNL OTHER / EQU and the code of their GL; GL 30103100 (equipment) takes its code from the equipment name. GL name, long text and account group: the SAP GL tree. Lines and Amount: as at this export.',
       s: S.note,
     },
   ]);
-  const IH = ['Code', 'Name', 'Group', 'GLs'];
+  const IH = ['Head', 'Code', 'Code name', 'GL', 'GL name', 'GL long text', 'Account group', 'Blocked', 'Lines', 'Amount'];
   ins.row(
     3,
-    IH.map((h) => ({ v: h, s: h === 'GLs' ? S.headIn : S.head })),
+    IH.map((h) => ({ v: h, s: ['Head', 'Code', 'Code name', 'GL'].includes(h) ? S.headIn : S.head })),
     { ht: 30 }
   );
+  const byCG = new Map();
+  for (const l of P.lines)
+    if (l.ind) {
+      const k = l.ind + '|' + l.ce,
+        x = byCG.get(k) || { n: 0, a: 0 };
+      x.n++;
+      x.a += l.amt;
+      byCG.set(k, x);
+    }
+  const IROWS = IND.perGl(P.indRows);
   let ri = 4;
-  for (const x of P.indRows) ins.row(ri++, [x.code, x.name || null, x.group || null, { v: x.gls || '', s: S.input }]);
+  for (const x of IROWS) {
+    const g = IND.glInfo(x.gl),
+      u = x.gl ? byCG.get(x.code + '|' + x.gl) : null;
+    ins.row(ri++, [
+      { v: x.group || '', s: S.input },
+      { v: x.code, s: S.input },
+      { v: x.name || '', s: S.input },
+      { v: x.gl || '', s: S.input },
+      g.name || null,
+      g.long || null,
+      g.ag || null,
+      g.blk ? 'blocked' : null,
+      u ? { v: u.n, s: S.int } : null,
+      u ? { v: r2(u.a), s: S.int } : null,
+    ]);
+  }
   ins.table(
-    'Indirect',
+    'IndirectCodes',
     3,
     1,
     IH.map((h) => ({ name: h })),
-    P.indRows.length
+    IROWS.length
   );
 
   // Lists (hidden): projects and buckets for the pick lists
@@ -420,7 +445,7 @@ async function exportBook(P, type = 'nodebuffer') {
     'Ties to CJI3 (at build): the register against the new CJI3 file, for the months the file covers – must be 0 (CJI3 is the source of truth).',
     "Duplicates: lines of last month's register that the new CJI3 brings again (it starts on the 1st of the previous month) – skipped, never counted twice.",
     'To code: lines with no PKG (revenue is not coded). Lines shows them first, largest amount first. No map: a GL with no bucket – type one on the Maps sheet.',
-    'Indirect – no code: lines with PKG Indirect (or an indirect bucket and no PKG) and no Indirect code – add the GL to a code on the Indirect sheet, or type the code.',
+    'Indirect – no code: lines with PKG Indirect (or an indirect bucket and no PKG) and no Indirect code – add the GL to a code on the Indirect codes sheet, or type the code.',
     'Pre-filled (italic in the yellow columns): PKG Indirect, MNL and the Indirect code written by the rule; type over them to change – your value is kept.',
     'Log: every build of this register – when, who, what came in and from which files.',
   ].forEach((t) => ck.row(r++, [{ v: t, s: S.note }]));
@@ -756,13 +781,16 @@ async function exportMaps(P, type = 'nodebuffer') {
   );
   let r = 2;
   for (const m of P.maps) ws.row(r++, [m.proj || null, m.gl, m.cen || null, m.bucket]);
-  const wi = B.sheet('Indirect', { tab: GOLD, freeze: { x: 0, y: 1 }, cols: [12, 46, 36, 60] });
+  const wi = B.sheet('Indirect codes', { tab: GOLD, freeze: { x: 0, y: 1 }, cols: [30, 11, 44, 11, 22, 36, 30] });
   wi.row(
     1,
-    ['Code', 'Name', 'Group', 'GLs'].map((h) => ({ v: h, s: S.head }))
+    ['Head', 'Code', 'Code name', 'GL', 'GL name', 'GL long text', 'Account group'].map((h) => ({ v: h, s: S.head }))
   );
   r = 2;
-  for (const x of P.indRows) wi.row(r++, [x.code, x.name || null, x.group || null, x.gls || null]);
+  for (const x of IND.perGl(P.indRows)) {
+    const g = IND.glInfo(x.gl);
+    wi.row(r++, [x.group || null, x.code, x.name || null, x.gl || null, g.name || null, g.long || null, g.ag || null]);
+  }
   return B.toBuffer(type);
 }
 module.exports = { exportBook, exportMaps, fmt };

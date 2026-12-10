@@ -8,7 +8,7 @@ const { sniffInfo } = require('../../src/sniff');
 const { classify } = require('../../src/rules');
 const IND = require('./indirect');
 
-const VERSION = '0.3';
+const VERSION = '0.31';
 const NO_MAP = '⚠ no map';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
@@ -238,19 +238,31 @@ function readMapsSheet(wb, sheetName) {
 
 // ---------------------------------------------------------------- the Indirect sheet (Code, Name, Group, GLs) of Maps.xlsx or of a register
 function readIndSheet(wb) {
-  if (!wb.Sheets.Indirect) return null;
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets.Indirect, { header: 1, raw: true, defval: null }),
-    h = rows.findIndex((r) => r && r.some((c) => str(c) === 'Code') && r.some((c) => str(c) === 'GLs'));
+  // 'Indirect codes' (one row per GL: Head, Code, Code name, GL …) or the older 'Indirect' (Code, Name, Group, GLs)
+  const sh = wb.Sheets['Indirect codes'] || wb.Sheets.Indirect;
+  if (!sh) return null;
+  const rows = XLSX.utils.sheet_to_json(sh, { header: 1, raw: true, defval: null }),
+    h = rows.findIndex((r) => r && r.some((c) => str(c) === 'Code') && r.some((c) => str(c) === 'GLs' || str(c) === 'GL'));
   if (h < 0) return null;
-  const ix = (n) => rows[h].findIndex((c) => str(c) === n),
+  const ix = (...n) => rows[h].findIndex((c) => n.includes(str(c))),
     iC = ix('Code'),
-    iN = ix('Name'),
-    iG = ix('Group'),
-    iL = ix('GLs'),
+    iN = ix('Code name', 'Name'),
+    iG = ix('Head', 'Group'),
+    iL = ix('GLs', 'GL'),
+    byCode = new Map(),
     out = [];
   for (const r of rows.slice(h + 1)) {
     if (!r || !str(r[iC])) continue;
-    out.push({ code: str(r[iC]), name: iN >= 0 ? str(r[iN]) : '', group: iG >= 0 ? str(r[iG]) : '', gls: iL >= 0 ? str(r[iL]) : '' });
+    const code = str(r[iC]),
+      gl = iL >= 0 ? str(r[iL]) : '';
+    let x = byCode.get(code);
+    if (!x) {
+      byCode.set(code, (x = { code, name: iN >= 0 ? str(r[iN]) : '', group: iG >= 0 ? str(r[iG]) : '', gls: '' }));
+      out.push(x);
+    }
+    if (!x.name && iN >= 0) x.name = str(r[iN]);
+    if (!x.group && iG >= 0) x.group = str(r[iG]);
+    if (gl) x.gls = x.gls ? x.gls + ' ' + gl : gl;
   }
   return out;
 }
