@@ -8,7 +8,7 @@ const { sniffInfo } = require('../../src/sniff');
 const { classify } = require('../../src/rules');
 const IND = require('./indirect');
 
-const VERSION = '0.21';
+const VERSION = '0.3';
 const NO_MAP = '⚠ no map';
 const r2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100;
 const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
@@ -679,6 +679,7 @@ function plan(files, opts = {}) {
     mapsFrom: [...mapsF.map((f) => f.name), ...(reg && reg.maps.length ? [reg.name + ' (its Maps sheet)'] : [])].join(' + '),
     glList,
     indRows,
+    eqName,
     raw,
     reg,
     summarise,

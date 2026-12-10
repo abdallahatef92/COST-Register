@@ -68,6 +68,31 @@ const side = [
   'test/data/zscsrv1.xlsx',
 ].map((f) => E.readFile(path.join(ROOT, f)));
 const readAll = (fs_) => fs_.map((f) => E.readFile(f));
+// Expenses (as at export): each project's total expenses + revenue = its CJI3 total; Indirect report total = every PKG Indirect line
+const tieReports = (wb, P, tag) => {
+  const ex = XLSX.utils.sheet_to_json(wb.Sheets.Expenses, { header: 1, defval: null });
+  const h = ex[3],
+    cT = h.indexOf('To date');
+  for (const p of P.projects) {
+    const i = ex.findIndex((r) => r[0] === p + ' – total expenses');
+    if (i < 0) continue;
+    const j = ex.findIndex((r, k) => k > i && (r[0] === 'Revenue' || String(r[0] || '').endsWith('– total expenses')));
+    const rev = j > 0 && ex[j][0] === 'Revenue' ? ex[j][cT] : 0;
+    eq(ex[i][cT] + rev, P.stats.get(p).total, `${tag}: Expenses ${p} total expenses + revenue = CJI3`);
+  }
+  const ir = XLSX.utils.sheet_to_json(wb.Sheets['Indirect report'], { header: 1, defval: null });
+  const t = ir.find((r) => r[0] === 'Total indirect'),
+    cI = ir[4].indexOf('To date');
+  eq(
+    t[cI],
+    P.lines.filter((l) => l.pkg === 'Indirect').reduce((a, l) => a + l.amt, 0),
+    `${tag}: Indirect report total = every PKG Indirect line`
+  );
+  const heads = ir.filter((r, k) => k > 4 && r[0] && ir[k + 1] && r[1] && / codes?$/.test(r[1]));
+  const nc = ir.find((r) => r[0] === '⚠ No code'),
+    oc = ir.find((r) => r[0] === 'Other codes');
+  eq(heads.reduce((a, r) => a + r[cI], 0) + nc[cI] + oc[cI], t[cI], `${tag}: Indirect report heads + other + no code = total`);
+};
 (async () => {
   // ---------------------------------------------------------------- 1. recognition
   console.log('1 recognise the files');
@@ -290,9 +315,14 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
     'Indirect name is a live lookup on the Indirect sheet'
   );
   ok(
-    XLSX.utils.sheet_to_json(wb2.Sheets.Reports, { header: 1 }).some((r) => r[0] === 'Indirect by code (Indirect sheet)'),
-    'Reports › Indirect by code'
+    !XLSX.utils.sheet_to_json(wb2.Sheets.Reports, { header: 1 }).some((r) => r[0] === 'Indirect by code (Indirect sheet)'),
+    'Reports › Indirect block moved to the Indirect report sheet'
   );
+  ok(
+    wb2.SheetNames.indexOf('Indirect report') === 2 && wb2.SheetNames.indexOf('Expenses') === 3,
+    'Indirect report and Expenses come after Reports'
+  );
+  tieReports(wb2, P2, 'month 2');
   ok(XLSX.utils.sheet_to_json(wb2.Sheets.Check, { header: 1 })[4].includes('Indirect – no code'), 'Check › Indirect – no code');
   // type over one pre-filled code; then a Maps.xlsx moves GL 30301100 from SF-01 to SF-02
   const L2s = wb2.Sheets.Lines,
@@ -357,6 +387,7 @@ const readAll = (fs_) => fs_.map((f) => E.readFile(f));
   fs.writeFileSync(re, await X.exportBook(Pe));
   const we = XLSX.readFile(re);
   ok(we.SheetNames.includes('Earlier years') && we.SheetNames.includes('Earlier lines'), 'Earlier years + hidden Earlier lines');
+  tieReports(XLSX.readFile(re, { cellFormula: true }), Pe, 'earlier years summarised');
   const Pe2 = E.plan(readAll([re]), { today: '2026-11-07', early: 'sum' });
   eq(Pe2.stats.get('SUTH').total, full.SUTH.sum, 'SUTH total kept through the summary');
   eq(Pe2.lines.length, full.SBAY.n + full.SUTH.n, 'all lines kept through the summary');

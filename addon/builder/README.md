@@ -8,6 +8,7 @@ It is separate from the Cost Register Tool. It reuses the Tool's file recognitio
 |---|---|
 | Reading the files and merging them by Line ID (Company \| Document \| Row \| Year) | `engine.js` |
 | The workbook (Check, Reports, PO register, Lines, Maps, Budget, SAP sheets, Earlier years, Log) | `export.js` |
+| Indirect report (live, Head › code › GL) and Expenses (as at export, Project › Bucket › Item) – the Tool's Expenses pages | `reports2.js` |
 | A small .xlsx writer (shared strings, tables with a saved filter, live formulas with their cached results) | `xlsxw.js` |
 | The page | `page.html` + `entry.js` |
 

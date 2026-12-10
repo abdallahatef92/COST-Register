@@ -40,6 +40,11 @@ const S = {
   textB: 18,
   month: 19,
   preset: 20,
+  subAmt: 21,
+  totAmt: 22,
+  warnAmt: 23,
+  totTxt: 24,
+  headM: 25,
 };
 const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
@@ -48,7 +53,7 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1F3864"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF2CC"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFBF8F00"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE5F3"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFF1D6"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFBF8F00"/></left><right style="thin"><color rgb="FFBF8F00"/></right><top style="thin"><color rgb="FFBF8F00"/></top><bottom style="thin"><color rgb="FFBF8F00"/></bottom><diagonal/></border><border><left/><right/><top style="thin"><color rgb="FF1F3864"/></top><bottom/><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="21">
+<cellXfs count="26">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="49" fontId="0" fillId="3" borderId="0" xfId="0" applyFill="1" applyNumberFormat="1"/>
@@ -70,6 +75,11 @@ const STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="4" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/>
 <xf numFmtId="168" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
 <xf numFmtId="49" fontId="7" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>
+<xf numFmtId="167" fontId="5" fillId="5" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>
+<xf numFmtId="167" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>
+<xf numFmtId="167" fontId="6" fillId="6" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+<xf numFmtId="168" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 <dxfs count="2"><dxf><font><b/><color rgb="FFC0392B"/></font><fill><patternFill><bgColor rgb="FFFDE2E1"/></patternFill></fill></dxf><dxf><font><b/><color rgb="FF1E7B34"/></font></dxf></dxfs>
@@ -99,7 +109,9 @@ class Sheet {
   }
   // a row: array of cells; a cell is null, a string, a number, or { v, s, f, t: 'd' (ISO date) }
   row(r, cells, o = {}) {
-    let x = `<row r="${r}"${o.hidden ? ' hidden="1"' : ''}${o.ht ? ` ht="${o.ht}" customHeight="1"` : ''}>`;
+    // o.lvl: outline level (Excel's + / − fold), o.collapsed: this summary row's detail is folded
+    let x = `<row r="${r}"${o.hidden ? ' hidden="1"' : ''}${o.ht ? ` ht="${o.ht}" customHeight="1"` : ''}${o.lvl ? ` outlineLevel="${o.lvl}"` : ''}${o.collapsed ? ' collapsed="1"' : ''}>`;
+    if (o.lvl > (this.lvlR || 0)) this.lvlR = o.lvl;
     for (let i = 0; i < cells.length; i++) {
       let c = cells[i];
       if (c === null || c === undefined || c === '') {
@@ -166,13 +178,23 @@ class Sheet {
         ap = fr.x && fr.y ? 'bottomRight' : fr.y ? 'bottomLeft' : 'topRight';
       pane = `<pane${fr.x ? ` xSplit="${fr.x}"` : ''}${fr.y ? ` ySplit="${fr.y}"` : ''} topLeftCell="${tl}" activePane="${ap}" state="frozen"/><selection pane="${ap}" activeCell="${tl}" sqref="${tl}"/>`;
     }
-    const cols = (o.cols || []).map((w, i) => (w ? `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>` : '')).join('');
+    // a column: a width, or { w, lvl (outline level), hidden, collapsed }
+    let lvlC = 0;
+    const cols = (o.cols || [])
+      .map((c, i) => {
+        if (!c) return '';
+        const k = typeof c === 'object' ? c : { w: c };
+        if (k.lvl > lvlC) lvlC = k.lvl;
+        return `<col min="${i + 1}" max="${i + 1}" width="${k.w || 10}" customWidth="1"${k.hidden ? ' hidden="1"' : ''}${k.lvl ? ` outlineLevel="${k.lvl}"` : ''}${k.collapsed ? ' collapsed="1"' : ''}/>`;
+      })
+      .join('');
+    const outl = this.lvlR || lvlC;
     return (
       `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-      `<sheetPr>${o.tab ? `<tabColor rgb="FF${o.tab}"/>` : ''}</sheetPr>` +
+      `<sheetPr>${o.tab ? `<tabColor rgb="FF${o.tab}"/>` : ''}${outl ? '<outlinePr summaryBelow="0" summaryRight="1"/>' : ''}</sheetPr>` +
       `<dimension ref="A1:${colL(this.maxC)}${Math.max(this.maxR, 1)}"/>` +
       `<sheetViews><sheetView workbookViewId="0"${o.grid === false ? ' showGridLines="0"' : ''}${o.active ? ' tabSelected="1"' : ''}>${pane}</sheetView></sheetViews>` +
-      `<sheetFormatPr defaultRowHeight="15"/>` +
+      `<sheetFormatPr defaultRowHeight="15"${this.lvlR ? ` outlineLevelRow="${this.lvlR}"` : ''}${lvlC ? ` outlineLevelCol="${lvlC}"` : ''}/>` +
       (cols ? `<cols>${cols}</cols>` : '') +
       `<sheetData>${(this.unsorted ? [...this.parts].sort((a, b) => a[0] - b[0]) : this.parts).map((p) => p[1]).join('')}</sheetData>` +
       (this.af ? `<autoFilter ref="${this.af}"/>` : '') +

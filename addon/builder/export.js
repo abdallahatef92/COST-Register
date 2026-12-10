@@ -4,6 +4,7 @@ const { Book, S, colL } = require('./xlsxw');
 const { LC, EC, EF, NO_MAP, KIND_LABEL, VERSION, addM, ymLong, r2 } = require('./engine');
 const { BUCKET_IDS } = require('../../src/rules');
 const IND = require('./indirect');
+const R2 = require('./reports2');
 
 const NAVY = '1F3864',
   GOLD = 'BF8F00',
@@ -41,6 +42,8 @@ async function exportBook(P, type = 'nodebuffer') {
     cols: [26, 16, ...new Array(12).fill(13), 15, 16, 15, 9],
     freeze: { x: 1, y: 0 },
   });
+  const ir = B.sheet('Indirect report', { tab: NAVY, grid: false });
+  const ex = B.sheet('Expenses', { tab: NAVY, grid: false });
   const po = B.sheet('PO register', { tab: NAVY, freeze: { x: 2, y: 4 }, cols: [9, 13, 30, 26, 16, 16, 15, 16, 16, 16] });
   // ------------------------------------------------ Lines
   const ln = B.sheet('Lines', { tab: GOLD, freeze: { x: 1, y: 1 }, cols: LC.map((c) => c[2]) });
@@ -588,85 +591,29 @@ async function exportBook(P, type = 'nodebuffer') {
     { f: `IF(B${r}=0,"",C${r}/B${r})`, v: tb ? ta / tb : '', s: S.pct },
   ]);
   r += 2;
-  // Indirect by code (groups of the Indirect sheet)
-  rp.row(r++, [{ v: 'Indirect by code (Indirect sheet)', s: S.sub }]);
-  rp.row(
-    r++,
-    ['Group / code', 'Name', 'Before ' + ymLong(months[0]), ...months.map(ymLong), 'To date'].map((h) => ({ v: h, s: S.head })),
-    { ht: 30 }
-  );
-  const iw = months.length + 1; // value columns before To date: Before + 12 months
-  const isNoCode = (l) => !l.ind && (IND.isIndPkg(l.pkg) || (!l.pkg && IND.IND_BK.includes(l.bucket)));
-  const valsBy = (fn) => [sumBy((l) => fn(l) && l.ym < months[0]), ...months.map((m) => sumBy((l) => !l.early && fn(l) && l.ym === m))];
-  const groups = [];
-  for (const x of P.indRows) {
-    let g = groups.find((y) => y.n === (x.group || 'Other'));
-    if (!g) groups.push((g = { n: x.group || 'Other', c: [] }));
-    g.c.push(x);
-  }
-  const grpRows = [];
-  const itot = new Array(iw + 1).fill(0);
-  for (const g of groups) {
-    const gr = r++;
-    grpRows.push(gr);
-    const first = r;
-    const gv = new Array(iw + 1).fill(0);
-    for (const x of g.c) {
-      const v = valsBy((l) => l.ind === x.code),
-        td = r2(v.reduce((a, b) => a + b, 0));
-      v.forEach((a, k) => (gv[k] += a));
-      gv[iw] += td;
-      const cells = [{ v: x.code }, { v: x.name || '' }];
-      cells.push({
-        f:
-          `SUMIFS(${T('amt')},${T('proj')},$B$3,${T('ind')},$A${r},${T('ym')},"<"&$B$${keyRow})` +
-          (hasEarly ? `+SUMIFS(EarlierYears[Amount],EarlierYears[Project],$B$3,EarlierYears[Indirect code],$A${r})` : ''),
-        v: v[0],
-        s: S.int,
-      });
-      months.forEach((m, k) =>
-        cells.push({
-          f: `SUMIFS(${T('amt')},${T('proj')},$B$3,${T('ind')},$A${r},${T('ym')},${colL(3 + k)}$${keyRow})`,
-          v: v[k + 1],
-          s: S.int,
-        })
-      );
-      cells.push({ f: `SUM(C${r}:${colL(2 + iw)}${r})`, v: td, s: S.intB });
-      rp.row(r++, cells);
-    }
-    const last = r - 1;
-    const gc = [
-      { v: g.n, s: S.sub },
-      { v: '', s: S.sub },
-    ];
-    for (let k = 0; k <= iw; k++) {
-      const c = colL(3 + k);
-      gc.push({ f: `SUM(${c}${first}:${c}${last})`, v: r2(gv[k]), s: S.intB });
-      itot[k] += gv[k];
-    }
-    rp.row(gr, gc);
-  }
-  // indirect lines with no code
-  const nv = valsBy(isNoCode),
-    ntd = r2(nv.reduce((a, b) => a + b, 0));
-  const nr = r;
-  const nc = [{ v: '⚠ Indirect – no code', s: S.warn }, { v: '' }];
-  nc.push({ f: indNoF('SUMIFS', `,${T('ym')},"<"&$B$${keyRow}`, '$B$3'), v: nv[0], s: S.int });
-  months.forEach((m, k) => nc.push({ f: indNoF('SUMIFS', `,${T('ym')},${colL(3 + k)}$${keyRow}`, '$B$3'), v: nv[k + 1], s: S.int }));
-  nc.push({ f: `SUM(C${r}:${colL(2 + iw)}${r})`, v: ntd, s: S.intB });
-  rp.row(r++, nc);
-  nv.forEach((a, k) => (itot[k] += a));
-  itot[iw] += ntd;
-  const tc2 = [
-    { v: 'Total indirect', s: S.textB },
-    { v: '', s: S.textB },
-  ];
-  for (let k = 0; k <= iw; k++) {
-    const c = colL(3 + k);
-    tc2.push({ f: grpRows.map((x) => `${c}${x}`).join('+') + `+${c}${nr}`, v: r2(itot[k]), s: S.intB });
-  }
-  rp.row(r++, tc2);
-  r++;
+  rp.row(r++, [
+    { v: 'Indirect by head and code: see the "Indirect report" sheet. Every item by month: see the "Expenses" sheet.', s: S.note },
+  ]);
+  // ------------------------------------------------ Indirect report (live) and Expenses (as at export) – laid out as the Tool's Expenses pages
+  const MO = R2.monthsOf(P),
+    rProj = projects.filter((p) => P.lines.some((l) => l.proj === p));
+  R2.indirectReport(ir, P, {
+    T,
+    pickN: pickP.length,
+    lastYm: MO.lastYm,
+    months: MO.months,
+    early: hasEarly,
+    nMonths: MO.nMonths,
+    projects: rProj,
+  });
+  R2.expensesReport(ex, P, {
+    lastYm: MO.lastYm,
+    months: MO.months,
+    early: hasEarly,
+    nMonths: MO.nMonths,
+    projects: rProj,
+    COST: COST_BUCKETS,
+  });
   rp.row(r++, [{ v: 'PO register: see the "PO register" sheet (all projects, filter by Project).', s: S.note }]);
   void hr;
 
