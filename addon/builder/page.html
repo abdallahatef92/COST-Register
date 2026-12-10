@@ -87,11 +87,11 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
         <option value="keep">Keep every line</option>
         <option value="sum">Summarise now</option>
       </select></p>
-    <p class="small"><label for="who">Your name (for the Log sheet)</label><br><input type="text" id="who" autocomplete="name"></p>
+    <p class="small"><label for="who">Your name (for the Log sheet)</label><br><input type="text" id="who" autocomplete="name" placeholder="optional"></p>
     <button class="btn" id="go" disabled>Export register for coding</button>
     <p class="small" id="gost" aria-live="polite"></p>
     <p><button class="btn2" id="maps" disabled>Save Maps.xlsx</button></p>
-    <p class="small">Maps.xlsx is the shared GL → bucket list and the Indirect codes (master – it wins on the same code). Next month the builder adds your edits from the register's Maps sheet to it (yours win on the same GL); save it and pass it on.</p>
+    <p class="small">Maps.xlsx is the shared list: GL → bucket (sheet Maps) and GL → Indirect code (sheet Indirect). Keep one copy and pass it to the next person; change the Indirect list in Maps.xlsx, not in each register. A bucket you change on a register's Maps sheet is added to it next month.</p>
   </section>
   <section class="card">
     <h2>Then in Excel</h2>
@@ -121,6 +121,8 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
   const n0 = (n) => Number(n || 0).toLocaleString('en-US');
   const n2 = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  // a line you coded: a note, or a PKG / MNL / Indirect code that is not the pre-fill
+  const typed = (l) => !!l.note || ['pkg', 'mnl', 'ind'].some((f, k) => l[f] && l[f] !== (String(l.pre || '').split('|')[k] || ''));
   const ymS = (ym) => (ym ? B.ymLong(ym).replace(/ (\d{4})$/, ' $1') : '');
   const today = () => {
     const d = new Date();
@@ -171,7 +173,7 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
         : r.kind === 'ignore'
           ? '<span class="mut">not used</span>'
           : r.kind === 'register'
-            ? `<span class="ok">✓ ${n0(r.reg.lines.filter((l) => l.pkg || l.mnl || l.note).length)} codes</span>`
+            ? `<span class="ok">✓ ${n0(r.reg.lines.filter(typed).length)} lines coded by you · ${n0(r.reg.lines.filter((l) => l.pre && !typed(l)).length)} pre-filled</span>`
             : x.un
               ? `<span class="warn">⚠ ${n0(x.un)} rows without a project</span>`
               : '<span class="ok">✓ read</span>';
@@ -224,7 +226,7 @@ code{background:#eef2f8;border-radius:4px;padding:0 4px}
     if (!F.some((f) => f.res.kind === 'register')) notes.unshift('First build: no register dropped, so every line starts without codes. Next month, drop the exported file here with the new SAP files.');
     const pre = P.projects.reduce((a, p) => a + P.stats.get(p).preset, 0),
       ino = P.projects.reduce((a, p) => a + P.stats.get(p).indNo, 0);
-    if (pre) notes.push(`Indirect: ${n0(pre)} lines pre-filled (PKG Indirect, MNL, Indirect code from the GL)${ino ? ` · ⚠ ${n0(ino)} indirect lines with no code – see the Indirect sheet` : ''}.`);
+    if (pre) notes.push(`Indirect: ${n0(pre)} lines pre-filled (PKG Indirect, MNL, Indirect code from the GL)${ino ? ` · ⚠ ${n0(ino)} indirect lines with no code – on Check (column K); in Lines filter PKG = Indirect and Indirect code = blank, or add the GL to the Indirect list in Maps.xlsx` : ''}.`);
     if (P.maps.length) notes.push(`Maps: ${n0(P.maps.length)} GL override${P.maps.length === 1 ? '' : 's'} from ${esc(P.mapsFrom)}.`);
     $('notes').innerHTML = notes.length ? `<div class="note">${notes.map((n) => '<div>' + esc(n) + '</div>').join('')}</div>` : '';
     const live = P.lines.filter((l) => !l.early).length;
