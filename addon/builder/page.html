@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register Builder __VER__</title>
+<style>
+:root{--navy:#1f3864;--navy2:#2f5597;--bg:#f3f5f9;--ln:#dfe3ea;--ok:#1e7b34;--warn:#9a5b00;--bad:#c0392b;--mut:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;font:13px/1.45 "Segoe UI",Arial,sans-serif;background:var(--bg);color:#1f2937}
+header{background:var(--navy);color:#fff;padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:17px}header .v{opacity:.8;font-size:12px}
+header .tag{margin-left:auto;background:#ffd76a;color:#3b2a00;border-radius:10px;padding:2px 10px;font-size:11px;font-weight:600}
+main{padding:18px 24px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;max-width:1440px}
+@media (max-width:900px){main{grid-template-columns:1fr;padding:12px 16px}}
+.card{background:#fff;border:1px solid var(--ln);border-radius:8px;padding:14px 16px;margin-bottom:14px}
+h2{font-size:13px;margin:0 0 10px;color:var(--navy);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center}
+.step{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:11px;align-items:center;justify-content:center;margin-right:6px;flex:none}
+.drop{border:2px dashed #9fb0cf;border-radius:8px;padding:18px;text-align:center;color:#4b5563;background:#f8faff;margin-bottom:12px;cursor:pointer}
+.drop.over{background:#e8efff;border-color:var(--navy2)}
+.drop b{color:var(--navy);text-decoration:underline}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;border-bottom:1px solid var(--ln);text-align:left;white-space:nowrap}
+th{font-size:11px;color:var(--mut);font-weight:600;background:#fafbfd}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:var(--ok);font-weight:600}.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.mut{color:var(--mut)}
+.pill{font-size:11px;border-radius:9px;padding:1px 8px;background:#eef2f8;color:#374151}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--navy);color:#fff;border:0;border-radius:6px;padding:10px 18px;font-size:14px;font-weight:600;width:100%}
+.btn:disabled{background:#9aa5b8;cursor:not-allowed}
+.btn2{background:#fff;color:var(--navy);border:1px solid var(--navy);border-radius:6px;padding:6px 12px;font-size:12px}
+.x{border:0;background:none;color:var(--mut);font-size:16px;padding:0 6px;min-width:24px;min-height:24px}
+.x:hover{color:var(--bad)}
+.tot td{font-weight:700;background:#f6f8fc}
+.note{background:#fff8e6;border:1px solid #f1d08a;border-radius:6px;padding:8px 10px;font-size:12px;margin-top:10px}
+.note div+div{margin-top:4px}
+.side p{margin:6px 0}.small{font-size:12px;color:var(--mut)}
+ul{margin:4px 0 0 18px;padding:0}li{margin:3px 0}
+select{font:inherit;padding:4px 6px;border:1px solid #c5cbd6;border-radius:5px;min-height:28px}
+.busy{color:var(--navy2);font-weight:600}
+.empty{color:var(--mut);padding:10px 2px}
+code{background:#eef2f8;border-radius:4px;padding:0 4px}
+</style>
+</head>
+<body>
+<header><b>Register Builder</b><span class="v">__VER__ · add-on · works offline – files never leave this PC</span><span class="tag">TEST – for selected users</span></header>
+<main>
+<div>
+  <section class="card">
+    <h2><span class="step">1</span>Drop the files for this month</h2>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose files or drop them here">
+      Drop here or <b>choose files</b> – SAP exports (CJI3N FICO2, ZSCPRG01, ZSCSRV1, ZSCD04, ZINTC1, MB52), <b>Maps.xlsx</b> and <b>last month's Register_ALL_….xlsx</b>
+      <input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm" hidden>
+    </div>
+    <div id="status" class="busy" aria-live="polite"></div>
+    <div class="tw"><table id="files"></table></div>
+  </section>
+  <section class="card">
+    <h2><span class="step">2</span>Check per project</h2>
+    <div class="tw"><table id="proj"></table></div>
+    <div id="notes"></div>
+  </section>
+</div>
+<div class="side">
+  <section class="card">
+    <h2><span class="step">3</span>Export</h2>
+    <p>File name</p>
+    <p><b id="fname">—</b></p>
+    <p class="small" id="finfo">Drop a CJI3 or last month's register first.</p>
+    <p class="small"><label for="early">Earlier fiscal years</label><br>
+      <select id="early">
+        <option value="auto">Keep as lines – summarise above 300,000 lines</option>
+        <option value="keep">Keep as lines</option>
+        <option value="sum">Summarise (lines kept hidden with codes)</option>
+      </select></p>
+    <button class="btn" id="go" disabled>Export register for coding</button>
+    <p class="small" id="gost" aria-live="polite"></p>
+    <p><button class="btn2" id="maps" disabled title="The GL → bucket overrides of this register, to share with the other users">Save Maps.xlsx</button></p>
+  </section>
+  <section class="card">
+    <h2>Then in Excel</h2>
+    <ul class="small" style="color:#374151">
+      <li>Open <b>Check</b> first – the differences must be 0</li>
+      <li>Open <b>Lines</b> – it opens filtered to the lines to code; filter a Project, type <b>PKG / MNL / Note</b> in the yellow columns</li>
+      <li><b>Maps</b>: type a Bucket to move a GL (blank = built-in rule)</li>
+      <li><b>Reports</b> and <b>PO register</b> update as you type</li>
+      <li>Next month: drop this file back here with the new SAP files</li>
+    </ul>
+  </section>
+  <section class="card">
+    <h2>Next month – type in SAP</h2>
+    <p class="small" id="nextrun">CJI3N · layout FICO2 · all projects<br>Posting date From <b>1st of the last month</b> To <b>the new cut</b> · no hit limit<br>Each quarter and at year-end: Posting date From blank.</p>
+  </section>
+</div>
+</main>
+<script>/*__XLSX__*/</script>
+<script>/*__BUILDER__*/</script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const B = globalThis.Builder;
+  const F = []; // { name, size, res }
+  let P = null;
+  const n0 = (n) => Number(n || 0).toLocaleString('en-US');
+  const n2 = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  const ymS = (ym) => (ym ? B.ymLong(ym).replace(/ (\d{4})$/, ' $1') : '');
+  const today = () => {
+    const d = new Date();
+    return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  };
+  const tick = () => new Promise((r) => setTimeout(r, 30));
+
+  async function add(list) {
+    for (const f of list) {
+      $('status').textContent = `Reading ${f.name} …`;
+      await tick();
+      const data = new Uint8Array(await f.arrayBuffer());
+      const res = B.readFile({ name: f.name, data });
+      // the same file dropped again replaces itself (name and size); two files with one name from two folders are both kept
+      const i = F.findIndex((x) => x.name === f.name && x.size === f.size);
+      if (i >= 0) F.splice(i, 1);
+      F.push({ name: f.name, size: f.size, res });
+      render();
+    }
+    $('status').textContent = '';
+    rebuild();
+  }
+  function info(r) {
+    // months and projects of one file
+    if (r.kind === 'cji3') {
+      const ms = r.cji.lines.map((l) => l.ym).filter(Boolean).sort();
+      return { months: ms.length ? (ms[0] === ms[ms.length - 1] ? ymS(ms[0]) : ymS(ms[0]) + ' – ' + ymS(ms[ms.length - 1])) : '', proj: [...new Set(r.cji.lines.map((l) => l.proj))].sort() };
+    }
+    if (r.kind === 'register') {
+      const ms = r.reg.lines.map((l) => l.ym).filter(Boolean).sort();
+      return { months: ms.length ? 'to ' + ymS(ms[ms.length - 1]) : '', proj: [...new Set(r.reg.lines.map((l) => l.proj))].sort() };
+    }
+    if (r.raw) return { months: '—', proj: [...new Set(r.raw.rows.map((x) => x[0]))].sort() };
+    if (r.kind === 'maps') return { months: '—', proj: ['shared'] };
+    return { months: '', proj: [] };
+  }
+  function render() {
+    if (!F.length) {
+      $('files').innerHTML = '<tr><td class="empty">No files yet.</td></tr>';
+      return;
+    }
+    let h = '<tr><th>File</th><th>Read as</th><th class="n">Rows</th><th>Months</th><th>Projects</th><th>Status</th><th><span class="sr" hidden>Remove</span></th></tr>';
+    F.forEach((f, i) => {
+      const r = f.res,
+        x = info(r);
+      const st = r.err
+        ? `<span class="bad">✗ ${esc(r.err)}</span>`
+        : r.kind === 'ignore'
+          ? '<span class="mut">not used</span>'
+          : r.kind === 'register'
+            ? `<span class="ok">✓ ${n0(r.reg.lines.filter((l) => l.pkg || l.mnl || l.note).length)} codes</span>`
+            : '<span class="ok">✓ read</span>';
+      h += `<tr><td>${esc(f.name)}</td><td>${esc(B.KIND_LABEL[r.kind] || r.kind)}</td><td class="n">${r.rows ? n0(r.rows) : ''}</td><td>${esc(x.months)}</td><td>${esc(x.proj.join(' · '))}</td><td>${st}</td><td><button class="x" data-i="${i}" aria-label="Remove ${esc(f.name)}" title="Remove">×</button></td></tr>`;
+    });
+    $('files').innerHTML = h;
+  }
+  function rebuild() {
+    const use = F.map((f) => f.res).filter((r) => r.kind !== 'ignore');
+    const has = use.some((r) => r.kind === 'cji3' || r.kind === 'register');
+    P = has ? B.plan(use, { today: today(), early: $('early').value }) : null;
+    $('go').disabled = !P;
+    $('maps').disabled = !P;
+    if (!P) {
+      $('proj').innerHTML = '<tr><td class="empty">Drop a CJI3 or last month\'s register to see the projects.</td></tr>';
+      $('notes').innerHTML = '';
+      $('fname').textContent = '—';
+      $('finfo').textContent = 'Drop a CJI3 or last month\'s register first.';
+      return;
+    }
+    let h =
+      '<tr><th>Project</th><th class="n">CJI3 rows read</th><th class="n">New lines</th><th class="n">Duplicates ignored</th><th class="n">Changed</th><th class="n">Codes carried</th><th class="n">To code</th><th class="n">Difference to CJI3</th><th>Months</th></tr>';
+    const T = { read: 0, nw: 0, dup: 0, chg: 0, codes: 0, toCode: 0, d: 0 };
+    for (const p of P.projects) {
+      const s = P.stats.get(p);
+      T.read += s.read;
+      T.nw += s.nw;
+      T.dup += s.dup;
+      T.chg += s.chg;
+      T.codes += s.codes;
+      T.toCode += s.toCode;
+      T.d += s.cjiDiff;
+      const dOk = Math.abs(s.cjiDiff) < 0.005;
+      h += `<tr><td>${p === 'Unassigned' ? '<i>Unassigned</i> <span class="pill">WBS not in a project</span>' : '<b>' + esc(p) + '</b>'}</td><td class="n">${n0(s.read)}</td><td class="n">${n0(s.nw)}</td><td class="n">${n0(s.dup)}</td><td class="n${s.chg ? ' warn' : ''}">${n0(s.chg)}</td><td class="n">${n0(s.codes)}</td><td class="n">${n0(s.toCode)}</td><td class="n ${dOk ? 'ok' : 'bad'}">${s.read ? n2(s.cjiDiff) : '—'}</td><td class="${s.gaps.length ? 'warn' : 'ok'}">${s.gaps.length ? '⚠ gap ' + esc(s.gaps.map(ymS).join(', ')) : s.first ? '✓ ' + ymS(s.first) + ' – ' + ymS(s.last) : '—'}</td></tr>`;
+    }
+    h += `<tr class="tot"><td>Total</td><td class="n">${n0(T.read)}</td><td class="n">${n0(T.nw)}</td><td class="n">${n0(T.dup)}</td><td class="n">${n0(T.chg)}</td><td class="n">${n0(T.codes)}</td><td class="n">${n0(T.toCode)}</td><td class="n ${Math.abs(T.d) < 0.005 ? 'ok' : 'bad'}">${n2(T.d)}</td><td></td></tr>`;
+    $('proj').innerHTML = h;
+    const notes = [...P.notes];
+    if (!F.some((f) => f.res.kind === 'register')) notes.unshift('First build: no register dropped, so every line starts without codes. Next month, drop the exported file here with the new SAP files.');
+    if (P.maps.length) notes.push(`Maps: ${n0(P.maps.length)} GL override${P.maps.length === 1 ? '' : 's'} from ${esc(P.mapsFrom)}.`);
+    $('notes').innerHTML = notes.length ? `<div class="note">${notes.map((n) => '<div>' + esc(n) + '</div>').join('')}</div>` : '';
+    const live = P.lines.filter((l) => !l.early).length;
+    $('fname').textContent = P.fileName;
+    $('finfo').textContent = `Cut: ${P.cut ? B.sapDate(P.cut) : '—'} · ${P.projects.length} project${P.projects.length === 1 ? '' : 's'} · ${n0(P.lines.length)} lines${P.summarise ? ` (${n0(live)} as lines, earlier years summarised)` : ''} · ${n0(live)} of the 500,000-line limit`;
+    $('nextrun').innerHTML = `CJI3N · layout FICO2 · all projects<br>Posting date From <b>${P.next.from}</b> To <b>${P.next.to}</b> · no hit limit<br>Each quarter and at year-end: Posting date From blank.`;
+  }
+  async function save(blob, name) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 2000);
+  }
+  $('go').onclick = async () => {
+    if (!P) return;
+    $('go').disabled = true;
+    $('gost').textContent = 'Writing the workbook …';
+    await tick();
+    try {
+      const t = Date.now();
+      const blob = await B.exportBook(P);
+      await save(blob, P.fileName);
+      $('gost').innerHTML = `<span class="ok">✓ Saved ${esc(P.fileName)}</span> · ${(blob.size / 1e6).toFixed(1)} MB · ${((Date.now() - t) / 1000).toFixed(1)} s`;
+    } catch (e) {
+      $('gost').innerHTML = `<span class="bad">✗ ${esc(e.message || e)}</span>`;
+    }
+    $('go').disabled = false;
+  };
+  $('maps').onclick = async () => P && save(await B.exportMaps(P), 'Maps.xlsx');
+  $('early').onchange = rebuild;
+  $('files').onclick = (e) => {
+    const b = e.target.closest('button.x');
+    if (!b) return;
+    F.splice(+b.dataset.i, 1);
+    render();
+    rebuild();
+  };
+  const drop = $('drop');
+  drop.onclick = () => $('pick').click();
+  drop.onkeydown = (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), $('pick').click());
+  $('pick').onchange = (e) => add([...e.target.files]).then(() => (e.target.value = ''));
+  ['dragenter', 'dragover'].forEach((t) => drop.addEventListener(t, (e) => (e.preventDefault(), drop.classList.add('over'))));
+  ['dragleave', 'drop'].forEach((t) => drop.addEventListener(t, (e) => (e.preventDefault(), drop.classList.remove('over'))));
+  drop.addEventListener('drop', (e) => add([...e.dataTransfer.files]));
+  document.addEventListener('dragover', (e) => e.preventDefault());
+  document.addEventListener('drop', (e) => e.preventDefault());
+  render();
+  rebuild();
+  globalThis.__RB = { add: (files) => add(files), get P() { return P; }, F };
+})();
+</script>
+</body>
+</html>

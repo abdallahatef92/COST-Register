@@ -14,7 +14,9 @@
     "build:site": "node tools/build-site.js",
     "test:only": "node test/all.js --quick --only",
     "test:both": "node test/all.js --both",
-    "format": "prettier --write \"app/js/*.js\" \"app/engine-entry.js\" \"src/*.js\" \"tools/*.js\" \"test/*.js\""
+    "format": "prettier --write \"app/js/*.js\" \"app/engine-entry.js\" \"src/*.js\" \"tools/*.js\" \"test/*.js\" \"addon/builder/*.js\"",
+    "build:builder": "node tools/build-builder.js",
+    "test:builder": "node test/builder.js"
   },
   "dependencies": {
     "exceljs": "^4.4.0",
