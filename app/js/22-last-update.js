@@ -410,7 +410,7 @@ $('last').addEventListener('keydown', (e) => {
 function renderMore() {
   const b0 = DBF.db ? dbBuilds()[0] : null;
   $('mhDlog').textContent = 'last: ' + dLong(b0 ? b0.built : META.built);
-  $('mhDb').textContent = DBF.db ? DBF.name || 'open' : 'not saved to a file';
+  $('mhDb').textContent = DBF.db ? DBF.name || 'open' : 'no data file';
 }
 
 // ⇩ Download on SAP files (owner 5.434): the SAP file as uploaded, every column, from the data file – the Data explorer export

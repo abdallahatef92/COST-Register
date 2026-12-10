@@ -342,8 +342,8 @@ const settle = async (pg, ms) => {
   eq('to date', r2(R0.toDate), want('toDate', r2(R0.toDate)));
   eq('client deductions', r2(R0.cd), want('clientDeductions', r2(R0.cd)));
   ok(
-    'footer: "Not saved to a file", no change counted (the automatic indirect fill is not a change of yours)',
-    await p.$eval('#hasv', (e) => /Not saved to a file/.test(e.textContent) && !/change/.test(e.textContent)),
+    'footer: "No data file", no change counted (the automatic indirect fill is not a change of yours)',
+    await p.$eval('#hasv', (e) => /No data file/.test(e.textContent) && !/change/.test(e.textContent)),
     await p.$eval('#hasv', (e) => e.textContent.slice(0, 300))
   );
   ok('no auto-save question before any coding', !(await p.$('#asm')));
@@ -447,7 +447,7 @@ const settle = async (pg, ms) => {
     ok('Later closes it', !(await p.$('#asm')));
     const it0 = await p.evaluate(() => (__BK[0].items.find((x) => x.pkg === 'T01') ? 1 : 0));
     ok('typing a PKG codes the item', it0 === 1);
-    ok('footer: not saved to a file · 1 change (on hover)', await p.$eval('#hasv .asv.red', (e) => /1 change/.test(e.title)));
+    ok('footer: no data file · 1 change (on hover)', await p.$eval('#hasv .asv.red', (e) => /1 change/.test(e.title)));
     {
       // Data adjustment › Client deductions (5.36): kept with revenue by default; Count all puts them in To date as their own bucket, the difference stays 0
       const cdq = await p.evaluate(() => {

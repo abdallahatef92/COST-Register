@@ -12297,3 +12297,10 @@ body.modmore #sbar {
 body:has(#drawer.open) .asm.asbar {
   right: 476px;
 }
+/* 5.461: GL list filters wrap instead of being cut; Client invoices export at the end of its bar */
+.mrflt {
+  flex-wrap: wrap;
+}
+.civbar .sp {
+  flex: 1;
+}

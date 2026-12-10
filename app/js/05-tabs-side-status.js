@@ -1091,7 +1091,7 @@ function renderStatus() {
           ? `<span class="asv ok" title="Every change is saved to ${esc(asName())} by itself">✓ Auto-saved${AS.at ? ' · ' + AS.at : ''}</span>`
           : AS.h
             ? `<a class="asv amb" data-asgo="allow" title="The browser asks again after the Tool is reopened – one click">⟳ Click to keep auto-saving</a>`
-            : `<a class="asv red" data-asgo="pick" role="button" tabindex="0" aria-label="Not saved to a file – ${AS.ok ? 'choose a file' : 'save'}" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠<span class="ash" aria-hidden="true">Not saved</span><span class="asl"> Not saved to a file · <u>${AS.ok ? 'Choose file' : 'Save'}</u></span></a>`;
+            : `<a class="asv red" data-asgo="pick" role="button" tabindex="0" aria-label="No data file – ${AS.ok ? 'create one' : 'save'}" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠<span class="ash" aria-hidden="true">No data file</span><span class="asl"> No data file · <u>${AS.ok ? 'Create one' : 'Save'}</u></span></a>`;
 }
 document.addEventListener('click', (e) => {
   const g = e.target.closest('[data-asgo]');

@@ -1,5 +1,13 @@
 [
   {
+    "v": "5.461",
+    "n": [
+      "Client invoices: one title – the table export sits on its bar; the Gross column says revenue GL",
+      "GL list: wider bucket and G&A columns, the filters wrap – nothing cut at 1280 px",
+      "One name for an unsaved register: No data file – in the top bar, Settings and the side menu"
+    ]
+  },
+  {
     "v": "5.46",
     "n": [
       "Client invoices: the Margin card is now 'Billed vs cost to date' – billing runs behind the cost, so it is not the margin",
