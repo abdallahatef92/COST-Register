@@ -341,7 +341,7 @@ function renderProg() {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
     const ord = MODS.filter((m) => m.k !== 'map'),
       i = ord.findIndex((m) => m.k === modNow().k);
-    if (i < 0) return '';
+    if (i < 0 || ST.tab === 'more') return '';
     const p = ord[i - 1],
       q = ord[i + 1];
     return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;

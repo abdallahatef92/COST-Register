@@ -12265,3 +12265,35 @@ table.lutab .lub{white-space:nowrap}
 .cvst{padding:7px 12px}
 @media (max-width:1300px){table.lutab .lub .bl{display:none}}
 table.lutab .lub button{min-height:26px;height:26px;line-height:1} table.lutab tbody.luc > tr:first-child > td{height:34px}
+
+/* deep test 5.45: bigger click targets, Settings on its own, the data-file question clear of the side panel, GL names wider */
+#tb input.ck,
+#tb #all,
+.s input.ck {
+  width: 16px;
+  height: 16px;
+}
+table.lutab .lub .lk {
+  display: inline-block;
+  padding: 4px 2px;
+  line-height: 18px;
+}
+#sbar .si {
+  min-height: 24px;
+}
+.dxfr input {
+  min-height: 24px;
+}
+body.modmore #nav {
+  display: none;
+}
+body.modmore {
+  --nw: 0px;
+}
+body.modmore #mainrow,
+body.modmore #sbar {
+  margin-left: 0 !important;
+}
+body:has(#drawer.open) .asm.asbar {
+  right: 476px;
+}

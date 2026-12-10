@@ -84,7 +84,7 @@ function civGoGl(gl) {
 function renderCiv() {
   const el = $('cli');
   if (!civHas()) {
-    el.innerHTML = `<div class="civ"><h2>Client invoices</h2><div class="mrstale">This register was built before the invoice details were kept. After the rebuild this page shows every client invoice (RV) by month with its deductions, and each WBS with its invoiced amount, cost to date and margin. <span class="sp"></span><button class="pri" data-civ="rebuild">↻ Rebuild with the current rules</button><span class="help">uses the SAP files in your data file · your codes are kept</span></div></div>`;
+    el.innerHTML = `<div class="civ"><h2>Client invoices</h2><div class="mrstale">This register was built before the invoice details were kept. After the rebuild this page shows every client invoice (RV) by month with its deductions, and each WBS with its invoiced amount, cost to date and billed vs cost. <span class="sp"></span><button class="pri" data-civ="rebuild">↻ Rebuild with the current rules</button><span class="help">uses the SAP files in your data file · your codes are kept</span></div></div>`;
     return;
   }
   const rows = civRows(),
@@ -96,11 +96,11 @@ function renderCiv() {
     mg = G - D - costAll,
     nInv = inv.filter((e) => e.ty === 'RV').length,
     last = inv.filter((e) => e.ty === 'RV').reduce((m, e) => Math.max(m, e.d), 0),
-    dt = (d) => (d ? String(d).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') : ''),
+    dt = (d) => (d ? dLong(String(d).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3')) : ''), // one date format (deep test 5.45)
     pc = (a, b) => (Math.abs(b) > 0.5 ? ((100 * a) / b).toFixed(0) + '%' : ''),
     f = (v) => (Math.abs(v) < 0.5 ? '-' : fmt(v));
   if (!CIV.open) CIV.open = new Set([...T.values()].filter((n) => n.lv < 2).map((n) => n.k));
-  const cards = `<div class="civc"><div><span>INVOICED (GROSS)</span><b>${f(G)}</b></div><div class="r"><span>CLIENT DEDUCTIONS</span><b>${D ? '−' + f(D) : '-'}</b></div><div class="g"><span>NET INVOICED</span><b>${f(G - D)}</b></div><div><span>CJI3 COST TO DATE</span><b>${f(costAll)}</b></div><div class="${mg < 0 ? 'r' : 'g'}"><span>MARGIN</span><b>${f(mg)} · ${pc(mg, G - D)}</b></div><div><span>INVOICES · LAST</span><b>${nInv}${last ? ' · ' + dt(last) : ''}</b></div></div>`;
+  const cards = `<div class="civc"><div><span>INVOICED (GROSS)</span><b>${f(G)}</b></div><div class="r"><span>CLIENT DEDUCTIONS</span><b>${D ? '−' + f(D) : '-'}</b></div><div class="g"><span>NET INVOICED</span><b>${f(G - D)}</b></div><div><span>CJI3 COST TO DATE</span><b>${f(costAll)}</b></div><div title="net invoiced − CJI3 cost to date: billing runs behind the cost, so this is not the margin"><span>BILLED VS COST TO DATE</span><b>${f(mg)} · ${pc(mg, G - D)}</b></div><div><span>INVOICES · LAST</span><b>${nInv}${last ? ' · ' + dt(last) : ''}</b></div></div>`;
   const head = `<div class="civh"><h2>Client invoices</h2><span class="help">the client invoices in CJI3 (billing documents RV) and the opening balance · to the cut ${esc(dLong(ST.cut))}</span><span class="sp"></span><button data-civ="xl" title="These client invoices as an Excel file">⇩ Export this table</button></div>${cards}<div class="civbar"><span class="mrtabs"><button data-civt="r" class="${CIV.tab === 'r' ? 'on' : ''}">1 · Invoice register</button><button data-civt="w" class="${CIV.tab === 'w' ? 'on' : ''}">2 · WBS × month</button></span><input type="search" data-civq="1" value="${esc(CIV.q)}" placeholder="Search…  invoice, text, WBS">${CIV.gl && CIV.tab === 'r' ? `<button class="chip on" data-civ="nogl" title="Show every invoice again">GL ${esc(CIV.gl)} only ✕</button>` : ''}${CIV.tab === 'r' ? '<button data-civ="fold">− Fold months</button><button data-civ="unfold">+ Open all</button>' : '<button data-civ="wopen">+ Open all</button><button data-civ="wfold">− Fold all</button>'}</div>`;
   el.innerHTML = `<div class="civ">${head}${CIV.tab === 'r' ? civRegister(inv, f, dt) : civWbs(T, rows, f, pc)}</div>`;
 }
@@ -192,7 +192,7 @@ function civWbs(T, rows, f, pc) {
         .forEach((n) => (tb += row(n, 'nb')));
   }
   const tot = tops.reduce((s, n) => ({ inv: s.inv + n.inv, cost: s.cost + n.cost }), { inv: 0, cost: 0 });
-  return `<table class="civt"><thead><tr><th>WBS</th>${ps.map((p) => `<th class="n">${p === 0 ? 'Opening' : esc(PER[p])}</th>`).join('')}<th class="n">Net invoiced</th><th class="n cm">Cost to date</th><th class="n cm">Margin</th><th class="n cm">%</th></tr></thead><tbody>${tb}</tbody><tfoot><tr><td>TOTAL</td>${ps.map((p) => `<td class="n">${f(tops.reduce((s, n) => s + (n.m.get(p) || 0), 0))}</td>`).join('')}<td class="n">${f(tot.inv)}</td><td class="n">${f(tot.cost)}</td><td class="n">${f(tot.inv - tot.cost)}</td><td class="n">${pc(tot.inv - tot.cost, tot.inv)}</td></tr></tfoot></table><div class="mrnote">Following the WBS structure · − / + folds · net invoiced per month · cost to date = CJI3 cost (every bucket, no revenue) on that WBS and below, to the cut · WBS never invoiced are together in "Not invoiced – cost only", so the total ties to the CJI3 cost</div>`;
+  return `<table class="civt"><thead><tr><th>WBS</th>${ps.map((p) => `<th class="n">${p === 0 ? 'Opening' : esc(PER[p])}</th>`).join('')}<th class="n">Net invoiced</th><th class="n cm">Cost to date</th><th class="n cm" title="net invoiced − cost to date (billing runs behind the cost – not the margin)">Billed vs cost</th><th class="n cm">%</th></tr></thead><tbody>${tb}</tbody><tfoot><tr><td>TOTAL</td>${ps.map((p) => `<td class="n">${f(tops.reduce((s, n) => s + (n.m.get(p) || 0), 0))}</td>`).join('')}<td class="n">${f(tot.inv)}</td><td class="n">${f(tot.cost)}</td><td class="n">${f(tot.inv - tot.cost)}</td><td class="n">${pc(tot.inv - tot.cost, tot.inv)}</td></tr></tfoot></table><div class="mrnote">Following the WBS structure · − / + folds · net invoiced per month · cost to date = CJI3 cost (every bucket, no revenue) on that WBS and below, to the cut · WBS never invoiced are together in "Not invoiced – cost only", so the total ties to the CJI3 cost</div>`;
 }
 $('cli').addEventListener('click', (e) => {
   const t = e.target.closest('[data-civt]');
@@ -360,7 +360,15 @@ async function civExport() {
     size: 13,
   };
   w2.addRow([]);
-  w2.addRow(['WBS', 'Level', ...ps.map((p) => (p === 0 ? 'Opening' : PER[p])), 'Net invoiced', 'Cost to date', 'Margin', 'Margin %']);
+  w2.addRow([
+    'WBS',
+    'Level',
+    ...ps.map((p) => (p === 0 ? 'Opening' : PER[p])),
+    'Net invoiced',
+    'Cost to date',
+    'Billed vs cost',
+    'Billed vs cost %',
+  ]);
   head(w2, 3);
   const put = (n) => {
     const mg = n.inv - n.cost,

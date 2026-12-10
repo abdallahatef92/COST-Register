@@ -466,7 +466,7 @@ function renderDlog() {
       `<tr><td class="src">${esc(o.src)}</td><td dir="auto">${esc(o.file)}</td><td>${esc(o.covers)}</td><td>${tag(o.cut)}</td><td class="n">${fmt(o.rows)}</td><td class="n">${fmt(o.rows)}</td><td class="n">${fmt(o.amt)}</td><td class="mg">${esc(o.merge)}</td><td>${o.chk}</td></tr>`
   );
   const ok = Math.abs(R.diff) < 0.01;
-  let h = `<div class="dlcard"><div class="dlh"><h3>This update – ${esc(META.built)}</h3><span class="help">which file gave what · how each source is cut and merged</span><span class="sp"></span><b class="${ok ? 'ok' : 'bad'}">Difference to CJI3: ${ok ? '0.00' : fmt2(R.diff)}</b></div>
+  let h = `<div class="dlcard"><div class="dlh"><h3>This update – ${esc(dLong(META.built) + ' ' + String(META.built || '').slice(11, 16))}</h3><span class="help">which file gave what · how each source is cut and merged</span><span class="sp"></span><b class="${ok ? 'ok' : 'bad'}">Difference to CJI3: ${ok ? '0.00' : fmt2(R.diff)}</b></div>
     <table class="dlt"><tr><th>Source</th><th>File</th><th>Covers</th><th>Cut type (found)</th><th class="n">Rows</th><th class="n">Used</th><th class="n">Amount</th><th>How it is merged</th><th>Check</th></tr>${rows}</table></div>`;
   // coverage by month
   const srcs = ['cji3', 'zscprg01', 'zintc1'].filter((k) => D.cov && D.cov[k] && Object.keys(D.cov[k]).length);

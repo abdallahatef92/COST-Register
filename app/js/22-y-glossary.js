@@ -102,6 +102,44 @@ function renderGloss() {
   const on = m.querySelector('.gle.on');
   if (on) on.scrollIntoView({ block: 'start' });
 }
+// keyboard (deep test 5.45): a side panel opened from a button or a link takes the focus – its search box, else its first
+// button – and gives it back to that button or link when it closes (Esc or ✕)
+const PFOC = new Map();
+let pfLast = null,
+  pfAt = 0; // the button or link just clicked (a link without href never gets the focus itself)
+document.addEventListener(
+  'click',
+  (e) => {
+    pfLast = e.target.closest && e.target.closest('a, button, [role="button"]');
+    pfAt = performance.now();
+  },
+  true
+);
+function panelFocus(el, isOpen) {
+  if (!el) return;
+  new MutationObserver(() => {
+    const open = isOpen(el),
+      a = pfLast && performance.now() - pfAt < 800 && pfLast.isConnected && !el.contains(pfLast) ? pfLast : document.activeElement;
+    if (open && !PFOC.has(el)) {
+      PFOC.set(el, a);
+      if (a && /^(A|BUTTON)$/.test(a.tagName) && !el.contains(a))
+        setTimeout(() => {
+          const f = el.querySelector('input[type=search]') || el.querySelector('button, a[href], [tabindex="0"]');
+          if (f) f.focus({ preventScroll: true });
+        }, 0);
+    } else if (!open && PFOC.has(el)) {
+      const o = PFOC.get(el);
+      PFOC.delete(el);
+      const f = document.activeElement;
+      if (!(el.contains(f) || f === document.body)) return;
+      if (o && o.isConnected && /^(A|BUTTON)$/.test(o.tagName)) {
+        if (o.tagName === 'A' && !o.hasAttribute('href') && !o.hasAttribute('tabindex')) o.setAttribute('tabindex', '-1'); // so it can take the focus back
+        o.focus({ preventScroll: true });
+      } else if (el.contains(f)) f.blur(); // never leave the focus in a closed panel
+    }
+  }).observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+}
+panelFocus($('drawer'), (x) => x.classList.contains('open'));
 // open the glossary, on a word if given
 function glOpen(word) {
   let m = $('gloss');
@@ -111,7 +149,9 @@ function glOpen(word) {
     m.className = 'gloss';
     m.setAttribute('role', 'dialog');
     m.setAttribute('aria-label', 'Glossary');
+    m.hidden = true;
     document.body.appendChild(m);
+    panelFocus(m, (x) => !x.hidden);
   }
   if ($('mjob') && !$('mjob').hidden) jobOpen(false); // one side panel at a time
   GLV.open = word ? glKey(word) : '';

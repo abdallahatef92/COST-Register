@@ -3751,8 +3751,8 @@ const settle = async (pg, ms) => {
     await q.click('[data-civt="w"]');
     await settle(q, 300);
     ok(
-      '…tab 2: WBS × month with cost and margin',
-      await q.$eval('#cli', (e) => /Cost to date/.test(e.textContent) && /Margin/.test(e.textContent))
+      '…tab 2: WBS × month with cost and billed vs cost',
+      await q.$eval('#cli', (e) => /Cost to date/.test(e.textContent) && /Billed vs cost/.test(e.textContent))
     );
     await c18.close();
   }

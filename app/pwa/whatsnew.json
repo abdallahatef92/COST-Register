@@ -1,5 +1,14 @@
 [
   {
+    "v": "5.46",
+    "n": [
+      "Client invoices: the Margin card is now 'Billed vs cost to date' – billing runs behind the cost, so it is not the margin",
+      "One list of SAP reports: the start page shows ZSCD04 too; the optional cost report no longer counts as a report to upload",
+      "One date format (30 Sep 2026) in the Data log, Client invoices and the update box; Settings opens on its own page",
+      "Easier to use: bigger tick boxes and links, one export on Data adjustment, the side panel and glossary take the keyboard focus"
+    ]
+  },
+  {
     "v": "5.45",
     "n": [
       "Update box: the new CJI3 lines by posting month (lines · cost) – tie the new month to CJI3 before you press Update",

@@ -269,7 +269,7 @@ function updShow() {
     : '';
   const oldFile = !U.kept.length && !U.old.length && noCji;
   updBox(`<h3>${oldFile ? 'Pick all your SAP files to update' : U.good.length ? `Update the register with ${U.good.length} new file${U.good.length === 1 ? '' : 's'}` : 'Nothing new to update'}</h3>
-    <div class="sub">${esc(DBF.name)} · last update ${esc(String(b0.built || '').slice(0, 10))} · cut ${esc(b0.cut || '')}</div>
+    <div class="sub">${esc(DBF.name)} · last update ${esc(dLong(b0.built))} · cut ${esc(dLong(b0.cut))}</div>
     <ul>${U.good.map(li).join('')}
       ${U.same.map((o) => `<li><b class="help">=</b><span class="n" dir="auto">${esc(o.name)}</span><span class="d help">same file as in the data file – no change</span></li>`).join('')}
       ${U.bad.map((o) => `<li><b class="bad">?</b><span class="n">${esc(o.name)}</span><span class="d bad">not a SAP file the Tool reads – left out</span></li>`).join('')}</ul>

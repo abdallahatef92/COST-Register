@@ -185,7 +185,7 @@ function renderLast() {
   // what to upload for this month: a missing CJI3, any report older than the cut, a missing optional report
   const todo = REPS.filter((c) => {
     const fs = c.k === 'bud' ? [] : D.files.filter((f) => f.src === c.k || (c.k === 'mb52' && f.src === 'me2n'));
-    if (c.k === 'bud') return !ST.bud;
+    if (c.k === 'bud') return false; // optional: never a to-do here (owner, deep test 5.45)
     if (!fs.length) return true;
     if (c.k === 'mb52') return false;
     const l = fs
