@@ -308,8 +308,30 @@ const tieReports = (wb, P, tag) => {
   const wb2 = XLSX.readFile(r2f, { cellFormula: true });
   ok(wb2.SheetNames.includes('Indirect codes'), 'Indirect codes sheet in the workbook');
   {
+    // a GL moved to another code (only its Code changed): the code keeps its own name and head
+    const mv = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(
+      mv,
+      XLSX.utils.aoa_to_sheet([
+        ['Head', 'Code', 'Code name', 'GL'],
+        ['Personnel and Manning', 'SF-02', 'Staff Salaries', '30301200'],
+        ['Personnel and Manning', 'SF-02', 'In-Direct Labor', '30301300'],
+        ['Personnel and Manning', 'SF-02', 'In-Direct Labor', '30301600'],
+      ]),
+      'Indirect codes'
+    );
+    XLSX.utils.book_append_sheet(mv, XLSX.utils.aoa_to_sheet([['Project', 'GL', 'GL name', 'Bucket']]), 'Maps');
+    const mvf = path.join(W, 'Maps_move.xlsx');
+    XLSX.writeFile(mv, mvf);
+    const m = E.readFile(mvf).ind.find((x) => x.code === 'SF-02');
+    ok(
+      m && m.name === 'In-Direct Labor' && m.gls === '30301200 30301300 30301600',
+      'a GL moved by its Code: the code keeps its name, takes the GL'
+    );
+  }
+  {
     const ic = XLSX.utils.sheet_to_json(wb2.Sheets['Indirect codes'], { header: 1, defval: null }),
-      h = ic[2];
+      h = ic.find((r) => r.includes('Code') && r.includes('GL'));
     const sf = ic.filter((r) => r[h.indexOf('Code')] === 'SF-01').map((r) => String(r[h.indexOf('GL')]));
     ok(sf.includes('30301100') && sf.includes('30301200') && sf.length === 4, 'Indirect codes: one row per GL (SF-01 × 4 GLs)');
     const r1 = ic.find((r) => String(r[h.indexOf('GL')]) === '30301100');
@@ -318,7 +340,7 @@ const tieReports = (wb, P, tag) => {
       'GL name and account group from the SAP GL tree'
     );
     eq(
-      r1[h.indexOf('Amount')],
+      r1[h.indexOf('Amount (at export)')],
       P2.lines.filter((l) => l.ind === 'SF-01' && l.ce === '30301100').reduce((a, l) => a + l.amt, 0),
       'Indirect codes: amount per code and GL'
     );

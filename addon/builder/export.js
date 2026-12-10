@@ -49,7 +49,7 @@ async function exportBook(P, type = 'nodebuffer') {
   const ln = B.sheet('Lines', { tab: GOLD, freeze: { x: 1, y: 1 }, cols: LC.map((c) => c[2]) });
   const maps = B.sheet('Maps', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 12, 30, 22, 22, 18, 40] });
   const bud = B.sheet('Budget', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [10, 26, 18, 18] });
-  const ins = B.sheet('Indirect codes', { tab: GOLD, freeze: { x: 0, y: 3 }, cols: [30, 11, 44, 11, 22, 36, 30, 8, 8, 16] });
+  const ins = B.sheet('Indirect codes', { tab: GOLD, freeze: { x: 0, y: 6 }, cols: [34, 11, 58, 11, 22, 38, 36, 9, 10, 17] });
   const lg = B.sheet('Log', { tab: GREY, cols: [18, 18, 70, 80] });
 
   // Lines: header + rows; the saved filter shows the lines still to code (PKG blank, not revenue)
@@ -148,16 +148,21 @@ async function exportBook(P, type = 'nodebuffer') {
 
   // Indirect codes: one row per GL, as the Tool's GL list (copy of Maps.xlsx › Indirect codes, the master)
   ins.row(1, [{ v: 'Indirect codes – one row per GL', s: S.title }]);
-  ins.row(2, [
-    {
-      v: 'Copy of the shared list in Maps.xlsx (sheet Indirect codes), which wins when it is dropped. To move a GL: change its Code. To add a GL: add a row (Head, Code, Code name, GL). Lines on G&A, Equipment / fuel, Fleet, House rent and Depreciation with no code get PKG Indirect, MNL OTHER / EQU and the code of their GL; GL 30103100 (equipment) takes its code from the equipment name. GL name, long text and account group: the SAP GL tree. Lines and Amount: as at this export.',
-      s: S.note,
-    },
-  ]);
+  const INOTE = [
+    'To move a GL to another code: change its Code only – the Code name and Head follow at the next build. To add a GL: add a row (Code and GL; GL name fills in).',
+    'Which list is used: when you drop Maps.xlsx, its Indirect codes sheet replaces this one for the same code (Maps.xlsx is the master). Without Maps.xlsx, this sheet is used.',
+    'Pre-fill: G&A, Equipment / fuel, Fleet, House rent and Depreciation lines with no code get PKG Indirect, MNL OTHER / EQU and the code of their GL. GL 30103100 (equipment): the code comes from the equipment name.',
+    'GL name, long text, account group and Blocked (blocked in SAP): the SAP GL tree. Lines and Amount: every project, as at this export – they do not follow typing.',
+  ];
+  INOTE.forEach((t, k) => ins.row(2 + k, [{ v: t, s: S.note }]));
   const IH = ['Head', 'Code', 'Code name', 'GL', 'GL name', 'GL long text', 'Account group', 'Blocked', 'Lines', 'Amount'];
+  const IHR = 2 + INOTE.length;
   ins.row(
-    3,
-    IH.map((h) => ({ v: h, s: ['Head', 'Code', 'Code name', 'GL'].includes(h) ? S.headIn : S.head })),
+    IHR,
+    IH.map((h) => ({
+      v: h === 'Lines' ? 'Lines (at export)' : h === 'Amount' ? 'Amount (at export)' : h,
+      s: ['Head', 'Code', 'Code name', 'GL'].includes(h) ? S.headIn : S.head,
+    })),
     { ht: 30 }
   );
   const byCG = new Map();
@@ -170,7 +175,7 @@ async function exportBook(P, type = 'nodebuffer') {
       byCG.set(k, x);
     }
   const IROWS = IND.perGl(P.indRows);
-  let ri = 4;
+  let ri = IHR + 1;
   for (const x of IROWS) {
     const g = IND.glInfo(x.gl),
       u = x.gl ? byCG.get(x.code + '|' + x.gl) : null;
@@ -183,15 +188,15 @@ async function exportBook(P, type = 'nodebuffer') {
       g.long || null,
       g.ag || null,
       g.blk ? 'blocked' : null,
-      u ? { v: u.n, s: S.int } : null,
-      u ? { v: r2(u.a), s: S.int } : null,
+      { v: u ? u.n : 0, s: S.int },
+      { v: u ? r2(u.a) : 0, s: S.int },
     ]);
   }
   ins.table(
     'IndirectCodes',
-    3,
+    IHR,
     1,
-    IH.map((h) => ({ name: h })),
+    IH.map((h) => ({ name: h === 'Lines' ? 'Lines (at export)' : h === 'Amount' ? 'Amount (at export)' : h })),
     IROWS.length
   );
 

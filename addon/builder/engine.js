@@ -257,14 +257,18 @@ function readIndSheet(wb) {
       gl = iL >= 0 ? str(r[iL]) : '';
     let x = byCode.get(code);
     if (!x) {
-      byCode.set(code, (x = { code, name: iN >= 0 ? str(r[iN]) : '', group: iG >= 0 ? str(r[iG]) : '', gls: '' }));
+      byCode.set(code, (x = { code, names: new Map(), groups: new Map(), gls: '' }));
       out.push(x);
     }
-    if (!x.name && iN >= 0) x.name = str(r[iN]);
-    if (!x.group && iG >= 0) x.group = str(r[iG]);
+    // a GL moved to another code keeps the old name / head on its row until the build: the most common one wins
+    const nm = iN >= 0 ? str(r[iN]) : '',
+      gp = iG >= 0 ? str(r[iG]) : '';
+    if (nm) x.names.set(nm, (x.names.get(nm) || 0) + 1);
+    if (gp) x.groups.set(gp, (x.groups.get(gp) || 0) + 1);
     if (gl) x.gls = x.gls ? x.gls + ' ' + gl : gl;
   }
-  return out;
+  const top = (m) => [...m].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  return out.map((x) => ({ code: x.code, name: top(x.names), group: top(x.groups), gls: x.gls }));
 }
 
 // ---------------------------------------------------------------- last month's register (Register_ALL_….xlsx)
