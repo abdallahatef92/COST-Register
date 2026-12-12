@@ -20105,24 +20105,30 @@ function stpAdj() {
       `<tr class="pt k-ow"><td aria-hidden="true" class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Materials</td><td class="n">–</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="stpgo" data-stpgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button>${o.noRate ? ` ${seg([['Leave out (no rate)', 'own:out', false, 'the items without a rate are not counted – the cost stays as CJI3 for them']])}` : ''}</td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, o.out ? 'decided · ' + plural(o.out, 'item') + ' left out' : 'every one has a rate')}<br>${full('own')}</td></tr>`
     );
   }
-  if (DEPI >= 0)
+  if (DEPI >= 0) {
+    const op = STPA.open.has('dep');
     rows.push(
-      `<tr class="pt k-dp"><td aria-hidden="true" class="out">−</td><td><b>Asset depreciation</b><div class="help">in CJI3 – keep it in the cost or take months out</div></td><td>Depreciation</td><td class="n">–</td><td class="n ${R.depExc ? 'out' : ''}">${R.depExc ? '−' + fmt(R.depExc) : '0'}</td><td>${seg(
+      `<tr class="pt k-dp"><td aria-hidden="true" class="out">−</td><td><button class="stpfb" data-stpa="dep" aria-expanded="${op}">Asset depreciation</button><div class="help">in CJI3 · ${plural(R.depM.size, 'month')} · ▸ open it to see each month and its cost elements</div></td><td>Depreciation</td><td class="n">${fmt([...R.depM.values()].reduce((s, e) => s + e.all, 0))}</td><td class="n ${R.depExc ? 'out' : ''}">${R.depExc ? '−' + fmt(R.depExc) : '0'}</td><td>${seg(
         [
           ['Keep in the cost', 'dep:in', ST.depx.mode === 'pick' && !R.depExc],
           ['Take all out', 'dep:out', ST.depx.mode === 'all'],
         ]
-      )}</td><td>${stpDec(ST.depx.mode) ? st(true, 'decided') : st(false, 'to decide')}<br>${full('dep')}</td></tr>`
+      )}</td><td>${stpDec(ST.depx.mode) ? st(true, R.depExc ? 'decided · ' + fmt(R.depExc) + ' taken out' : 'decided · kept in') : st(false, 'to decide')}<br>${full('dep')}</td></tr>`
     );
-  if (HASCD)
+    if (op) rows.push(stpMonths('dep'));
+  }
+  if (HASCD) {
+    const op = STPA.open.has('cd');
     rows.push(
-      `<tr class="pt k-cd"><td aria-hidden="true" class="out">−</td><td><b>Client deductions</b><div class="help">in CJI3, kept with the revenue unless you count them</div></td><td>Split › own row</td><td class="n">${fmt(R.cdAll || 0)}</td><td class="n ${R.cdIn ? 'add' : ''}">${R.cdIn ? fmt(R.cdIn) : '0'}</td><td>${seg(
+      `<tr class="pt k-cd"><td aria-hidden="true" class="out">−</td><td><button class="stpfb" data-stpa="cd" aria-expanded="${op}">Client deductions</button><div class="help">in CJI3, kept with the revenue unless you count them · ${plural(R.cdM.size, 'month')} · ▸ open it</div></td><td>Split › own row</td><td class="n">${fmt(R.cdAll || 0)}</td><td class="n ${R.cdIn ? 'add' : ''}">${R.cdIn ? fmt(R.cdIn) : '0'}</td><td>${seg(
         [
           ['Count as cost', 'cd:in', ST.cdx.mode === 'all'],
           ['Leave with the revenue', 'cd:out', ST.cdx.mode === 'none'],
         ]
-      )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'left with the revenue' : 'counted as cost')}<br>${full('cdx')}</td></tr>`
+      )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'left with the revenue' : ST.cdx.mode === 'all' ? 'counted as cost' : 'some months counted')}<br>${full('cdx')}</td></tr>`
     );
+    if (op) rows.push(stpMonths('cd'));
+  }
   rows.push(
     `<tr class="pt k-ex"><td aria-hidden="true">±</td><td><b>Your own lines</b><div class="help">anything else – typed by hand, with a reason</div></td><td>–</td><td class="n">–</td><td class="n">${R.excl ? '−' + fmt(R.excl) : '0'}</td><td><button class="stpgo" data-stpgo="adjl">Adjustment lines ›</button></td><td class="help">optional</td></tr>`
   );
@@ -20131,8 +20137,36 @@ function stpAdj() {
     ok = Math.abs(R.diff) < 0.01;
   return `<div class="stp"><div class="stpa"><div class="stpl"><div class="stpprog"><b>${done} of ${T.length} decided</b><div class="bar"><i style="width:${T.length ? (done / T.length) * 100 : 100}%"></i></div><span class="help">Next is fine before all are decided – Export will list what is open</span></div>
 <table class="stpt stpo"><thead><tr><th></th><th>What</th><th>Part</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-<p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › bucket › order), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Don't add this month” are saved as your decision.</p></div>
+<p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › bucket › order; depreciation and deductions: month › cost element), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Don't add this month” are saved as your decision.</p></div>
 <div class="stpbr"><div class="stpk" style="border:0">BRIDGE</div><div><span>CJI3 cost</span><b>${fmt(META.cost)}</b></div><div><span class="add" style="color:#1B7A34">+ Added</span><b style="color:#1B7A34">${add ? '+' + fmt(add) : '0'}</b></div><div><span style="color:#B42318">− Taken out</span><b style="color:#B42318">${out ? '−' + fmt(out) : '0'}</b></div>${Math.abs(R.pend) >= 0.5 ? `<div title="dated after the cut date – counted next month"><span>− After the cut date (Pending)</span><b>−${fmt(R.pend)}</b></div>` : ''}<div class="tot"><span>= To date</span><span>${fmt(R.toDate)}</span></div><div style="border:0"><span>Difference to CJI3</span><b style="color:${ok ? '#1B7A34' : '#B42318'}">${ok ? '0.00 ✓' : fmt2(R.diff)}</b></div></div></div></div>`;
+}
+// depreciation / client deductions, opened: month › cost element, a tick per month – "in the cost" (the Tool decides them by month)
+function stpMonths(K) {
+  const D = K === 'dep',
+    M = D ? R.depM : R.cdM,
+    keys = [...M.keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
+    inC = (k) => (D ? !R.depOff(k) : R.cdOn(k)),
+    els = (k) =>
+      D
+        ? BK[DEPI].items.filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005).map((it) => [itemCode(it), '', it.da.get(k)])
+        : [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => [x.name, x.gl, x.m.get(k)]),
+    rows = [];
+  keys.forEach((k) => {
+    const on = inC(k),
+      e = M.get(k),
+      xs = els(k),
+      nk = K + '|' + k;
+    rows.push(
+      `<tr class="l0"><td><button class="stpck" role="checkbox" aria-checked="${on}" data-stpm="${K}|${esc(k)}" title="${on ? 'In the cost – click to take this month out' : 'Not in the cost – click to count this month'}"><i>${on ? '✓' : ''}</i></button></td><td><button class="stpopn" data-stpn="${esc(nk)}" aria-expanded="${STPA.node.has(nk)}">${esc(depLab(k))} · ${plural(xs.length, 'cost element')}</button></td><td></td><td class="n">${fmt(e.all)}</td><td class="n">${on ? fmt(e.all) : '–'}</td><td>${on ? 'in the cost' : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
+    );
+    if (STPA.node.has(nk))
+      xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v]) =>
+        rows.push(
+          `<tr class="l2"><td></td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td></td></tr>`
+        )
+      );
+  });
+  return `<tr class="stpdet k-${D ? 'dp' : 'cd'}"><td></td><td colspan="6"><table class="stpt" style="margin:0"><thead><tr><th style="width:40px">In</th><th>Month › cost element</th><th>${D ? '' : 'GL'}</th><th class="n">Amount</th><th class="n">In the cost</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></td></tr>`;
 }
 // a decision button on the Adjust list
 function stpDecide(a) {
@@ -20163,7 +20197,7 @@ function renderStepPage() {
   const a = document.activeElement,
     fk =
       a && a.closest && a.closest('#last')
-        ? ['stpa', 'stpn', 'stpt', 'stpd', 'stpf', 'stpgo'].find((k) => a.dataset && a.dataset[k] !== undefined)
+        ? ['stpa', 'stpn', 'stpt', 'stpm', 'stpd', 'stpf', 'stpgo'].find((k) => a.dataset && a.dataset[k] !== undefined)
         : '',
     fv = fk ? a.dataset[fk] : '';
   $('last').innerHTML = ST.tab === 'split' ? stpSplit() : ST.tab === 'xport' ? stpExport() : ST.tab === 'adjo' ? stpAdj() : stpFiles();
@@ -20197,7 +20231,7 @@ document.addEventListener(
       modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
       return;
     }
-    const a = e.target.closest('[data-stpa],[data-stpn],[data-stpt],[data-stpd],[data-stpgo]');
+    const a = e.target.closest('[data-stpa],[data-stpn],[data-stpt],[data-stpm],[data-stpd],[data-stpgo]');
     if (a) {
       e.stopPropagation();
       const d = a.dataset;
@@ -20209,7 +20243,8 @@ document.addEventListener(
         R.unsT = unsTree(V);
         R.unsVis = new Map(); // no filter here: a tick takes every line of the row
         unsTick(d.stpt.slice(2));
-      } else if (d.stpd) stpDecide(d.stpd);
+      } else if (d.stpm) d.stpm.startsWith('dep|') ? depToggle(d.stpm.slice(4)) : cdToggle(d.stpm.slice(3));
+      else if (d.stpd) stpDecide(d.stpd);
       else if (d.stpgo) return modGo(d.stpgo);
       if (ST.tab === 'adjo') renderStepPage();
       return;
