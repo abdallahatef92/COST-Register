@@ -1,0 +1,276 @@
+// =====================================================================================  steps preview (test link /steps/): the month as 6 steps
+// Files › Split › Adjust › Code › Reports › Export (owner, 12 Dec 2026). Only when SUI (00-steps-flag.js) – the live Tool never runs this.
+// The pages behind each step are the Tool's own; new here: the Files page (CJI3 = the main file, 4 detail files that explain parts
+// of it), the Split page (CJI3 in 5 parts, revenue apart) and the Export page.
+// the 5 parts of CJI3 and the Tool's buckets in each (owner: labour – subcontractor labour is in Subcontractor, casual labour in G&A;
+// Internal orders settlement = the 5 order types, today 3 buckets: Equipment / fuel · Fleet / transportation · House rent)
+const STP_PARTS = [
+  { n: 'Materials', c: '#2F5DA8', b: ['Material'], f: 'MB52' },
+  { n: 'Subcontractors', c: '#6B4FA0', b: ['Subcontractor', 'Subcontractor deductions'], f: 'ZSCPRG01 · ZSCD04' },
+  { n: 'G&A', c: '#2F7D55', b: ['G&A', 'Labor', 'Other direct cost'], f: '' },
+  { n: 'Depreciation', c: '#A8641F', b: ['Asset depreciation'], f: '' },
+  { n: 'Internal orders', c: '#1F7385', b: ['Equipment / fuel', 'Fleet / transportation', 'House rent'], f: 'ZINTC1' },
+];
+const STP_SUBN = {
+  Labor: 'Casual labour',
+  'Other direct cost': 'Other direct cost',
+  'Subcontractor deductions': 'Subcontractor deductions',
+};
+// the steps in place of the modules: Files (the Data pages) · Split · Adjust · Code (+ the mapping rules and codes) · Reports (Actual,
+// Client invoices, Budget, Forecast) · Export
+function stepsMods() {
+  if (!SUI) return;
+  const by = Object.fromEntries(MODS.map((m) => [m.k, m]));
+  by.data.n = 'Files';
+  by.data.g[0][1].unshift(['files', 'Files', '◎', 'CJI3 is the main file – 4 detail files explain parts of it']);
+  by.adj.n = 'Adjust';
+  by.cod.n = 'Code';
+  by.cod.g.push(...by.map.g.map(([g, its]) => [g === 'Mapping rules' ? 'Rules' : g, its]));
+  by.act.n = 'Reports';
+  by.act.g.push(...by.inv.g, ['Budget', by.bud.g.flatMap(([, its]) => its)], ['Forecast', by.fc.g.flatMap(([, its]) => its)]);
+  const split = { k: 'split', n: 'Split', g: [['Split', [['split', 'CJI3 in 5 parts', '▥', 'CJI3 in 5 parts · revenue apart']]]] },
+    xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
+  MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
+  Object.assign(PGNAME, { files: 'Files', split: 'Split', xport: 'Export' });
+  Object.assign(PGLINE, {
+    files: 'CJI3 is the main file · 4 detail files explain parts of it',
+    split: 'CJI3 in 5 parts · revenue is set apart (not cost)',
+    xport: 'the register as one Excel file – every sheet, as today',
+  });
+  // a preview: say so next to the name (the start page too)
+  const tn = $('tname');
+  if (tn) {
+    tn.title = 'Steps preview of the Cost Register – a test link; the live Tool is unchanged';
+    tn.querySelector('b').insertAdjacentHTML('afterend', '<em class="stpprev">STEPS PREVIEW</em>');
+  }
+  const st = document.createElement('style');
+  st.textContent = `.stpprev{display:block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#14254A;background:#9BD3FF;border-radius:3px;padding:0 5px;width:max-content;line-height:14px}
+#mods .mod .mnum{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.18);font-size:11px;font-weight:800;margin-right:2px}
+#mods .mod.on .mnum{background:#14254A;color:#fff}
+.stp{padding:18px 22px;max-width:1500px}.stp h3{margin:0 0 4px;font-size:15px}.stp .help{color:#6b7280}
+.stpmain{border:2px solid #14254A;border-radius:10px;padding:16px 20px;background:#F7F9FC;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.stpic{width:60px;height:60px;border-radius:10px;background:#14254A;color:#fff;display:grid;place-items:center;font-weight:800;flex:none;font-size:13px}
+.stpic.s{width:72px;height:40px;font-size:11px;background:var(--c)}
+.stpmain .big{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}.stpk{font-size:11.5px;color:#6b7280;font-weight:700;letter-spacing:.02em}
+.stpline{height:22px;margin:0 12%;border:2px solid #CBD5E1;border-top:0;border-radius:0 0 10px 10px;margin-bottom:12px}
+.stpgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stpd{border:1px solid #E5E7EB;border-top:4px solid var(--c);border-radius:8px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;background:#fff}
+.stpd .ex{font-size:12px;color:var(--c)}.stpd .row{display:flex;gap:10px;align-items:center}.stpd .sp{flex:1}
+.stpbar{height:6px;background:#EEF2F7;border-radius:3px}.stpbar i{display:block;height:6px;border-radius:3px;background:var(--c)}
+.stpst{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px}.stpst.g{background:#E7F6EA;color:#1B7A34}.stpst.a{background:#FFF4D6;color:#8A5A00}.stpst.r{background:#FDE7E7;color:#B42318}.stpst.n{background:#EEF2F7;color:#4B5563}
+.stpstack{display:flex;height:58px;border-radius:8px;overflow:hidden;color:#fff;margin:6px 0}
+.stpstack div{display:flex;flex-direction:column;justify-content:center;padding:0 10px;font-size:12px;min-width:110px;white-space:nowrap;overflow:hidden;cursor:pointer}.stpstack b{font-size:13.5px}
+.stpt{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}.stpt th{text-align:left;font-size:12px;color:#6b7280;border-bottom:2px solid #E5E7EB;padding:7px 10px}
+.stpt td{padding:7px 10px;border-bottom:1px solid #EEF0F3}.stpt .n{text-align:right}.stpt i.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px}
+.stpt tr.pt{cursor:pointer}.stpt tr.pt td:first-child b::before{content:"▾ ";color:#6b7280;font-weight:400}.stpt tr.pt.cl td:first-child b::before{content:"▸ "}
+.stpt tr.sb td{color:#4B5563;font-size:13px;padding:4px 10px}.stpt tr.sb td:first-child{padding-left:34px}.stpt tr.tt td{font-weight:800;border-top:2px solid #94A3B8}
+.stpt tr.rv td{color:#9CA3AF;font-style:italic;background:#FAFAFA}.stpt .bad{color:#B42318;font-weight:700}.stpt .ok{color:#1B7A34;font-weight:700}
+.stptie{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#4B5563}
+.stpx{border:1px solid #E5E7EB;border-radius:10px;padding:18px 20px;max-width:720px;background:#F7F9FC}
+@media(max-width:1100px){.stpgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
+  document.head.appendChild(st);
+}
+// a bucket's place in the parts (-1 = not in a part)
+const stpPart = (bi) => STP_PARTS.findIndex((p) => p.b.includes(BK[bi].id));
+// the parts: CJI3 per part (the lines that are in CJI3 – not the pending invoices / orders not settled yet), To date per part (the
+// items, as every report), lines, items left to code. The client deductions are CJI3 lines kept with the revenue: a row of their own.
+function stpParts() {
+  const P = STP_PARTS.map((p) => ({ ...p, cj: 0, td: 0, ln: 0, subs: new Map() })),
+    out = { cj: 0, td: 0, ln: 0, subs: new Map() },
+    ls = leftStats();
+  for (let i = 0; i < N; i++) {
+    if (L.uns && L.uns[i]) continue; // not in CJI3 yet (Adjust decides)
+    const k = stpPart(L.b[i]),
+      x = k < 0 ? out : P[k],
+      id = BK[L.b[i]].id;
+    x.cj += L.amt[i];
+    x.ln++;
+    const s = x.subs.get(id) || { cj: 0, td: 0, left: 0 };
+    s.cj += L.amt[i];
+    x.subs.set(id, s);
+  }
+  const cd = { cj: R.cdAll || 0, td: 0 };
+  BK.forEach((b, bi) => {
+    if (b.id === 'Client deductions') {
+      cd.td = b.items.reduce((s, it) => s + (it.td || 0), 0);
+      return;
+    }
+    const k = stpPart(bi),
+      x = k < 0 ? out : P[k],
+      t = b.items.reduce((s, it) => s + (it.td || 0), 0),
+      s = x.subs.get(b.id) || { cj: 0, td: 0, left: 0 };
+    s.td += t;
+    s.left += (ls.bk[bi] && ls.bk[bi].n) || 0;
+    x.subs.set(b.id, s);
+    x.td += t;
+  });
+  P.forEach((p) => (p.left = [...p.subs.values()].reduce((s, v) => s + v.left, 0)));
+  return { P, out, cd, cj: P.reduce((s, p) => s + p.cj, 0) + out.cj + cd.cj, td: P.reduce((s, p) => s + p.td, 0) + out.td + cd.td };
+}
+// Split's badge: ✓ when every CJI3 line is in a part, else the lines outside
+function splitBadge() {
+  const o = stpParts().out;
+  return Math.abs(o.cj) >= 0.5 || o.ln
+    ? [String(o.ln), 'bad', o.ln + ' CJI3 line' + (o.ln === 1 ? '' : 's') + ' not in a part']
+    : ['✓', 'ok', 'every CJI3 line is in one of the 5 parts'];
+}
+// what each detail file explains, and how much of that part has its detail
+function stpCover(k) {
+  const share = (fn, bids) => {
+    let a = 0,
+      t = 0;
+    bids.forEach((bi) =>
+      BK[bi].items.forEach((it) => {
+        const v = Math.abs(it.td || 0);
+        t += v;
+        if (fn(it, bi)) a += v;
+      })
+    );
+    return t ? a / t : null;
+  };
+  const bid = (ids) => BK.map((b, i) => (ids.includes(b.id) ? i : -1)).filter((i) => i >= 0);
+  if (k === 'mb52') return share((it) => it.vals[2] && !/no material group/i.test(it.vals[2]), bid(['Material']));
+  if (k === 'zscprg01') {
+    // the Subcontractor lines with their invoice (certificate) from ZSCPRG01
+    let a = 0,
+      t = 0;
+    for (let i = 0; i < N; i++)
+      if (L.b[i] === SUBI) {
+        const v = Math.abs(L.amt[i]);
+        t += v;
+        if (L.cert && L.cert[i] && S[L.cert[i]]) a += v;
+      }
+    return t ? a / t : null;
+  }
+  if (k === 'zscd04') return share((it) => it.k !== 'No ZSCD04 detail' && /^\d{6,}/.test(it.k), bid(['Subcontractor deductions']));
+  if (k === 'zintc1') {
+    // the Internal orders lines that come with their ZINTC1 detail (equipment unit, trip, order)
+    const io = new Set(bid(['Equipment / fuel', 'Fleet / transportation', 'House rent']));
+    let a = 0,
+      t = 0;
+    for (let i = 0; i < N; i++)
+      if (io.has(L.b[i]) && !(L.uns && L.uns[i])) {
+        const v = Math.abs(L.amt[i]);
+        t += v;
+        if (/^ZINTC1/.test(S[L.src[i]] || '')) a += v;
+      }
+    return t ? a / t : null;
+  }
+  return null;
+}
+const STP_DET = [
+  { k: 'mb52', p: 'Materials', w: 'names the material items and their groups' },
+  { k: 'zscprg01', p: 'Subcontractors', w: 'invoice detail per PO · pending invoices (Adjust)' },
+  { k: 'zscd04', p: 'Subcontractors', w: 'deductions per PO and type' },
+  { k: 'zintc1', p: 'Internal orders', w: 'equipment, fuel, fleet, trips, rent – order detail' },
+];
+function stpFiles() {
+  const D = META.dlog || { files: [], cov: {}, ovl: [] },
+    up = luUploaded(),
+    cutYm = String(ST.cut).slice(0, 7),
+    fsOf = (k) => D.files.filter((f) => f.src === k || (k === 'mb52' && f.src === 'me2n')),
+    last = (fs) =>
+      fs
+        .map((f) => f.lastDate || ymEnd(f.last))
+        .filter(Boolean)
+        .sort()
+        .pop() || '',
+    upd = (fs) =>
+      fs
+        .map((f) => up.get(f.name) || String(META.built).slice(0, 10))
+        .sort()
+        .pop() || '',
+    rows = (fs) => fs.reduce((t, f) => t + (f.used == null ? f.rows || 0 : f.used), 0),
+    stOf = (k, fs) => {
+      if (!fs.length) return k === 'cji3' ? ['r', 'Not uploaded – needed'] : ['a', 'Not uploaded – optional'];
+      if (k === 'mb52') return ['n', 'Stock list · no dates'];
+      const l = fs
+        .map((f) => f.last || '')
+        .sort()
+        .pop();
+      return l && l < cutYm ? ['a', 'Older than the cut'] : ['g', 'Up to date'];
+    };
+  const cj = fsOf('cji3'),
+    V = cjCov(),
+    cs = stOf('cji3', cj),
+    nm = cj.length ? cj[cj.length - 1].name : '–';
+  let h = `<div class="stp"><div class="stpmain"><div class="stpic">CJI3</div><div style="min-width:0;flex:1"><div class="stpk">MAIN FILE · ACTUAL COST LINE ITEMS (CJI3N · FICO2)</div><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">${esc(nm)}${cj.length > 1 ? ` <span class="help">+ ${cj.length - 1} earlier</span>` : ''}</div><div class="help">${fmt(rows(cj))} lines · ${esc(dLong(V.first) || '–')} to ${esc(dLong(V.last) || '–')} · uploaded ${esc(dLong(upd(cj)) || '–')} <span class="stpst ${cs[0]}">${esc(cs[1])}</span></div></div><div style="text-align:right"><div class="help">CJI3 cost (revenue kept out)</div><div class="big">${fmt(META.cost)}</div></div><button class="pri" data-lgo="upload" title="Upload the new SAP files – only what is new">⇪ Upload files…</button></div><div class="stpline"></div><div class="stpgrid">`;
+  STP_DET.forEach((d) => {
+    const r = REPS.find((x) => x.k === d.k) || { n: d.k, t: d.k.toUpperCase() },
+      fs = fsOf(d.k),
+      s = stOf(d.k, fs),
+      p = STP_PARTS.find((x) => x.n === d.p),
+      cv = fs.length ? stpCover(d.k) : null,
+      pc = cv == null ? null : Math.round(cv * 1000) / 10;
+    h += `<div class="stpd" style="--c:${p.c}"><div class="ex">explains ▸ <b>${esc(d.p)}</b></div><div class="row"><div class="stpic s">${esc(r.t)}</div><div style="min-width:0"><b>${esc(r.n)}</b><div class="help">${esc(d.w)}</div></div></div>${
+      pc == null
+        ? `<div class="help">${fs.length ? 'in the register' : 'without it the register still ties to CJI3 – ' + esc(d.p) + ' has less detail'}</div>`
+        : `<div class="stpbar" title="${pc}% of ${esc(d.p)} to date has its detail from ${esc(r.t)}"><i style="width:${Math.min(100, pc)}%"></i></div><div class="row help"><span>${pc}% of ${esc(d.p === 'Subcontractors' && d.k === 'zscd04' ? 'the deductions' : d.p)} has its detail</span></div>`
+    }<div class="row help"><span class="stpst ${s[0]}">${esc(s[1])}</span><span class="sp"></span><span>${fs.length ? fmt(rows(fs)) + ' lines' + (d.k !== 'mb52' && last(fs) ? ' · to ' + esc(dShort(last(fs))) : '') : ''}</span></div></div>`;
+  });
+  h += `</div><p class="help" style="margin-top:14px">The detail files are optional: CJI3 alone ties the register. The SAP files table, the CJI3 coverage, the checks and the Data log are the next tabs.</p></div>`;
+  return h;
+}
+const STPF = { fold: new Set() };
+function stpSplit() {
+  const X = stpParts(),
+    tot = META.cost,
+    diff = r2(tot - X.cj),
+    rev = (() => {
+      const V = cjCov();
+      return V.has ? V.ms.reduce((t, m) => t + (V.c[m].rev || 0), 0) : 0;
+    })();
+  let h = `<div class="stp"><div class="stpstack" role="img" aria-label="CJI3 in 5 parts">${X.P.filter((p) => Math.abs(p.cj) >= 0.5)
+    .map(
+      (p) =>
+        `<div style="flex:${Math.max(Math.abs(p.cj), tot * 0.04)};background:${p.c}" data-stpcod="${esc(p.n)}" title="${esc(p.n)} – open it in Code"><b>${esc(p.n)}</b><span>${fmt(p.cj)}</span><span>${tot ? ((p.cj / tot) * 100).toFixed(1) : 0}%</span></div>`
+    )
+    .join(
+      ''
+    )}</div><div class="stptie"><span>CJI3 cost <b>${fmt(tot)}</b> = Materials + Subcontractors + G&amp;A + Depreciation + Internal orders${Math.abs(X.cd.cj) >= 0.5 ? ' + client deductions (kept with the revenue)' : ''}</span><span class="stpst ${Math.abs(diff) < 0.5 && !X.out.ln ? 'g' : 'r'}">${Math.abs(diff) < 0.5 && !X.out.ln ? 'Not in a part: 0 ✓' : 'Not in a part: ' + fmt(X.out.cj) + ' · ' + X.out.ln + ' lines'}</span></div>`;
+  h += `<table class="stpt"><thead><tr><th>Part</th><th>Tool buckets in it</th><th class="n">CJI3 lines</th><th class="n">CJI3</th><th class="n">Share</th><th class="n">To date</th><th>Detail file</th><th>To code</th></tr></thead><tbody>`;
+  X.P.forEach((p) => {
+    const fold = STPF.fold.has(p.n),
+      subs = [...p.subs.entries()].filter(([, s]) => Math.abs(s.cj) >= 0.5 || Math.abs(s.td) >= 0.5);
+    h += `<tr class="pt${fold ? ' cl' : ''}" data-stpf="${esc(p.n)}"><td><i class="sw" style="background:${p.c}"></i><b>${esc(p.n)}</b></td><td class="help">${subs.length ? subs.length + ' bucket' + (subs.length === 1 ? '' : 's') : 'none in this project'}</td><td class="n">${fmt(p.ln)}</td><td class="n"><b>${fmt(p.cj)}</b></td><td class="n">${tot ? ((p.cj / tot) * 100).toFixed(1) : 0}%</td><td class="n">${fmt(p.td)}</td><td>${esc(p.f || '–')}</td><td>${p.left ? `<span class="stpst a">${fmt(p.left)} to code</span>` : '<span class="stpst g">✓</span>'}</td></tr>`;
+    if (!fold)
+      subs.forEach(([id, s]) => {
+        h += `<tr class="sb"><td>└ ${esc(STP_SUBN[id] || bkName(id))}</td><td class="help">${esc(id)}</td><td></td><td class="n">${fmt(s.cj)}</td><td class="n">${tot ? ((s.cj / tot) * 100).toFixed(1) : 0}%</td><td class="n">${fmt(s.td)}</td><td></td><td>${s.left ? fmt(s.left) : ''}</td></tr>`;
+      });
+  });
+  if (X.out.ln || Math.abs(X.out.cj) >= 0.5)
+    h += `<tr><td class="bad">Not in a part</td><td class="help">${esc([...X.out.subs.keys()].join(', '))}</td><td class="n">${fmt(X.out.ln)}</td><td class="n bad">${fmt(X.out.cj)}</td><td></td><td class="n">${fmt(X.out.td)}</td><td></td><td></td></tr>`;
+  if (Math.abs(X.cd.cj) >= 0.5 || Math.abs(X.cd.td) >= 0.5)
+    h += `<tr><td><i class="sw" style="background:#9CA3AF"></i><b>Client deductions</b></td><td class="help">CJI3 lines kept with the revenue – count them as cost in Adjust</td><td></td><td class="n">${fmt(X.cd.cj)}</td><td class="n">${tot ? ((X.cd.cj / tot) * 100).toFixed(1) : 0}%</td><td class="n">${fmt(X.cd.td)}</td><td>–</td><td></td></tr>`;
+  h += `<tr class="tt"><td>Total cost (CJI3)</td><td></td><td class="n">${fmt(X.P.reduce((s, p) => s + p.ln, 0) + X.out.ln)}</td><td class="n">${fmt(X.cj)}</td><td class="n">100%</td><td class="n">${fmt(X.td)}</td><td></td><td></td></tr>`;
+  h += `<tr><td>Difference to CJI3</td><td class="help">CJI3 cost − the rows above</td><td></td><td class="n ${Math.abs(diff) < 0.5 ? 'ok' : 'bad'}">${Math.abs(diff) < 0.5 ? '0 ✓' : fmt2(diff)}</td><td></td><td></td><td></td><td></td></tr>`;
+  if (Math.abs(rev) >= 0.5)
+    h += `<tr class="rv"><td>Revenue – client invoices</td><td>set apart, not cost · Reports › Client invoices</td><td></td><td class="n">${fmt(rev)}</td><td></td><td></td><td></td><td></td></tr>`;
+  h += `</tbody></table><p class="help" style="margin-top:10px">CJI3 = the SAP lines in each part. To date = CJI3 + the adjustments of step 3 (pending invoices, owner material, what is taken out) – the same figure as in every report. A GL moves between buckets in Code › Rules › GL list.</p></div>`;
+  return h;
+}
+function stpExport() {
+  return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p><button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
+}
+function renderStepPage() {
+  $('last').innerHTML = ST.tab === 'split' ? stpSplit() : ST.tab === 'xport' ? stpExport() : stpFiles();
+}
+document.addEventListener('click', (e) => {
+  if (!SUI) return;
+  const f = e.target.closest('[data-stpf]');
+  if (f) {
+    const k = f.dataset.stpf;
+    STPF.fold.has(k) ? STPF.fold.delete(k) : STPF.fold.add(k);
+    renderStepPage();
+    return;
+  }
+  const c = e.target.closest('[data-stpcod]');
+  if (c) {
+    const p = STP_PARTS.find((x) => x.n === c.dataset.stpcod),
+      bi = BK.findIndex((b) => p && p.b.includes(b.id));
+    CURMOD = 'cod';
+    modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
+    return;
+  }
+  if (e.target.closest('[data-stpx]')) $('bExport').click();
+});

@@ -24,7 +24,7 @@ function assemble() {
       .replace('__MARK__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(A, 'brand', 'mark.png')).toString('base64')) + '\n'
   );
 }
-function page(dataJs) {
+function page(dataJs, opt = {}) {
   const engine = esbuild.buildSync({
     entryPoints: [path.join(__dirname, '..', 'app', 'engine-entry.js')],
     bundle: true,
@@ -65,7 +65,7 @@ function page(dataJs) {
     .replace('/*__XLSX__*/', () => lib)
     .replace('/*__EXCELJS__*/', () => xl)
     .replace('/*__ENGINE__*/', () => engine)
-    .replace('/*__DATA__*/', () => dataJs || 'const DATA0 = null;');
+    .replace('/*__DATA__*/', () => (dataJs || 'const DATA0 = null;') + (opt.steps ? '\nconst STEPS_UI = true;' : ''));
 }
 if (require.main === module) {
   const VER =
@@ -74,8 +74,11 @@ if (require.main === module) {
         .readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8')
         .trim()
         .padStart(2, '0'),
-    out = process.argv[2] || `out/Cost_Register_Tool_${VER}.html`,
-    html = page();
+    STP = process.argv.includes('--steps'), // the steps preview (test link /steps/): the month as 6 steps
+    out =
+      process.argv.filter((a) => !a.startsWith('--'))[2] ||
+      (STP ? 'out/Cost_Register_Steps_preview.html' : `out/Cost_Register_Tool_${VER}.html`),
+    html = page(null, { steps: STP });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
   console.log(`${out}: ${(html.length / 1e6).toFixed(2)} MB (no data inside – drop the SAP files)`);

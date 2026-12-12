@@ -1,11 +1,11 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', 'Data', ['last', 'dguide', 'dcov', 'chk', 'log', 'dlog']],
-  ['cod', 'Coding', ['cod', 'lines']],
+  ['chk', SUI ? 'Files' : 'Data', [...(SUI ? ['files'] : []), 'last', 'dguide', 'dcov', 'chk', 'log', 'dlog']],
+  ['cod', SUI ? 'Code' : 'Coding', ['cod', 'lines']],
   [
     'adj',
-    'Data adjustment',
+    SUI ? 'Adjust' : 'Data adjustment',
     ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : []), ...(HASCD ? ['cdx'] : [])],
   ],
   ['bud', 'Budget', ['bca', 'bprog']], // Budget and Forecast are two steps (owner, 5.39)
@@ -23,6 +23,7 @@ const SECS = [
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
+if (SUI) SECS.push(['split', 'Split', ['split']], ['xport', 'Export', ['xport']]); // the steps preview: two pages of their own
 const STEPS = ['chk', 'adj', 'cod', 'bud', 'fc'], // in the order of the top bar (owner, 5.39)
   REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon', 'res'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
@@ -1295,7 +1296,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov'].includes(ST.tab)) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'xport'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1308,6 +1309,9 @@ function render() {
               'last',
               'dguide',
               'dcov',
+              'files',
+              'split',
+              'xport',
               'more',
               'res',
               'data',
@@ -1342,6 +1346,8 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
+  else if (['files', 'split', 'xport'].includes(ST.tab))
+    renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();
