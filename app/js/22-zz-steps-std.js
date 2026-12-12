@@ -12,7 +12,7 @@ if (SUI) {
   Object.assign(mp.back, { 1: 'To code – older', 2: '#D97706' });
   // the 5 parts of Split and the Files cards: the colour of their main bucket, as on Summary
   STP_PARTS.forEach((p) => {
-    const i = BK.findIndex((b) => p.b.includes(b.id));
+    const i = p.b.map((n) => BK.findIndex((b) => b.id === n)).find((x) => x >= 0) ?? -1; // the part's first-named bucket
     if (i >= 0) p.c = bkColor(i);
   });
   // one table look: light-grey header, GL list bands neutral (red = errors, gold = the cut month only)
@@ -50,6 +50,16 @@ body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cm
     [/\bUnclassified\b/g, 'Unmapped'],
     [/\bOwner-supplied material\b/g, 'Owner material'],
     [/\bCount as cost\b/g, 'Add'],
+    [/\bWaiting\b/g, 'Pending'],
+    [/\btyped over\b/g, 'coded by hand'],
+    [/\bhand-coded\b/g, 'by hand'],
+    [/\btaken out of the cost\b/g, 'left out of the cost'],
+    [/\bTAKEN OUT\b/g, 'LEFT OUT'],
+    [/\bthe backlog\b/g, 'the older ones to code'],
+    [/\bExclude all\b/g, 'Leave out all'],
+    [/\bCount all\b/g, 'Add all'],
+    [/\bcut-off date\b/gi, 'cut date'],
+    [/\bUpdate SAP files\b/g, 'Upload files'],
   ];
   const fix = (t) => NAMES.reduce((s, [re, to]) => s.replace(re, to), t);
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT']);

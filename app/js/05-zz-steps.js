@@ -627,13 +627,14 @@ function stpTitle() {
     const w = stpWay(),
       bn = ST.bk >= 0 ? bkName(BK[ST.bk].id) : 'All buckets',
       wn = ['Previous report', 'By hand – lines', 'Unique list – items', 'Mapping rules'][w - 1];
-    return ['Code · ' + (w === 4 ? wn : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
+    return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
   if (m.k === 'act') {
     const g = stpGrpOf(m);
     return [m.n + (g ? ' · ' + g[0] + (g[1].length > 1 && it ? ' · ' + it[1] : '') : ''), (it && it[3]) || ''];
   }
-  return [m.n + (it ? ' · ' + (STP_TABN[it[1]] || it[1]) : ''), (it && it[3]) || ''];
+  const tn = it ? STP_TABN[it[1]] || it[1] : '';
+  return [m.n + (tn && tn !== m.n ? ' · ' + tn : ''), (it && it[3]) || ''];
 }
 const STP_WAYL = [
   'the items whose codes came with last month’s report',
