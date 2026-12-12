@@ -1,0 +1,40 @@
+# UI standard – one look for the whole tool
+
+The owner decided this on 12 Dec 2026, after the first consistency audit (55 screens). The consistency auditor (`.claude/agents/ui-consistency-auditor.md`) checks every screen against this file. A screen that differs from it is a finding.
+
+## Layout
+- **Sheet tabs on every step, like Files.** No side menu. The step's pages are tabs under the title; look-ups go at the right of the tab row. The tab row wraps at narrow widths and nothing is hidden.
+- **Title = step name + tab name**, e.g. "Reports · Cost Analysis", with a one-line subtitle that changes with the tab.
+- **A plain figure strip under every title**: a small grey label over a bold value; "Difference to CJI3 0.00 ✓" in green.
+- **A link to another step opens it as a pop-up page** (one Undo bar). Back closes it.
+
+## Tables
+- **Header**: light grey (#F3F5F8), dark text, a ▾ filter on every column.
+- **One toolbar row**: Search on the left › choices (pills) › on the right: rows · Columns · Fit · ⇩ Export this table. "Clear filters" shows only while a filter is on.
+- **One total row**: "Σ Total" at the bottom, kept on screen. Every table with amounts has one.
+- **Numbers**: right-aligned; negatives red with a real minus (−); no decimals except on tie-out screens.
+- **Dates**: 31 Oct 2026 (long) · Oct-26 (month).
+
+## Colours
+- **One colour = one bucket everywhere**, using the Summary colours. Red is only for errors and "To code"; gold is only for the cut month. GL list bands are neutral grey.
+- **How an item is coded** uses the same names and colours on Code, Month and everywhere else: Previous report #4F46E5 · By hand #DB2777 · Unique list #16A34A · Mapping rules #0284C7 · To code #F59E0B.
+
+## One name per thing
+| Thing | Name | Not |
+|---|---|---|
+| Lines without a code | To code | Not coded, Not coded yet, backlog, Open |
+| Codes from last month | Previous report | From earlier coding |
+| A line you coded | By hand | Hand-coded, typed over |
+| Lines no rule catches | Unmapped lines | Unclassified, Lines with no bucket |
+| Cost element | Cost element ("Cost el." only in narrow columns) | Cost ele… |
+| Buckets | Material · Subcontractor · Sub. deductions · Labor · Equipment · Fleet · G&A | Materials, Labour, Fleet / transportation, Equipment / fuel |
+| Not yet in SAP | Pending | Not in CJI3 yet, Waiting |
+| Leave out / put in | Leave out / Add | Taken out, Excluded, Don't add, Count as cost |
+| Steps | Files · Split · Adjust · Code · Reports · Export | Data adjustment, Coding, Actual |
+| Totals row | Σ Total | TOTAL, Total |
+| Excel | Export to Excel (whole register) · Export this table | Export this page, Download, Print A3 |
+| Cut date | Cut date | CUT, Cut off Date, cut month |
+| Currency | LE | EGP |
+
+## Still open
+- The look of the choices under the sheet tabs. Today there are way cards, pills and a switch. The owner has not chosen yet.
