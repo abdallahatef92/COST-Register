@@ -343,9 +343,9 @@ function renderProg() {
                 ? 'the subcontractor bucket against CJI3 – step by step, the difference must be 0'
                 : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
-  const stc = SUI && modNow().k === 'cod'; // steps preview: one title on every Code page, as Files
+  const stt = SUI && ST.tab !== 'more' ? stpTitle() : null; // steps preview: step · tab (· page) – UI standard
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(stc ? STP_CODL : line)}">${esc(stc ? 'Code' : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stc ? STP_CODL : line)}">${esc(stc ? STP_CODL : line)}</span></div>${fig && ((SUI && modNow().k === 'cod') || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
+    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? kp('To date', fmt(R.toDate)) + kp('Coded', leftStats().pc + '%') + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices

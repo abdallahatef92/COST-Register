@@ -28,6 +28,8 @@ function stepsMods() {
   by.cod.g.push(...by.map.g.map(([g, its]) => [g === 'Mapping rules' ? 'Rules' : g, its]));
   by.act.n = 'Reports';
   by.act.g.push(...by.inv.g, ['Budget', by.bud.g.flatMap(([, its]) => its)], ['Forecast', by.fc.g.flatMap(([, its]) => its)]);
+  // Reports: 6 group tabs, the pages as small tabs (owner, UI standard)
+  by.act.g = by.act.g.map(([g, its]) => [g === 'Reports' ? 'PO register' : g === 'Billing' ? 'Client invoices' : g, its]);
   const split = { k: 'split', n: 'Split', g: [['Split', [['split', 'CJI3 in 5 parts', '▥', 'CJI3 in 5 parts · revenue apart']]]] },
     xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
@@ -85,7 +87,7 @@ function stepsMods() {
 .stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block;max-width:170px}.stpo>tbody>tr.pt>td:last-child{min-width:150px}
 .stpdet>td:nth-child(2){max-width:0;overflow-x:auto}@media(max-width:1200px){.stpo>thead>tr>th:nth-child(3),.stpo>tbody>tr.pt>td:nth-child(3){display:none}.stpa .stpseg button{white-space:normal}}
 .stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
-.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#2f5597;color:#fff}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
 .stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
 .stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
@@ -504,11 +506,11 @@ const STP_CBY = [
   ['Unique list', '#16A34A', 'the item coded once (3 Unique list – items) – all its lines take it'],
   ['Mapping rules', '#0284C7', 'the GL list, the WBS rules or the Indirect presets'],
   ['Earlier, not recorded', '#94A3B8', 'coded before the way was recorded'],
-  ['Open', '#F59E0B', 'a code is still missing'],
+  ['To code', '#F59E0B', 'a code is still missing'],
 ];
 // how an item got its codes (owner, R3): typed on the item this month · last month's report · the unique list · the rules
 function codedBy(it) {
-  if (statusOf(it) !== 'Coded') return 'Open';
+  if (statusOf(it) !== 'Coded') return 'To code';
   const k = BK[it.bi].id + '|' + it.k;
   if (ST.cby[k]) return 'Unique list';
   if (HASPREV && !ITNEW.has(k)) return 'Previous report';
@@ -544,7 +546,6 @@ function stpCby(bi) {
 }
 // the Code step (owner, R3 v4): like Files – no left menu; the buckets are sheet tabs, the look-ups on the right
 const STP_LOOK = ['pkl', 'rlist', 'res:x'],
-  STP_CODL = 'pick a bucket, then the way to code it – in your order',
   // short names in the bar's narrow parts
   STP_CBS = {
     'Previous report': 'Prev.',
@@ -562,7 +563,74 @@ const STP_LOOK = ['pkl', 'rlist', 'res:x'],
     'Fleet / transport': 'Fleet',
     'Fleet / transportation': 'Fleet',
     'Resources mapping': 'Resource map',
+    'Pending subcontractor invoices': 'Pending invoices',
+    'Owner-supplied material': 'Owner material',
   };
+// ---- the sheet tabs of every step (owner, UI standard 12 Dec 2026): no side menu; the second level is a row of small tabs
+const STPLG = {}; // the last page opened in each Reports group
+const stpGrpOf = (m) => modGroups(m).find(([, its]) => its.some(([go]) => modIs(go)));
+const stpBadge = (go) => {
+  const b = modBadge(go);
+  return b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : '';
+};
+function stpTabs(m) {
+  if (m.k === 'cod') return stpCodTabs(m);
+  const tab = (go, l, d, on, badge) =>
+    `<button class="dtab${on ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}" role="tab" aria-selected="${on}"${on ? ' aria-current="page"' : ''}>${esc(l)}${badge || ''}</button>`;
+  if (m.k === 'act') {
+    const cur = stpGrpOf(m);
+    if (cur) STPLG[cur[0]] = (cur[1].find(([go]) => modIs(go)) || [])[0];
+    return modGroups(m)
+      .map(([g, its]) => {
+        const go = STPLG[g] || its[0][0],
+          bd = its.map(([x]) => modBadge(x)).find((b) => b && b[1] !== 'ok'); // a warning of any page shows on its group
+        return tab(go, g, its.map(([, l]) => l).join(' · '), cur && cur[0] === g, bd ? `<b class="${bd[1]}">${esc(bd[0])}</b>` : '');
+      })
+      .join('');
+  }
+  const its = modItems(m);
+  if (m.k === 'adj') its.sort((a, b) => STP_ADJO.indexOf(a[0]) - STP_ADJO.indexOf(b[0])); // the owner's order
+  return its.map(([go, l, , d]) => tab(go, STP_TABN[l] || l, d, modIs(go), stpBadge(go))).join('');
+}
+const STP_ADJO = ['adjo', 'uns:c', 'uns:o', 'own', 'dep', 'cdx', 'adjl'];
+// the second level: Code's 4 ways · the pages of a Reports group
+function stpSecond(m) {
+  if (m.k === 'cod') return stpLook() ? '' : stpWays();
+  if (m.k !== 'act') return '';
+  const g = stpGrpOf(m);
+  if (!g || g[1].length < 2) return '';
+  return `<div class="stabs" role="tablist" aria-label="${esc(g[0])}">${g[1]
+    .map(([go, l, , d]) => {
+      const on = modIs(go);
+      return `<button class="stab${on ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}" role="tab" aria-selected="${on}">${esc(l)}${stpBadge(go)}</button>`;
+    })
+    .join('')}</div>`;
+}
+// the title: step · tab (· page), and the line under it says what the page is for
+function stpTitle() {
+  const m = modNow(),
+    its = modItems(m),
+    it = its.find(([go]) => modIs(go));
+  if (m.k === 'split' || m.k === 'xport') return [m.n, (it && it[3]) || ''];
+  if (m.k === 'cod') {
+    if (stpLook()) return ['Code · ' + (STP_TABN[it[1]] || it[1]), it[3] || ''];
+    const w = stpWay(),
+      bn = ST.bk >= 0 ? bkName(BK[ST.bk].id) : 'All buckets',
+      wn = ['Previous report', 'By hand – lines', 'Unique list – items', 'Mapping rules'][w - 1];
+    return ['Code · ' + (w === 4 ? wn : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
+  }
+  if (m.k === 'act') {
+    const g = stpGrpOf(m);
+    return [m.n + (g ? ' · ' + g[0] + (g[1].length > 1 && it ? ' · ' + it[1] : '') : ''), (it && it[3]) || ''];
+  }
+  return [m.n + (it ? ' · ' + (STP_TABN[it[1]] || it[1]) : ''), (it && it[3]) || ''];
+}
+const STP_WAYL = [
+  'the items whose codes came with last month’s report',
+  'every SAP transaction line – code a single line when it differs from its item; it wins',
+  'every item once – all its lines take the code, new lines too',
+  'the GL list, the WBS rules and the Indirect presets – they code what nothing above has coded (every bucket)',
+];
 function stpCodTabs(m) {
   const its = modItems(m),
     look = STP_LOOK.includes(its.find(([go]) => modIs(go)) && its.find(([go]) => modIs(go))[0]),
@@ -600,30 +668,30 @@ function stpWays() {
     w = stpWay(),
     bn = bi >= 0 ? bkName(BK[bi].id) : 'all buckets',
     pv = m.get('Previous report').n,
-    op = m.get('Open').n,
-    way = (i, n, sm, dis, tip) =>
-      `<button class="stpw${w === i ? ' on' : ''}" data-stpw="${i}" aria-pressed="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}"><b><i style="background:${STP_CBY[i - 1][1]}">${i}</i>${esc(n)}</b><small>${esc(sm)}</small></button>`,
+    op = m.get('To code').n,
+    hd = m.get('By hand').n,
+    way = (i, n, cnt, cls, dis, tip) =>
+      `<button class="stab${w === i ? ' on' : ''}" data-stpw="${i}" role="tab" aria-selected="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}"><i class="stpn" style="background:${STP_CBY[i - 1][1]}">${i}</i>${esc(n)}${cnt !== '' ? `<b class="${cls}">${esc(cnt)}</b>` : ''}</button>`,
     tot = [...m.values()].reduce((s, x) => s + Math.max(0, x.a), 0),
     bar = STP_CBY.filter(([n]) => m.get(n).a >= 0.5)
       .map(([n, c]) => {
         const x = m.get(n),
           p = tot ? (100 * Math.max(0, x.a)) / tot : 0;
-        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'Open' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}%${n === 'By hand' ? '' : ' – click to show only these items'}">${p >= 22 ? `${esc(n)} ${Math.round(p)}%` : p >= 6 ? `${STP_CBS[n]} ${Math.round(p)}%` : ''}</div>`;
+        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'To code' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}%${n === 'By hand' ? '' : ' – click to show only these items'}">${p >= 22 ? `${esc(n)} ${Math.round(p)}%` : p >= 6 ? `${STP_CBS[n]} ${Math.round(p)}%` : ''}</div>`;
       })
       .join(''),
     rules =
       w === 4
-        ? `<div class="stprl" role="group" aria-label="Mapping rules">${(MODS.find((x) => x.k === 'cod').g.find(([g]) => g === 'Rules') || [
-            '',
-            [],
-          ])[1]
+        ? `<div class="stabs l3" role="tablist" aria-label="Mapping rules">${(MODS.find((x) => x.k === 'cod').g.find(
+            ([g]) => g === 'Rules'
+          ) || ['', []])[1]
             .map(
               ([go, l, , d]) =>
-                `<button class="stpcs${modIs(go) ? ' on' : ''}" data-stpr="${esc(go)}" aria-pressed="${modIs(go)}" title="${esc(d || l)}">${esc(l)}</button>`
+                `<button class="stab${modIs(go) ? ' on' : ''}" data-stpr="${esc(go)}" role="tab" aria-selected="${modIs(go)}" title="${esc(d || l)}">${esc(l)}${stpBadge(go)}</button>`
             )
-            .join('')}<span class="help">the rules are for every bucket – each fills only codes still empty</span></div>`
+            .join('')}</div>`
         : '';
-  return `<div class="stpws" role="group" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') + ' items kept' : HASPREV ? 'none in this bucket' : 'optional – not read (step 1 Files)', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'No item of ' + bn + ' took its codes from last month’s report – read last month’s register in 1 Files')}${way(2, 'By hand – lines', m.get('By hand').n.toLocaleString('en-US') + (m.get('By hand').n === 1 ? ' line' : ' lines') + ' coded by you', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') + ' items open' : '✓ every item coded', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}${way(4, 'Mapping rules', 'GL list · WBS rules · your rules', false, 'The GL list, the WBS rules and the Indirect presets – they code what nothing above has coded')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
+  return `<div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'By hand – lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}${way(4, 'Mapping rules', '', '', false, 'The GL list, the WBS rules and the Indirect presets – they code what nothing above has coded')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
 }
 // the Coded by column on the Code tables (a filter ▾ like every column)
 function stpCbyCol(D) {
@@ -693,7 +761,7 @@ document.addEventListener(
       }
       if (ST.tab !== 'cod') ST.tab = 'cod';
       const on = !!n && !(vs().f.cby && vs().f.cby.set.has(n));
-      if (ST.next && on && n !== 'Open') ST.next = false; // a coded way: show all, not only To code (the view changes first)
+      if (ST.next && on && n !== 'To code') ST.next = false; // a coded way: show all, not only To code (the view changes first)
       const f = vs().f;
       if (on) f.cby = { set: new Set([n]) };
       else delete f.cby;
