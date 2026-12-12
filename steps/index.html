@@ -20098,7 +20098,7 @@ function stpAdj() {
   if (HASOWN) {
     const o = ownStats();
     rows.push(
-      `<tr class="pt"><td aria-hidden="true" class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Materials</td><td class="n">–</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="stpgo" data-stpgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button></td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, 'every one has a rate')}<br>${full('own')}</td></tr>`
+      `<tr class="pt"><td aria-hidden="true" class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Materials</td><td class="n">–</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="stpgo" data-stpgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button>${o.noRate ? ` ${seg([['Leave out (no rate)', 'own:out', false, 'the items without a rate are not counted – the cost stays as CJI3 for them']])}` : ''}</td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, o.out ? 'decided · ' + plural(o.out, 'item') + ' left out' : 'every one has a rate')}<br>${full('own')}</td></tr>`
     );
   }
   if (DEPI >= 0)
@@ -20145,7 +20145,13 @@ function stpDecide(a) {
     );
   } else if (k === 'dep')
     depSet(v === 'out' ? 'all' : 'pick', [], v === 'out' ? 'Depreciation: all excluded' : 'Depreciation: kept in the cost');
-  else if (k === 'cd')
+  else if (k === 'own') {
+    const xs = ownStats().list.filter((x) => x.yes && !x.rate);
+    change(
+      xs.map((x) => ({ t: 'ownset', k: x.it.k, v: 'no' })),
+      'Owner-supplied material: ' + plural(xs.length, 'item') + ' without a rate left out'
+    );
+  } else if (k === 'cd')
     cdSet(v === 'in' ? 'all' : 'none', [], v === 'in' ? 'Client deductions: all counted' : 'Client deductions: all excluded');
 }
 function renderStepPage() {
