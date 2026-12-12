@@ -53,7 +53,7 @@ function adjRows(every) {
     if (adjKind(i) === ADJK.own) push(ADJK.own, R.amt[i], true, `qty ${fq(L.qty[i])} × your rate ${fmt2(ST.own[it.k])}`);
   }
   REV.forEach((x, k) => {
-    if (!x[3] && !R.cdOn(x[1] >= 0 ? String(x[1]) : 'a'))
+    if (!x[3] && !R.cdOnL(x[1] >= 0 ? String(x[1]) : 'a', S[x[4]] || ''))
       out.push({
         rv: k,
         g: ADJK.cd,

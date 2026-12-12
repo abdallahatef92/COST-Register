@@ -2337,8 +2337,11 @@ function cdToggle(k) {
   const keys = [...R.cdM.keys()],
     on = new Set(keys.filter((x) => R.cdOn(x)));
   on.has(k) ? on.delete(k) : on.add(k);
+  const full = on.size === keys.length;
+  // a GL counted in one month stays counted, unless its whole month is switched now
+  (ST.cdx.pick || []).filter((x) => x.includes('|') && x.split('|')[0] !== k && !on.has(x.split('|')[0])).forEach((x) => on.add(x));
   cdSet(
-    on.size ? (on.size === keys.length ? 'all' : 'pick') : 'none',
+    on.size ? (full ? 'all' : 'pick') : 'none',
     on,
     (on.has(k) ? 'Counted client deductions ' : 'Excluded client deductions ') + depLab(k)
   );
@@ -2348,7 +2351,7 @@ function cdDef() {
     on = (k) => R.cdOn(k);
   const rows = [...R.cdG.values()].map((x) => ({ x, g: '' })),
     tot = (x) => [...x.m.values()].reduce((s, v) => s + v, 0),
-    cnt = (x) => keys.reduce((s, k) => s + (on(k) ? x.m.get(k) || 0 : 0), 0);
+    cnt = (x) => keys.reduce((s, k) => s + (R.cdOnL(k, x.gl) ? x.m.get(k) || 0 : 0), 0);
   const cols = [
     {
       k: 'name',
@@ -2364,7 +2367,7 @@ function cdDef() {
     cols.push(
       numC('m' + k, depLab(k), 104, (r) => r.x.m.get(k) || 0, {
         th: on(k) ? '' : 'doff',
-        cls: () => (on(k) ? '' : 'dout'),
+        cls: (r) => (R.cdOnL(k, r.x.gl) ? '' : 'dout'),
       })
     )
   );

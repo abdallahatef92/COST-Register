@@ -315,8 +315,11 @@ function compute() {
   // client deductions (REV, not 4xxxxxxx): kept with revenue unless counted on Data adjustment › Client deductions – then they
   // are the items of the bucket 'Client deductions' (one per GL), in To date, Expenses and the reports like any coded item
   const cpk = new Set(ST.cdx.pick || []),
-    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k));
+    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k)),
+    // one GL in one month counted (key 'month|GL', owner 12 Dec 2026: per item, as depreciation)
+    cdOnL = (k, gl) => cdOn(k) || (ST.cdx.mode === 'pick' && cpk.has(k + '|' + gl));
   R.cdOn = cdOn;
+  R.cdOnL = cdOnL;
   R.cdM = new Map(); // month key › { all, on }
   R.cdG = new Map(); // GL › { name, gl, m: Map(month key › amount) }
   let cdOut = 0;
@@ -342,7 +345,7 @@ function compute() {
       let g = R.cdG.get(gk);
       if (!g) R.cdG.set(gk, (g = { gl: S[x[4]] || '', name: S[x[5]] || '', m: new Map() }));
       g.m.set(k, (g.m.get(k) || 0) + x[2]);
-      if (!cdOn(k) || BK.length <= CDI) {
+      if (!cdOnL(k, S[x[4]] || '') || BK.length <= CDI) {
         cdOut += x[2];
         continue;
       }

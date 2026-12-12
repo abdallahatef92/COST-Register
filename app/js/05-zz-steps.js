@@ -404,7 +404,9 @@ function stpMonths(K) {
         ? BK[DEPI].items
             .filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005)
             .map((it) => [itemCode(it), '', it.da.get(k), !R.depOffL(k, it.k) && it.inc !== 'No', it.k])
-        : [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => [x.name, x.gl, x.m.get(k), R.cdOn(k), '']),
+        : [...R.cdG.values()]
+            .filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005)
+            .map((x) => [x.name, x.gl, x.m.get(k), R.cdOnL(k, x.gl), x.gl]),
     ck = (st, key, tip) =>
       `<button class="stpck" role="checkbox" aria-checked="${st}" data-stpm="${esc(key)}" title="${esc(tip)}"><i>${st === true ? '✓' : st === 'mixed' ? '–' : ''}</i></button>`,
     rows = [];
@@ -420,7 +422,7 @@ function stpMonths(K) {
     if (STPA.node.has(nk))
       xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v, on, ik]) =>
         rows.push(
-          `<tr class="l2"><td>${D ? ck(on, 'depi|' + k + '|' + ik, on ? 'In the cost – click to take it out of ' + depLab(k) : 'Click to count it in ' + depLab(k)) : ''}</td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td>${on || !D ? '' : '<span style="color:#B42318">taken out</span>'}</td></tr>`
+          `<tr class="l2"><td>${ck(on, (D ? 'depi|' : 'cdi|') + k + '|' + ik, on ? 'In the cost – click to take it out of ' + depLab(k) : 'Click to count it in ' + depLab(k))}</td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td>${on ? '' : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
         )
       );
   });
@@ -443,6 +445,28 @@ function stpDepItem(k, ik) {
   const it = BK[DEPI].items.find((x) => x.k === ik),
     out = pick.has(k) || pick.has(k + '|' + ik);
   depSet('pick', pick, (out ? 'Excluded depreciation ' : 'Counted depreciation ') + (it ? itemCode(it) + ' · ' : '') + depLab(k));
+}
+// one GL of the client deductions in one month counted or not (key 'month|GL'); a whole month counted stays one key
+function stpCdItem(k, gl) {
+  const months = [...R.cdM.keys()],
+    gls = [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => x.gl),
+    on = new Set(ST.cdx.mode === 'all' ? months : ST.cdx.mode === 'pick' ? ST.cdx.pick || [] : []);
+  if (on.has(k)) {
+    // the whole month was counted: it stays counted, but this GL goes back to the revenue
+    on.delete(k);
+    gls.filter((x) => x !== gl).forEach((x) => on.add(k + '|' + x));
+  } else on.has(k + '|' + gl) ? on.delete(k + '|' + gl) : on.add(k + '|' + gl);
+  if (gls.length && gls.every((x) => on.has(k + '|' + x))) {
+    gls.forEach((x) => on.delete(k + '|' + x));
+    on.add(k);
+  }
+  const full = months.every((m) => on.has(m)),
+    inNow = on.has(k) || on.has(k + '|' + gl);
+  cdSet(
+    on.size ? (full ? 'all' : 'pick') : 'none',
+    full ? [] : on,
+    (inNow ? 'Counted client deductions ' : 'Excluded client deductions ') + gl + ' · ' + depLab(k)
+  );
 }
 // a decision button on the Adjust list
 function stpDecide(a) {
@@ -520,11 +544,13 @@ document.addEventListener(
         R.unsVis = new Map(); // no filter here: a tick takes every line of the row
         unsTick(d.stpt.slice(2));
       } else if (d.stpm)
-        d.stpm.startsWith('depi|')
-          ? stpDepItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
-          : d.stpm.startsWith('dep|')
-            ? depToggle(d.stpm.slice(4))
-            : cdToggle(d.stpm.slice(3));
+        d.stpm.startsWith('cdi|')
+          ? stpCdItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
+          : d.stpm.startsWith('depi|')
+            ? stpDepItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
+            : d.stpm.startsWith('dep|')
+              ? depToggle(d.stpm.slice(4))
+              : cdToggle(d.stpm.slice(3));
       else if (d.stpd) stpDecide(d.stpd);
       else if (d.stpgo) return modGo(d.stpgo);
       if (ST.tab === 'adjo') renderStepPage();
