@@ -165,8 +165,11 @@ function compute() {
   R.depExc = 0;
   R.depM = new Map();
   const dpk = new Set(ST.depx.pick || []),
-    depOff = (k) => ST.depx.mode === 'all' || (ST.depx.mode === 'pick' && dpk.has(k));
+    depOff = (k) => ST.depx.mode === 'all' || (ST.depx.mode === 'pick' && dpk.has(k)),
+    // one cost element in one month (key 'month|item', owner 12 Dec 2026: "per item, line over line")
+    depOffL = (k, ik) => depOff(k) || (ST.depx.mode === 'pick' && dpk.has(k + '|' + ik));
   R.depOff = depOff;
+  R.depOffL = depOffL;
   const pkK = { o: new Set(ST.uns.pick || []), c: new Set(ST.unsc.pick || []) },
     stK = { o: ST.uns, c: ST.unsc },
     mStart = (k) => {
@@ -252,7 +255,7 @@ function compute() {
       e.all += amt[i];
       if (!it.da) it.da = new Map();
       it.da.set(k, (it.da.get(k) || 0) + amt[i]);
-      if (depOff(k)) {
+      if (depOffL(k, it.k)) {
         e.off += amt[i];
         it.exc += amt[i];
         R.inc[i] = 0;

@@ -398,28 +398,51 @@ function stpMonths(K) {
   const D = K === 'dep',
     M = D ? R.depM : R.cdM,
     keys = [...M.keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
-    inC = (k) => (D ? !R.depOff(k) : R.cdOn(k)),
+    // the cost elements of a month: [name, GL, amount, in the cost?, item key (depreciation: a tick of its own)]
     els = (k) =>
       D
-        ? BK[DEPI].items.filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005).map((it) => [itemCode(it), '', it.da.get(k)])
-        : [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => [x.name, x.gl, x.m.get(k)]),
+        ? BK[DEPI].items
+            .filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005)
+            .map((it) => [itemCode(it), '', it.da.get(k), !R.depOffL(k, it.k) && it.inc !== 'No', it.k])
+        : [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => [x.name, x.gl, x.m.get(k), R.cdOn(k), '']),
+    ck = (st, key, tip) =>
+      `<button class="stpck" role="checkbox" aria-checked="${st}" data-stpm="${esc(key)}" title="${esc(tip)}"><i>${st === true ? '✓' : st === 'mixed' ? '–' : ''}</i></button>`,
     rows = [];
   keys.forEach((k) => {
-    const on = inC(k),
-      e = M.get(k),
-      xs = els(k),
+    const xs = els(k),
+      nIn = xs.filter((x) => x[3]).length,
+      st = nIn === xs.length ? true : nIn ? 'mixed' : false,
+      inAmt = xs.reduce((s, x) => s + (x[3] ? x[2] : 0), 0),
       nk = K + '|' + k;
     rows.push(
-      `<tr class="l0"><td><button class="stpck" role="checkbox" aria-checked="${on}" data-stpm="${K}|${esc(k)}" title="${on ? 'In the cost – click to take this month out' : 'Not in the cost – click to count this month'}"><i>${on ? '✓' : ''}</i></button></td><td><button class="stpopn" data-stpn="${esc(nk)}" aria-expanded="${STPA.node.has(nk)}">${esc(depLab(k))} · ${plural(xs.length, 'cost element')}</button></td><td></td><td class="n">${fmt(e.all)}</td><td class="n">${on ? fmt(e.all) : '–'}</td><td>${on ? 'in the cost' : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
+      `<tr class="l0"><td>${ck(st, K + '|' + k, st === true ? 'In the cost – click to take this month out' : 'Click to count the whole month')}</td><td><button class="stpopn" data-stpn="${esc(nk)}" aria-expanded="${STPA.node.has(nk)}">${esc(depLab(k))} · ${plural(xs.length, 'cost element')}</button></td><td></td><td class="n">${fmt(M.get(k).all)}</td><td class="n">${Math.abs(inAmt) >= 0.5 ? fmt(inAmt) : '–'}</td><td>${st === true ? 'in the cost' : st ? `<span style="color:#B45309">${nIn} of ${xs.length} in the cost</span>` : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
     );
     if (STPA.node.has(nk))
-      xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v]) =>
+      xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v, on, ik]) =>
         rows.push(
-          `<tr class="l2"><td></td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td></td></tr>`
+          `<tr class="l2"><td>${D ? ck(on, 'depi|' + k + '|' + ik, on ? 'In the cost – click to take it out of ' + depLab(k) : 'Click to count it in ' + depLab(k)) : ''}</td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td>${on || !D ? '' : '<span style="color:#B42318">taken out</span>'}</td></tr>`
         )
       );
   });
   return `<tr class="stpdet k-${D ? 'dp' : 'cd'}"><td></td><td colspan="6"><table class="stpt" style="margin:0"><thead><tr><th style="width:40px">In</th><th>Month › cost element</th><th>${D ? '' : 'GL'}</th><th class="n">Amount</th><th class="n">In the cost</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></td></tr>`;
+}
+// one cost element in one month in or out of the cost (depreciation, key 'month|item'); a whole month out stays one key
+function stpDepItem(k, ik) {
+  const its = BK[DEPI].items.filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005).map((it) => it.k),
+    pick = new Set(ST.depx.mode === 'all' ? [...R.depM.keys()] : ST.depx.pick || []);
+  if (pick.has(k)) {
+    // the whole month was out: it stays out, but this one comes back
+    pick.delete(k);
+    its.filter((x) => x !== ik).forEach((x) => pick.add(k + '|' + x));
+  } else pick.has(k + '|' + ik) ? pick.delete(k + '|' + ik) : pick.add(k + '|' + ik);
+  // every cost element of the month out: one key for the month
+  if (its.length && its.every((x) => pick.has(k + '|' + x))) {
+    its.forEach((x) => pick.delete(k + '|' + x));
+    pick.add(k);
+  }
+  const it = BK[DEPI].items.find((x) => x.k === ik),
+    out = pick.has(k) || pick.has(k + '|' + ik);
+  depSet('pick', pick, (out ? 'Excluded depreciation ' : 'Counted depreciation ') + (it ? itemCode(it) + ' · ' : '') + depLab(k));
 }
 // a decision button on the Adjust list
 function stpDecide(a) {
@@ -496,7 +519,12 @@ document.addEventListener(
         R.unsT = unsTree(V);
         R.unsVis = new Map(); // no filter here: a tick takes every line of the row
         unsTick(d.stpt.slice(2));
-      } else if (d.stpm) d.stpm.startsWith('dep|') ? depToggle(d.stpm.slice(4)) : cdToggle(d.stpm.slice(3));
+      } else if (d.stpm)
+        d.stpm.startsWith('depi|')
+          ? stpDepItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
+          : d.stpm.startsWith('dep|')
+            ? depToggle(d.stpm.slice(4))
+            : cdToggle(d.stpm.slice(3));
       else if (d.stpd) stpDecide(d.stpd);
       else if (d.stpgo) return modGo(d.stpgo);
       if (ST.tab === 'adjo') renderStepPage();

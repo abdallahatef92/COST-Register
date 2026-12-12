@@ -2264,6 +2264,8 @@ function depToggle(k) {
   const keys = [...R.depM.keys()],
     off = new Set(keys.filter((x) => R.depOff(x)));
   off.has(k) ? off.delete(k) : off.add(k);
+  // a cost element taken out of one month stays out, unless its whole month is switched now
+  (ST.depx.pick || []).filter((x) => x.includes('|') && x.split('|')[0] !== k && !off.has(x.split('|')[0])).forEach((x) => off.add(x));
   depSet(off.size ? 'pick' : 'none', off, (off.has(k) ? 'Excluded depreciation ' : 'Counted depreciation ') + depLab(k));
 }
 function depDef() {
@@ -2272,7 +2274,7 @@ function depDef() {
     b = BK[DEPI];
   const rows = b.items.filter((it) => it.da).map((it) => ({ it, g: '' })),
     tot = (it) => [...it.da.values()].reduce((s, v) => s + v, 0),
-    cnt = (it) => (it.inc === 'No' ? 0 : keys.reduce((s, k) => s + (off(k) ? 0 : it.da.get(k) || 0), 0));
+    cnt = (it) => (it.inc === 'No' ? 0 : keys.reduce((s, k) => s + (R.depOffL(k, it.k) ? 0 : it.da.get(k) || 0), 0));
   const cols = [
     {
       k: 'code',
@@ -2295,7 +2297,7 @@ function depDef() {
     cols.push(
       numC('m' + k, depLab(k), 104, (r) => r.it.da.get(k) || 0, {
         th: off(k) ? 'doff' : '',
-        cls: (r) => (off(k) || r.it.inc === 'No' ? 'dout' : ''),
+        cls: (r) => (R.depOffL(k, r.it.k) || r.it.inc === 'No' ? 'dout' : ''),
       })
     )
   );

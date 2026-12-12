@@ -38,7 +38,7 @@ function adjRows(every) {
       continue;
     }
     if (!R.inc[i]) {
-      const dep = b === DEPI && R.depOff(L.m[i] >= 0 ? String(L.m[i]) : 'a');
+      const dep = b === DEPI && R.depOffL(L.m[i] >= 0 ? String(L.m[i]) : 'a', BK[b].items[L.it[i]].k);
       push(
         dep ? ADJK.dep : ADJK.exc,
         -R.amt[i],
