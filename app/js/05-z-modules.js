@@ -356,7 +356,10 @@ function renderMods() {
       )
       .join('');
   // Data (owner, 5.43): its pages are sheet tabs on the page, like Excel – no left menu
-  document.body.classList.toggle('moddata', (m.k === 'data' || (SUI && (m.k === 'split' || m.k === 'xport'))) && ST.tab !== 'more'); // steps preview: Split and Export have no left menu
+  document.body.classList.toggle(
+    'moddata',
+    (m.k === 'data' || (SUI && (m.k === 'split' || m.k === 'xport' || m.k === 'cod'))) && ST.tab !== 'more'
+  ); // steps preview: Split and Export have no left menu
   document.body.classList.toggle('modmore', ST.tab === 'more'); // Settings (⚙) is its own page: no step menu, no Back / Next (deep test 5.45)
   $('dtabs').innerHTML =
     m.k === 'data' && ST.tab !== 'more'
@@ -366,7 +369,14 @@ function renderMods() {
             return `<button class="dtab${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${modIs(go) ? ' aria-current="page"' : ''}>${esc(l)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
           })
           .join('')
-      : '';
+      : SUI && m.k === 'cod' && ST.tab !== 'more'
+        ? stpCodTabs(m) // steps preview: the buckets as sheet tabs, the look-ups on the right
+        : '';
+  if (SUI) {
+    let w = $('stpw');
+    if (!w) $('dtabs').insertAdjacentElement('afterend', (w = Object.assign(document.createElement('div'), { id: 'stpw' })));
+    w.innerHTML = m.k === 'cod' && ST.tab !== 'more' && !stpLook() ? stpWays() : '';
+  }
   document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
   document.body.classList.toggle('modadj', m.k === 'adj'); // Data adjustment: its pages are on the left too
   // the month-close strip: which step you are on

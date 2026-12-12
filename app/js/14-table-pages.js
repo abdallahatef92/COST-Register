@@ -276,7 +276,7 @@ function codAllDef() {
 }
 function pageDef() {
   const D = pageDef0();
-  if (SUI && ST.tab === 'cod' && D && D.cols) stpCbyCol(D); // the steps preview: the Coded by column
+  if (SUI && (ST.tab === 'cod' || ST.tab === 'lines') && D && D.cols) stpCbyCol(D); // the steps preview: the Coded by column
   return D;
 }
 function pageDef0() {

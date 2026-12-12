@@ -285,7 +285,8 @@ function renderProg() {
       (cv.ent ? kp('CJI3 pulled from SAP', dLong(cv.ent.slice(0, 10)), cv.ent.slice(0, 10) < String(ST.cut) ? 'r' : '') : '') +
       kp('Last update', dLong(b0 ? b0.built : META.built)) +
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
-  } else if (sec === 'cod') {
+  } else if (sec === 'cod' || (SUI && modNow().k === 'cod')) {
+    // steps preview: every Code page (rules and look-ups too) has the Code figures
     const ls = leftStats(),
       nn = pkNoName().length;
     fig =
@@ -342,8 +343,9 @@ function renderProg() {
                 ? 'the subcontractor bucket against CJI3 – step by step, the difference must be 0'
                 : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
+  const stc = SUI && modNow().k === 'cod'; // steps preview: one title on every Code page, as Files
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${SUI && ST.tab === 'cod' ? stpCodHead() : fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
+    `<div class="r1"><h2 title="${esc(stc ? STP_CODL : line)}">${esc(stc ? 'Code' : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stc ? STP_CODL : line)}">${esc(stc ? STP_CODL : line)}</span></div>${fig && ((SUI && modNow().k === 'cod') || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
