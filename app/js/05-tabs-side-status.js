@@ -6,7 +6,14 @@ const SECS = [
   [
     'adj',
     SUI ? 'Adjust' : 'Data adjustment',
-    ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : []), ...(HASCD ? ['cdx'] : [])],
+    [
+      ...(SUI ? ['adjo'] : []),
+      'adjl',
+      ...(HASUNS ? ['uns'] : []),
+      ...(HASOWN ? ['own'] : []),
+      ...(DEPI >= 0 ? ['dep'] : []),
+      ...(HASCD ? ['cdx'] : []),
+    ],
   ],
   ['bud', 'Budget', ['bca', 'bprog']], // Budget and Forecast are two steps (owner, 5.39)
   ['fc', 'Forecast', ['bsum', 'bpkg']],
@@ -1296,7 +1303,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'xport'].includes(ST.tab)) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'xport', 'adjo'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1312,6 +1319,7 @@ function render() {
               'files',
               'split',
               'xport',
+              'adjo',
               'more',
               'res',
               'data',
@@ -1346,7 +1354,7 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'split', 'xport'].includes(ST.tab))
+  else if (['files', 'split', 'xport', 'adjo'].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();

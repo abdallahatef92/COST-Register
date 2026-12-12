@@ -156,6 +156,7 @@ function modAdj() {
     ...(HASCD ? [['cdx', 'Client deductions', '↳', 'count the client deductions as cost? (kept with revenue unless you do)']] : []),
   ];
   if (cj.length) G.push(['In CJI3', cj]);
+  if (SUI) G.unshift(['Decide', [['adjo', 'Decisions', '☰', 'one list – every adjustment and your decision']]]); // steps preview
   return G;
 }
 const modGroups = (m) =>

@@ -31,11 +31,12 @@ function stepsMods() {
   const split = { k: 'split', n: 'Split', g: [['Split', [['split', 'CJI3 in 5 parts', '▥', 'CJI3 in 5 parts · revenue apart']]]] },
     xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
-  Object.assign(PGNAME, { files: 'Files', split: 'Split', xport: 'Export' });
+  Object.assign(PGNAME, { files: 'Files', split: 'Split', xport: 'Export', adjo: 'Adjust' });
   Object.assign(PGLINE, {
     files: 'CJI3 is the main file · 4 detail files explain parts of it',
     split: 'CJI3 in 5 parts · revenue is set apart (not cost)',
     xport: 'the register as one Excel file – every sheet, as today',
+    adjo: 'one list – open a row to see its lines and tick what to add',
   });
   // a preview: say so next to the name (the start page too)
   const tn = $('tname');
@@ -68,6 +69,17 @@ function stepsMods() {
 .stpt tr.rv td{color:#9CA3AF;font-style:italic;background:#FAFAFA}.stpt .bad{color:#B42318;font-weight:700}.stpt .ok{color:#1B7A34;font-weight:700}
 .stptie{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:13px;color:#4B5563}
 .stpx{border:1px solid #E5E7EB;border-radius:10px;padding:18px 20px;max-width:720px;background:#F7F9FC}
+.stpa{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}.stpa>.stpl{flex:1 1 760px;min-width:0}.stpbr{flex:0 0 290px;border:1px solid #E5E7EB;border-radius:10px;padding:12px 16px;background:#fff;font-variant-numeric:tabular-nums}
+.stpbr div{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #EEF0F3}.stpbr .tot{border-bottom:2px solid #1d2433;font-weight:800}
+.stpprog{display:flex;align-items:center;gap:10px;margin-bottom:4px}.stpprog .bar{flex:1;max-width:340px;height:8px;background:#E5E7EB;border-radius:4px}.stpprog .bar i{display:block;height:8px;border-radius:4px;background:#22A55A}
+.stpt .add{color:#1B7A34;font-weight:800}.stpt .out{color:#B42318;font-weight:800}.stpt td{vertical-align:top}
+.stpseg{display:inline-flex;border:1px solid #CBD5E1;border-radius:6px;overflow:hidden}.stpseg button{border:0;border-right:1px solid #E5E7EB;background:#fff;padding:5px 9px;font:600 12.5px inherit;cursor:pointer;min-height:28px}.stpseg button:last-child{border-right:0}.stpseg button.on{background:#1D4ED8;color:#fff}
+.stpdet td{background:#F8FAFC;font-size:13px;padding:5px 10px}.stpdet tr.l0 td{background:#E8EEFC;font-weight:700}.stpdet tr.l1 td{background:#F1F5FB;font-weight:600}.stpdet tr.l1 td:nth-child(2){padding-left:22px}.stpdet tr.l2 td:nth-child(2){padding-left:40px}
+.stpck{width:18px;height:18px;border:1.5px solid #64748B;border-radius:3px;background:#fff;padding:0;cursor:pointer;font:700 11px/15px inherit;color:#fff;vertical-align:middle}.stpck[aria-checked=true]{background:#1D4ED8;border-color:#1D4ED8}.stpck[aria-checked=mixed]{background:#93A9E8;border-color:#1D4ED8}
+.stpopn{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:left}.stpopn::before{content:"▸ ";color:#1D4ED8}.stpopn[aria-expanded=true]::before{content:"▾ "}
+.stpa{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}.stpa>.stpl{overflow-x:auto;min-width:0}.stpbr{order:-1;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px 26px;padding:10px 16px}.stpbr div{border:0;padding:2px 0;gap:8px}.stpbr .tot{border:0;border-left:2px solid #1d2433;padding-left:12px}
+.stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpst,.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block}
+.stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
 @media(max-width:1100px){.stpgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
   document.head.appendChild(st);
 }
@@ -256,8 +268,135 @@ function stpSplit() {
 function stpExport() {
   return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p><button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
 }
+// ---- Adjust (R2): one list of decisions (owner, 12 Dec 2026). Each row: what waits, what is in the cost, your decision, its status.
+// The pending invoices / orders open month › type of works (bucket) › invoice (order) with a tick on each – the Tool's own ticks
+// (unsTick), as on the full pages. "Keep out" is saved as a decision: the Tool's 'pick' with nothing ticked (no new field).
+const STPA = { open: new Set(), node: new Set() };
+const stpDec = (m) => m && m !== 'none';
+function stpUnsRows(V) {
+  const T = unsTree(V),
+    rows = [],
+    ck = (n) =>
+      `<button class="stpck" role="checkbox" aria-checked="${n.st === 'y' ? 'true' : n.st === 'p' ? 'mixed' : 'false'}" data-stpt="${V}|${esc(n.key)}" title="${n.st === 'y' ? 'Added – click to leave it out' : 'Click to add it to the cost'}">${n.st === 'y' ? '✓' : n.st === 'p' ? '–' : ''}</button>`,
+    opn = (n, txt) =>
+      `<button class="stpopn" data-stpn="${V}|${esc(n.key)}" aria-expanded="${STPA.node.has(V + '|' + n.key)}">${txt}</button>`;
+  T.roots.forEach((m) => {
+    const lc = unsLateC(m.late);
+    rows.push(
+      `<tr class="l0"><td>${ck(m)}</td><td>${opn(m, esc(m.label) + ' · ' + plural(V === 'c' ? m.nCert : m.nOrd, V === 'c' ? 'invoice' : 'order'))}</td><td></td><td></td><td class="n">${fmt(m.tot)}</td><td class="n">${m.on ? fmt(m.on) : '–'}</td><td><span class="stplate ${lc}">${esc(unsLateL(m.late))}</span></td></tr>`
+    );
+    if (!STPA.node.has(V + '|' + m.key)) return;
+    m.kids.forEach((g) => {
+      rows.push(
+        `<tr class="l1"><td>${ck(g)}</td><td>${opn(g, esc(V === 'c' ? g.label : bkName(g.label)) + ' · ' + plural(V === 'c' ? g.nCert : g.nOrd, V === 'c' ? 'invoice' : 'order'))}</td><td></td><td></td><td class="n">${fmt(g.tot)}</td><td class="n">${g.on ? fmt(g.on) : '–'}</td><td></td></tr>`
+      );
+      if (!STPA.node.has(V + '|' + g.key)) return;
+      g.kids.forEach((x) => {
+        const st = V === 'c' ? [...(x.cat.st || [])].join(', ') : '';
+        rows.push(
+          `<tr class="l2"><td>${ck(x)}</td><td>${esc(x.label)}</td><td>${esc(V === 'c' ? x.sup || '' : x.desc || '')}</td><td${/Not approved/.test(st) ? ' style="color:#B45309"' : ''}>${esc(st.replace('Approved, not in CJI3', 'approved').replace('Not approved', 'not approved'))}</td><td class="n">${fmt(x.tot)}</td><td class="n">${x.on ? fmt(x.on) : '–'}</td><td></td></tr>`
+        );
+      });
+    });
+  });
+  return { T, html: rows.join('') };
+}
+function stpAdj() {
+  const T = stepTasks('adj').filter((x) => !x.info),
+    done = T.filter((x) => x.ok).length,
+    rep = esc(R.repLab || ''),
+    rows = [],
+    st = (ok, txt) => `<span class="stpst ${ok ? 'g' : 'a'}">${ok ? '✓ ' : ''}${esc(txt)}</span>`,
+    seg = (bs) =>
+      `<span class="stpseg">${bs.map(([lab, act, on, tip]) => `<button data-stpd="${act}" class="${on ? 'on' : ''}" aria-pressed="${!!on}" title="${esc(tip || '')}">${esc(lab)}</button>`).join('')}</span>`,
+    full = (go) => `<button class="stpgo" data-stpgo="${go}">Full page ›</button>`;
+  [
+    ['c', 'Pending subcontractor invoices', 'in ZSCPRG01, not in CJI3 yet', 'Subcontractors', ST.unsc],
+    ['o', 'Orders not settled', 'in ZINTC1, not settled into CJI3 yet', 'Internal orders', ST.uns],
+  ].forEach(([V, nm, sub, part, S0]) => {
+    if (!(HASUNS && R.unsMk && R.unsMk[V].size)) return;
+    const U = stpUnsRows(V),
+      all = U.T.roots.reduce((s, n) => s + n.tot, 0),
+      inK = R.unsInK[V] || 0,
+      dec = stpDec(S0.mode),
+      op = STPA.open.has(V),
+      ticked = U.T.roots.reduce((s, m) => s + m.kids.reduce((t, g) => t + g.kids.filter((x) => x.st !== 'n').length, 0), 0);
+    rows.push(
+      `<tr class="pt"><td class="add">+</td><td><button class="stpfb" data-stpa="${V}" aria-expanded="${op}">${esc(nm)}</button><div class="help">${esc(sub)} · ${plural(
+        U.T.roots.reduce((s, m) => s + m.idx.length, 0),
+        'line'
+      )} · open it to tick line by line</div></td><td>${esc(part)}</td><td class="n">${fmt(all)}</td><td class="n ${inK ? 'add' : ''}">${inK ? fmt(inK) : '0'}</td><td>${seg(
+        [
+          [
+            V === 'c' ? 'Tick all approved to ' + rep : 'Tick all before ' + rep,
+            V + ':cut',
+            S0.mode === 'cut',
+            V === 'c'
+              ? 'every approved invoice up to the cut date'
+              : 'every month before the cut month – ZINTC1 settles the cut month itself',
+          ],
+          ['Keep out', V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
+        ]
+      )}</td><td>${dec ? st(true, inK ? 'decided · ' + plural(ticked, V === 'c' ? 'invoice' : 'order') + ' ticked' : 'decided · kept out') : st(false, 'to decide')}<br>${full('uns:' + V)}</td></tr>`
+    );
+    if (op)
+      rows.push(
+        `<tr class="stpdet"><td></td><td colspan="6"><table class="stpt" style="margin:0"><thead><tr><th style="width:40px">Add</th><th>${V === 'c' ? 'Month › type of works › invoice' : 'Month › bucket › order'}</th><th>${V === 'c' ? 'Subcontractor' : 'What'}</th><th>${V === 'c' ? 'Status' : ''}</th><th class="n">Amount</th><th class="n">Added</th><th>How late</th></tr></thead><tbody>${U.html}</tbody></table></td></tr>`
+      );
+  });
+  if (HASOWN) {
+    const o = ownStats();
+    rows.push(
+      `<tr class="pt"><td class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Materials</td><td class="n">${plural(o.noRate || 0, 'item')}</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="stpgo" data-stpgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button></td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, 'every one has a rate')}<br>${full('own')}</td></tr>`
+    );
+  }
+  if (DEPI >= 0)
+    rows.push(
+      `<tr class="pt"><td class="out">−</td><td><b>Asset depreciation</b><div class="help">in CJI3 – keep it in the cost or take months out</div></td><td>Depreciation</td><td class="n">–</td><td class="n ${R.depExc ? 'out' : ''}">${R.depExc ? '−' + fmt(R.depExc) : '0'}</td><td>${seg(
+        [
+          ['Keep in the cost', 'dep:in', ST.depx.mode === 'pick' && !R.depExc],
+          ['Take all out', 'dep:out', ST.depx.mode === 'all'],
+        ]
+      )}</td><td>${stpDec(ST.depx.mode) ? st(true, 'decided') : st(false, 'to decide')}<br>${full('dep')}</td></tr>`
+    );
+  if (HASCD)
+    rows.push(
+      `<tr class="pt"><td class="out">−</td><td><b>Client deductions</b><div class="help">in CJI3, kept with the revenue unless you count them</div></td><td>Split › own row</td><td class="n">${fmt(R.cdAll || 0)}</td><td class="n ${R.cdIn ? 'add' : ''}">${R.cdIn ? fmt(R.cdIn) : '0'}</td><td>${seg(
+        [
+          ['Count as cost', 'cd:in', ST.cdx.mode === 'all'],
+          ['Keep out', 'cd:out', ST.cdx.mode === 'none'],
+        ]
+      )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'kept out' : 'counted')}<br>${full('cdx')}</td></tr>`
+    );
+  rows.push(
+    `<tr class="pt"><td>±</td><td><b>Your own lines</b><div class="help">anything else – typed by hand, with a reason</div></td><td>–</td><td class="n">–</td><td class="n">${R.excl ? '−' + fmt(R.excl) : '0'}</td><td><button class="stpgo" data-stpgo="adjl">Adjustment lines ›</button></td><td class="help">optional</td></tr>`
+  );
+  const add = (R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0),
+    out = (R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0),
+    ok = Math.abs(R.diff) < 0.01;
+  return `<div class="stp"><div class="stpa"><div class="stpl"><div class="stpprog"><b>${done} of ${T.length} decided</b><div class="bar"><i style="width:${T.length ? (done / T.length) * 100 : 100}%"></i></div><span class="help">Next is fine before all are decided – Export will list what is open</span></div>
+<table class="stpt"><thead><tr><th></th><th>What</th><th>Part</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › bucket › order), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Keep out” are saved as your decision.</p></div>
+<div class="stpbr"><div class="stpk" style="border:0">BRIDGE</div><div><span>CJI3 cost</span><b>${fmt(META.cost)}</b></div><div><span class="add" style="color:#1B7A34">+ Added</span><b style="color:#1B7A34">${add ? '+' + fmt(add) : '0'}</b></div><div><span style="color:#B42318">− Kept out / taken out</span><b style="color:#B42318">${out ? '−' + fmt(out) : '0'}</b></div>${Math.abs(R.pend) >= 0.5 ? `<div title="dated after the cut date – counted next month"><span>− After the cut date (Pending)</span><b>−${fmt(R.pend)}</b></div>` : ''}<div class="tot"><span>= To date</span><span>${fmt(R.toDate)}</span></div><div style="border:0"><span>Difference to CJI3</span><b style="color:${ok ? '#1B7A34' : '#B42318'}">${ok ? '0.00 ✓' : fmt2(R.diff)}</b></div></div></div></div>`;
+}
+// a decision button on the Adjust list
+function stpDecide(a) {
+  const [k, v] = a.split(':');
+  if (k === 'c' || k === 'o') {
+    ST.unsView = k;
+    unsSet(
+      v === 'cut' ? 'cut' : 'pick',
+      [],
+      (k === 'c' ? 'Pending subcontractor invoices' : 'Orders not settled') +
+        (v === 'cut' ? ': all ticked to ' + R.repLab : ': kept out this month')
+    );
+  } else if (k === 'dep')
+    depSet(v === 'out' ? 'all' : 'pick', [], v === 'out' ? 'Depreciation: all excluded' : 'Depreciation: kept in the cost');
+  else if (k === 'cd')
+    cdSet(v === 'in' ? 'all' : 'none', [], v === 'in' ? 'Client deductions: all counted' : 'Client deductions: all excluded');
+}
 function renderStepPage() {
-  $('last').innerHTML = ST.tab === 'split' ? stpSplit() : ST.tab === 'xport' ? stpExport() : stpFiles();
+  $('last').innerHTML = ST.tab === 'split' ? stpSplit() : ST.tab === 'xport' ? stpExport() : ST.tab === 'adjo' ? stpAdj() : stpFiles();
 }
 // capture: the page's own figure clicks (the drill-down) must not open on these buttons
 document.addEventListener(
@@ -282,6 +421,23 @@ document.addEventListener(
         bi = bs.sort((a, b) => ((ls.bk[b] && ls.bk[b].n) || 0) - ((ls.bk[a] && ls.bk[a].n) || 0))[0] ?? -1;
       CURMOD = 'cod';
       modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
+      return;
+    }
+    const a = e.target.closest('[data-stpa],[data-stpn],[data-stpt],[data-stpd],[data-stpgo]');
+    if (a) {
+      e.stopPropagation();
+      const d = a.dataset;
+      if (d.stpa) STPA.open.has(d.stpa) ? STPA.open.delete(d.stpa) : STPA.open.add(d.stpa);
+      else if (d.stpn) STPA.node.has(d.stpn) ? STPA.node.delete(d.stpn) : STPA.node.add(d.stpn);
+      else if (d.stpt) {
+        const V = d.stpt[0];
+        ST.unsView = V;
+        R.unsT = unsTree(V);
+        R.unsVis = new Map(); // no filter here: a tick takes every line of the row
+        unsTick(d.stpt.slice(2));
+      } else if (d.stpd) stpDecide(d.stpd);
+      else if (d.stpgo) return modGo(d.stpgo);
+      if (ST.tab === 'adjo') renderStepPage();
       return;
     }
     if (e.target.closest('[data-stpx]')) $('bExport').click();
