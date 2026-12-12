@@ -393,7 +393,9 @@ document.addEventListener('click', (e) => {
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);
     CURMOD = m.k;
-    modGo(LASTM[m.k] || (m.k === 'cod' ? (SUI ? 'bk:-1' : 'sec:cod') : m.k === 'data' ? (SUI ? 'files' : 'sec:chk') : modItems(m)[0][0])); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
+    modGo(
+      LASTM[m.k] || (m.k === 'cod' ? (SUI ? stpFirstBk() : 'sec:cod') : m.k === 'data' ? (SUI ? 'files' : 'sec:chk') : modItems(m)[0][0])
+    ); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
     return;
   }
   const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo]');

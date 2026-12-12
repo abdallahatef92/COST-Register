@@ -545,6 +545,15 @@ function stpCby(bi) {
 // the Code step (owner, R3 v4): like Files – no left menu; the buckets are sheet tabs, the look-ups on the right
 const STP_LOOK = ['pkl', 'rlist', 'res:x'],
   STP_CODL = 'pick a bucket, then the way to code it – in your order',
+  // short names in the bar's narrow parts
+  STP_CBS = {
+    'Previous report': 'Prev.',
+    'By hand': 'Hand',
+    'Unique list': 'Unique',
+    'Mapping rules': 'Rules',
+    'Earlier, not recorded': 'Earlier',
+    Open: 'Open',
+  },
   // short names on the sheet tabs (the full name is the tab's tip)
   STP_TABN = {
     'All buckets': 'All',
@@ -559,11 +568,11 @@ function stpCodTabs(m) {
     look = STP_LOOK.includes(its.find(([go]) => modIs(go)) && its.find(([go]) => modIs(go))[0]),
     tab = ([go, l, , d], on) => {
       const b = modBadge(go);
-      return `<button class="dtab${on ? ' on' : ''}${STP_LOOK.includes(go) ? ' lk' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${on ? ' aria-current="page"' : ''}>${esc(STP_TABN[l] || l)}${b && !STP_LOOK.includes(go) ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
+      return `<button class="dtab${on ? ' on' : ''}${STP_LOOK.includes(go) ? ' lk' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}" role="tab" aria-selected="${on}"${on ? ' aria-current="page"' : ''}>${esc(STP_TABN[l] || l)}${b && !STP_LOOK.includes(go) ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
     },
     bks = its.filter(([go]) => go.startsWith('bk:'));
   return (
-    bks.map((x) => tab(x, !look && ST.bk === +x[0].slice(3))).join('') +
+    bks.map((x) => tab(x, !look && ST.tab !== 'rules' && ST.bk === +x[0].slice(3))).join('') + // the rules are for every bucket: no bucket lit
     '<span class="dtsp"></span>' +
     its
       .filter(([go]) => STP_LOOK.includes(go))
@@ -571,6 +580,11 @@ function stpCodTabs(m) {
       .join('')
   );
 }
+// the Code step opens on the first bucket with items still to code (owner's loop: Material first), else All
+const stpFirstBk = () => {
+  const i = BK.findIndex((b, j) => (leftStats().bk[j] || {}).n);
+  return 'bk:' + i;
+};
 const stpLook = () => STP_LOOK.some((go) => modIs(go));
 // which way is on screen: 1 Previous report · 2 By hand – lines · 3 Unique list – items · 4 Mapping rules
 function stpWay() {
@@ -594,7 +608,7 @@ function stpWays() {
       .map(([n, c]) => {
         const x = m.get(n),
           p = tot ? (100 * Math.max(0, x.a)) / tot : 0;
-        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'Open' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}%${n === 'By hand' ? '' : ' – click to show only these items'}">${p >= 25 ? `${esc(n)} ${Math.round(p)}%` : p >= 5 ? Math.round(p) + '%' : ''}</div>`;
+        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'Open' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}%${n === 'By hand' ? '' : ' – click to show only these items'}">${p >= 22 ? `${esc(n)} ${Math.round(p)}%` : p >= 6 ? `${STP_CBS[n]} ${Math.round(p)}%` : ''}</div>`;
       })
       .join(''),
     rules =
@@ -609,7 +623,7 @@ function stpWays() {
             )
             .join('')}<span class="help">the rules are for every bucket – each fills only codes still empty</span></div>`
         : '';
-  return `<div class="stpws" role="group" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') + ' items kept' : HASPREV ? 'none in this bucket' : 'not read – read it in 1 Files', !pv, 'Items whose codes came with last month’s report – show them')}${way(2, 'By hand – lines', m.get('By hand').n.toLocaleString('en-US') + (m.get('By hand').n === 1 ? ' line' : ' lines') + ' coded by you', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') + ' items open' : '✓ every item coded', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}${way(4, 'Mapping rules', 'GL list · WBS rules · your rules', false, 'The GL list, the WBS rules and the Indirect presets – they code what nothing above has coded')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
+  return `<div class="stpws" role="group" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') + ' items kept' : HASPREV ? 'none in this bucket' : 'optional – not read (step 1 Files)', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'No item of ' + bn + ' took its codes from last month’s report – read last month’s register in 1 Files')}${way(2, 'By hand – lines', m.get('By hand').n.toLocaleString('en-US') + (m.get('By hand').n === 1 ? ' line' : ' lines') + ' coded by you', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') + ' items open' : '✓ every item coded', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}${way(4, 'Mapping rules', 'GL list · WBS rules · your rules', false, 'The GL list, the WBS rules and the Indirect presets – they code what nothing above has coded')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
 }
 // the Coded by column on the Code tables (a filter ▾ like every column)
 function stpCbyCol(D) {
@@ -693,7 +707,8 @@ document.addEventListener(
       if (wy.dataset.stpr) modGo(wy.dataset.stpr);
       else {
         const i = +wy.dataset.stpw;
-        if (i === 4) modGo(ST.tab === 'rules' ? 'rules:' + MRV.tab : 'rules:g');
+        if (i === 4)
+          modGo('rules:' + (MRV.tab || 'g')); // back on the rule page you left
         else {
           ST.tab = i === 2 ? 'lines' : 'cod';
           if (i !== 2) {
