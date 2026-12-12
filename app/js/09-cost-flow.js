@@ -1,3 +1,5 @@
+// the To code band: amber in the steps preview (one colour for To code, audit 2), red in the Tool
+const CF_TODO = SUI ? '#F59E0B' : '#C00000';
 // =====================================================================================  Dashboard › Cost flow: a Sankey of the actual cost
 // SAP bucket → Direct / Indirect → package (PKG) or indirect group → a last layer that breaks each package down by the bucket its cost came from. Built from the same coded lines as the PKG summary, so it follows the cut date and every code.
 const FLOW = { from: null, to: null, lvl: 'pkg', bd: 'main' }; // from / to: period indexes (0 = Opening … the cut month); null = from the start / to the cut month
@@ -121,7 +123,7 @@ function renderFlow() {
       C,
       t.mid + t.right,
       rLab(t.right),
-      t.right[0] === 'N' ? '#C00000' : t.mid === 'D' ? '#1F3864' : '#7A4B8C',
+      t.right[0] === 'N' ? CF_TODO : t.mid === 'D' ? '#1F3864' : '#7A4B8C',
       (t.mid === 'D' ? 0 : 10) + (t.right[0] === 'N' ? 3 : t.right[0] === 'O' ? 2 : 1),
       t.right[0] === 'N' ? 'n:' + t.mid : t.right[0] === 'P' ? 'p:' + t.right.slice(2) : ''
     ).v += t.a;
@@ -149,7 +151,7 @@ function renderFlow() {
       (parts.get(k) || parts.set(k, new Set()).get(k)).add(t.b);
     });
     cC.forEach((n) => {
-      if (n.col !== '#C00000') n.mh = Math.max(MINH, (parts.get(n.id) || new Set()).size * 13.5);
+      if (n.col !== CF_TODO) n.mh = Math.max(MINH, (parts.get(n.id) || new Set()).size * 13.5);
     });
   }
   const H = Math.max(440, rows * 34, cC.reduce((t, n) => t + (n.mh || MINH) + gap, 0) + 60);
@@ -229,7 +231,7 @@ function renderFlow() {
     maxLy = 0;
   if (bd)
     cC.forEach((c) => {
-      if (c.col === '#C00000') return;
+      if (c.col === CF_TODO) return;
       let y = c.y;
       if (FLOW.bd === 'all') lastLy = c.st - 3;
       cA.forEach((a) => {
@@ -250,7 +252,7 @@ function renderFlow() {
       });
     });
   cC.forEach((n) => {
-    s += lab(n, xC, 'start', 'c' + n.i, false, bd && n.col !== '#C00000');
+    s += lab(n, xC, 'start', 'c' + n.i, false, bd && n.col !== CF_TODO);
   });
   const HH = Math.max(H, maxLy + 8);
   const negTxt =

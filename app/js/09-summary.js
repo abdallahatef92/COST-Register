@@ -189,6 +189,14 @@ function renderSummary() {
           ST.sub = 'pkg';
           ST.pkView = 'alloc';
           ST.pkSel = '';
+        } else if (SUI && t === 'pm') {
+          // steps preview: Per month lives in Expenses (audit 2)
+          ST.tab = 'xpm';
+          ST.xpPage = 'month';
+        } else if (SUI && t === 'cod') {
+          // steps preview: Code › opens All buckets, not the last bucket (audit 2)
+          ST.tab = 'cod';
+          ST.bk = -1;
         } else if (t === 'mrate') {
           ST.tab = 'mrate';
           ST.bk = MATI;

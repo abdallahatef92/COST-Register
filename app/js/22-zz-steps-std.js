@@ -19,7 +19,16 @@ if (SUI) {
   const st = document.createElement('style');
   st.textContent = `#mainrow table th,#peek table th{background:#F3F5F8!important;color:#374151!important;border-color:#D9DEE7!important}
 .mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
-body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}`;
+body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}
+.stdneg{color:#b42318!important}
+#bClr.clr:not(.on){display:none!important}
+.stdxb{display:flex;justify-content:flex-end;margin:4px 0}
+.stdxb button,#tools button[data-stdx]{font-size:12px}
+th .stdfv{cursor:pointer;color:#6b7280;padding:0 3px;font-weight:400}
+th .stdfv.on{color:#2f5597;font-weight:800}
+.stdfm{position:fixed;z-index:9999;background:#fff;border:1px solid #D9DEE7;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;max-height:320px;overflow:auto;font-size:12px;min-width:180px}
+.stdfm label{display:block;white-space:nowrap;padding:1px 2px}
+.stdfm .b{display:flex;gap:6px;margin-bottom:4px}`;
   document.head.appendChild(st);
   // one name per thing (whole words only; Arabic and SAP texts never match)
   const NAMES = [
@@ -84,6 +93,191 @@ body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cm
       if (f !== v) e.setAttribute('title', f);
     });
   }
+  // ---- one table standard on every table (audit 2): dates · negatives · ▾ filter · Export this table
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const vis = (e) => !!(e && e.offsetParent);
+  const cellTxt = (td) => {
+    const i = td.querySelector('input,select');
+    if (i && i.type === 'checkbox') return i.checked ? '✓' : '';
+    return (i ? i.value : td.textContent).replace(/[▾ⓘ]/g, '').trim();
+  };
+  function stdCells(root) {
+    // one text in the cell (maybe inside a <b> or <span>): a date or a negative number
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) {
+      const v = n.nodeValue.trim();
+      if (!v || !/^[-−\d]/.test(v)) continue;
+      const td = n.parentElement && n.parentElement.closest('td');
+      if (!td || td.textContent.trim() !== v) continue;
+      let m;
+      if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) n.nodeValue = +m[3] + ' ' + MN[+m[2] - 1] + ' ' + m[1];
+      else if (/^-\d[\d,]*(\.\d+)?[KM%]?$/.test(v)) {
+        n.nodeValue = n.nodeValue.replace('-', '−');
+        td.classList.add('stdneg');
+      } else if (/^−\d/.test(v)) td.classList.add('stdneg');
+    }
+  }
+  // the table's own rows to Excel – the whole filtered list for the main table (not only the rows drawn on screen)
+  async function stdExport(tbl) {
+    const main = tbl.id === 'tbl';
+    const hr = stdHead(tbl);
+    const head = hr ? [...hr.children].map(cellTxt) : [];
+    let trs;
+    if (main && R.disp) {
+      const t = document.createElement('tbody');
+      t.innerHTML = R.disp.map((f) => f()).join('');
+      trs = [...t.children];
+    } else trs = [...stdBody(tbl), ...tbl.querySelectorAll('tfoot tr')].filter((r) => r.style.display !== 'none');
+    trs = trs.filter((r) => !r.classList.contains('sp'));
+    const name = (stpTitle()[0] || 'Table').replace(/[\\/?*[\]:]/g, ' ');
+    const wb = new ExcelJS.Workbook(),
+      ws = wb.addWorksheet(name.slice(0, 31));
+    if (head.length) ws.addRow(head).font = { bold: true };
+    trs.forEach((r) =>
+      ws.addRow(
+        [...r.children].map((td) => {
+          const v = cellTxt(td),
+            n = v.replace(/^−/, '-').replace(/,/g, '');
+          return /^-?\d+(\.\d+)?$/.test(n) ? +n : v;
+        })
+      )
+    );
+    ws.columns.forEach((c) => {
+      c.width = 14;
+      c.numFmt = '#,##0;[Red]-#,##0';
+    });
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    const buf = await wb.xlsx.writeBuffer();
+    dl(
+      new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      `${META.project}_${name.replace(/[^\w.-]+/g, '_')}_${stamp()}.xlsx`
+    );
+  }
+  const hasX = (box) => [...box.querySelectorAll('button')].some((b) => /Export this table/.test(b.textContent) && vis(b));
+  const XB = '<button data-stdx title="This table as shown on screen, as an Excel file">⇩ Export this table</button>';
+  // ▾ filter on a table that has none: tick the values to keep; Σ / total rows always stay
+  const STDF = {};
+  const tKey = (tbl, k) => (stpTitle()[0] || '') + '|' + k;
+  function stdApply(tbl) {
+    const f = STDF[tbl.dataset.stdk] || {},
+      n = stdHead(tbl).children.length;
+    stdBody(tbl).forEach((r) => {
+      const c = r.children,
+        t0 = c[0] ? c[0].textContent : '';
+      // Σ / total rows and group heads (fewer cells than the header) always stay
+      const keep = /Σ|Total/.test(t0) || c.length !== n || Object.entries(f).every(([j, set]) => !c[j] || set.has(cellTxt(c[j])));
+      r.style.display = keep ? '' : 'none';
+    });
+    tbl.querySelectorAll('th .stdfv').forEach((v) => v.classList.toggle('on', !!f[v.dataset.j]));
+  }
+  const stdHead = (tbl) => {
+    const h = [...tbl.querySelectorAll('thead tr')].pop();
+    if (h) return h;
+    const f = tbl.querySelector('tr');
+    return f && f.children.length > 1 && [...f.children].every((c) => c.tagName === 'TH') ? f : null;
+  };
+  const stdBody = (tbl) => {
+    const h = stdHead(tbl);
+    return [...tbl.querySelectorAll('tbody tr')].filter((r) => r !== h);
+  };
+  function stdTables() {
+    const pg = $('pages');
+    if (!pg) return;
+    // the main list: an Export this table in its toolbar when it has none
+    const tl = $('tools'),
+      w = $('wrap');
+    if (vis(w) && tl && vis(tl) && !hasX(tl) && !tl.querySelector('[data-stdx]')) {
+      const r = tl.querySelector('.rgt') || tl;
+      r.insertAdjacentHTML('beforeend', XB);
+    }
+    [...pg.querySelectorAll('table'), ...[...document.querySelectorAll('#peek table')]].forEach((tbl, k) => {
+      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc')) return;
+      const body = stdBody(tbl);
+      if (body.length < 5) return;
+      // Export this table, when the page has none for it
+      const box = tbl.parentElement.closest('[id]') || pg;
+      if (!tbl.dataset.stdxd && !hasX(box)) {
+        tbl.dataset.stdxd = 1;
+        tbl.insertAdjacentHTML('beforebegin', '<div class="stdxb">' + XB + '</div>');
+      }
+      // ▾ filter, only on a plain table (one header cell per column) that has no filter of its own
+      const hr = stdHead(tbl);
+      if (!hr || tbl.dataset.stdk || /▾/.test(hr.textContent) || hr.querySelector('input,select')) return;
+      const n = hr.children.length;
+      if ([...hr.children].some((th) => th.colSpan > 1) || !body.some((r) => r.children.length === n)) return;
+      tbl.dataset.stdk = tKey(tbl, k);
+      [...hr.children].forEach((th, j) =>
+        th.insertAdjacentHTML('beforeend', `<span class="stdfv" data-j="${j}" title="Filter this column">▾</span>`)
+      );
+      if (STDF[tbl.dataset.stdk]) stdApply(tbl);
+    });
+  }
+  function stdMenu(v) {
+    document.querySelectorAll('.stdfm').forEach((m) => m.remove());
+    const tbl = v.closest('table'),
+      j = +v.dataset.j,
+      key = tbl.dataset.stdk,
+      f = (STDF[key] = STDF[key] || {});
+    const vals = [
+      ...new Set(
+        [...tbl.querySelectorAll('tbody tr')].map((r) => (r.children[j] ? cellTxt(r.children[j]) : '')).filter((x) => !/^Σ/.test(x))
+      ),
+    ].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const m = document.createElement('div');
+    m.className = 'stdfm';
+    m.innerHTML =
+      '<div class="b"><button data-a="all">All</button><button data-a="none">None</button><span style="flex:1"></span><button data-a="x">✕</button></div>' +
+      vals
+        .map(
+          (x) => `<label><input type="checkbox" ${!f[j] || f[j].has(x) ? 'checked' : ''} value="${esc(x)}"> ${esc(x) || '(blank)'}</label>`
+        )
+        .join('');
+    const r = v.getBoundingClientRect();
+    m.style.left = Math.min(r.left, innerWidth - 220) + 'px';
+    m.style.top = r.bottom + 2 + 'px';
+    document.body.appendChild(m);
+    const upd = () => {
+      const on = [...m.querySelectorAll('input')].filter((i) => i.checked).map((i) => i.value);
+      if (on.length === vals.length) delete f[j];
+      else f[j] = new Set(on);
+      stdApply(tbl);
+    };
+    m.addEventListener('change', upd);
+    m.addEventListener('click', (e) => {
+      const a = e.target.dataset && e.target.dataset.a;
+      if (a === 'x') return m.remove();
+      if (a) {
+        m.querySelectorAll('input').forEach((i) => (i.checked = a === 'all'));
+        upd();
+      }
+    });
+  }
+  document.addEventListener(
+    'click',
+    (e) => {
+      const v = e.target.closest('th .stdfv');
+      if (v) {
+        e.stopPropagation();
+        e.preventDefault();
+        stdMenu(v);
+        return;
+      }
+      if (!e.target.closest('.stdfm')) document.querySelectorAll('.stdfm').forEach((m) => m.remove());
+      const x = e.target.closest('[data-stdx]');
+      if (x) {
+        e.stopPropagation();
+        const bar = x.closest('.stdxb');
+        stdExport(bar ? bar.nextElementSibling : $('tbl'));
+        return;
+      }
+      // a report page whose Export this table had no exporter: the table as shown
+      if (e.target.closest('#bXpX') && !['xpm', 'sub', 'own', 'adjl', 'uns'].includes(ST.tab)) {
+        e.stopPropagation();
+        stdExport($('tbl'));
+      }
+    },
+    true
+  );
   let pend = false;
   const obs = new MutationObserver(() => {
     if (pend) return;
@@ -92,6 +286,8 @@ body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cm
       pend = false;
       obs.disconnect();
       stdWalk(document.body);
+      stdCells(document.body);
+      stdTables();
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
   });
