@@ -19778,7 +19778,7 @@ function modTidy() {
   }
 }
 document.addEventListener('change', (e) => {
-  const g = e.target.closest('#phd [data-grpsel]');
+  const g = e.target.closest('#phd [data-grpsel], #tools [data-grpsel]');
   if (!g) return;
   ST.grpSel[ST.bk] = g.value;
   if (g.value.startsWith('L3:')) vs().fold.clear(); // one level-3 group: open, its items in view
@@ -21763,6 +21763,8 @@ function pkAsk(code) {
     if (e.key === 'Escape') m.hidden = true;
   };
 }
+// the To code band: amber in the steps preview (one colour for To code, audit 2), red in the Tool
+const CF_TODO = SUI ? '#F59E0B' : '#C00000';
 // =====================================================================================  Dashboard › Cost flow: a Sankey of the actual cost
 // SAP bucket → Direct / Indirect → package (PKG) or indirect group → a last layer that breaks each package down by the bucket its cost came from. Built from the same coded lines as the PKG summary, so it follows the cut date and every code.
 const FLOW = { from: null, to: null, lvl: 'pkg', bd: 'main' }; // from / to: period indexes (0 = Opening … the cut month); null = from the start / to the cut month
@@ -21886,7 +21888,7 @@ function renderFlow() {
       C,
       t.mid + t.right,
       rLab(t.right),
-      t.right[0] === 'N' ? '#C00000' : t.mid === 'D' ? '#1F3864' : '#7A4B8C',
+      t.right[0] === 'N' ? CF_TODO : t.mid === 'D' ? '#1F3864' : '#7A4B8C',
       (t.mid === 'D' ? 0 : 10) + (t.right[0] === 'N' ? 3 : t.right[0] === 'O' ? 2 : 1),
       t.right[0] === 'N' ? 'n:' + t.mid : t.right[0] === 'P' ? 'p:' + t.right.slice(2) : ''
     ).v += t.a;
@@ -21914,7 +21916,7 @@ function renderFlow() {
       (parts.get(k) || parts.set(k, new Set()).get(k)).add(t.b);
     });
     cC.forEach((n) => {
-      if (n.col !== '#C00000') n.mh = Math.max(MINH, (parts.get(n.id) || new Set()).size * 13.5);
+      if (n.col !== CF_TODO) n.mh = Math.max(MINH, (parts.get(n.id) || new Set()).size * 13.5);
     });
   }
   const H = Math.max(440, rows * 34, cC.reduce((t, n) => t + (n.mh || MINH) + gap, 0) + 60);
@@ -21994,7 +21996,7 @@ function renderFlow() {
     maxLy = 0;
   if (bd)
     cC.forEach((c) => {
-      if (c.col === '#C00000') return;
+      if (c.col === CF_TODO) return;
       let y = c.y;
       if (FLOW.bd === 'all') lastLy = c.st - 3;
       cA.forEach((a) => {
@@ -22015,7 +22017,7 @@ function renderFlow() {
       });
     });
   cC.forEach((n) => {
-    s += lab(n, xC, 'start', 'c' + n.i, false, bd && n.col !== '#C00000');
+    s += lab(n, xC, 'start', 'c' + n.i, false, bd && n.col !== CF_TODO);
   });
   const HH = Math.max(H, maxLy + 8);
   const negTxt =
@@ -22297,6 +22299,14 @@ function renderSummary() {
           ST.sub = 'pkg';
           ST.pkView = 'alloc';
           ST.pkSel = '';
+        } else if (SUI && t === 'pm') {
+          // steps preview: Per month lives in Expenses (audit 2)
+          ST.tab = 'xpm';
+          ST.xpPage = 'month';
+        } else if (SUI && t === 'cod') {
+          // steps preview: Code › opens All buckets, not the last bucket (audit 2)
+          ST.tab = 'cod';
+          ST.bk = -1;
         } else if (t === 'mrate') {
           ST.tab = 'mrate';
           ST.bk = MATI;
@@ -38388,7 +38398,43 @@ if (SUI) {
   const st = document.createElement('style');
   st.textContent = `#mainrow table th,#peek table th{background:#F3F5F8!important;color:#374151!important;border-color:#D9DEE7!important}
 .mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
-body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}`;
+body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}
+.stdneg{color:#b42318!important}
+.phd .r1{flex-wrap:wrap;row-gap:4px}
+.phd .r1>span:not(.kp){display:none}
+.phd .r1 .kp{margin:0 0 0 6px;gap:0;flex-wrap:wrap}
+.phd .r1 .kp>div{display:flex;gap:5px;align-items:baseline;padding:0 10px;border-left:1px solid #E5E7EB}
+.phd .r1 .kp div span{display:inline;font-size:12px}
+.phd .r1 .kp b{font-size:15px}
+#stpw{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:14px}
+#stpw>.stabs:first-child{flex:none;margin-right:0}
+#stpw>.stphb{flex:1;min-width:220px;margin:0 18px 6px 0}
+#stpw>.stabs.l3{flex-basis:100%}
+#tools .sgrp{margin:0 6px;white-space:nowrap}
+#tools .sgrp select{max-width:160px}
+#codmiss:not(.stdshow){display:none!important}
+.stdchip{border:0;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;background:#FEE2E2;color:#B42318}
+.stdchip.ok{background:#DCFCE7;color:#166534}
+#tools .stdxi{min-width:32px;padding:4px 8px}
+#stpfb{display:none}
+body.stpfocus #phrow,body.stpfocus #dtabs,body.stpfocus #stpw{display:none!important}
+body.stpfocus #stpfb{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 18px;background:#14254A;color:#fff;font-size:13px}
+#stpfb select{border:0;border-radius:4px;padding:2px 6px;font-weight:700;font-size:13px}
+#stpfb .way{background:#16A34A;color:#fff}
+#stpfb .fg{color:#CBD5E1;white-space:nowrap}#stpfb .fg b{color:#fff}
+#stpfb button{background:none;color:#fff;border:1px solid #fff;border-radius:4px;padding:2px 10px;cursor:pointer}
+#bFocus{white-space:nowrap}
+#tools #cnt .tie{display:none}
+#tools #q{width:170px}
+#tools .ts{display:none}
+#bClr.clr:not(.on){display:none!important}
+.stdxb{display:flex;justify-content:flex-end;margin:4px 0}
+.stdxb button,#tools button[data-stdx]{font-size:12px}
+th .stdfv{cursor:pointer;color:#6b7280;padding:0 3px;font-weight:400}
+th .stdfv.on{color:#2f5597;font-weight:800}
+.stdfm{position:fixed;z-index:9999;background:#fff;border:1px solid #D9DEE7;box-shadow:0 6px 18px rgba(0,0,0,.15);padding:6px;max-height:320px;overflow:auto;font-size:12px;min-width:180px}
+.stdfm label{display:block;white-space:nowrap;padding:1px 2px}
+.stdfm .b{display:flex;gap:6px;margin-bottom:4px}`;
   document.head.appendChild(st);
   // one name per thing (whole words only; Arabic and SAP texts never match)
   const NAMES = [
@@ -38453,6 +38499,310 @@ body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cm
       if (f !== v) e.setAttribute('title', f);
     });
   }
+  // ---- one table standard on every table (audit 2): dates · negatives · ▾ filter · Export this table
+  const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const vis = (e) => !!(e && e.offsetParent);
+  const cellTxt = (td) => {
+    const i = td.querySelector('input,select');
+    if (i && i.type === 'checkbox') return i.checked ? '✓' : '';
+    return (i ? i.value : td.textContent).replace(/[▾ⓘ]/g, '').trim();
+  };
+  function stdCells(root) {
+    // one text in the cell (maybe inside a <b> or <span>): a date or a negative number
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) {
+      const v = n.nodeValue.trim();
+      if (!v || !/^[-−\d]/.test(v)) continue;
+      const td = n.parentElement && n.parentElement.closest('td');
+      if (!td || td.textContent.trim() !== v) continue;
+      let m;
+      if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v))) n.nodeValue = +m[3] + ' ' + MN[+m[2] - 1] + ' ' + m[1];
+      else if (/^-\d[\d,]*(\.\d+)?[KM%]?$/.test(v)) {
+        n.nodeValue = n.nodeValue.replace('-', '−');
+        td.classList.add('stdneg');
+      } else if (/^−\d/.test(v)) td.classList.add('stdneg');
+    }
+  }
+  // the table's own rows to Excel – the whole filtered list for the main table (not only the rows drawn on screen)
+  async function stdExport(tbl) {
+    const main = tbl.id === 'tbl';
+    const hr = stdHead(tbl);
+    const head = hr ? [...hr.children].map(cellTxt) : [];
+    let trs;
+    if (main && R.disp) {
+      const t = document.createElement('tbody');
+      t.innerHTML = R.disp.map((f) => f()).join('');
+      trs = [...t.children];
+    } else trs = [...stdBody(tbl), ...tbl.querySelectorAll('tfoot tr')].filter((r) => r.style.display !== 'none');
+    trs = trs.filter((r) => !r.classList.contains('sp'));
+    const name = (stpTitle()[0] || 'Table').replace(/[\\/?*[\]:]/g, ' ');
+    const wb = new ExcelJS.Workbook(),
+      ws = wb.addWorksheet(name.slice(0, 31));
+    if (head.length) ws.addRow(head).font = { bold: true };
+    trs.forEach((r) =>
+      ws.addRow(
+        [...r.children].map((td) => {
+          const v = cellTxt(td),
+            n = v.replace(/^−/, '-').replace(/,/g, '');
+          return /^-?\d+(\.\d+)?$/.test(n) ? +n : fix(v); // the screen's names in the file too
+        })
+      )
+    );
+    ws.columns.forEach((c) => {
+      c.width = 14;
+      c.numFmt = '#,##0;[Red]-#,##0';
+    });
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+    const buf = await wb.xlsx.writeBuffer();
+    dl(
+      new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
+      `${META.project}_${name.replace(/[^\w.-]+/g, '_')}_${stamp()}.xlsx`
+    );
+  }
+  const hasX = (box) =>
+    [...box.querySelectorAll('button')].some(
+      (b) => /Export this table/.test(b.textContent + (b.getAttribute('aria-label') || '')) && vis(b)
+    );
+  const XB = '<button data-stdx title="This table as shown on screen, as an Excel file">⇩ Export this table</button>';
+  // ▾ filter on a table that has none: tick the values to keep; Σ / total rows always stay
+  const STDF = {};
+  const tKey = (tbl, k) => (stpTitle()[0] || '') + '|' + k;
+  function stdApply(tbl) {
+    const f = STDF[tbl.dataset.stdk] || {},
+      n = stdHead(tbl).children.length;
+    stdBody(tbl).forEach((r) => {
+      const c = r.children,
+        t0 = c[0] ? c[0].textContent : '';
+      // Σ / total rows and group heads (fewer cells than the header) always stay
+      const keep = /Σ|Total/.test(t0) || c.length !== n || Object.entries(f).every(([j, set]) => !c[j] || set.has(cellTxt(c[j])));
+      r.style.display = keep ? '' : 'none';
+    });
+    tbl.querySelectorAll('th .stdfv').forEach((v) => v.classList.toggle('on', !!f[v.dataset.j]));
+  }
+  const stdHead = (tbl) => {
+    const h = [...tbl.querySelectorAll('thead tr')].pop();
+    if (h) return h;
+    const f = tbl.querySelector('tr');
+    return f && f.children.length > 1 && [...f.children].every((c) => c.tagName === 'TH') ? f : null;
+  };
+  const stdBody = (tbl) => {
+    const h = stdHead(tbl);
+    return [...tbl.querySelectorAll('tbody tr')].filter((r) => r !== h);
+  };
+  // ---- compact page head on every step (owner 12 Dec 2026, option A): one title line, one toolbar row
+  function stdCompact() {
+    const r1 = document.querySelector('#phd .r1'),
+      kp = document.querySelector('#phd > .kp');
+    if (r1 && kp) r1.appendChild(kp);
+    const tl = $('tools');
+    // the Group picker of a bucket: into the table's toolbar
+    const g = document.querySelector('#phd .sgrp, #mcs .sgrp, #tabs .sgrp');
+    if (g && tl && vis(tl)) {
+      const q = $('q');
+      q ? q.before(g) : tl.appendChild(g);
+    }
+    if (tl) {
+      // Export this table as an icon in the main toolbar
+      tl.querySelectorAll('[data-stdx], #bXpX').forEach((b) => {
+        if (b.classList.contains('stdxi')) return;
+        b.classList.add('stdxi');
+        b.textContent = '⇩';
+        b.title = 'Export this table – ' + (b.title || 'as an Excel file');
+        b.setAttribute('aria-label', 'Export this table');
+      });
+      // the "still to code" banner: a chip; a click shows the full banner
+      const cm = $('codmiss');
+      let ch = tl.querySelector('.stdchip');
+      if (cm && !cm.hidden && cm.textContent.trim()) {
+        if (!ch) {
+          ch = document.createElement('button');
+          ch.className = 'stdchip';
+          const c = $('cnt');
+          c ? c.before(ch) : tl.appendChild(ch);
+        }
+        const b = cm.querySelector('b'),
+          t = cm.textContent.replace(/\s+/g, ' ').trim(),
+          ok = cm.classList.contains('ok');
+        ch.classList.toggle('ok', ok);
+        const v =
+          (ok ? '✓ ' : '⚠ ') +
+          (b ? b.textContent.trim() : t.slice(0, 40)).replace(/ items? still to code/, ' to code') +
+          (cm.classList.contains('stdshow') ? ' ▴' : ' ▾');
+        if (ch.textContent !== v) ch.textContent = v;
+        ch.title = t;
+      } else if (ch) ch.remove();
+    }
+    stdFocusBar();
+  }
+  // ---- Focus (owner, option B): on Code everything above the table folds into one line
+  function stdFocusBar() {
+    const onCod = SUI && ST.tab !== 'more' && modNow().k === 'cod';
+    let fb = $('bFocus');
+    if (onCod && !fb && $('cmdbar')) {
+      fb = document.createElement('button');
+      fb.id = 'bFocus';
+      fb.title = 'Fold everything above the table into one line – more rows to code (Esc to come back)';
+      fb.textContent = '⤢ Focus';
+      $('bUndo').before(fb);
+    } else if (!onCod && fb) fb.remove();
+    if (!onCod) document.body.classList.remove('stpfocus');
+    let bar = $('stpfb');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'stpfb';
+      ($('stpw') || $('dtabs')).after(bar);
+    }
+    if (!document.body.classList.contains('stpfocus')) return;
+    const bks = [...document.querySelectorAll('#dtabs [data-mgo]:not(.lk)')],
+      ways = [...document.querySelectorAll('#stpw [data-stpw]')],
+      txt = (e) =>
+        [...e.childNodes]
+          .map((n) => n.textContent.trim())
+          .filter(Boolean)
+          .join(' '),
+      figs = [...document.querySelectorAll('#phd .kp > div')]
+        .map((d) => `<span class="fg">${esc(txt(d.querySelector('span')))} <b>${esc(txt(d.querySelector('b')))}</b></span>`)
+        .join('');
+    const html =
+      `<b>Code</b>›<select data-fbk aria-label="Bucket">${bks.map((b, i) => `<option value="${i}" ${b.classList.contains('on') ? 'selected' : ''}>${esc(txt(b))}</option>`).join('')}</select>›` +
+      `<select data-fwy class="way" aria-label="Way to code">${ways.map((b, i) => `<option value="${i}" ${b.classList.contains('on') ? 'selected' : ''} ${b.disabled ? 'disabled' : ''}>${esc(txt(b))}</option>`).join('')}</select>` +
+      figs +
+      `<span style="flex:1"></span><button data-fu title="Undo (Ctrl+Z)">↶</button><button data-fr title="Redo (Ctrl+Y)">↷</button><button data-fx title="Show the tabs and figures again (Esc)">⤡ Exit focus</button>`;
+    if (bar.dataset.h !== html) {
+      bar.dataset.h = html;
+      bar.innerHTML = html;
+    }
+  }
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('#stpfb [data-fbk]')) [...document.querySelectorAll('#dtabs [data-mgo]:not(.lk)')][+t.value].click();
+    else if (t.matches('#stpfb [data-fwy]')) [...document.querySelectorAll('#stpw [data-stpw]')][+t.value].click();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.key === 'Escape' &&
+      document.body.classList.contains('stpfocus') &&
+      !document.body.classList.contains('peek') &&
+      !e.target.closest('input,select,textarea')
+    ) {
+      document.body.classList.remove('stpfocus');
+      stdCompact();
+    }
+  });
+  function stdTables() {
+    const pg = $('pages');
+    if (!pg) return;
+    // the main list: an Export this table in its toolbar when it has none
+    const tl = $('tools'),
+      w = $('wrap');
+    if (vis(w) && tl && vis(tl) && !hasX(tl) && !tl.querySelector('[data-stdx]')) {
+      const r = tl.querySelector('.rgt') || tl;
+      r.insertAdjacentHTML('beforeend', XB);
+    }
+    [...pg.querySelectorAll('table'), ...[...document.querySelectorAll('#peek table')]].forEach((tbl, k) => {
+      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc')) return;
+      const body = stdBody(tbl);
+      if (body.length < 5) return;
+      // Export this table, when the page has none for it
+      const box = tbl.parentElement.closest('[id]') || pg;
+      if (!tbl.dataset.stdxd && !hasX(box)) {
+        tbl.dataset.stdxd = 1;
+        tbl.insertAdjacentHTML('beforebegin', '<div class="stdxb">' + XB + '</div>');
+      }
+      // ▾ filter, only on a plain table (one header cell per column) that has no filter of its own
+      const hr = stdHead(tbl);
+      if (!hr || tbl.dataset.stdk || /▾/.test(hr.textContent) || hr.querySelector('input,select')) return;
+      const n = hr.children.length;
+      if ([...hr.children].some((th) => th.colSpan > 1) || !body.some((r) => r.children.length === n)) return;
+      tbl.dataset.stdk = tKey(tbl, k);
+      [...hr.children].forEach((th, j) =>
+        th.insertAdjacentHTML('beforeend', `<span class="stdfv" data-j="${j}" title="Filter this column">▾</span>`)
+      );
+      if (STDF[tbl.dataset.stdk]) stdApply(tbl);
+    });
+  }
+  function stdMenu(v) {
+    document.querySelectorAll('.stdfm').forEach((m) => m.remove());
+    const tbl = v.closest('table'),
+      j = +v.dataset.j,
+      key = tbl.dataset.stdk,
+      f = (STDF[key] = STDF[key] || {});
+    const vals = [
+      ...new Set(
+        [...tbl.querySelectorAll('tbody tr')].map((r) => (r.children[j] ? cellTxt(r.children[j]) : '')).filter((x) => !/^Σ/.test(x))
+      ),
+    ].sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+    const m = document.createElement('div');
+    m.className = 'stdfm';
+    m.innerHTML =
+      '<div class="b"><button data-a="all">All</button><button data-a="none">None</button><span style="flex:1"></span><button data-a="x">✕</button></div>' +
+      vals
+        .map(
+          (x) => `<label><input type="checkbox" ${!f[j] || f[j].has(x) ? 'checked' : ''} value="${esc(x)}"> ${esc(x) || '(blank)'}</label>`
+        )
+        .join('');
+    const r = v.getBoundingClientRect();
+    m.style.left = Math.min(r.left, innerWidth - 220) + 'px';
+    m.style.top = r.bottom + 2 + 'px';
+    document.body.appendChild(m);
+    const upd = () => {
+      const on = [...m.querySelectorAll('input')].filter((i) => i.checked).map((i) => i.value);
+      if (on.length === vals.length) delete f[j];
+      else f[j] = new Set(on);
+      stdApply(tbl);
+    };
+    m.addEventListener('change', upd);
+    m.addEventListener('click', (e) => {
+      const a = e.target.dataset && e.target.dataset.a;
+      if (a === 'x') return m.remove();
+      if (a) {
+        m.querySelectorAll('input').forEach((i) => (i.checked = a === 'all'));
+        upd();
+      }
+    });
+  }
+  document.addEventListener(
+    'click',
+    (e) => {
+      const v = e.target.closest('th .stdfv');
+      if (v) {
+        e.stopPropagation();
+        e.preventDefault();
+        stdMenu(v);
+        return;
+      }
+      if (!e.target.closest('.stdfm')) document.querySelectorAll('.stdfm').forEach((m) => m.remove());
+      const ch = e.target.closest('.stdchip');
+      if (ch) {
+        e.stopPropagation();
+        $('codmiss').classList.toggle('stdshow');
+        stdCompact();
+        return;
+      }
+      const fo = e.target.closest('#bFocus, #stpfb [data-fx]');
+      if (fo) {
+        e.stopPropagation();
+        document.body.classList.toggle('stpfocus');
+        stdCompact();
+        return;
+      }
+      if (e.target.closest('#stpfb [data-fu]')) return $('bUndo').click();
+      if (e.target.closest('#stpfb [data-fr]')) return $('bRedo').click();
+      const x = e.target.closest('[data-stdx]');
+      if (x) {
+        e.stopPropagation();
+        const bar = x.closest('.stdxb');
+        stdExport(bar ? bar.nextElementSibling : $('tbl'));
+        return;
+      }
+      // a report page whose Export this table had no exporter: the table as shown
+      if (e.target.closest('#bXpX') && !['xpm', 'sub', 'own', 'adjl', 'uns'].includes(ST.tab)) {
+        e.stopPropagation();
+        stdExport($('tbl'));
+      }
+    },
+    true
+  );
   let pend = false;
   const obs = new MutationObserver(() => {
     if (pend) return;
@@ -38461,6 +38811,9 @@ body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cm
       pend = false;
       obs.disconnect();
       stdWalk(document.body);
+      stdCells(document.body);
+      stdTables();
+      stdCompact();
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
   });
