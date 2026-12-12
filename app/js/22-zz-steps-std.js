@@ -18,7 +18,8 @@ if (SUI) {
   // one table look: light-grey header, GL list bands neutral (red = errors, gold = the cut month only)
   const st = document.createElement('style');
   st.textContent = `#mainrow table th,#peek table th{background:#F3F5F8!important;color:#374151!important;border-color:#D9DEE7!important}
-.mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}`;
+.mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
+body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}`;
   document.head.appendChild(st);
   // one name per thing (whole words only; Arabic and SAP texts never match)
   const NAMES = [
@@ -46,6 +47,9 @@ if (SUI) {
     [/\bEGP\b/g, 'LE'],
     [/\bExport this page\b/g, 'Export this table'],
     [/\bClient-Deductions\b/g, 'Client deductions'],
+    [/\bUnclassified\b/g, 'Unmapped'],
+    [/\bOwner-supplied material\b/g, 'Owner material'],
+    [/\bCount as cost\b/g, 'Add'],
   ];
   const fix = (t) => NAMES.reduce((s, [re, to]) => s.replace(re, to), t);
   const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT']);

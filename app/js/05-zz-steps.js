@@ -12,7 +12,7 @@ const STP_PARTS = [
   { n: 'Internal orders', c: '#1F7385', b: ['Equipment / fuel', 'Fleet / transportation', 'House rent'], f: 'ZINTC1' },
 ];
 const STP_SUBN = {
-  Labor: 'Labor (casual labour)',
+  Labor: 'Labor',
   'Other direct cost': 'Other direct cost',
   'Subcontractor deductions': 'Subcontractor deductions',
 };
@@ -87,7 +87,7 @@ function stepsMods() {
 .stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block;max-width:170px}.stpo>tbody>tr.pt>td:last-child{min-width:150px}
 .stpdet>td:nth-child(2){max-width:0;overflow-x:auto}@media(max-width:1200px){.stpo>thead>tr>th:nth-child(3),.stpo>tbody>tr.pt>td:nth-child(3){display:none}.stpa .stpseg button{white-space:normal}}
 .stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
-.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#2f5597;color:#fff}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
 .stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
 .stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
@@ -269,7 +269,7 @@ function stpSplit() {
     h += `<tr><td class="bad">Not in a part</td><td class="help">${esc([...X.out.subs.keys()].join(', '))}</td><td class="n">${fmt(X.out.ln)}</td><td class="n bad">${fmt(X.out.cj)}</td><td></td><td class="n">${fmt(X.out.td)}</td><td></td><td></td></tr>`;
   if (Math.abs(X.cd.cj) >= 0.5 || Math.abs(X.cd.td) >= 0.5)
     h += `<tr><td><i class="sw" style="background:#9CA3AF"></i><b>Client deductions</b></td><td class="help">CJI3 lines kept with the revenue – count them as cost in Adjust</td><td></td><td class="n">${fmt(X.cd.cj)}</td><td class="n">${tot ? ((X.cd.cj / tot) * 100).toFixed(1) : 0}%</td><td class="n">${fmt(X.cd.td)}</td><td>–</td><td></td></tr>`;
-  h += `<tr class="tt"><td>Total cost (CJI3)</td><td></td><td class="n">${fmt(X.P.reduce((s, p) => s + p.ln, 0) + X.out.ln)}</td><td class="n">${fmt(X.cj)}</td><td class="n">100%</td><td class="n">${fmt(X.td)}</td><td></td><td></td></tr>`;
+  h += `<tr class="tt"><td>Σ Total cost (CJI3)</td><td></td><td class="n">${fmt(X.P.reduce((s, p) => s + p.ln, 0) + X.out.ln)}</td><td class="n">${fmt(X.cj)}</td><td class="n">100%</td><td class="n">${fmt(X.td)}</td><td></td><td></td></tr>`;
   h += `<tr><td>Difference to CJI3</td><td class="help">the CJI3 file total − the rows above</td><td></td><td class="n ${Math.abs(diff) < 0.5 ? 'ok' : 'bad'}">${Math.abs(diff) < 0.5 ? '0 ✓' : fmt2(diff)}</td><td></td><td></td><td></td><td></td></tr>`;
   if (Math.abs(rev) >= 0.5)
     h += `<tr class="rv"><td>Revenue – client invoices</td><td>set apart, not cost (a credit in SAP) · Reports › Client invoices</td><td></td><td class="n">${fmt(Math.abs(rev))}</td><td></td><td></td><td></td><td></td></tr>`;
@@ -349,7 +349,7 @@ function stpAdj() {
               ? 'every approved invoice up to the cut date'
               : 'every month before the cut month – ZINTC1 settles the cut month itself',
           ],
-          ["Don't add this month", V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
+          ['Leave out this month', V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
         ]
       )}</td><td>${dec ? st(true, inK ? 'decided · ' + plural(ticked, V === 'c' ? 'invoice' : 'order') + ' ticked' : 'decided · not added') : st(false, 'to decide')}<br>${full('uns:' + V)}</td></tr>`
     );
@@ -590,7 +590,18 @@ function stpTabs(m) {
   }
   const its = modItems(m);
   if (m.k === 'adj') its.sort((a, b) => STP_ADJO.indexOf(a[0]) - STP_ADJO.indexOf(b[0])); // the owner's order
-  return its.map(([go, l, , d]) => tab(go, STP_TABN[l] || l, d, modIs(go), stpBadge(go))).join('');
+  const h = its.map(([go, l, , d]) => tab(go, STP_TABN[l] || l, d, modIs(go), stpBadge(go)));
+  // Adjust: the owner's 7 tabs – Asset depreciation greyed when the project has none
+  if (m.k === 'adj' && !its.some(([go]) => go === 'dep'))
+    h.splice(
+      Math.max(
+        0,
+        its.findIndex(([go]) => go === 'cdx' || go === 'adjl')
+      ),
+      0,
+      '<button class="dtab" disabled title="No asset depreciation in this project – nothing to decide" role="tab" aria-selected="false">Asset depreciation<b>–</b></button>'
+    );
+  return h.join('');
 }
 const STP_ADJO = ['adjo', 'uns:c', 'uns:o', 'own', 'dep', 'cdx', 'adjl'];
 // the second level: Code's 4 ways · the pages of a Reports group
@@ -611,7 +622,6 @@ function stpTitle() {
   const m = modNow(),
     its = modItems(m),
     it = its.find(([go]) => modIs(go));
-  if (m.k === 'split' || m.k === 'xport') return [m.n, (it && it[3]) || ''];
   if (m.k === 'cod') {
     if (stpLook()) return ['Code · ' + (STP_TABN[it[1]] || it[1]), it[3] || ''];
     const w = stpWay(),
@@ -671,7 +681,7 @@ function stpWays() {
     op = m.get('To code').n,
     hd = m.get('By hand').n,
     way = (i, n, cnt, cls, dis, tip) =>
-      `<button class="stab${w === i ? ' on' : ''}" data-stpw="${i}" role="tab" aria-selected="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}"><i class="stpn" style="background:${STP_CBY[i - 1][1]}">${i}</i>${esc(n)}${cnt !== '' ? `<b class="${cls}">${esc(cnt)}</b>` : ''}</button>`,
+      `<button class="stab${w === i ? ' on' : ''}" style="--wc:${STP_CBY[i - 1][1]}" data-stpw="${i}" role="tab" aria-selected="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}"><i class="stpn" style="background:${STP_CBY[i - 1][1]}">${i}</i>${esc(n)}${cnt !== '' ? `<b class="${cls}">${esc(cnt)}</b>` : ''}</button>`,
     tot = [...m.values()].reduce((s, x) => s + Math.max(0, x.a), 0),
     bar = STP_CBY.filter(([n]) => m.get(n).a >= 0.5)
       .map(([n, c]) => {
