@@ -85,9 +85,9 @@ function stepsMods() {
 .stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block;max-width:170px}.stpo>tbody>tr.pt>td:last-child{min-width:150px}
 .stpdet>td:nth-child(2){max-width:0;overflow-x:auto}@media(max-width:1200px){.stpo>thead>tr>th:nth-child(3),.stpo>tbody>tr.pt>td:nth-child(3){display:none}.stpa .stpseg button{white-space:normal}}
 .stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
-.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.stpcs{border:1px solid #CBD5E1;border-radius:16px;background:#fff;padding:3px 10px;font:600 12.5px inherit;cursor:pointer;min-height:28px;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
-.stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;max-width:1100px}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
+.stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
 @media(max-width:1100px){.stpgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
   document.head.appendChild(st);
@@ -525,19 +525,19 @@ function stpCby() {
       if (it.inc === 'No') return;
       const x = m.get(codedBy(it));
       x.n++;
-      x.a += Math.abs(it.td);
+      x.a += it.td; // signed, as the Σ To date of the table
     })
   );
   return m;
 }
 function stpCodHead() {
   const m = stpCby(),
-    tot = [...m.values()].reduce((s, x) => s + x.a, 0),
+    tot = [...m.values()].reduce((s, x) => s + Math.max(0, x.a), 0),
     f = (typeof vs === 'function' && vs().f && vs().f.cby && [...vs().f.cby.set][0]) || '',
     chip = (n, i) => {
       const x = m.get(n),
         c = STP_CBY.find((y) => y[0] === n);
-      return `<button class="stpcs${n === 'To code' ? ' tc' : ''}${f === n ? ' on' : ''}" data-stpcb="${esc(n)}" aria-pressed="${f === n}" title="${esc(c[2])} – click to show only these items"><i style="background:${c[1]}"></i>${i ? `<b>${i}</b> ` : ''}${esc(n)} · ${x.n.toLocaleString('en-US')}</button>`;
+      return `<button class="stpcs${n === 'To code' ? ' tc' : ''}${f === n ? ' on' : ''}" data-stpcb="${esc(n)}" aria-pressed="${f === n}"${x.n ? '' : ' disabled'} title="${esc(c[2])}${x.n ? ' · ' + fmt(x.a) + ' – click to show only these items' : ' – none in this register'}"><i style="background:${c[1]}"></i>${i ? `<b>${i}</b> ` : ''}${esc(n)} · ${x.n.toLocaleString('en-US')}</button>`;
     },
     order = ['Previous report', 'By hand', 'Unique list', 'Mapping rules']
       .map((n, i) => chip(n, i + 1))
@@ -545,11 +545,11 @@ function stpCodHead() {
     bar = STP_CBY.filter(([n]) => m.get(n).a >= 0.5)
       .map(([n, c]) => {
         const x = m.get(n),
-          p = tot ? (100 * x.a) / tot : 0;
-        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'To code' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}% – click to show only these items">${p >= 7 ? `${esc(n)} ${Math.round(p)}%` : ''}</div>`;
+          p = tot ? (100 * Math.max(0, x.a)) / tot : 0;
+        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'To code' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}% – click to show only these items">${p >= 25 ? `${esc(n)} ${Math.round(p)}%` : p >= 5 ? Math.round(p) + '%' : ''}</div>`;
       })
       .join('');
-  return `<div class="stpcod"><div class="stpord">${order}<span class="stpar">›</span>${chip('To code', 0)}${m.get('Earlier, not recorded').n ? chip('Earlier, not recorded', 0) : ''}${f ? `<button class="stpgo" data-stpcb="">Show all ✕</button>` : ''}<span class="help">each step fills only what is still empty · a code you type stays</span></div><div class="stphb" role="group" aria-label="How the cost is coded">${bar}</div></div>`;
+  return `<div class="stpcod"><div class="stpord">${order}<span class="stpar">›</span>${chip('To code', 0)}${m.get('Earlier, not recorded').n ? chip('Earlier, not recorded', 0) : ''}<span class="tip" title="The coding order: each step fills only empty codes; a code you type is kept. Click a step to show only its items – click it again (or Clear filters) for all.">ⓘ</span></div><div class="stphb" aria-hidden="true">${bar}</div></div>`;
 }
 // the Coded by column on the Code tables (a filter ▾ like every column)
 function stpCbyCol(D) {
@@ -618,6 +618,8 @@ document.addEventListener(
       if (on) f.cby = { set: new Set([n]) };
       else delete f.cby;
       render();
+      const b = [...document.querySelectorAll('.stpcs')].find((x) => x.dataset.stpcb === n);
+      if (b) b.focus();
       return;
     }
     const a = e.target.closest('[data-stpa],[data-stpn],[data-stpt],[data-stpm],[data-stpd],[data-stpgo]');
