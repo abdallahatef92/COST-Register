@@ -746,8 +746,11 @@ document.addEventListener(
         ls = leftStats(),
         bs = BK.map((b, i) => i).filter((i) => p && p.b.includes(BK[i].id)),
         bi = bs.sort((a, b) => ((ls.bk[b] && ls.bk[b].n) || 0) - ((ls.bk[a] && ls.bk[a].n) || 0))[0] ?? -1;
-      CURMOD = 'cod';
-      modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
+      // another step opens as a pop-up (owner, UI standard): after this click, so the pop-up sees where you came from
+      setTimeout(() => {
+        CURMOD = 'cod';
+        modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
+      });
       return;
     }
     const cb = e.target.closest('[data-stpcb]');
