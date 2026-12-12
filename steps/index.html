@@ -17395,8 +17395,11 @@ function compute() {
   R.depExc = 0;
   R.depM = new Map();
   const dpk = new Set(ST.depx.pick || []),
-    depOff = (k) => ST.depx.mode === 'all' || (ST.depx.mode === 'pick' && dpk.has(k));
+    depOff = (k) => ST.depx.mode === 'all' || (ST.depx.mode === 'pick' && dpk.has(k)),
+    // one cost element in one month (key 'month|item', owner 12 Dec 2026: "per item, line over line")
+    depOffL = (k, ik) => depOff(k) || (ST.depx.mode === 'pick' && dpk.has(k + '|' + ik));
   R.depOff = depOff;
+  R.depOffL = depOffL;
   const pkK = { o: new Set(ST.uns.pick || []), c: new Set(ST.unsc.pick || []) },
     stK = { o: ST.uns, c: ST.unsc },
     mStart = (k) => {
@@ -17482,7 +17485,7 @@ function compute() {
       e.all += amt[i];
       if (!it.da) it.da = new Map();
       it.da.set(k, (it.da.get(k) || 0) + amt[i]);
-      if (depOff(k)) {
+      if (depOffL(k, it.k)) {
         e.off += amt[i];
         it.exc += amt[i];
         R.inc[i] = 0;
@@ -17542,8 +17545,11 @@ function compute() {
   // client deductions (REV, not 4xxxxxxx): kept with revenue unless counted on Data adjustment › Client deductions – then they
   // are the items of the bucket 'Client deductions' (one per GL), in To date, Expenses and the reports like any coded item
   const cpk = new Set(ST.cdx.pick || []),
-    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k));
+    cdOn = (k) => ST.cdx.mode === 'all' || (ST.cdx.mode === 'pick' && cpk.has(k)),
+    // one GL in one month counted (key 'month|GL', owner 12 Dec 2026: per item, as depreciation)
+    cdOnL = (k, gl) => cdOn(k) || (ST.cdx.mode === 'pick' && cpk.has(k + '|' + gl));
   R.cdOn = cdOn;
+  R.cdOnL = cdOnL;
   R.cdM = new Map(); // month key › { all, on }
   R.cdG = new Map(); // GL › { name, gl, m: Map(month key › amount) }
   let cdOut = 0;
@@ -17569,7 +17575,7 @@ function compute() {
       let g = R.cdG.get(gk);
       if (!g) R.cdG.set(gk, (g = { gl: S[x[4]] || '', name: S[x[5]] || '', m: new Map() }));
       g.m.set(k, (g.m.get(k) || 0) + x[2]);
-      if (!cdOn(k) || BK.length <= CDI) {
+      if (!cdOnL(k, S[x[4]] || '') || BK.length <= CDI) {
         cdOut += x[2];
         continue;
       }
@@ -20145,28 +20151,75 @@ function stpMonths(K) {
   const D = K === 'dep',
     M = D ? R.depM : R.cdM,
     keys = [...M.keys()].sort((a, b) => (a === 'a' ? 1 : b === 'a' ? -1 : +a - +b)),
-    inC = (k) => (D ? !R.depOff(k) : R.cdOn(k)),
+    // the cost elements of a month: [name, GL, amount, in the cost?, item key (depreciation: a tick of its own)]
     els = (k) =>
       D
-        ? BK[DEPI].items.filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005).map((it) => [itemCode(it), '', it.da.get(k)])
-        : [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => [x.name, x.gl, x.m.get(k)]),
+        ? BK[DEPI].items
+            .filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005)
+            .map((it) => [itemCode(it), '', it.da.get(k), !R.depOffL(k, it.k) && it.inc !== 'No', it.k])
+        : [...R.cdG.values()]
+            .filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005)
+            .map((x) => [x.name, x.gl, x.m.get(k), R.cdOnL(k, x.gl), x.gl]),
+    ck = (st, key, tip) =>
+      `<button class="stpck" role="checkbox" aria-checked="${st}" data-stpm="${esc(key)}" title="${esc(tip)}"><i>${st === true ? '✓' : st === 'mixed' ? '–' : ''}</i></button>`,
     rows = [];
   keys.forEach((k) => {
-    const on = inC(k),
-      e = M.get(k),
-      xs = els(k),
+    const xs = els(k),
+      nIn = xs.filter((x) => x[3]).length,
+      st = nIn === xs.length ? true : nIn ? 'mixed' : false,
+      inAmt = xs.reduce((s, x) => s + (x[3] ? x[2] : 0), 0),
       nk = K + '|' + k;
     rows.push(
-      `<tr class="l0"><td><button class="stpck" role="checkbox" aria-checked="${on}" data-stpm="${K}|${esc(k)}" title="${on ? 'In the cost – click to take this month out' : 'Not in the cost – click to count this month'}"><i>${on ? '✓' : ''}</i></button></td><td><button class="stpopn" data-stpn="${esc(nk)}" aria-expanded="${STPA.node.has(nk)}">${esc(depLab(k))} · ${plural(xs.length, 'cost element')}</button></td><td></td><td class="n">${fmt(e.all)}</td><td class="n">${on ? fmt(e.all) : '–'}</td><td>${on ? 'in the cost' : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
+      `<tr class="l0"><td>${ck(st, K + '|' + k, st === true ? 'In the cost – click to take this month out' : 'Click to count the whole month')}</td><td><button class="stpopn" data-stpn="${esc(nk)}" aria-expanded="${STPA.node.has(nk)}">${esc(depLab(k))} · ${plural(xs.length, 'cost element')}</button></td><td></td><td class="n">${fmt(M.get(k).all)}</td><td class="n">${Math.abs(inAmt) >= 0.5 ? fmt(inAmt) : '–'}</td><td>${st === true ? 'in the cost' : st ? `<span style="color:#B45309">${nIn} of ${xs.length} in the cost</span>` : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
     );
     if (STPA.node.has(nk))
-      xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v]) =>
+      xs.sort((a, b) => Math.abs(b[2]) - Math.abs(a[2])).forEach(([n, g, v, on, ik]) =>
         rows.push(
-          `<tr class="l2"><td></td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td></td></tr>`
+          `<tr class="l2"><td>${ck(on, (D ? 'depi|' : 'cdi|') + k + '|' + ik, on ? 'In the cost – click to take it out of ' + depLab(k) : 'Click to count it in ' + depLab(k))}</td><td><bdi>${esc(n)}</bdi></td><td>${esc(g)}</td><td class="n">${fmt(v)}</td><td class="n">${on ? fmt(v) : '–'}</td><td>${on ? '' : `<span style="color:#B42318">${D ? 'taken out' : 'with the revenue'}</span>`}</td></tr>`
         )
       );
   });
   return `<tr class="stpdet k-${D ? 'dp' : 'cd'}"><td></td><td colspan="6"><table class="stpt" style="margin:0"><thead><tr><th style="width:40px">In</th><th>Month › cost element</th><th>${D ? '' : 'GL'}</th><th class="n">Amount</th><th class="n">In the cost</th><th></th></tr></thead><tbody>${rows.join('')}</tbody></table></td></tr>`;
+}
+// one cost element in one month in or out of the cost (depreciation, key 'month|item'); a whole month out stays one key
+function stpDepItem(k, ik) {
+  const its = BK[DEPI].items.filter((it) => it.da && Math.abs(it.da.get(k) || 0) >= 0.005).map((it) => it.k),
+    pick = new Set(ST.depx.mode === 'all' ? [...R.depM.keys()] : ST.depx.pick || []);
+  if (pick.has(k)) {
+    // the whole month was out: it stays out, but this one comes back
+    pick.delete(k);
+    its.filter((x) => x !== ik).forEach((x) => pick.add(k + '|' + x));
+  } else pick.has(k + '|' + ik) ? pick.delete(k + '|' + ik) : pick.add(k + '|' + ik);
+  // every cost element of the month out: one key for the month
+  if (its.length && its.every((x) => pick.has(k + '|' + x))) {
+    its.forEach((x) => pick.delete(k + '|' + x));
+    pick.add(k);
+  }
+  const it = BK[DEPI].items.find((x) => x.k === ik),
+    out = pick.has(k) || pick.has(k + '|' + ik);
+  depSet('pick', pick, (out ? 'Excluded depreciation ' : 'Counted depreciation ') + (it ? itemCode(it) + ' · ' : '') + depLab(k));
+}
+// one GL of the client deductions in one month counted or not (key 'month|GL'); a whole month counted stays one key
+function stpCdItem(k, gl) {
+  const months = [...R.cdM.keys()],
+    gls = [...R.cdG.values()].filter((x) => Math.abs(x.m.get(k) || 0) >= 0.005).map((x) => x.gl),
+    on = new Set(ST.cdx.mode === 'all' ? months : ST.cdx.mode === 'pick' ? ST.cdx.pick || [] : []);
+  if (on.has(k)) {
+    // the whole month was counted: it stays counted, but this GL goes back to the revenue
+    on.delete(k);
+    gls.filter((x) => x !== gl).forEach((x) => on.add(k + '|' + x));
+  } else on.has(k + '|' + gl) ? on.delete(k + '|' + gl) : on.add(k + '|' + gl);
+  if (gls.length && gls.every((x) => on.has(k + '|' + x))) {
+    gls.forEach((x) => on.delete(k + '|' + x));
+    on.add(k);
+  }
+  const full = months.every((m) => on.has(m)),
+    inNow = on.has(k) || on.has(k + '|' + gl);
+  cdSet(
+    on.size ? (full ? 'all' : 'pick') : 'none',
+    full ? [] : on,
+    (inNow ? 'Counted client deductions ' : 'Excluded client deductions ') + gl + ' · ' + depLab(k)
+  );
 }
 // a decision button on the Adjust list
 function stpDecide(a) {
@@ -20243,7 +20296,14 @@ document.addEventListener(
         R.unsT = unsTree(V);
         R.unsVis = new Map(); // no filter here: a tick takes every line of the row
         unsTick(d.stpt.slice(2));
-      } else if (d.stpm) d.stpm.startsWith('dep|') ? depToggle(d.stpm.slice(4)) : cdToggle(d.stpm.slice(3));
+      } else if (d.stpm)
+        d.stpm.startsWith('cdi|')
+          ? stpCdItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
+          : d.stpm.startsWith('depi|')
+            ? stpDepItem(d.stpm.split('|')[1], d.stpm.split('|').slice(2).join('|'))
+            : d.stpm.startsWith('dep|')
+              ? depToggle(d.stpm.slice(4))
+              : cdToggle(d.stpm.slice(3));
       else if (d.stpd) stpDecide(d.stpd);
       else if (d.stpgo) return modGo(d.stpgo);
       if (ST.tab === 'adjo') renderStepPage();
@@ -24195,7 +24255,7 @@ function adjRows(every) {
       continue;
     }
     if (!R.inc[i]) {
-      const dep = b === DEPI && R.depOff(L.m[i] >= 0 ? String(L.m[i]) : 'a');
+      const dep = b === DEPI && R.depOffL(L.m[i] >= 0 ? String(L.m[i]) : 'a', BK[b].items[L.it[i]].k);
       push(
         dep ? ADJK.dep : ADJK.exc,
         -R.amt[i],
@@ -24210,7 +24270,7 @@ function adjRows(every) {
     if (adjKind(i) === ADJK.own) push(ADJK.own, R.amt[i], true, `qty ${fq(L.qty[i])} × your rate ${fmt2(ST.own[it.k])}`);
   }
   REV.forEach((x, k) => {
-    if (!x[3] && !R.cdOn(x[1] >= 0 ? String(x[1]) : 'a'))
+    if (!x[3] && !R.cdOnL(x[1] >= 0 ? String(x[1]) : 'a', S[x[4]] || ''))
       out.push({
         rv: k,
         g: ADJK.cd,
@@ -27525,6 +27585,8 @@ function depToggle(k) {
   const keys = [...R.depM.keys()],
     off = new Set(keys.filter((x) => R.depOff(x)));
   off.has(k) ? off.delete(k) : off.add(k);
+  // a cost element taken out of one month stays out, unless its whole month is switched now
+  (ST.depx.pick || []).filter((x) => x.includes('|') && x.split('|')[0] !== k && !off.has(x.split('|')[0])).forEach((x) => off.add(x));
   depSet(off.size ? 'pick' : 'none', off, (off.has(k) ? 'Excluded depreciation ' : 'Counted depreciation ') + depLab(k));
 }
 function depDef() {
@@ -27533,7 +27595,7 @@ function depDef() {
     b = BK[DEPI];
   const rows = b.items.filter((it) => it.da).map((it) => ({ it, g: '' })),
     tot = (it) => [...it.da.values()].reduce((s, v) => s + v, 0),
-    cnt = (it) => (it.inc === 'No' ? 0 : keys.reduce((s, k) => s + (off(k) ? 0 : it.da.get(k) || 0), 0));
+    cnt = (it) => (it.inc === 'No' ? 0 : keys.reduce((s, k) => s + (R.depOffL(k, it.k) ? 0 : it.da.get(k) || 0), 0));
   const cols = [
     {
       k: 'code',
@@ -27556,7 +27618,7 @@ function depDef() {
     cols.push(
       numC('m' + k, depLab(k), 104, (r) => r.it.da.get(k) || 0, {
         th: off(k) ? 'doff' : '',
-        cls: (r) => (off(k) || r.it.inc === 'No' ? 'dout' : ''),
+        cls: (r) => (R.depOffL(k, r.it.k) || r.it.inc === 'No' ? 'dout' : ''),
       })
     )
   );
@@ -27596,8 +27658,11 @@ function cdToggle(k) {
   const keys = [...R.cdM.keys()],
     on = new Set(keys.filter((x) => R.cdOn(x)));
   on.has(k) ? on.delete(k) : on.add(k);
+  const full = on.size === keys.length;
+  // a GL counted in one month stays counted, unless its whole month is switched now
+  (ST.cdx.pick || []).filter((x) => x.includes('|') && x.split('|')[0] !== k && !on.has(x.split('|')[0])).forEach((x) => on.add(x));
   cdSet(
-    on.size ? (on.size === keys.length ? 'all' : 'pick') : 'none',
+    on.size ? (full ? 'all' : 'pick') : 'none',
     on,
     (on.has(k) ? 'Counted client deductions ' : 'Excluded client deductions ') + depLab(k)
   );
@@ -27607,7 +27672,7 @@ function cdDef() {
     on = (k) => R.cdOn(k);
   const rows = [...R.cdG.values()].map((x) => ({ x, g: '' })),
     tot = (x) => [...x.m.values()].reduce((s, v) => s + v, 0),
-    cnt = (x) => keys.reduce((s, k) => s + (on(k) ? x.m.get(k) || 0 : 0), 0);
+    cnt = (x) => keys.reduce((s, k) => s + (R.cdOnL(k, x.gl) ? x.m.get(k) || 0 : 0), 0);
   const cols = [
     {
       k: 'name',
@@ -27623,7 +27688,7 @@ function cdDef() {
     cols.push(
       numC('m' + k, depLab(k), 104, (r) => r.x.m.get(k) || 0, {
         th: on(k) ? '' : 'doff',
-        cls: () => (on(k) ? '' : 'dout'),
+        cls: (r) => (R.cdOnL(k, r.x.gl) ? '' : 'dout'),
       })
     )
   );
