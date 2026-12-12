@@ -3,6 +3,8 @@ const { META, S, L, REV, SUB } = DATA,
   BK = DATA.BK.slice(), // a copy: the 'Client deductions' bucket is added here while counted, never to the data file (5.37)
   N = L.b.length,
   subOf = (k, po) => (SUB && SUB[k][po]) || ''; // the PO's title / supplier / type of works from ZSCPRG01 – '' without it (5.32)
+const ITNEW = new Set(BK.flatMap((b) => b.items.filter((it) => it.nw).map((it) => b.id + '|' + it.k))),
+  HASPREV = ITNEW.size > 0 || ((META.dlog && META.dlog.files) || []).some((f) => f.src === 'prev');
 const PER = ['Opening', ...META.months, 'Pending'],
   NP = PER.length,
   NM = META.months.length;

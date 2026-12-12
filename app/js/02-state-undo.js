@@ -2,6 +2,7 @@
 const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built),
   OVR = Object.assign({}, L.ovr);
 const ST = {
+  cby: {}, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
   own: {},
   ownSet: {},
   ownGl: [],
@@ -64,6 +65,7 @@ function getC(c) {
   if (c.t === 'bx' || c.t === 'bd') return budGet(c);
   if (c.t === 'own') return ST.own[c.k];
   if (c.t === 'ownset') return ST.ownSet[c.k];
+  if (c.t === 'cby') return ST.cby[c.k];
   if (c.t === 'owngl') return JSON.stringify(ST.ownGl);
   if (c.t === 'indgl') return JSON.stringify(ST.indgl || null);
   if (c.t === 'wbsc') return JSON.stringify(ST.wbsc || {});
@@ -79,6 +81,11 @@ function getC(c) {
 }
 function setC(c, v) {
   if (c.t === 'bx' || c.t === 'bd') return budSet(c, v);
+  if (c.t === 'cby') {
+    if (v === undefined) delete ST.cby[c.k];
+    else ST.cby[c.k] = v;
+    return;
+  }
   if (c.t === 'ownset') {
     if (v === undefined) delete ST.ownSet[c.k];
     else ST.ownSet[c.k] = v;
@@ -194,6 +201,16 @@ function pinSync() {
 const pinIt = (it) => PIN.it.has(it.bi + ':' + it.ii);
 function change(list, label) {
   list = list.map(canonCh);
+  // a code typed, pasted or picked in the table: remember the item was coded by hand, and when (Undo takes it back with the code)
+  if (HANDCH && !AS.boot) {
+    const d = new Date().toISOString().slice(0, 10),
+      ks = new Set(
+        list
+          .filter((c) => c.t === 'item' && ['pkg', 'mnl', 'ce'].includes(c.f) && c.v)
+          .map((c) => BK[c.bi].id + '|' + BK[c.bi].items[c.ii].k)
+      );
+    ks.forEach((k) => list.push({ t: 'cby', k, v: d }));
+  }
   const newPk = AS.boot
     ? ''
     : (list.find((c) => c.f === 'pkg' && c.v && !isIndPkg(c.v) && !pkgLabel(c.v) && !(R.pkgs || []).includes(c.v)) || {}).v;
@@ -212,6 +229,20 @@ function change(list, label) {
   if (!AS.boot) asAsk(); // waits until you stop typing (5.39)
   after(label + ' · ' + rec.length + ' change' + (rec.length > 1 ? 's' : ''));
 }
+// HANDCH: true while an event in the code table (or its code list) is being handled – its changes are "by hand"
+let HANDCH = false;
+['keydown', 'change', 'paste', 'click', 'mousedown'].forEach((t) =>
+  document.addEventListener(
+    t,
+    (e) => {
+      const el = e.target && e.target.closest ? e.target : null;
+      if (!el || !((['cod', 'lines'].includes(ST.tab) && el.closest('#tb')) || el.closest('#pkl'))) return;
+      HANDCH = true;
+      setTimeout(() => (HANDCH = false), 0);
+    },
+    true
+  )
+);
 function doUndo() {
   const u = undo.pop();
   if (!u) return;
@@ -271,6 +302,7 @@ function snapshot() {
     indOff: ST.indOff,
     own: ST.own,
     ownSet: ST.ownSet,
+    cby: ST.cby,
     ownGl: ST.ownGl,
     indgl: ST.indgl || null, // your indirect list (Mapping rules › 2)
     bud: ST.bud || null, // Budget: the cost report read, the progress and the typed figures

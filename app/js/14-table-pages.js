@@ -275,6 +275,11 @@ function codAllDef() {
   };
 }
 function pageDef() {
+  const D = pageDef0();
+  if (SUI && ST.tab === 'cod' && D && D.cols) stpCbyCol(D); // the steps preview: the Coded by column
+  return D;
+}
+function pageDef0() {
   if (ST.tab !== 'lines' && ST.tab !== 'xpm' && ST.tab !== 'cod' && ST.bk < 0) ST.bk = Math.max(0, MATI);
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
