@@ -21,6 +21,33 @@ if (SUI) {
 .mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
 body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}
 .stdneg{color:#b42318!important}
+.phd .r1{flex-wrap:wrap;row-gap:4px}
+.phd .r1>span:not(.kp){display:none}
+.phd .r1 .kp{margin:0 0 0 6px;gap:0;flex-wrap:wrap}
+.phd .r1 .kp>div{display:flex;gap:5px;align-items:baseline;padding:0 10px;border-left:1px solid #E5E7EB}
+.phd .r1 .kp div span{display:inline;font-size:12px}
+.phd .r1 .kp b{font-size:15px}
+#stpw{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:14px}
+#stpw>.stabs:first-child{flex:none;margin-right:0}
+#stpw>.stphb{flex:1;min-width:220px;margin:0 18px 6px 0}
+#stpw>.stabs.l3{flex-basis:100%}
+#tools .sgrp{margin:0 6px;white-space:nowrap}
+#tools .sgrp select{max-width:160px}
+#codmiss:not(.stdshow){display:none!important}
+.stdchip{border:0;border-radius:12px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;background:#FEE2E2;color:#B42318}
+.stdchip.ok{background:#DCFCE7;color:#166534}
+#tools .stdxi{min-width:32px;padding:4px 8px}
+#stpfb{display:none}
+body.stpfocus #phrow,body.stpfocus #dtabs,body.stpfocus #stpw{display:none!important}
+body.stpfocus #stpfb{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 18px;background:#14254A;color:#fff;font-size:13px}
+#stpfb select{border:0;border-radius:4px;padding:2px 6px;font-weight:700;font-size:13px}
+#stpfb .way{background:#16A34A;color:#fff}
+#stpfb .fg{color:#CBD5E1;white-space:nowrap}#stpfb .fg b{color:#fff}
+#stpfb button{background:none;color:#fff;border:1px solid #fff;border-radius:4px;padding:2px 10px;cursor:pointer}
+#bFocus{white-space:nowrap}
+#tools #cnt .tie{display:none}
+#tools #q{width:170px}
+#tools .ts{display:none}
 #bClr.clr:not(.on){display:none!important}
 .stdxb{display:flex;justify-content:flex-end;margin:4px 0}
 .stdxb button,#tools button[data-stdx]{font-size:12px}
@@ -138,7 +165,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
         [...r.children].map((td) => {
           const v = cellTxt(td),
             n = v.replace(/^−/, '-').replace(/,/g, '');
-          return /^-?\d+(\.\d+)?$/.test(n) ? +n : v;
+          return /^-?\d+(\.\d+)?$/.test(n) ? +n : fix(v); // the screen's names in the file too
         })
       )
     );
@@ -153,7 +180,10 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       `${META.project}_${name.replace(/[^\w.-]+/g, '_')}_${stamp()}.xlsx`
     );
   }
-  const hasX = (box) => [...box.querySelectorAll('button')].some((b) => /Export this table/.test(b.textContent) && vis(b));
+  const hasX = (box) =>
+    [...box.querySelectorAll('button')].some(
+      (b) => /Export this table/.test(b.textContent + (b.getAttribute('aria-label') || '')) && vis(b)
+    );
   const XB = '<button data-stdx title="This table as shown on screen, as an Excel file">⇩ Export this table</button>';
   // ▾ filter on a table that has none: tick the values to keep; Σ / total rows always stay
   const STDF = {};
@@ -180,6 +210,106 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     const h = stdHead(tbl);
     return [...tbl.querySelectorAll('tbody tr')].filter((r) => r !== h);
   };
+  // ---- compact page head on every step (owner 12 Dec 2026, option A): one title line, one toolbar row
+  function stdCompact() {
+    const r1 = document.querySelector('#phd .r1'),
+      kp = document.querySelector('#phd > .kp');
+    if (r1 && kp) r1.appendChild(kp);
+    const tl = $('tools');
+    // the Group picker of a bucket: into the table's toolbar
+    const g = document.querySelector('#phd .sgrp, #mcs .sgrp, #tabs .sgrp');
+    if (g && tl && vis(tl)) {
+      const q = $('q');
+      q ? q.before(g) : tl.appendChild(g);
+    }
+    if (tl) {
+      // Export this table as an icon in the main toolbar
+      tl.querySelectorAll('[data-stdx], #bXpX').forEach((b) => {
+        if (b.classList.contains('stdxi')) return;
+        b.classList.add('stdxi');
+        b.textContent = '⇩';
+        b.title = 'Export this table – ' + (b.title || 'as an Excel file');
+        b.setAttribute('aria-label', 'Export this table');
+      });
+      // the "still to code" banner: a chip; a click shows the full banner
+      const cm = $('codmiss');
+      let ch = tl.querySelector('.stdchip');
+      if (cm && !cm.hidden && cm.textContent.trim()) {
+        if (!ch) {
+          ch = document.createElement('button');
+          ch.className = 'stdchip';
+          const c = $('cnt');
+          c ? c.before(ch) : tl.appendChild(ch);
+        }
+        const b = cm.querySelector('b'),
+          t = cm.textContent.replace(/\s+/g, ' ').trim(),
+          ok = cm.classList.contains('ok');
+        ch.classList.toggle('ok', ok);
+        const v =
+          (ok ? '✓ ' : '⚠ ') +
+          (b ? b.textContent.trim() : t.slice(0, 40)).replace(/ items? still to code/, ' to code') +
+          (cm.classList.contains('stdshow') ? ' ▴' : ' ▾');
+        if (ch.textContent !== v) ch.textContent = v;
+        ch.title = t;
+      } else if (ch) ch.remove();
+    }
+    stdFocusBar();
+  }
+  // ---- Focus (owner, option B): on Code everything above the table folds into one line
+  function stdFocusBar() {
+    const onCod = SUI && ST.tab !== 'more' && modNow().k === 'cod';
+    let fb = $('bFocus');
+    if (onCod && !fb && $('cmdbar')) {
+      fb = document.createElement('button');
+      fb.id = 'bFocus';
+      fb.title = 'Fold everything above the table into one line – more rows to code (Esc to come back)';
+      fb.textContent = '⤢ Focus';
+      $('bUndo').before(fb);
+    } else if (!onCod && fb) fb.remove();
+    if (!onCod) document.body.classList.remove('stpfocus');
+    let bar = $('stpfb');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'stpfb';
+      ($('stpw') || $('dtabs')).after(bar);
+    }
+    if (!document.body.classList.contains('stpfocus')) return;
+    const bks = [...document.querySelectorAll('#dtabs [data-mgo]:not(.lk)')],
+      ways = [...document.querySelectorAll('#stpw [data-stpw]')],
+      txt = (e) =>
+        [...e.childNodes]
+          .map((n) => n.textContent.trim())
+          .filter(Boolean)
+          .join(' '),
+      figs = [...document.querySelectorAll('#phd .kp > div')]
+        .map((d) => `<span class="fg">${esc(txt(d.querySelector('span')))} <b>${esc(txt(d.querySelector('b')))}</b></span>`)
+        .join('');
+    const html =
+      `<b>Code</b>›<select data-fbk aria-label="Bucket">${bks.map((b, i) => `<option value="${i}" ${b.classList.contains('on') ? 'selected' : ''}>${esc(txt(b))}</option>`).join('')}</select>›` +
+      `<select data-fwy class="way" aria-label="Way to code">${ways.map((b, i) => `<option value="${i}" ${b.classList.contains('on') ? 'selected' : ''} ${b.disabled ? 'disabled' : ''}>${esc(txt(b))}</option>`).join('')}</select>` +
+      figs +
+      `<span style="flex:1"></span><button data-fu title="Undo (Ctrl+Z)">↶</button><button data-fr title="Redo (Ctrl+Y)">↷</button><button data-fx title="Show the tabs and figures again (Esc)">⤡ Exit focus</button>`;
+    if (bar.dataset.h !== html) {
+      bar.dataset.h = html;
+      bar.innerHTML = html;
+    }
+  }
+  document.addEventListener('change', (e) => {
+    const t = e.target;
+    if (t.matches('#stpfb [data-fbk]')) [...document.querySelectorAll('#dtabs [data-mgo]:not(.lk)')][+t.value].click();
+    else if (t.matches('#stpfb [data-fwy]')) [...document.querySelectorAll('#stpw [data-stpw]')][+t.value].click();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (
+      e.key === 'Escape' &&
+      document.body.classList.contains('stpfocus') &&
+      !document.body.classList.contains('peek') &&
+      !e.target.closest('input,select,textarea')
+    ) {
+      document.body.classList.remove('stpfocus');
+      stdCompact();
+    }
+  });
   function stdTables() {
     const pg = $('pages');
     if (!pg) return;
@@ -263,6 +393,22 @@ th .stdfv.on{color:#2f5597;font-weight:800}
         return;
       }
       if (!e.target.closest('.stdfm')) document.querySelectorAll('.stdfm').forEach((m) => m.remove());
+      const ch = e.target.closest('.stdchip');
+      if (ch) {
+        e.stopPropagation();
+        $('codmiss').classList.toggle('stdshow');
+        stdCompact();
+        return;
+      }
+      const fo = e.target.closest('#bFocus, #stpfb [data-fx]');
+      if (fo) {
+        e.stopPropagation();
+        document.body.classList.toggle('stpfocus');
+        stdCompact();
+        return;
+      }
+      if (e.target.closest('#stpfb [data-fu]')) return $('bUndo').click();
+      if (e.target.closest('#stpfb [data-fr]')) return $('bRedo').click();
       const x = e.target.closest('[data-stdx]');
       if (x) {
         e.stopPropagation();
@@ -288,6 +434,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       stdWalk(document.body);
       stdCells(document.body);
       stdTables();
+      stdCompact();
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
   });

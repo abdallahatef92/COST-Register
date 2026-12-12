@@ -411,7 +411,7 @@ function modTidy() {
   }
 }
 document.addEventListener('change', (e) => {
-  const g = e.target.closest('#phd [data-grpsel]');
+  const g = e.target.closest('#phd [data-grpsel], #tools [data-grpsel]');
   if (!g) return;
   ST.grpSel[ST.bk] = g.value;
   if (g.value.startsWith('L3:')) vs().fold.clear(); // one level-3 group: open, its items in view
