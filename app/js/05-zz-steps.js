@@ -289,7 +289,10 @@ function stpUnsRows(V) {
     if (!STPA.node.has(V + '|' + m.key)) return;
     m.kids.forEach((g) => {
       rows.push(
-        `<tr class="l1"><td>${ck(g)}</td><td>${opn(g, '<bdi>' + esc(V === 'c' ? g.label : bkName(g.label)) + '</bdi> · ' + plural(V === 'c' ? g.nCert : g.nOrd, V === 'c' ? 'invoice' : 'order'))}</td><td></td><td></td><td class="n">${fmt(g.tot)}</td><td class="n">${g.on ? fmt(g.on) : '–'}</td><td></td></tr>`
+        `<tr class="l1"><td>${ck(g)}</td><td>${opn(g, '<bdi>' + esc(V === 'c' ? g.label : bkName(g.label)) + '</bdi> · ' + plural(V === 'c' ? g.nCert : g.nOrd, V === 'c' ? 'invoice' : 'order'))}</td><td></td><td>${(() => {
+          const na = V === 'c' ? g.kids.filter((x) => x.cat.st && x.cat.st.has('Not approved')).length : 0;
+          return na ? `<span style="color:#B45309">${na} not approved – tick it yourself</span>` : '';
+        })()}</td><td class="n">${fmt(g.tot)}</td><td class="n">${g.on ? fmt(g.on) : '–'}</td><td></td></tr>`
       );
       if (!STPA.node.has(V + '|' + g.key)) return;
       g.kids.forEach((x) => {
@@ -365,9 +368,9 @@ function stpAdj() {
       `<tr class="pt"><td aria-hidden="true" class="out">−</td><td><b>Client deductions</b><div class="help">in CJI3, kept with the revenue unless you count them</div></td><td>Split › own row</td><td class="n">${fmt(R.cdAll || 0)}</td><td class="n ${R.cdIn ? 'add' : ''}">${R.cdIn ? fmt(R.cdIn) : '0'}</td><td>${seg(
         [
           ['Count as cost', 'cd:in', ST.cdx.mode === 'all'],
-          ['Keep out', 'cd:out', ST.cdx.mode === 'none'],
+          ['Leave with the revenue', 'cd:out', ST.cdx.mode === 'none'],
         ]
-      )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'kept out' : 'counted')}<br>${full('cdx')}</td></tr>`
+      )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'left with the revenue' : 'counted as cost')}<br>${full('cdx')}</td></tr>`
     );
   rows.push(
     `<tr class="pt"><td aria-hidden="true">±</td><td><b>Your own lines</b><div class="help">anything else – typed by hand, with a reason</div></td><td>–</td><td class="n">–</td><td class="n">${R.excl ? '−' + fmt(R.excl) : '0'}</td><td><button class="stpgo" data-stpgo="adjl">Adjustment lines ›</button></td><td class="help">optional</td></tr>`
