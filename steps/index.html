@@ -12687,6 +12687,8 @@ const { META, S, L, REV, SUB } = DATA,
   BK = DATA.BK.slice(), // a copy: the 'Client deductions' bucket is added here while counted, never to the data file (5.37)
   N = L.b.length,
   subOf = (k, po) => (SUB && SUB[k][po]) || ''; // the PO's title / supplier / type of works from ZSCPRG01 – '' without it (5.32)
+const ITNEW = new Set(BK.flatMap((b) => b.items.filter((it) => it.nw).map((it) => b.id + '|' + it.k))),
+  HASPREV = ITNEW.size > 0 || ((META.dlog && META.dlog.files) || []).some((f) => f.src === 'prev');
 const PER = ['Opening', ...META.months, 'Pending'],
   NP = PER.length,
   NM = META.months.length;
@@ -16695,6 +16697,7 @@ const RL0 = {
 const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built),
   OVR = Object.assign({}, L.ovr);
 const ST = {
+  cby: {}, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
   own: {},
   ownSet: {},
   ownGl: [],
@@ -16757,6 +16760,7 @@ function getC(c) {
   if (c.t === 'bx' || c.t === 'bd') return budGet(c);
   if (c.t === 'own') return ST.own[c.k];
   if (c.t === 'ownset') return ST.ownSet[c.k];
+  if (c.t === 'cby') return ST.cby[c.k];
   if (c.t === 'owngl') return JSON.stringify(ST.ownGl);
   if (c.t === 'indgl') return JSON.stringify(ST.indgl || null);
   if (c.t === 'wbsc') return JSON.stringify(ST.wbsc || {});
@@ -16772,6 +16776,11 @@ function getC(c) {
 }
 function setC(c, v) {
   if (c.t === 'bx' || c.t === 'bd') return budSet(c, v);
+  if (c.t === 'cby') {
+    if (v === undefined) delete ST.cby[c.k];
+    else ST.cby[c.k] = v;
+    return;
+  }
   if (c.t === 'ownset') {
     if (v === undefined) delete ST.ownSet[c.k];
     else ST.ownSet[c.k] = v;
@@ -16887,6 +16896,16 @@ function pinSync() {
 const pinIt = (it) => PIN.it.has(it.bi + ':' + it.ii);
 function change(list, label) {
   list = list.map(canonCh);
+  // a code typed, pasted or picked in the table: remember the item was coded by hand, and when (Undo takes it back with the code)
+  if (HANDCH && !AS.boot) {
+    const d = new Date().toISOString().slice(0, 10),
+      ks = new Set(
+        list
+          .filter((c) => c.t === 'item' && ['pkg', 'mnl', 'ce'].includes(c.f) && c.v)
+          .map((c) => BK[c.bi].id + '|' + BK[c.bi].items[c.ii].k)
+      );
+    ks.forEach((k) => list.push({ t: 'cby', k, v: d }));
+  }
   const newPk = AS.boot
     ? ''
     : (list.find((c) => c.f === 'pkg' && c.v && !isIndPkg(c.v) && !pkgLabel(c.v) && !(R.pkgs || []).includes(c.v)) || {}).v;
@@ -16905,6 +16924,20 @@ function change(list, label) {
   if (!AS.boot) asAsk(); // waits until you stop typing (5.39)
   after(label + ' · ' + rec.length + ' change' + (rec.length > 1 ? 's' : ''));
 }
+// HANDCH: true while an event in the code table (or its code list) is being handled – its changes are "by hand"
+let HANDCH = false;
+['keydown', 'change', 'paste', 'click', 'mousedown'].forEach((t) =>
+  document.addEventListener(
+    t,
+    (e) => {
+      const el = e.target && e.target.closest ? e.target : null;
+      if (!el || !((['cod', 'lines'].includes(ST.tab) && el.closest('#tb')) || el.closest('#pkl'))) return;
+      HANDCH = true;
+      setTimeout(() => (HANDCH = false), 0);
+    },
+    true
+  )
+);
 function doUndo() {
   const u = undo.pop();
   if (!u) return;
@@ -16964,6 +16997,7 @@ function snapshot() {
     indOff: ST.indOff,
     own: ST.own,
     ownSet: ST.ownSet,
+    cby: ST.cby,
     ownGl: ST.ownGl,
     indgl: ST.indgl || null, // your indirect list (Mapping rules › 2)
     bud: ST.bud || null, // Budget: the cost report read, the progress and the typed figures
@@ -17201,6 +17235,7 @@ function applySnap(s, replaceLines) {
   if (s.indOff !== undefined) ST.indOff = !!s.indOff;
   if (s.own && typeof s.own === 'object') ST.own = { ...s.own };
   if (s.ownSet && typeof s.ownSet === 'object') ST.ownSet = { ...s.ownSet };
+  if (s.cby && typeof s.cby === 'object') ST.cby = { ...s.cby };
   if (Array.isArray(s.ownGl)) ST.ownGl = s.ownGl.map(String);
   if (s.indgl && typeof s.indgl === 'object') ST.indgl = { ...s.indgl };
   if (s.bud && Array.isArray(s.bud.res)) ST.bud = s.bud;
@@ -18151,7 +18186,7 @@ function renderProg() {
                 : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
+    `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${SUI && ST.tab === 'cod' ? stpCodHead() : fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
@@ -19713,7 +19748,7 @@ document.addEventListener('click', (e) => {
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);
     CURMOD = m.k;
-    modGo(LASTM[m.k] || (m.k === 'cod' ? 'sec:cod' : m.k === 'data' ? (SUI ? 'files' : 'sec:chk') : modItems(m)[0][0])); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
+    modGo(LASTM[m.k] || (m.k === 'cod' ? (SUI ? 'bk:-1' : 'sec:cod') : m.k === 'data' ? (SUI ? 'files' : 'sec:chk') : modItems(m)[0][0])); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
     return;
   }
   const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo]');
@@ -19838,6 +19873,10 @@ function stepsMods() {
 .stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block;max-width:170px}.stpo>tbody>tr.pt>td:last-child{min-width:150px}
 .stpdet>td:nth-child(2){max-width:0;overflow-x:auto}@media(max-width:1200px){.stpo>thead>tr>th:nth-child(3),.stpo>tbody>tr.pt>td:nth-child(3){display:none}.stpa .stpseg button{white-space:normal}}
 .stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
+.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
+.stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
 @media(max-width:1100px){.stpgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}`;
   document.head.appendChild(st);
 }
@@ -20245,6 +20284,79 @@ function stpDecide(a) {
   } else if (k === 'cd')
     cdSet(v === 'in' ? 'all' : 'none', [], v === 'in' ? 'Client deductions: all counted' : 'Client deductions: all excluded');
 }
+// ---- Code (R3, owner 12 Dec 2026): the coding order – 1 previous report › 2 by hand › 3 unique list › 4 mapping rules – and how
+// every item got its codes. "By hand" is recorded from now on (ST.cby); older codes show where they most likely came from.
+const STP_CBY = [
+  ['Previous report', '#4F46E5', 'the codes came with last month’s report'],
+  ['By hand', '#DB2777', 'typed, pasted or picked in the table – recorded with the date'],
+  ['Unique list', '#16A34A', 'your coding rules (Rules › Unique list) – one code per material / service'],
+  ['Mapping rules', '#0284C7', 'the GL list or the WBS rules'],
+  ['Earlier, not recorded', '#94A3B8', 'coded before “by hand” was recorded'],
+  ['To code', '#F59E0B', 'a code is still missing'],
+];
+function codedBy(it) {
+  if (statusOf(it) !== 'Coded') return 'To code';
+  const k = BK[it.bi].id + '|' + it.k;
+  if (ST.cby[k]) return 'By hand';
+  if (HASPREV && !ITNEW.has(k)) return 'Previous report';
+  const rk = ruleKeyOf(it),
+    r = rk && ST.crules[rk];
+  if (r && Object.entries(r).every(([f, v]) => it[f] === v)) return 'Unique list';
+  if ((it.n > 0 && it.nw === it.n) || (it.pkg && isIndPkg(it.pkg))) return 'Mapping rules';
+  return 'Earlier, not recorded';
+}
+// counts and To date per way, as the step badge counts (items with Include No are left out)
+function stpCby() {
+  const m = new Map(STP_CBY.map(([n]) => [n, { n: 0, a: 0 }]));
+  BK.forEach((b) =>
+    b.items.forEach((it) => {
+      if (it.inc === 'No') return;
+      const x = m.get(codedBy(it));
+      x.n++;
+      x.a += it.td; // signed, as the Σ To date of the table
+    })
+  );
+  return m;
+}
+function stpCodHead() {
+  const m = stpCby(),
+    tot = [...m.values()].reduce((s, x) => s + Math.max(0, x.a), 0),
+    f = (typeof vs === 'function' && vs().f && vs().f.cby && [...vs().f.cby.set][0]) || '',
+    chip = (n, i) => {
+      const x = m.get(n),
+        c = STP_CBY.find((y) => y[0] === n);
+      return `<button class="stpcs${n === 'To code' ? ' tc' : ''}${f === n ? ' on' : ''}" data-stpcb="${esc(n)}" aria-pressed="${f === n}"${x.n ? '' : ' disabled'} title="${esc(c[2])}${x.n ? ' · ' + fmt(x.a) + ' – click to show only these items' : ' – none in this register'}"><i style="background:${c[1]}"></i>${i ? `<b>${i}</b> ` : ''}${esc(n)} · ${x.n.toLocaleString('en-US')}</button>`;
+    },
+    order = ['Previous report', 'By hand', 'Unique list', 'Mapping rules']
+      .map((n, i) => chip(n, i + 1))
+      .join('<span class="stpar">›</span>'),
+    bar = STP_CBY.filter(([n]) => m.get(n).a >= 0.5)
+      .map(([n, c]) => {
+        const x = m.get(n),
+          p = tot ? (100 * Math.max(0, x.a)) / tot : 0;
+        return `<div data-stpcb="${esc(n)}" style="flex:${Math.max(p, 0.6)};background:${c}${n === 'To code' ? ';color:#3b2a00' : ''}" title="${esc(n)} · ${fmt(x.a)} · ${p.toFixed(1)}% – click to show only these items">${p >= 25 ? `${esc(n)} ${Math.round(p)}%` : p >= 5 ? Math.round(p) + '%' : ''}</div>`;
+      })
+      .join('');
+  return `<div class="stpcod"><div class="stpord">${order}<span class="stpar">›</span>${chip('To code', 0)}${m.get('Earlier, not recorded').n ? chip('Earlier, not recorded', 0) : ''}<span class="tip" title="The coding order: each step fills only empty codes; a code you type is kept. Click a step to show only its items – click it again (or Clear filters) for all.">ⓘ</span></div><div class="stphb" aria-hidden="true">${bar}</div></div>`;
+}
+// the Coded by column on the Code tables (a filter ▾ like every column)
+function stpCbyCol(D) {
+  if (D.cols.some((c) => c.k === 'cby')) return;
+  const col = (n) => (STP_CBY.find((y) => y[0] === n) || [n, '#94A3B8'])[1];
+  const at = D.cols.findIndex((c) => c.k === 'ce');
+  D.cols.splice(at >= 0 ? at + 1 : D.cols.length, 0, {
+    k: 'cby',
+    l: 'Coded by',
+    w: 150,
+    v: (r) => (r.it ? codedBy(r.it) : ''),
+    h: (r) => {
+      if (!r.it) return '<td></td>';
+      const n = codedBy(r.it),
+        d = n === 'By hand' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
+      return `<td><span class="stpcbt" style="--c:${col(n)}">${esc(n)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
+    },
+  });
+}
 function renderStepPage() {
   // keep the keyboard focus on the same control after the page is drawn again
   const a = document.activeElement,
@@ -20282,6 +20394,20 @@ document.addEventListener(
         bi = bs.sort((a, b) => ((ls.bk[b] && ls.bk[b].n) || 0) - ((ls.bk[a] && ls.bk[a].n) || 0))[0] ?? -1;
       CURMOD = 'cod';
       modGo(bi >= 0 ? 'bk:' + bi : 'sec:cod');
+      return;
+    }
+    const cb = e.target.closest('[data-stpcb]');
+    if (cb) {
+      e.stopPropagation();
+      const n = cb.dataset.stpcb,
+        on = !!n && !(vs().f.cby && vs().f.cby.set.has(n));
+      if (ST.next && on && n !== 'To code') ST.next = false; // a coded way: show all, not only To code (the view changes first)
+      const f = vs().f;
+      if (on) f.cby = { set: new Set([n]) };
+      else delete f.cby;
+      render();
+      const b = [...document.querySelectorAll('.stpcs')].find((x) => x.dataset.stpcb === n);
+      if (b) b.focus();
       return;
     }
     const a = e.target.closest('[data-stpa],[data-stpn],[data-stpt],[data-stpm],[data-stpd],[data-stpgo]');
@@ -25596,6 +25722,11 @@ function codAllDef() {
   };
 }
 function pageDef() {
+  const D = pageDef0();
+  if (SUI && ST.tab === 'cod' && D && D.cols) stpCbyCol(D); // the steps preview: the Coded by column
+  return D;
+}
+function pageDef0() {
   if (ST.tab !== 'lines' && ST.tab !== 'xpm' && ST.tab !== 'cod' && ST.bk < 0) ST.bk = Math.max(0, MATI);
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
