@@ -36,5 +36,6 @@ The owner decided this on 12 Dec 2026, after the first consistency audit (55 scr
 | Cut date | Cut date | CUT, Cut off Date, cut month |
 | Currency | LE | EGP |
 
-## Still open
-- The look of the choices under the sheet tabs. Today there are way cards, pills and a switch. The owner has not chosen yet.
+- **Second level = a row of small tabs** under the sheet tabs, the same on every step: Code's 4 ways (with their number and count) and its rule pages, Reports' pages inside each group.
+- **Adjust**: tabs Decisions · Pending invoices · Orders not settled · Owner material · Asset depreciation · Client deductions · Adjustment lines, each with a badge showing what is still to decide.
+- **Reports**: 6 group tabs (Overview · Analysis · PO register · Client invoices · Budget · Forecast). Each group's pages are small tabs under it.
