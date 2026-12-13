@@ -25,18 +25,33 @@ function stepsMods() {
   by.data.g[0][1].unshift(['files', 'Files', '◎', 'CJI3 is the main file – 4 detail files explain parts of it']);
   by.adj.n = 'Adjust';
   by.cod.n = 'Code';
-  by.cod.g.push(...by.map.g.map(([g, its]) => [g === 'Mapping rules' ? 'Rules' : g, its]));
+  // Split decides the bucket of every CJI3 line (the mapping rules); Code keeps the codes (owner, 13 Dec 2026)
+  by.cod.g.push(...by.map.g.filter(([g]) => g !== 'Mapping rules'));
   by.act.n = 'Reports';
   by.act.g.push(...by.inv.g, ['Budget', by.bud.g.flatMap(([, its]) => its)], ['Forecast', by.fc.g.flatMap(([, its]) => its)]);
   // Reports: 6 group tabs, the pages as small tabs (owner, UI standard)
   by.act.g = by.act.g.map(([g, its]) => [g === 'Reports' ? 'PO register' : g === 'Billing' ? 'Client invoices' : g, its]);
-  const split = { k: 'split', n: 'Split', g: [['Split', [['split', 'CJI3 in 5 parts', '▥', 'CJI3 in 5 parts · revenue apart']]]] },
+  const split = {
+      k: 'split',
+      n: 'Split',
+      g: [
+        [
+          'Split',
+          [
+            ['split', '5 parts', '▥', 'CJI3 in 5 parts · revenue apart'],
+            ['uml', 'Unmapped lines', '!', 'CJI3 lines no rule puts in a bucket'],
+          ],
+        ],
+        ['Rules', (by.map.g.find(([g]) => g === 'Mapping rules') || [, []])[1]],
+      ],
+    },
     xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
-  Object.assign(PGNAME, { files: 'Files', split: 'Split', xport: 'Export', adjo: 'Adjust' });
+  Object.assign(PGNAME, { files: 'Files', split: 'Split', uml: 'Unmapped lines', xport: 'Export', adjo: 'Adjust' });
   Object.assign(PGLINE, {
     files: 'CJI3 is the main file · 4 detail files explain parts of it',
     split: 'CJI3 in 5 parts · revenue is set apart (not cost)',
+    uml: 'every CJI3 line needs a bucket – the rules decide it: Document types › WBS › Special › GL list',
     xport: 'the register as one Excel file – every sheet, as today',
     adjo: 'one list – open a row to see its lines and tick what to add',
   });
@@ -87,7 +102,10 @@ function stepsMods() {
 .stpa .stpt .stpfb{text-align:left}.stpa .stpt td:nth-child(2){min-width:240px}.stpa .stpgo,.stpseg button,.stpdet td:nth-child(5),.stpdet td:nth-child(6){white-space:nowrap}.stpa .stpst{display:inline-block;max-width:170px}.stpo>tbody>tr.pt>td:last-child{min-width:150px}
 .stpdet>td:nth-child(2){max-width:0;overflow-x:auto}@media(max-width:1200px){.stpo>thead>tr>th:nth-child(3),.stpo>tbody>tr.pt>td:nth-child(3){display:none}.stpa .stpseg button{white-space:normal}}
 .stplate{font-size:12px}.stplate.u1{color:#B45309}.stplate.u3{color:#B42318;font-weight:700}
-.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}
+.dtsep{align-self:center;color:#6b7280;font-size:12px;font-weight:700;margin:0 2px 0 14px}
+.stpok,.stpbad,.stpwait{border-radius:8px;padding:12px 16px;margin:0 0 12px;font-size:14px}.stpok{background:#DCFCE7;color:#166534}.stpbad{background:#FEE2E2;color:#B42318}.stpwait{background:#FEF3C7;color:#92400E}
+.stpord{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
 .stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
 .stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
@@ -133,7 +151,56 @@ function stpParts() {
   return { P, out, cd, cj: P.reduce((s, p) => s + p.cj, 0) + out.cj + cd.cj, td: P.reduce((s, p) => s + p.td, 0) + out.td + cd.td };
 }
 // Split's badge: ✓ when every CJI3 line is in a part, else the lines outside
+// Split › Unmapped lines (owner, 13 Dec 2026): CJI3 lines no rule puts in a bucket, by GL – set the bucket on the GL list
+const stpUmlBadge = () => {
+  const um = mapUnmapped();
+  return um ? `<b class="bad" title="${um} line${um === 1 ? '' : 's'} without a bucket">${um}</b>` : '<b class="ok">✓</b>';
+};
+function stpUml() {
+  const ui = BK.findIndex((b) => b.id === 'Unclassified'),
+    g = new Map();
+  if (ui >= 0)
+    for (let i = 0; i < N; i++) {
+      if (L.b[i] !== ui) continue;
+      const k = S[L.ce[i]],
+        e = g.get(k) || g.set(k, { n: S[L.cen[i]], c: 0, a: 0 }).get(k);
+      e.c++;
+      e.a += L.amt[i];
+    }
+  const wt = typeof mapStale === 'function' ? mapStale() : 0,
+    rows = [...g].sort((x, y) => Math.abs(y[1].a) - Math.abs(x[1].a)),
+    tc = rows.reduce((t, [, e]) => t + e.c, 0),
+    ta = rows.reduce((t, [, e]) => t + e.a, 0);
+  const how = `<div class="stpord"><b>How a line gets its bucket</b> – the first rule that fits wins:
+    ${[
+      ['rules:d', '1 Document types'],
+      ['rules:w', '2 WBS rules'],
+      ['rules:s', '3 Special rules'],
+      ['rules:g', '4 GL list'],
+    ]
+      .map(([go, l]) => `<a class="lk" data-mgo="${go}">${l} ›</a>`)
+      .join(' ')}
+    <span class="help">· a GL with no bucket on the GL list leaves its lines here</span></div>`;
+  const wait = wt
+    ? `<div class="stpwait">⏳ <b>${wt.toLocaleString('en-US')} line${wt === 1 ? '' : 's'} wait for your rule changes</b> – they move at the next rebuild <a class="lk" data-mgo="rules:g">Rebuild on the GL list ›</a></div>`
+    : '';
+  if (!rows.length)
+    return `<div class="stp">${wait}<div class="stpok">✓ <b>Every CJI3 line has a bucket</b> – ${N.toLocaleString('en-US')} lines, 0 unmapped</div>${how}</div>`;
+  return `<div class="stp">${wait}<div class="stpbad">⚠ <b>${tc.toLocaleString('en-US')} CJI3 line${tc === 1 ? '' : 's'} without a bucket</b> · ${fmt(ta)} – give their GL a bucket on the GL list</div>${how}
+  <table class="stpt"><thead><tr><th>GL</th><th>GL name</th><th>CJI3 lines</th><th>Amount</th><th></th></tr></thead><tbody>${rows
+    .map(
+      ([k, e]) =>
+        `<tr><td>${esc(k)}</td><td>${esc(e.n || '')}</td><td>${e.c.toLocaleString('en-US')}</td><td>${fmt(e.a)}</td><td><a class="lk" data-mgo="rules:g">Set its bucket ›</a></td></tr>`
+    )
+    .join(
+      ''
+    )}<tr class="tot"><td>Σ Total</td><td></td><td>${tc.toLocaleString('en-US')}</td><td>${fmt(ta)}</td><td></td></tr></tbody></table></div>`;
+}
 function splitBadge() {
+  const um = mapUnmapped(),
+    wt = typeof mapStale === 'function' ? mapStale() : 0;
+  if (um) return [String(um), 'bad', um + ' CJI3 line' + (um === 1 ? '' : 's') + ' without a bucket – Split › Unmapped lines'];
+  if (wt) return [String(wt), 'w', wt + ' line' + (wt === 1 ? '' : 's') + ' wait for your rule changes – Rebuild on a rule page'];
   const o = stpParts().out;
   return Math.abs(o.cj) >= 0.5 || o.ln
     ? [String(o.ln), 'bad', o.ln + ' CJI3 line' + (o.ln === 1 ? '' : 's') + ' not in a part']
@@ -590,7 +657,12 @@ function stpTabs(m) {
   }
   const its = modItems(m);
   if (m.k === 'adj') its.sort((a, b) => STP_ADJO.indexOf(a[0]) - STP_ADJO.indexOf(b[0])); // the owner's order
-  const h = its.map(([go, l, , d]) => tab(go, STP_TABN[l] || l, d, modIs(go), stpBadge(go)));
+  const h = its.map(
+    ([go, l, , d]) =>
+      (m.k === 'split' && go === 'rules:g'
+        ? '<span class="dtsep" title="The mapping rules – they put every CJI3 line in a bucket">Rules ›</span>'
+        : '') + tab(go, STP_TABN[l] || l, d, modIs(go), go === 'uml' ? stpUmlBadge() : stpBadge(go))
+  );
   // Adjust: the owner's 7 tabs – Asset depreciation greyed when the project has none
   if (m.k === 'adj' && !its.some(([go]) => go === 'dep'))
     h.splice(
@@ -702,7 +774,7 @@ function stpWays() {
             )
             .join('')}</div>`
         : '';
-  return `<div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'By hand – lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}${way(4, 'Mapping rules', '', '', false, 'The GL list, the WBS rules and the Indirect presets – they code what nothing above has coded')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
+  return `<div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'By hand – lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
 }
 // the Coded by column on the Code tables (a filter ▾ like every column)
 function stpCbyCol(D) {
@@ -730,7 +802,16 @@ function renderStepPage() {
         ? ['stpa', 'stpn', 'stpt', 'stpm', 'stpd', 'stpf', 'stpgo'].find((k) => a.dataset && a.dataset[k] !== undefined)
         : '',
     fv = fk ? a.dataset[fk] : '';
-  $('last').innerHTML = ST.tab === 'split' ? stpSplit() : ST.tab === 'xport' ? stpExport() : ST.tab === 'adjo' ? stpAdj() : stpFiles();
+  $('last').innerHTML =
+    ST.tab === 'split'
+      ? stpSplit()
+      : ST.tab === 'uml'
+        ? stpUml()
+        : ST.tab === 'xport'
+          ? stpExport()
+          : ST.tab === 'adjo'
+            ? stpAdj()
+            : stpFiles();
   if (fk) {
     const b = [...$('last').querySelectorAll('[data-' + fk + ']')].find((x) => x.dataset[fk] === fv);
     if (b) b.focus();

@@ -395,7 +395,7 @@ document.addEventListener('click', (e) => {
     ); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
     return;
   }
-  const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo], #stpw [data-mgo]');
+  const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo], #stpw [data-mgo], #last .stp [data-mgo]');
   if (it) {
     CURMOD = modNow().k;
     modGo(it.dataset.mgo);

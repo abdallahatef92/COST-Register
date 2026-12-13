@@ -379,7 +379,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       const body = stdBody(tbl);
       if (body.length < 5) return;
       // Export this table, when the page has none for it
-      const box = tbl.parentElement.closest('[id]') || pg;
+      const box = tbl.closest('#pages > *') || pg; // the whole page: one Export this table per table
       if (!tbl.dataset.stdxd && !hasX(box)) {
         tbl.dataset.stdxd = 1;
         tbl.insertAdjacentHTML('beforebegin', '<div class="stdxb">' + XB + '</div>');

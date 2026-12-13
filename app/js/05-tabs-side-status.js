@@ -30,7 +30,7 @@ const SECS = [
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
-if (SUI) SECS.push(['split', 'Split', ['split']], ['xport', 'Export', ['xport']]); // the steps preview: two pages of their own
+if (SUI) SECS.push(['split', 'Split', ['split', 'uml']], ['xport', 'Export', ['xport']]); // the steps preview: two pages of their own
 const STEPS = ['chk', 'adj', 'cod', 'bud', 'fc'], // in the order of the top bar (owner, 5.39)
   REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon', 'res'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
@@ -345,7 +345,7 @@ function renderProg() {
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   const stt = SUI && ST.tab !== 'more' ? stpTitle() : null; // steps preview: step · tab (· page) – UI standard
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? kp('To date', fmt(R.toDate)) + kp('Coded', leftStats().pc + '%') + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
+    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? (modNow().k === 'split' ? kp('CJI3 lines', N.toLocaleString('en-US')) + (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g')) : kp('To date', fmt(R.toDate)) + kp('Coded', leftStats().pc + '%')) + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
@@ -1305,7 +1305,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'xport', 'adjo'].includes(ST.tab)) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1320,6 +1320,7 @@ function render() {
               'dcov',
               'files',
               'split',
+              'uml',
               'xport',
               'adjo',
               'more',
@@ -1356,7 +1357,7 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'split', 'xport', 'adjo'].includes(ST.tab))
+  else if (['files', 'split', 'uml', 'xport', 'adjo'].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
