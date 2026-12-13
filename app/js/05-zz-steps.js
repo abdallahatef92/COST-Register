@@ -23,6 +23,12 @@ function stepsMods() {
   const by = Object.fromEntries(MODS.map((m) => [m.k, m]));
   by.data.n = 'Files';
   by.data.g[0][1].unshift(['files', 'Files', '◎', 'CJI3 is the main file – 4 detail files explain parts of it']);
+  by.data.g[0][1].push([
+    'cmp',
+    'My Excel vs tool',
+    '⇄',
+    'your own Excel of the month beside the tool – the gap per bucket, PKG, cost element',
+  ]);
   by.adj.n = 'Adjust';
   by.cod.n = 'Code';
   // Split decides the bucket of every CJI3 line (the mapping rules); Code keeps the codes (owner, 13 Dec 2026)
@@ -47,12 +53,20 @@ function stepsMods() {
     },
     xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
-  Object.assign(PGNAME, { files: 'Files', split: 'Split', uml: 'Unmapped lines', xport: 'Export', adjo: 'Adjust' });
+  Object.assign(PGNAME, {
+    files: 'Files',
+    split: 'Split',
+    uml: 'Unmapped lines',
+    cmp: 'My Excel vs tool',
+    xport: 'Export',
+    adjo: 'Adjust',
+  });
   Object.assign(PGLINE, {
     files: 'CJI3 is the main file · 4 detail files explain parts of it',
     split: 'CJI3 in 5 parts · revenue is set apart (not cost)',
     uml: 'every CJI3 line needs a bucket – the rules decide it: Document types › WBS › Special › GL list',
     xport: 'the register as one Excel file – every sheet, as today',
+    cmp: 'your own Excel of the month beside the tool – every gap, with the rows behind it',
     adjo: 'one list – open a row to see its lines and tick what to add',
   });
   // a preview: say so next to the name (the start page too)
@@ -671,7 +685,7 @@ function stpTabs(m) {
     ([go, l, , d]) =>
       (m.k === 'split' && go === 'rules:g'
         ? '<span class="dtsep" title="The mapping rules – they put every CJI3 line in a bucket">Rules ›</span>'
-        : '') + tab(go, STP_TABN[l] || l, d, modIs(go), go === 'uml' ? stpUmlBadge() : stpBadge(go))
+        : '') + tab(go, STP_TABN[l] || l, d, modIs(go), go === 'uml' ? stpUmlBadge() : go === 'cmp' ? stpCmpBadge() : stpBadge(go))
   );
   // Adjust: the owner's 7 tabs – Asset depreciation greyed when the project has none
   if (m.k === 'adj' && !its.some(([go]) => go === 'dep'))
@@ -822,11 +836,13 @@ function renderStepPage() {
       ? stpSplit()
       : ST.tab === 'uml'
         ? stpUml()
-        : ST.tab === 'xport'
-          ? stpExport()
-          : ST.tab === 'adjo'
-            ? stpAdj()
-            : stpFiles();
+        : ST.tab === 'cmp'
+          ? stpCmp()
+          : ST.tab === 'xport'
+            ? stpExport()
+            : ST.tab === 'adjo'
+              ? stpAdj()
+              : stpFiles();
   if (fk) {
     const b = [...$('last').querySelectorAll('[data-' + fk + ']')].find((x) => x.dataset[fk] === fv);
     if (b) b.focus();

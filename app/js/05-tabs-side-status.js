@@ -1,7 +1,7 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', SUI ? 'Files' : 'Data', [...(SUI ? ['files'] : []), 'last', 'dguide', 'dcov', 'chk', 'log', 'dlog']],
+  ['chk', SUI ? 'Files' : 'Data', [...(SUI ? ['files'] : []), 'last', 'dguide', 'dcov', 'chk', 'log', 'dlog', ...(SUI ? ['cmp'] : [])]],
   ['cod', SUI ? 'Code' : 'Coding', ['cod', 'lines']],
   [
     'adj',
@@ -1306,7 +1306,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo'].includes(ST.tab)) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo', 'cmp'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1322,6 +1322,7 @@ function render() {
               'files',
               'split',
               'uml',
+              'cmp',
               'xport',
               'adjo',
               'more',
@@ -1358,7 +1359,7 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'split', 'uml', 'xport', 'adjo'].includes(ST.tab))
+  else if (['files', 'split', 'uml', 'xport', 'adjo', 'cmp'].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
