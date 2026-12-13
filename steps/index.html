@@ -18109,7 +18109,7 @@ function renderProg() {
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
   // the page header: title, what it is for, the key figures of a step
-  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b></div>`,
+  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${SUI && v === '-' ? '0' : v}</b></div>`, // steps: a zero reads 0, not a dash
     ok = Math.abs(R.diff) < 0.01,
     diff = kp('Difference to CJI3', ok ? '0.00 ✓' : fmt2(R.diff), ok ? 'g' : 'r');
   let fig = '';
@@ -18143,7 +18143,8 @@ function renderProg() {
       open = T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
-      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
+      kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
+      (SUI ? kp('Not added', fmt(R.unsExc || 0)) : '') + // pending you chose not to add – never in CJI3, so not in the bridge
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
       diff;
   } else if (sec === 'bud') {
@@ -19905,7 +19906,7 @@ function stepsMods() {
 .stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}
 .dtsep{align-self:center;color:#6b7280;font-size:12px;font-weight:700;margin:0 2px 0 14px}
 .stpok,.stpbad,.stpwait{border-radius:8px;padding:12px 16px;margin:0 0 12px;font-size:14px}.stpok{background:#DCFCE7;color:#166534}.stpbad{background:#FEE2E2;color:#B42318}.stpwait{background:#FEF3C7;color:#92400E}
-.stpord{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpxc{margin:12px 0 14px;padding:10px 14px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;font-size:13px}.stpxc ul{margin:6px 0 0;padding:0;list-style:none}.stpxc li{padding:3px 0}.stpord{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
 .stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
 .stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
@@ -20144,7 +20145,17 @@ function stpSplit() {
   return h;
 }
 function stpExport() {
-  return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p><button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
+  return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p>${stpXCheck()}<button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
+}
+// before the file goes out: what is still open in steps 2–4 (the file is fine to send, but say so – new user, wf6)
+function stpXCheck() {
+  const um = mapUnmapped(),
+    ad = stepTasks('adj').filter((x) => !x.ok && !x.info).length,
+    ls = leftStats(),
+    row = (ok, t, go, l) =>
+      `<li class="${ok ? 'stpok' : 'stpwait'}">${ok ? '✓' : '⚠'} ${t}${ok ? '' : ` <a class="lk" data-mgo="${go}">${l} ›</a>`}</li>`;
+  const open = (um ? 1 : 0) + (ad ? 1 : 0) + (ls.n ? 1 : 0);
+  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `2 Split: ${plural(um, 'CJI3 line')} without a bucket` : '2 Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `3 Adjust: ${plural(ad, 'decision')} to make` : '3 Adjust: every decision made', 'adjo', 'Decisions')}${row(!ls.n, ls.n ? `4 Code: ${ls.n.toLocaleString('en-US')} items to code · ${fmt(ls.l)} – they go out as “To code”` : '4 Code: every item coded', 'sec:cod', 'Code')}</ul></div>`;
 }
 // ---- Adjust (R2): one list of decisions (owner, 12 Dec 2026). Each row: what waits, what is in the cost, your decision, its status.
 // The pending invoices / orders open month › type of works (bucket) › invoice (order) with a tick on each – the Tool's own ticks
@@ -20204,7 +20215,7 @@ function stpAdj() {
       ticked = U.T.roots.reduce((s, m) => s + m.kids.reduce((t, g) => t + g.kids.filter((x) => x.st !== 'n').length, 0), 0);
     rows.push(
       `<tr class="pt k-${V === 'c' ? 'ci' : 'un'}"><td aria-hidden="true" class="add">+</td><td><button class="stpfb" data-stpa="${V}" aria-expanded="${op}">${esc(nm)}</button><div class="help">${esc(sub)} · ${plural(
-        U.T.roots.reduce((s, m) => s + (V === 'c' ? m.nCert : m.nOrd), 0),
+        new Set(U.T.roots.flatMap((m) => [...(m.docs || [])])).size,
         V === 'c' ? 'invoice' : 'order'
       )} · ▸ open it to tick one by one</div></td><td>${esc(part)}</td><td class="n">${fmt(all)}</td><td class="n ${inK ? 'add' : ''}">${inK ? fmt(inK) : '0'}</td><td>${seg(
         [
@@ -20216,7 +20227,7 @@ function stpAdj() {
               ? 'every approved invoice up to the cut date'
               : 'every month before the cut month – ZINTC1 settles the cut month itself',
           ],
-          ['Leave out this month', V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
+          ["Don't add this month", V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
         ]
       )}</td><td>${dec ? st(true, inK ? 'decided · ' + plural(ticked, V === 'c' ? 'invoice' : 'order') + ' ticked' : 'decided · not added') : st(false, 'to decide')}<br>${full('uns:' + V)}</td></tr>`
     );
@@ -20584,13 +20595,18 @@ function stpCbyCol(D) {
   D.cols.splice(at >= 0 ? at + 1 : D.cols.length, 0, {
     k: 'cby',
     l: 'Coded by',
-    w: 150,
+    w: 185,
     v: (r) => (r.it ? (r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it)) : ''), // a line you coded yourself: By hand
     h: (r) => {
       if (!r.it) return '<td></td>';
       const n = r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it),
         d = n === 'Unique list' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
-      return `<td><span class="stpcbt" style="--c:${col(n)}">${esc(n)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
+      // half coded (a PKG typed, no cost element yet): say what is still missing, not only "To code"
+      const FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
+        miss = n === 'To code' ? codeF(r.it.bi).filter((f) => !r.it[f]) : [],
+        half = miss.length && miss.length < codeF(r.it.bi).length;
+      const t = half ? 'To code · needs ' + miss.map((f) => FN[f]).join(' + ') : n;
+      return `<td><span class="stpcbt" style="--c:${col(n)}" ${half ? 'title="The item counts as coded once every code is in"' : ''}>${esc(t)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
     },
   });
 }
@@ -21929,7 +21945,7 @@ function renderFlow() {
       .map((l, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`)
       .join('');
   const when = all ? 'to the cut date' : one ? 'of ' + PER[F0] : 'from ' + PER[F0] + ' to ' + PER[F1];
-  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(D.tot)}</b> · point at a band to follow it · click a name to open it</span><span class="sp"></span>
+  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(SUI && D.neg < -0.5 ? D.tot + D.neg : D.tot)}</b>${SUI && D.neg < -0.5 ? ` <span title="A band cannot be negative: the credits are listed under the chart">(bands ${fmt(D.tot)} less credits ${fmt(-D.neg)})</span>` : ''} · point at a band to follow it · click a name to open it</span><span class="sp"></span>
     <span class="seg" title="The period shown">${[
       ['td', 'To date'],
       ['yr', 'This year'],
@@ -22343,7 +22359,7 @@ function renderSummary() {
           [
             '€',
             '#1F6F8B',
-            `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
+            SUI ? `Not added yet: ${fM(R.unsExc)} pending` : `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
             `orders not settled ${fM(R.unsExcK.o)} · pending invoices ${fM(R.unsExcK.c)}`,
             'uns',
             'Adjust',
@@ -27542,8 +27558,10 @@ function unsTree(V) {
     n.on = n.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
     const y = n.idx.filter((i) => R.inc[i]).length;
     n.st = y === 0 ? 'n' : y === n.idx.length ? 'y' : 'p';
-    n.nOrd = V === 'o' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
-    n.nCert = V === 'c' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
+    // one invoice (order) under two types of works is still one: count distinct numbers, not the rows under each group
+    n.docs = n.lv === 2 ? new Set([n.ik || n.key]) : new Set(n.kids.flatMap((c) => [...(c.docs || [])]));
+    n.nOrd = V === 'o' ? n.docs.size : 0;
+    n.nCert = V === 'c' ? n.docs.size : 0;
     n.sq = [n.label, n.desc || '', n.po || '', n.lv ? [...(n.cat.g || [])].join(' ') : ''].join(' ').toLowerCase();
   };
   roots.forEach(fin);
@@ -38481,7 +38499,7 @@ if (SUI) {
   st.textContent = `#mainrow table th,#peek table th{background:#F3F5F8!important;color:#374151!important;border-color:#D9DEE7!important}
 .mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
 body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}
-.stdneg{color:#b42318!important}
+#phd .kp > .stdkh{display:none!important}.stdneg{color:#b42318!important}
 .phd .r1{flex-wrap:wrap;row-gap:4px}
 .phd .r1>span:not(.kp){display:none}
 .phd .r1 .kp{margin:0 0 0 6px;gap:0;flex-wrap:wrap}
@@ -38597,15 +38615,37 @@ th .stdfv.on{color:#2f5597;font-weight:800}
   // ---- one table standard on every table (audit 2): dates · negatives · ▾ filter · Export this table
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const vis = (e) => !!(e && e.offsetParent);
+  // the text of a cell as a person reads it: the pieces apart (not glued), no ▾ ⓘ or +/− fold marks
+  const leafTxt = (el) => {
+    const a = [],
+      w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) {
+      if (n.parentElement.closest('.tg, svg, option, script, style')) continue;
+      const t = n.nodeValue.trim();
+      if (t) a.push(t);
+    }
+    return a.join(' ').replace(/[▾ⓘ]/g, '').replace(/\s+/g, ' ').trim();
+  };
   const cellTxt = (td) => {
-    const i = td.querySelector('input,select');
-    if (i && i.type === 'checkbox') return i.checked ? '✓' : '';
-    return (i ? i.value : td.textContent).replace(/[▾ⓘ]/g, '').trim();
+    const i = td.querySelector('input:not([type=checkbox]),select');
+    if (i) return i.tagName === 'SELECT' ? (i.selectedOptions[0] ? i.selectedOptions[0].textContent.trim() : i.value) : i.value;
+    const t = leafTxt(td);
+    if (t) return t;
+    const c = td.querySelector('input[type=checkbox]');
+    return c && c.checked ? '✓' : '';
   };
   function stdCells(root) {
     // one text in the cell (maybe inside a <b> or <span>): a date or a negative number
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode()); ) {
+      // inside any text (cards, notes, date ranges): ISO dates read as 3 May 2026, a minus is a real minus sign
+      const pe = n.parentElement;
+      if (pe && !SKIP.has(pe.tagName) && /\d/.test(n.nodeValue)) {
+        const f = n.nodeValue
+          .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (x, y, m, d) => (+m >= 1 && +m <= 12 ? +d + ' ' + MN[+m - 1] + ' ' + y : x))
+          .replace(/(^|[\s(:·=+])-(\d)/g, '$1−$2');
+        if (f !== n.nodeValue) n.nodeValue = f;
+      }
       const v = n.nodeValue.trim();
       if (!v || !/^[-−\d]/.test(v)) continue;
       const td = n.parentElement && n.parentElement.closest('td');
@@ -38622,7 +38662,6 @@ th .stdfv.on{color:#2f5597;font-weight:800}
   async function stdExport(tbl) {
     const main = tbl.id === 'tbl';
     const hr = stdHead(tbl);
-    const head = hr ? [...hr.children].map(cellTxt) : [];
     let trs;
     if (main && R.disp) {
       const t = document.createElement('tbody');
@@ -38633,19 +38672,91 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     const name = (stpTitle()[0] || 'Table').replace(/[\\/?*[\]:]/g, ' ');
     const wb = new ExcelJS.Workbook(),
       ws = wb.addWorksheet(name.slice(0, 31));
-    if (head.length) ws.addRow(head).font = { bold: true };
-    trs.forEach((r) =>
-      ws.addRow(
-        [...r.children].map((td) => {
-          const v = cellTxt(td),
-            n = v.replace(/^−/, '-').replace(/,/g, '');
-          return /^-?\d+(\.\d+)?$/.test(n) ? +n : fix(v); // the screen's names in the file too
-        })
-      )
+    // a cell as Excel wants it: real numbers (1.2M, 45%, (300), −12 too), codes with a leading 0 stay text
+    const num = (v) => {
+      const s = v
+        .replace(/^−/, '-')
+        .replace(/,/g, '')
+        .replace(/^\((.+)\)$/, '-$1')
+        .trim();
+      const m = /^(-?\d+(?:\.\d+)?)\s?([KM%])?$/.exec(s);
+      if (!m || /^-?0\d/.test(s) || m[1].replace(/\D/g, '').length > 15) return null;
+      const x = +m[1];
+      return m[2] === '%'
+        ? { v: x / 100, f: '0.0%' }
+        : m[2] === 'M'
+          ? { v: x * 1e6, f: '#,##0.0,,"M"' }
+          : m[2] === 'K'
+            ? { v: x * 1e3, f: '#,##0.0,"K"' }
+            : { v: x, f: Number.isInteger(x) ? '#,##0;[Red]-#,##0' : '#,##0.00;[Red]-#,##0.00' };
+    };
+    const spread = (r) => {
+      const a = [];
+      [...r.children].forEach((td) => {
+        a.push(td);
+        for (let k = 1; k < (td.colSpan || 1); k++) a.push(null);
+      });
+      return a;
+    };
+    const head = hr ? spread(hr).map((td) => (td ? cellTxt(td) : '')) : [];
+    const nc = head.length;
+    if (nc) ws.addRow(head).font = { bold: true };
+    const sums = head.map(() => 0),
+      kinds = head.map(() => new Set());
+    let hasTot = false;
+    trs.forEach((r) => {
+      const cells = spread(r),
+        grp = r.classList.contains('grp') || (nc && r.children.length < nc && cells.length === nc),
+        row = ws.addRow([]);
+      const first = cells.map((td) => (td ? cellTxt(td) : '')).find((x) => x) || '';
+      const tot = /^Σ|^Total\b|^TOTAL\b/.test(first);
+      if (tot) hasTot = true;
+      cells.forEach((td, j) => {
+        if (!td) return;
+        const v = cellTxt(td),
+          x = num(v),
+          c = row.getCell(j + 1);
+        if (x) {
+          c.value = x.v;
+          c.numFmt = x.f;
+          if (!grp && !tot) {
+            sums[j] += x.v;
+            kinds[j].add(x.f);
+          }
+        } else {
+          c.value = fix(v); // the screen's names in the file too
+          if (v && !/^[–—-]$/.test(v) && !grp && !tot) kinds[j].add('t');
+        }
+      });
+      if (grp || tot) row.font = { bold: true };
+    });
+    // Σ Total under a table that has none: only plain amounts (not %, rates, quantities or row numbers)
+    const SKIPC = /^#|%|rate|qty|quantity|average|avg|latest|share|vs\b|year|trend|range|status/i,
+      AMT =
+        /amount|cost|to date|pending|in the cost|^AC$|budget|forecast|revenue|^[A-Z][a-z]{2}-\d{2}$|opening|left out|added|cji3|difference/i;
+    const sumCols = head.map(
+      (h, j) => AMT.test(h) && !SKIPC.test(h) && kinds[j].size && [...kinds[j]].every((k) => k.startsWith('#,##0')) && j > 0
     );
-    ws.columns.forEach((c) => {
-      c.width = 14;
-      c.numFmt = '#,##0;[Red]-#,##0';
+    // not on Files: its rows are different SAP reports – adding their amounts means nothing
+    if (!hasTot && trs.length > 1 && sumCols.some(Boolean) && modNow().k !== 'data') {
+      const row = ws.addRow([]);
+      const lab = head.findIndex((h, j) => !sumCols[j] && j < sumCols.indexOf(true));
+      row.getCell((lab < 0 ? 0 : lab) + 1).value = 'Σ Total';
+      sumCols.forEach((on, j) => {
+        if (!on) return;
+        const c = row.getCell(j + 1);
+        c.value = Math.round(sums[j] * 100) / 100;
+        c.numFmt = '#,##0;[Red]-#,##0';
+      });
+      row.font = { bold: true };
+      row.border = { top: { style: 'thin' } };
+    }
+    ws.columns.forEach((c, j) => {
+      let w = String(head[j] || '').length;
+      c.eachCell({ includeEmpty: false }, (x) => {
+        if (typeof x.value === 'string') w = Math.max(w, Math.min(x.value.length, 48));
+      });
+      c.width = Math.max(10, Math.min(50, w + 2));
     });
     ws.views = [{ state: 'frozen', ySplit: 1 }];
     const buf = await wb.xlsx.writeBuffer();
@@ -38685,10 +38796,35 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     return [...tbl.querySelectorAll('tbody tr')].filter((r) => r !== h);
   };
   // ---- compact page head on every step (owner 12 Dec 2026, option A): one title line, one toolbar row
+  // the head stays one line: when the figures do not fit, hide the least needed first – a zero that is not a warning,
+  // then Difference to CJI3 (always in the footer), then from the end; at least 2 stay. Hidden ones keep their place.
+  function stdFitKp() {
+    const r1 = document.querySelector('#phd .r1'),
+      kp = r1 && r1.querySelector(':scope > .kp'),
+      h2 = r1 && r1.querySelector('h2');
+    if (!kp || !h2 || !vis(kp)) return;
+    const fs = [...kp.children];
+    fs.forEach((f) => f.classList.remove('stdkh'));
+    const fits = () =>
+      Math.abs(kp.getBoundingClientRect().top - h2.getBoundingClientRect().top) < 12 && kp.scrollWidth <= kp.clientWidth + 1;
+    if (fits()) return;
+    const val = (f) => (f.querySelector('b') || f).textContent.trim();
+    const order = [
+      ...fs.filter((f, i) => i && /^0$|^0\.00$/.test(val(f)) && !f.querySelector('b.w, b.r, b.bad')),
+      ...fs.filter((f) => /Difference to CJI3/.test(f.textContent)),
+      ...fs.slice().reverse(),
+    ];
+    for (const f of order) {
+      if (fits() || fs.filter((x) => !x.classList.contains('stdkh')).length <= 2) break;
+      f.classList.add('stdkh');
+    }
+  }
+  addEventListener('resize', () => SUI && requestAnimationFrame(stdFitKp));
   function stdCompact() {
     const r1 = document.querySelector('#phd .r1'),
       kp = document.querySelector('#phd > .kp');
     if (r1 && kp) r1.appendChild(kp);
+    stdFitKp();
     const tl = $('tools');
     // the Group picker of a bucket: into the table's toolbar
     const g = document.querySelector('#phd .sgrp, #mcs .sgrp, #tabs .sgrp');
@@ -38857,6 +38993,44 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       if (STDF[tbl.dataset.stdk]) stdApply(tbl);
     });
   }
+  // a header word wider than its column (a ▾ added, a short name like Share): widen that column to fit, once per draw
+  function stdFitHeads() {
+    document.querySelectorAll('#pages table').forEach((tbl) => {
+      if (!vis(tbl)) return;
+      const cols = [...tbl.querySelectorAll(':scope > colgroup > col')];
+      if (!cols.length) return;
+      // the header rows (thead, or the first rows made only of th) laid on a grid – rowspan / colspan aware
+      const hrs = tbl.tHead ? [...tbl.tHead.rows] : [];
+      if (!hrs.length)
+        for (const r of tbl.rows) {
+          if (r.children.length && [...r.children].every((c) => c.tagName === 'TH')) hrs.push(r);
+          else break;
+        }
+      const taken = [];
+      let grow = 0;
+      hrs.forEach((r, ri) => {
+        let j = 0;
+        [...r.children].forEach((th) => {
+          while (taken[ri] && taken[ri][j]) j++;
+          const cs = th.colSpan || 1,
+            rs = th.rowSpan || 1;
+          for (let a = 0; a < rs; a++) for (let b = 0; b < cs; b++) (taken[ri + a] = taken[ri + a] || [])[j + b] = 1;
+          const over = th.scrollWidth - th.clientWidth;
+          if (cs === 1 && over > 2 && th.textContent.trim() && cols[j]) {
+            cols[j].style.width = Math.ceil((parseFloat(cols[j].style.width) || th.clientWidth) + over + 8) + 'px';
+            grow += over + 8;
+          }
+          j += cs;
+        });
+      });
+      if (!grow || !tbl.style.width) return;
+      // the table keeps its width: the widest column gives the room
+      const ws = cols.map((c) => parseFloat(c.style.width) || 0),
+        k = ws.indexOf(Math.max(...ws));
+      if (ws[k] - grow > 160) cols[k].style.width = ws[k] - Math.ceil(grow) + 'px';
+      else tbl.style.width = parseFloat(tbl.style.width) + Math.ceil(grow) + 'px';
+    });
+  }
   function stdMenu(v) {
     document.querySelectorAll('.stdfm').forEach((m) => m.remove());
     const tbl = v.closest('table'),
@@ -38949,6 +39123,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       stdWalk(document.body);
       stdCells(document.body);
       stdTables();
+      stdFitHeads();
       stdCompact();
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });
