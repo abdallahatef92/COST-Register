@@ -1807,8 +1807,10 @@ function unsTree(V) {
     n.on = n.idx.reduce((s, i) => s + (R.inc[i] ? R.amt[i] : 0), 0);
     const y = n.idx.filter((i) => R.inc[i]).length;
     n.st = y === 0 ? 'n' : y === n.idx.length ? 'y' : 'p';
-    n.nOrd = V === 'o' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nOrd || 0), 0);
-    n.nCert = V === 'c' && n.lv === 2 ? 1 : n.kids.reduce((s, c) => s + (c.nCert || 0), 0);
+    // one invoice (order) under two types of works is still one: count distinct numbers, not the rows under each group
+    n.docs = n.lv === 2 ? new Set([n.ik || n.key]) : new Set(n.kids.flatMap((c) => [...(c.docs || [])]));
+    n.nOrd = V === 'o' ? n.docs.size : 0;
+    n.nCert = V === 'c' ? n.docs.size : 0;
     n.sq = [n.label, n.desc || '', n.po || '', n.lv ? [...(n.cat.g || [])].join(' ') : ''].join(' ').toLowerCase();
   };
   roots.forEach(fin);

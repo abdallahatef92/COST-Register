@@ -82,7 +82,7 @@ function renderFlow() {
       .map((l, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`)
       .join('');
   const when = all ? 'to the cut date' : one ? 'of ' + PER[F0] : 'from ' + PER[F0] + ' to ' + PER[F1];
-  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(D.tot)}</b> · point at a band to follow it · click a name to open it</span><span class="sp"></span>
+  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(SUI && D.neg < -0.5 ? D.tot + D.neg : D.tot)}</b>${SUI && D.neg < -0.5 ? ` <span title="A band cannot be negative: the credits are listed under the chart">(bands ${fmt(D.tot)} less credits ${fmt(-D.neg)})</span>` : ''} · point at a band to follow it · click a name to open it</span><span class="sp"></span>
     <span class="seg" title="The period shown">${[
       ['td', 'To date'],
       ['yr', 'This year'],

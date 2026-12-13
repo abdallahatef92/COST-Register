@@ -266,7 +266,7 @@ function renderProg() {
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
   $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
   // the page header: title, what it is for, the key figures of a step
-  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b></div>`,
+  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${SUI && v === '-' ? '0' : v}</b></div>`, // steps: a zero reads 0, not a dash
     ok = Math.abs(R.diff) < 0.01,
     diff = kp('Difference to CJI3', ok ? '0.00 ✓' : fmt2(R.diff), ok ? 'g' : 'r');
   let fig = '';
@@ -300,7 +300,8 @@ function renderProg() {
       open = T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
-      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
+      kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
+      (SUI ? kp('Not added', fmt(R.unsExc || 0)) : '') + // pending you chose not to add – never in CJI3, so not in the bridge
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
       diff;
   } else if (sec === 'bud') {

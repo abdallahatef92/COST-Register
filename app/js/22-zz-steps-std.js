@@ -20,7 +20,7 @@ if (SUI) {
   st.textContent = `#mainrow table th,#peek table th{background:#F3F5F8!important;color:#374151!important;border-color:#D9DEE7!important}
 .mrglg tr.gh td{background:#E8ECF3!important;color:#1F2937!important}
 body.peek #dtabs,body.peek #stpw,body.peek #bUndo,body.peek #bRedo,body.peek #cmdNav{display:none!important}
-.stdneg{color:#b42318!important}
+#phd .kp > .stdkh{display:none!important}.stdneg{color:#b42318!important}
 .phd .r1{flex-wrap:wrap;row-gap:4px}
 .phd .r1>span:not(.kp){display:none}
 .phd .r1 .kp{margin:0 0 0 6px;gap:0;flex-wrap:wrap}
@@ -136,15 +136,37 @@ th .stdfv.on{color:#2f5597;font-weight:800}
   // ---- one table standard on every table (audit 2): dates · negatives · ▾ filter · Export this table
   const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const vis = (e) => !!(e && e.offsetParent);
+  // the text of a cell as a person reads it: the pieces apart (not glued), no ▾ ⓘ or +/− fold marks
+  const leafTxt = (el) => {
+    const a = [],
+      w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    for (let n; (n = w.nextNode()); ) {
+      if (n.parentElement.closest('.tg, svg, option, script, style')) continue;
+      const t = n.nodeValue.trim();
+      if (t) a.push(t);
+    }
+    return a.join(' ').replace(/[▾ⓘ]/g, '').replace(/\s+/g, ' ').trim();
+  };
   const cellTxt = (td) => {
-    const i = td.querySelector('input,select');
-    if (i && i.type === 'checkbox') return i.checked ? '✓' : '';
-    return (i ? i.value : td.textContent).replace(/[▾ⓘ]/g, '').trim();
+    const i = td.querySelector('input:not([type=checkbox]),select');
+    if (i) return i.tagName === 'SELECT' ? (i.selectedOptions[0] ? i.selectedOptions[0].textContent.trim() : i.value) : i.value;
+    const t = leafTxt(td);
+    if (t) return t;
+    const c = td.querySelector('input[type=checkbox]');
+    return c && c.checked ? '✓' : '';
   };
   function stdCells(root) {
     // one text in the cell (maybe inside a <b> or <span>): a date or a negative number
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     for (let n; (n = w.nextNode()); ) {
+      // inside any text (cards, notes, date ranges): ISO dates read as 3 May 2026, a minus is a real minus sign
+      const pe = n.parentElement;
+      if (pe && !SKIP.has(pe.tagName) && /\d/.test(n.nodeValue)) {
+        const f = n.nodeValue
+          .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, (x, y, m, d) => (+m >= 1 && +m <= 12 ? +d + ' ' + MN[+m - 1] + ' ' + y : x))
+          .replace(/(^|[\s(:·=+])-(\d)/g, '$1−$2');
+        if (f !== n.nodeValue) n.nodeValue = f;
+      }
       const v = n.nodeValue.trim();
       if (!v || !/^[-−\d]/.test(v)) continue;
       const td = n.parentElement && n.parentElement.closest('td');
@@ -161,7 +183,6 @@ th .stdfv.on{color:#2f5597;font-weight:800}
   async function stdExport(tbl) {
     const main = tbl.id === 'tbl';
     const hr = stdHead(tbl);
-    const head = hr ? [...hr.children].map(cellTxt) : [];
     let trs;
     if (main && R.disp) {
       const t = document.createElement('tbody');
@@ -172,19 +193,91 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     const name = (stpTitle()[0] || 'Table').replace(/[\\/?*[\]:]/g, ' ');
     const wb = new ExcelJS.Workbook(),
       ws = wb.addWorksheet(name.slice(0, 31));
-    if (head.length) ws.addRow(head).font = { bold: true };
-    trs.forEach((r) =>
-      ws.addRow(
-        [...r.children].map((td) => {
-          const v = cellTxt(td),
-            n = v.replace(/^−/, '-').replace(/,/g, '');
-          return /^-?\d+(\.\d+)?$/.test(n) ? +n : fix(v); // the screen's names in the file too
-        })
-      )
+    // a cell as Excel wants it: real numbers (1.2M, 45%, (300), −12 too), codes with a leading 0 stay text
+    const num = (v) => {
+      const s = v
+        .replace(/^−/, '-')
+        .replace(/,/g, '')
+        .replace(/^\((.+)\)$/, '-$1')
+        .trim();
+      const m = /^(-?\d+(?:\.\d+)?)\s?([KM%])?$/.exec(s);
+      if (!m || /^-?0\d/.test(s) || m[1].replace(/\D/g, '').length > 15) return null;
+      const x = +m[1];
+      return m[2] === '%'
+        ? { v: x / 100, f: '0.0%' }
+        : m[2] === 'M'
+          ? { v: x * 1e6, f: '#,##0.0,,"M"' }
+          : m[2] === 'K'
+            ? { v: x * 1e3, f: '#,##0.0,"K"' }
+            : { v: x, f: Number.isInteger(x) ? '#,##0;[Red]-#,##0' : '#,##0.00;[Red]-#,##0.00' };
+    };
+    const spread = (r) => {
+      const a = [];
+      [...r.children].forEach((td) => {
+        a.push(td);
+        for (let k = 1; k < (td.colSpan || 1); k++) a.push(null);
+      });
+      return a;
+    };
+    const head = hr ? spread(hr).map((td) => (td ? cellTxt(td) : '')) : [];
+    const nc = head.length;
+    if (nc) ws.addRow(head).font = { bold: true };
+    const sums = head.map(() => 0),
+      kinds = head.map(() => new Set());
+    let hasTot = false;
+    trs.forEach((r) => {
+      const cells = spread(r),
+        grp = r.classList.contains('grp') || (nc && r.children.length < nc && cells.length === nc),
+        row = ws.addRow([]);
+      const first = cells.map((td) => (td ? cellTxt(td) : '')).find((x) => x) || '';
+      const tot = /^Σ|^Total\b|^TOTAL\b/.test(first);
+      if (tot) hasTot = true;
+      cells.forEach((td, j) => {
+        if (!td) return;
+        const v = cellTxt(td),
+          x = num(v),
+          c = row.getCell(j + 1);
+        if (x) {
+          c.value = x.v;
+          c.numFmt = x.f;
+          if (!grp && !tot) {
+            sums[j] += x.v;
+            kinds[j].add(x.f);
+          }
+        } else {
+          c.value = fix(v); // the screen's names in the file too
+          if (v && !/^[–—-]$/.test(v) && !grp && !tot) kinds[j].add('t');
+        }
+      });
+      if (grp || tot) row.font = { bold: true };
+    });
+    // Σ Total under a table that has none: only plain amounts (not %, rates, quantities or row numbers)
+    const SKIPC = /^#|%|rate|qty|quantity|average|avg|latest|share|vs\b|year|trend|range|status/i,
+      AMT =
+        /amount|cost|to date|pending|in the cost|^AC$|budget|forecast|revenue|^[A-Z][a-z]{2}-\d{2}$|opening|left out|added|cji3|difference/i;
+    const sumCols = head.map(
+      (h, j) => AMT.test(h) && !SKIPC.test(h) && kinds[j].size && [...kinds[j]].every((k) => k.startsWith('#,##0')) && j > 0
     );
-    ws.columns.forEach((c) => {
-      c.width = 14;
-      c.numFmt = '#,##0;[Red]-#,##0';
+    // not on Files: its rows are different SAP reports – adding their amounts means nothing
+    if (!hasTot && trs.length > 1 && sumCols.some(Boolean) && modNow().k !== 'data') {
+      const row = ws.addRow([]);
+      const lab = head.findIndex((h, j) => !sumCols[j] && j < sumCols.indexOf(true));
+      row.getCell((lab < 0 ? 0 : lab) + 1).value = 'Σ Total';
+      sumCols.forEach((on, j) => {
+        if (!on) return;
+        const c = row.getCell(j + 1);
+        c.value = Math.round(sums[j] * 100) / 100;
+        c.numFmt = '#,##0;[Red]-#,##0';
+      });
+      row.font = { bold: true };
+      row.border = { top: { style: 'thin' } };
+    }
+    ws.columns.forEach((c, j) => {
+      let w = String(head[j] || '').length;
+      c.eachCell({ includeEmpty: false }, (x) => {
+        if (typeof x.value === 'string') w = Math.max(w, Math.min(x.value.length, 48));
+      });
+      c.width = Math.max(10, Math.min(50, w + 2));
     });
     ws.views = [{ state: 'frozen', ySplit: 1 }];
     const buf = await wb.xlsx.writeBuffer();
@@ -224,10 +317,35 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     return [...tbl.querySelectorAll('tbody tr')].filter((r) => r !== h);
   };
   // ---- compact page head on every step (owner 12 Dec 2026, option A): one title line, one toolbar row
+  // the head stays one line: when the figures do not fit, hide the least needed first – a zero that is not a warning,
+  // then Difference to CJI3 (always in the footer), then from the end; at least 2 stay. Hidden ones keep their place.
+  function stdFitKp() {
+    const r1 = document.querySelector('#phd .r1'),
+      kp = r1 && r1.querySelector(':scope > .kp'),
+      h2 = r1 && r1.querySelector('h2');
+    if (!kp || !h2 || !vis(kp)) return;
+    const fs = [...kp.children];
+    fs.forEach((f) => f.classList.remove('stdkh'));
+    const fits = () =>
+      Math.abs(kp.getBoundingClientRect().top - h2.getBoundingClientRect().top) < 12 && kp.scrollWidth <= kp.clientWidth + 1;
+    if (fits()) return;
+    const val = (f) => (f.querySelector('b') || f).textContent.trim();
+    const order = [
+      ...fs.filter((f, i) => i && /^0$|^0\.00$/.test(val(f)) && !f.querySelector('b.w, b.r, b.bad')),
+      ...fs.filter((f) => /Difference to CJI3/.test(f.textContent)),
+      ...fs.slice().reverse(),
+    ];
+    for (const f of order) {
+      if (fits() || fs.filter((x) => !x.classList.contains('stdkh')).length <= 2) break;
+      f.classList.add('stdkh');
+    }
+  }
+  addEventListener('resize', () => SUI && requestAnimationFrame(stdFitKp));
   function stdCompact() {
     const r1 = document.querySelector('#phd .r1'),
       kp = document.querySelector('#phd > .kp');
     if (r1 && kp) r1.appendChild(kp);
+    stdFitKp();
     const tl = $('tools');
     // the Group picker of a bucket: into the table's toolbar
     const g = document.querySelector('#phd .sgrp, #mcs .sgrp, #tabs .sgrp');
@@ -396,6 +514,44 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       if (STDF[tbl.dataset.stdk]) stdApply(tbl);
     });
   }
+  // a header word wider than its column (a ▾ added, a short name like Share): widen that column to fit, once per draw
+  function stdFitHeads() {
+    document.querySelectorAll('#pages table').forEach((tbl) => {
+      if (!vis(tbl)) return;
+      const cols = [...tbl.querySelectorAll(':scope > colgroup > col')];
+      if (!cols.length) return;
+      // the header rows (thead, or the first rows made only of th) laid on a grid – rowspan / colspan aware
+      const hrs = tbl.tHead ? [...tbl.tHead.rows] : [];
+      if (!hrs.length)
+        for (const r of tbl.rows) {
+          if (r.children.length && [...r.children].every((c) => c.tagName === 'TH')) hrs.push(r);
+          else break;
+        }
+      const taken = [];
+      let grow = 0;
+      hrs.forEach((r, ri) => {
+        let j = 0;
+        [...r.children].forEach((th) => {
+          while (taken[ri] && taken[ri][j]) j++;
+          const cs = th.colSpan || 1,
+            rs = th.rowSpan || 1;
+          for (let a = 0; a < rs; a++) for (let b = 0; b < cs; b++) (taken[ri + a] = taken[ri + a] || [])[j + b] = 1;
+          const over = th.scrollWidth - th.clientWidth;
+          if (cs === 1 && over > 2 && th.textContent.trim() && cols[j]) {
+            cols[j].style.width = Math.ceil((parseFloat(cols[j].style.width) || th.clientWidth) + over + 8) + 'px';
+            grow += over + 8;
+          }
+          j += cs;
+        });
+      });
+      if (!grow || !tbl.style.width) return;
+      // the table keeps its width: the widest column gives the room
+      const ws = cols.map((c) => parseFloat(c.style.width) || 0),
+        k = ws.indexOf(Math.max(...ws));
+      if (ws[k] - grow > 160) cols[k].style.width = ws[k] - Math.ceil(grow) + 'px';
+      else tbl.style.width = parseFloat(tbl.style.width) + Math.ceil(grow) + 'px';
+    });
+  }
   function stdMenu(v) {
     document.querySelectorAll('.stdfm').forEach((m) => m.remove());
     const tbl = v.closest('table'),
@@ -488,6 +644,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       stdWalk(document.body);
       stdCells(document.body);
       stdTables();
+      stdFitHeads();
       stdCompact();
       obs.observe(document.body, { childList: true, subtree: true, characterData: true });
     });

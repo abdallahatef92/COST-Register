@@ -105,7 +105,7 @@ function stepsMods() {
 .stpws{display:flex;margin:10px 18px 0}.stpw{flex:1;border:1px solid #CBD5E1;background:#fff;padding:7px 12px;text-align:left;cursor:pointer;font:inherit;min-height:44px}.stpw+.stpw{border-left:0}.stpw:first-child{border-radius:8px 0 0 8px}.stpw:last-child{border-radius:0 8px 8px 0}.stpw b{display:flex;align-items:center;gap:6px;font-size:13.5px}.stpw b i{font-style:normal;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px}.stpw small{display:block;color:#6B7280;font-size:11.5px;margin-top:2px}.stpw.on{background:#14254A;color:#fff;border-color:#14254A}.stpw.on small{color:#CBD5E1}.stpw:disabled{cursor:default;opacity:.6}\n#stpw .stphb{margin:8px 18px 4px;height:22px}.stprl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 18px 0}.stprl .help{font-size:12px;margin-left:6px}.dtsp{flex:1}
 .dtsep{align-self:center;color:#6b7280;font-size:12px;font-weight:700;margin:0 2px 0 14px}
 .stpok,.stpbad,.stpwait{border-radius:8px;padding:12px 16px;margin:0 0 12px;font-size:14px}.stpok{background:#DCFCE7;color:#166534}.stpbad{background:#FEE2E2;color:#B42318}.stpwait{background:#FEF3C7;color:#92400E}
-.stpord{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
+.stpxc{margin:12px 0 14px;padding:10px 14px;border:1px solid #E2E8F0;border-radius:8px;background:#F8FAFC;font-size:13px}.stpxc ul{margin:6px 0 0;padding:0;list-style:none}.stpxc li{padding:3px 0}.stpord{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:0 0 14px}.stabs{display:flex;gap:2px;flex-wrap:wrap;border-bottom:1px solid #2f5597;margin:8px 18px 0}.stabs.l3{margin-top:6px;border-bottom-color:#CBD5E1}.stab{border:0;border-radius:6px 6px 0 0;background:#EEF2F7;color:#374151;font:600 12.5px/1 inherit;padding:6px 11px;min-height:30px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}.stab:hover{background:#dde5f0}.stab.on{background:#fff;color:#14254A;box-shadow:inset 0 -3px 0 var(--wc,#2f5597);font-weight:800}.stab:disabled{opacity:.55;cursor:default}.stab b{font-size:10.5px;border-radius:8px;padding:1px 6px;background:#fff;color:#2e7d32}.stab b.w,.stab b.bad{color:#b45309}.stab .stpn{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;color:#fff;font-size:10.5px}body.moddata.modcod #tools .ctabs{display:none!important}.moddata.modcod .dtab{flex:none;white-space:nowrap}.moddata.modcod .dtab{padding:9px 12px}.dtab.lk{background:transparent;border:1px dashed #CBD5E1;border-bottom:0;font-weight:500;color:#4B5563}.dtab b.r,.dtab b.bad{color:#b42318}.dtab.lk.on{background:#2f5597;color:#fff;border-style:solid}\n.stpcod{margin:8px 0 2px;display:flex;flex-direction:column;gap:8px}.stpord{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.stpcs:disabled{opacity:.55;cursor:default}.stpord .tip{color:#6B7280;cursor:help;margin-left:4px}
 .stpcs{border:1px solid #CBD5E1;border-radius:14px;background:#fff;padding:2px 8px;font:600 12px inherit;cursor:pointer;min-height:26px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}.stpcs b{color:#1D4ED8}.stpcs i{width:9px;height:9px;border-radius:2px;display:inline-block}.stpcs.tc{border-color:#F59E0B}.stpcs.on{background:#1D4ED8;color:#fff;border-color:#1D4ED8}.stpcs.on b{color:#fff}.stpar{color:#94A3B8}
 .stphb{display:flex;height:26px;border-radius:6px;overflow:hidden;font-size:12px;color:#fff;font-weight:600;}.stphb div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden;cursor:pointer}
 .stpcbt{border-radius:10px;padding:1px 8px;font-size:12px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);white-space:nowrap}
@@ -344,7 +344,17 @@ function stpSplit() {
   return h;
 }
 function stpExport() {
-  return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p><button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
+  return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p>${stpXCheck()}<button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
+}
+// before the file goes out: what is still open in steps 2–4 (the file is fine to send, but say so – new user, wf6)
+function stpXCheck() {
+  const um = mapUnmapped(),
+    ad = stepTasks('adj').filter((x) => !x.ok && !x.info).length,
+    ls = leftStats(),
+    row = (ok, t, go, l) =>
+      `<li class="${ok ? 'stpok' : 'stpwait'}">${ok ? '✓' : '⚠'} ${t}${ok ? '' : ` <a class="lk" data-mgo="${go}">${l} ›</a>`}</li>`;
+  const open = (um ? 1 : 0) + (ad ? 1 : 0) + (ls.n ? 1 : 0);
+  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `2 Split: ${plural(um, 'CJI3 line')} without a bucket` : '2 Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `3 Adjust: ${plural(ad, 'decision')} to make` : '3 Adjust: every decision made', 'adjo', 'Decisions')}${row(!ls.n, ls.n ? `4 Code: ${ls.n.toLocaleString('en-US')} items to code · ${fmt(ls.l)} – they go out as “To code”` : '4 Code: every item coded', 'sec:cod', 'Code')}</ul></div>`;
 }
 // ---- Adjust (R2): one list of decisions (owner, 12 Dec 2026). Each row: what waits, what is in the cost, your decision, its status.
 // The pending invoices / orders open month › type of works (bucket) › invoice (order) with a tick on each – the Tool's own ticks
@@ -404,7 +414,7 @@ function stpAdj() {
       ticked = U.T.roots.reduce((s, m) => s + m.kids.reduce((t, g) => t + g.kids.filter((x) => x.st !== 'n').length, 0), 0);
     rows.push(
       `<tr class="pt k-${V === 'c' ? 'ci' : 'un'}"><td aria-hidden="true" class="add">+</td><td><button class="stpfb" data-stpa="${V}" aria-expanded="${op}">${esc(nm)}</button><div class="help">${esc(sub)} · ${plural(
-        U.T.roots.reduce((s, m) => s + (V === 'c' ? m.nCert : m.nOrd), 0),
+        new Set(U.T.roots.flatMap((m) => [...(m.docs || [])])).size,
         V === 'c' ? 'invoice' : 'order'
       )} · ▸ open it to tick one by one</div></td><td>${esc(part)}</td><td class="n">${fmt(all)}</td><td class="n ${inK ? 'add' : ''}">${inK ? fmt(inK) : '0'}</td><td>${seg(
         [
@@ -416,7 +426,7 @@ function stpAdj() {
               ? 'every approved invoice up to the cut date'
               : 'every month before the cut month – ZINTC1 settles the cut month itself',
           ],
-          ['Leave out this month', V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
+          ["Don't add this month", V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
         ]
       )}</td><td>${dec ? st(true, inK ? 'decided · ' + plural(ticked, V === 'c' ? 'invoice' : 'order') + ' ticked' : 'decided · not added') : st(false, 'to decide')}<br>${full('uns:' + V)}</td></tr>`
     );
@@ -784,13 +794,18 @@ function stpCbyCol(D) {
   D.cols.splice(at >= 0 ? at + 1 : D.cols.length, 0, {
     k: 'cby',
     l: 'Coded by',
-    w: 150,
+    w: 185,
     v: (r) => (r.it ? (r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it)) : ''), // a line you coded yourself: By hand
     h: (r) => {
       if (!r.it) return '<td></td>';
       const n = r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it),
         d = n === 'Unique list' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
-      return `<td><span class="stpcbt" style="--c:${col(n)}">${esc(n)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
+      // half coded (a PKG typed, no cost element yet): say what is still missing, not only "To code"
+      const FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
+        miss = n === 'To code' ? codeF(r.it.bi).filter((f) => !r.it[f]) : [],
+        half = miss.length && miss.length < codeF(r.it.bi).length;
+      const t = half ? 'To code · needs ' + miss.map((f) => FN[f]).join(' + ') : n;
+      return `<td><span class="stpcbt" style="--c:${col(n)}" ${half ? 'title="The item counts as coded once every code is in"' : ''}>${esc(t)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
     },
   });
 }

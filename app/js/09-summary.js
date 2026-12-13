@@ -151,7 +151,7 @@ function renderSummary() {
           [
             '€',
             '#1F6F8B',
-            `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
+            SUI ? `Not added yet: ${fM(R.unsExc)} pending` : `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
             `orders not settled ${fM(R.unsExcK.o)} · pending invoices ${fM(R.unsExcK.c)}`,
             'uns',
             'Adjust',
