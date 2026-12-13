@@ -45,6 +45,19 @@ body.stpfocus #stpfb{display:flex;align-items:center;gap:10px;min-height:36px;pa
 #stpfb .fg{color:#CBD5E1;white-space:nowrap}#stpfb .fg b{color:#fff}
 #stpfb button{background:none;color:#fff;border:1px solid #fff;border-radius:4px;padding:2px 10px;cursor:pointer}
 #bFocus{white-space:nowrap}
+/* Excel-like rows (owner, 13 Dec 2026): 22 px rows, 12.5 px font, code boxes look like cells */
+#tbl,#tbl td,#tbl th{font-size:12.5px}
+#tb tr:not(.sp)>td{height:22px!important;max-height:22px;padding-top:0!important;padding-bottom:0!important;line-height:20px!important;white-space:nowrap;overflow:hidden}
+#tb tr:not(.sp){height:22px!important}
+#tb td input:not([type=checkbox]),#tb td select{height:20px!important;min-height:0!important;padding:0 4px!important;font-size:12.5px!important;line-height:18px!important;border:1px solid transparent!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+#tb td input:not([type=checkbox]):hover{border-color:#C9D3E3!important}
+#tb td input:not([type=checkbox]):focus{border:2px solid #217346!important;background:#fff!important;outline:none}
+#tb td input[type=checkbox]{width:13px;height:13px;margin:0}
+#tb td span,#tb td b,#tb td i,#tb td em{line-height:16px}
+#tb td .pill,#tb td [class*=pill],#tb td .chip,#tb td .u{padding-top:0!important;padding-bottom:0!important}
+#th th{height:24px!important;padding-top:2px!important;padding-bottom:2px!important;font-size:12px}
+#pages table:not(#tbl) td{padding-top:3px;padding-bottom:3px}
+body.stpfocus #sbar{display:none!important}
 #tools #cnt .tie{display:none}
 #tools #q{width:170px}
 #tools .ts{display:none}
@@ -310,6 +323,47 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       stdCompact();
     }
   });
+  // ---- paste a block from Excel into the code boxes (owner, 13 Dec 2026: work like Excel)
+  // lines fill down the rows as listed; tab-separated columns fill across (PKG · MNL · Cost el.); one Undo for the lot
+  document.addEventListener(
+    'paste',
+    (e) => {
+      const t = e.target;
+      if (!t.matches || !t.matches('#tb input[data-f]')) return;
+      const txt = (e.clipboardData || window.clipboardData).getData('text') || '';
+      const lines = txt.replace(/\r/g, '').replace(/\n+$/, '').split('\n');
+      if (lines.length < 2 && !lines[0].includes('\t')) return; // one value: a normal paste
+      e.preventDefault();
+      const tr = t.closest('tr.it'),
+        r0 = tr && rowOf(tr);
+      if (!r0) return;
+      const fs = [...tr.querySelectorAll('input[data-f]')].map((i) => i.dataset.f),
+        f0 = fs.indexOf(t.dataset.f),
+        k0 = R.rows.findIndex((r) => selKey(r) === selKey(r0)),
+        rows = R.rows.slice(k0).filter((r) => r.it || r.i !== undefined),
+        ch = [];
+      lines.forEach((ln, j) => {
+        const r = rows[j];
+        if (!r) return;
+        ln.split('\t').forEach((v, c) => {
+          const f = fs[f0 + c];
+          v = v.trim();
+          if (!f || !v) return;
+          ch.push(r.i !== undefined ? { t: 'line', i: r.i, f, v } : { t: 'item', bi: r.it.bi, ii: r.it.ii, f, v });
+        });
+      });
+      if (!ch.length) return;
+      const n = Math.min(lines.length, rows.length);
+      change(ch, 'Pasted from Excel · ' + n + ' rows');
+      toast(
+        n +
+          ' rows pasted from Excel' +
+          (lines.length > rows.length ? ' (' + (lines.length - rows.length) + ' more lines than rows – left out)' : '') +
+          ' · Ctrl+Z to undo'
+      );
+    },
+    true
+  );
   function stdTables() {
     const pg = $('pages');
     if (!pg) return;

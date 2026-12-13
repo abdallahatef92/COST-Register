@@ -598,7 +598,7 @@ function renderTable() {
     S0 = vs();
   R.D = D;
   const CODM = ST.tab === 'cod' || ST.tab === 'lines';
-  VROW = CODM ? 32 : 27;
+  VROW = SUI ? 22 : CODM ? 32 : 27; // steps preview: Excel-like rows (owner, 13 Dec 2026)
   $('pg-tbl').classList.toggle('codm', CODM);
   {
     const h = hidSet();
