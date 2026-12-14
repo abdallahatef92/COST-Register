@@ -727,6 +727,8 @@ function stpTitle() {
       wn = ['Previous report', 'By hand – lines', 'Unique list – items', 'Mapping rules'][w - 1];
     return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
+  if (teamPart() && TEAM_CHK[teamPart().n] && modIs(TEAM_CHK[teamPart().n][0]))
+    return [TEAM_CHK[teamPart().n][1] + ' · ' + teamPart().n, TEAM_CHK[teamPart().n][2]]; // team: the part's check step
   if (m.k === 'act' && teamPart()) return ['Reports · ' + (it ? it[1] : m.n) + ' · ' + teamPart().n, (it && it[3]) || '']; // team: the part's report
   if (m.k === 'act') {
     const g = stpGrpOf(m);
