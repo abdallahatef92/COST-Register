@@ -359,6 +359,11 @@ function renderProg() {
                 : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   const stt = SUI && ST.tab !== 'more' ? stpTitle() : null; // steps preview: step · tab (· page) – UI standard
+  if (stt && teamPart()) {
+    // team (audit 2): one set of figures on every page of a part – its own To date, the tie, what is left in it
+    const ls = teamLs();
+    fig = kp('To date', fmt(teamTd())) + kp('To code', ls.n ? plural(ls.n, 'item') : '0 ✓', ls.n ? 'w' : 'g'); // the tie is in the bottom bar · To adjust on the menu badge
+  }
   $('phd').innerHTML =
     `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? (modNow().k === 'split' ? kp('CJI3 lines', N.toLocaleString('en-US')) + (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g')) : kp('To date', fmt(teamTd())) + kp('Coded', teamLs().pc + '%')) + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step

@@ -183,6 +183,9 @@ function teamNav() {
     it = (go, l, ic, b, on, sub) =>
       `<button class="nlk${(on ?? modIs(go)) ? ' on' : ''}${sub ? ' tmsub' : ''}" data-mgo="${esc(go)}" title="${esc(l)}"><span class="ni">${ic}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"${b[2] ? ` title="${esc(b[2])}"` : ''}><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`,
     g = (t) => `<div class="ng">${esc(t)}</div>`,
+    // a step with nothing to do in this project: shown, not clickable, says why (audit 2: Assets had a broken Code)
+    off = (l, ic, why) =>
+      `<div class="nlk tmlab tmoff" title="${esc(why)}"><span class="ni">${ic}</span><span class="tx">${esc(l)}</span><span class="nst"><b class="n">–</b></span></div>`,
     n = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
   let h = '';
   if (!p) {
@@ -237,21 +240,24 @@ function teamNav() {
       it('home', 'Home', '⌂', ['cycle', 'n']) +
       g('Cycle · ' + p.n) +
       it('files', `${'①②③④⑤'[k++ - 1]} Files`, '⇪', TEAM_FILES[p.n] ? null : ['✓', 'ok']) +
-      it(
-        a[0] || 'home',
-        `${'①②③④⑤'[k++ - 1]} Adjust`,
-        '±',
-        a.length ? (ao ? [String(ao), 'w'] : ['✓', 'ok']) : ['–', 'n', 'nothing to adjust in this part'],
-        a.some((go) => modIs(go))
-      ) +
-      it(
-        'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]),
-        `${'①②③④⑤'[k++ - 1]} Code`,
-        '✎',
-        l ? [n(l), 'w'] : ['✓', 'ok'],
-        onCod
-      ) +
-      it('pkl', 'PKG names', '·', modBadge('pkl'), null, 1) +
+      (a.length
+        ? it(
+            a[0],
+            `${'①②③④⑤'[k++ - 1]} Adjust`,
+            '±',
+            ao ? [String(ao), 'w'] : ['✓', 'ok'],
+            a.some((go) => modIs(go))
+          )
+        : off(`${'①②③④⑤'[k++ - 1]} Adjust`, '±', 'Nothing to adjust in ' + p.n)) +
+      (bks.length
+        ? it(
+            'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]),
+            `${'①②③④⑤'[k++ - 1]} Code`,
+            '✎',
+            l ? [n(l), 'w'] : ['✓', 'ok'],
+            onCod
+          ) + it('pkl', 'PKG names', '·', modBadge('pkl'), null, 1)
+        : off(`${'①②③④⑤'[k++ - 1]} Code`, '✎', 'No ' + p.n + ' lines in CJI3 – nothing to code')) +
       (p.n === 'Materials' ? it('rlist', 'Resource list', '·', null, null, 1) + it('res:x', 'Resource map', '·', null, null, 1) : '') +
       (ck ? it(ck[0], `${'①②③④⑤'[k++ - 1]} ${ck[1]}`, '✓', teamChecked(p) ? ['✓', 'ok'] : ['look', 'w']) : '') +
       it(
@@ -313,7 +319,7 @@ function teamCycle() {
     ['home', 'Home'],
     ['files', 'Files'],
     ...(a.length ? [[a[0], 'Adjust']] : []),
-    ['bk:' + bks[0], 'Code'],
+    ...(bks.length ? [['bk:' + bks[0], 'Code']] : []),
     ...(ck ? [[ck[0], ck[1]]] : []),
     ['pdone', 'Done'],
     ['ulist', 'Reports'],
@@ -384,11 +390,7 @@ function teamAllHome() {
       x.n,
       st[k] === 'ready'
         ? 'nothing left – waiting for “Mark ' + x.n + ' done”'
-        : [
-            ao ? ao + ' to adjust' : '',
-            l ? plural(l, 'item') + ' to code' : '',
-            teamChecked(x) ? '' : TEAM_CHK[x.n][1].toLowerCase() + ' not looked at',
-          ]
+        : [ao ? ao + ' to adjust' : '', l ? plural(l, 'item') + ' to code' : '', teamChecked(x) ? '' : TEAM_CHK[x.n][1] + ' not looked at']
             .filter(Boolean)
             .join(' · '),
       '@' + x.n,
@@ -470,9 +472,9 @@ function teamPartHome(p) {
     step(
       !l ? 'done' : here === 3 ? 'now' : '',
       'Code',
-      'PKG · MNL · cost element',
-      teamSt(l ? 'w' : 'g', l ? l.toLocaleString('en-US') + ' items' : 'done'),
-      'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]),
+      bks.length ? 'PKG · MNL · cost element' : 'no lines in CJI3 – nothing to code',
+      teamSt(!bks.length ? 'x' : l ? 'w' : 'g', !bks.length ? '–' : l ? plural(l, 'item') : 'done'),
+      bks.length ? 'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]) : 'home',
       here === ++n
     ) +
     (ck
@@ -485,7 +487,7 @@ function teamPartHome(p) {
           here === (n += 1)
         )
       : '') +
-    `<button class="tmst ${s === 'done' ? 'done' : here === 5 ? 'now' : 'next'}" data-mgo="pdone"><small>STEP ${++k}${here === 5 && s !== 'done' ? ' · YOU ARE HERE' : ''}</small><b>Done</b><span>my part is closed for the cut</span>${teamSt(s === 'done' ? 'g' : s === 'ready' ? 'b' : 'x', s === 'done' ? '✓ done' : s === 'ready' ? 'ready to mark' : 'opens at 0 left')}</button>`;
+    `<button class="tmst ${s === 'done' ? 'done' : here === 5 ? 'now' : 'next'}" data-mgo="pdone"><small>STEP ${++k}${here === 5 && s !== 'done' ? ' · YOU ARE HERE' : ''}</small><b>Done</b><span>the part is closed for the cut</span>${teamSt(s === 'done' ? 'g' : s === 'ready' ? 'b' : 'x', s === 'done' ? '✓ done' : s === 'ready' ? 'ready to mark' : 'opens at 0 left')}</button>`;
   const others = ST.log
     .filter((y) => teamOther(y, p))
     .slice(-3)
@@ -547,7 +549,12 @@ function teamDone() {
         ao ? ao + ' left' : 'done',
         a[0],
       ],
-      [!l, 'Code – every item has its PKG, MNL and cost element', l ? l.toLocaleString('en-US') + ' left' : 'done', 'bk:' + teamBks(p)[0]],
+      [
+        !l,
+        'Code – every item has its PKG, MNL and cost element',
+        l ? plural(l, 'item') + ' left' : 'done',
+        teamBks(p).length ? 'bk:' + teamBks(p)[0] : '',
+      ],
       ...(ck ? [[teamChecked(p), ck[1] + ' – ' + ck[2], teamChecked(p) ? 'looked at' : 'tick when you have looked', ck[0], 'chk']] : []),
       [
         Math.abs(R.diff) < 0.01,
@@ -1286,7 +1293,7 @@ function teamPage() {
 function teamCss() {
   const st = document.createElement('style');
   st.textContent = `body.team #mods,body.team #mcs,body.team #bExport{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
-body.team #nav .tmsub .tx{padding-left:18px;font-size:12.5px;opacity:.85}body.team #nav .tmsub .ni{opacity:.5}body.team #nav .tmback{color:#1D4ED8;font-weight:700}body.team #nav .tmlab{cursor:default;opacity:.9}.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
+body.team #nav .tmsub .tx{padding-left:18px;font-size:12.5px;opacity:.85}body.team #nav .tmsub .ni{opacity:.5}body.team #nav .tmback{color:#1D4ED8;font-weight:700}body.team #nav .tmlab{cursor:default;opacity:.9}body.team #nav .tmoff{opacity:.5}.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 body.team.tmnotabs .dtabs{display:none!important}
 .tmchip{position:relative;margin-left:6px}.tmb{display:flex;align-items:center;gap:7px;background:#fff;color:#14254A;border:0;border-radius:18px;padding:5px 12px 5px 8px;font:inherit;cursor:pointer;min-height:32px}.tmb b{font-size:13.5px}.tmv{font-weight:800;font-size:13.5px;color:#1D4ED8;white-space:nowrap}.tmb small{color:#6B7280;font-size:12px}.tmi{font-size:17px;line-height:1}
 .tmmenu{position:absolute;top:40px;left:0;z-index:90;background:#fff;color:#1F2937;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.25);width:330px;padding:6px}.tmh{font-size:11px;font-weight:800;color:#6B7280;letter-spacing:.06em;padding:6px 10px}.tmmenu button,header.top .tmmenu button{color:#1F2937;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:4px solid var(--c,#14254A)!important;border-radius:6px;padding:8px 10px;font:inherit;cursor:pointer;margin:2px 0}.tmmenu button:hover,.tmmenu button:focus,header.top .tmmenu button:hover{background:#F1F5F9;border-color:transparent;border-left-color:var(--c,#14254A)}.tmmenu button small{display:block;color:#6B7280;font-size:11.5px}.tmmenu button b{margin-left:auto;color:#16A34A}.tmf{font-size:11.5px;color:#6B7280;padding:6px 10px;border-top:1px solid #E5E7EB;margin-top:4px}
