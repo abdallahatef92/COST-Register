@@ -304,7 +304,7 @@ function renderProg() {
       nn = pkNoName().length;
     fig =
       kp('To code', ls.n.toLocaleString('en-US') + ' items') +
-      kp('Left', fmtM(ls.l)) +
+      kp('Left', SUI ? fmt(ls.l) : fmtM(ls.l)) + // steps: full figures, as every other page
       kp('Coded', ls.pc + '%') +
       kp('PKG without a name', nn, nn ? 'w' : '') +
       diff;

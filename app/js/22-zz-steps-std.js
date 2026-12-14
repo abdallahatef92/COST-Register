@@ -190,7 +190,10 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       trs = [...t.children];
     } else trs = [...stdBody(tbl), ...tbl.querySelectorAll('tfoot tr')].filter((r) => r.style.display !== 'none');
     trs = trs.filter((r) => !r.classList.contains('sp'));
-    const name = (stpTitle()[0] || 'Table').replace(/[\\/?*[\]:]/g, ' ');
+    const name = ((stpTitle()[0] || 'Table') + (tbl && tbl.dataset && tbl.dataset.ttk ? ttFltName(tbl.dataset.ttk) : '')).replace(
+      /[\\/?*[\]:]/g,
+      ' '
+    ); // a filtered tree table says its filter (Division M03)
     const wb = new ExcelJS.Workbook(),
       ws = wb.addWorksheet(name.slice(0, 31));
     // a cell as Excel wants it: real numbers (1.2M, 45%, (300), −12 too), codes with a leading 0 stay text

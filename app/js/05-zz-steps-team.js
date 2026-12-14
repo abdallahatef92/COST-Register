@@ -140,7 +140,11 @@ function teamChip() {
   }
   const r = teamRoles(),
     me = r.find((x) => x.k === TEAM.role) || r[0];
-  c.innerHTML = `<button class="tmb" data-tmr="?" aria-haspopup="menu" aria-expanded="${TEAM.menu}" title="Your role – pick the part you work on"><span class="tmi" aria-hidden="true">${TEAM_IC[me.k] || '◎'}</span><b>${esc(me.n)}</b><small>${me.k === 'all' ? 'all parts' : 'one part'}</small><span aria-hidden="true">▾</span></button>${
+  c.innerHTML = `<button class="tmb" data-tmr="?" aria-haspopup="menu" aria-expanded="${TEAM.menu}" title="Your role – pick the part you work on"><span class="tmi" aria-hidden="true">${TEAM_IC[me.k] || '◎'}</span><b>${esc(me.n)}</b>${
+    me.k === 'all' && TEAM.view
+      ? `<span class="tmv">› <span aria-hidden="true">${TEAM_IC[TEAM.view] || ''}</span> ${esc(TEAM.view)}</span>`
+      : `<small>${me.k === 'all' ? 'all parts' : 'one part'}</small>`
+  }<span aria-hidden="true">▾</span></button>${
     TEAM.menu
       ? `<div class="tmmenu" role="menu"><div class="tmh">I work on</div>${r
           .map(
@@ -312,6 +316,7 @@ function teamCycle() {
     ['bk:' + bks[0], 'Code'],
     ...(ck ? [[ck[0], ck[1]]] : []),
     ['pdone', 'Done'],
+    ['ulist', 'Reports'],
   ];
 }
 function teamCmdNav() {
@@ -508,8 +513,18 @@ function teamPartHome(p) {
   }</div>
 <div class="tmcard"><h3>${esc(p.n)}</h3><table class="tmt"><tr><td>To date</td><td class="n"><b>${fmt(tdTot)}</b></td></tr><tr><td>In CJI3</td><td class="n">${fmt(x.cj)}</td></tr>${Math.abs(tdTot - x.cj) >= 0.5 ? `<tr><td>Added in Adjust (not in CJI3 yet)</td><td class="n">${fmt(tdTot - x.cj)}</td></tr>` : ''}<tr><td>Items</td><td class="n">${bks.reduce((s2, bi) => s2 + BK[bi].items.length, 0).toLocaleString('en-US')}</td></tr><tr><td>Still to code</td><td class="n">${l.toLocaleString('en-US')}</td></tr></table>
 <h3 style="margin-top:14px">Changes by others</h3>${others.length ? `<table class="tmt">${others.map((y) => `<tr><td>${TEAM_IC[y.role === 'Project overall' ? 'all' : y.role] || '·'} ${esc(y.role)}</td><td dir="auto">${esc(y.label)}</td><td class="help">${esc(new Date(y.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</td></tr>`).join('')}</table><button class="stpgo" data-mgo="plog">See all ›</button>` : '<p class="help">No one else changed your part.</p>'}</div>
-</div></div>`;
+</div>${TEAM_WORDS}</div>`;
 }
+// the words a new person meets on the way (workflow review, 14 Dec 2026)
+const TEAM_WORDS = `<details class="tmcard tmwords"><summary><b>Words used here</b> <span class="help">– bucket, PKG, MNL, cost element …</span></summary><dl>
+<dt>Bucket</dt><dd>a cost type the tool sorts every CJI3 line into (Material, Subcontractor, Labor …) – a part has one or more</dd>
+<dt>Item</dt><dd>one material, service or cost element in a bucket – it is coded once and all its SAP lines follow</dd>
+<dt>PKG</dt><dd>the cost-report package the item belongs to (from the project's cost report)</dd>
+<dt>MNL</dt><dd>material, labour or equipment (MAT · LAB · EQP …) – the resource type of the item</dd>
+<dt>Cost element</dt><dd>the line of the cost report the item is reported on</dd>
+<dt>Division · Group</dt><dd>the material hierarchy from SAP (MB52): Family › Division › Group › Material</dd>
+<dt>Owner material</dt><dd>material the client supplies – booked with a quantity but no value; you give it a rate in Adjust</dd>
+<dt>To date · CJI3 · Difference</dt><dd>the cost up to the cut date · the SAP total · they must differ by 0.00</dd></dl></details>`;
 // ---- Done: the part's checklist and the one button
 function teamDone() {
   const p = teamPart();
@@ -674,6 +689,27 @@ function ttRender(key, cols, roots, opt = {}) {
     .join(
       ''
     )}</tr></tfoot></table></div>${nRows > 4000 ? '<p class="help">The first 4,000 rows – search or filter to see the rest.</p>' : ''}`;
+}
+// the filters of a tree table, for the Excel file name (Division M03 …)
+function ttFltName(key) {
+  const fl = TT.flt[key] || {},
+    D = TT.src && TT.src[key];
+  return (
+    Object.keys(fl)
+      .filter((k) => fl[k] && fl[k].size)
+      .map(
+        (k) =>
+          ' ' +
+          ((D && (D.cols.find((c) => c.k === k) || {}).l) || k) +
+          ' ' +
+          [...fl[k]]
+            .slice(0, 2)
+            .map((v) => String(v).split(' ')[0])
+            .join('+') +
+          (fl[k].size > 2 ? '+' + (fl[k].size - 2) : '')
+      )
+      .join('') + (TT.q[key] ? ' search ' + TT.q[key] : '')
+  );
 }
 const ttTxt = (c, lf) => {
   const v = c.v(lf);
@@ -1249,10 +1285,10 @@ function teamPage() {
 }
 function teamCss() {
   const st = document.createElement('style');
-  st.textContent = `body.team #mods,body.team #mcs{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
+  st.textContent = `body.team #mods,body.team #mcs,body.team #bExport{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
 body.team #nav .tmsub .tx{padding-left:18px;font-size:12.5px;opacity:.85}body.team #nav .tmsub .ni{opacity:.5}body.team #nav .tmback{color:#1D4ED8;font-weight:700}body.team #nav .tmlab{cursor:default;opacity:.9}.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 body.team.tmnotabs .dtabs{display:none!important}
-.tmchip{position:relative;margin-left:6px}.tmb{display:flex;align-items:center;gap:7px;background:#fff;color:#14254A;border:0;border-radius:18px;padding:5px 12px 5px 8px;font:inherit;cursor:pointer;min-height:32px}.tmb b{font-size:13.5px}.tmb small{color:#6B7280;font-size:12px}.tmi{font-size:17px;line-height:1}
+.tmchip{position:relative;margin-left:6px}.tmb{display:flex;align-items:center;gap:7px;background:#fff;color:#14254A;border:0;border-radius:18px;padding:5px 12px 5px 8px;font:inherit;cursor:pointer;min-height:32px}.tmb b{font-size:13.5px}.tmv{font-weight:800;font-size:13.5px;color:#1D4ED8;white-space:nowrap}.tmb small{color:#6B7280;font-size:12px}.tmi{font-size:17px;line-height:1}
 .tmmenu{position:absolute;top:40px;left:0;z-index:90;background:#fff;color:#1F2937;border:1px solid #CBD5E1;border-radius:10px;box-shadow:0 12px 32px rgba(15,23,42,.25);width:330px;padding:6px}.tmh{font-size:11px;font-weight:800;color:#6B7280;letter-spacing:.06em;padding:6px 10px}.tmmenu button,header.top .tmmenu button{color:#1F2937;display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-left:4px solid var(--c,#14254A)!important;border-radius:6px;padding:8px 10px;font:inherit;cursor:pointer;margin:2px 0}.tmmenu button:hover,.tmmenu button:focus,header.top .tmmenu button:hover{background:#F1F5F9;border-color:transparent;border-left-color:var(--c,#14254A)}.tmmenu button small{display:block;color:#6B7280;font-size:11.5px}.tmmenu button b{margin-left:auto;color:#16A34A}.tmf{font-size:11.5px;color:#6B7280;padding:6px 10px;border-top:1px solid #E5E7EB;margin-top:4px}
 .tmhome .tmcyc{display:flex;align-items:stretch;gap:0;flex-wrap:nowrap}.tmst{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:10px 12px;min-width:120px;display:flex;flex-direction:column;gap:3px;text-align:left;font:inherit;color:inherit;cursor:pointer}.tmst small{font-size:10.5px;font-weight:800;color:#6B7280;letter-spacing:.05em}.tmst b{font-size:14px}.tmst span{color:#6B7280;font-size:12.5px}.tmst .tmp{align-self:flex-start;color:inherit}
 .tmst.done{border-color:#BBF7D0;background:#F0FDF4}.tmst.now{border:2px solid #2563EB;background:#EEF4FF}.tmst.next{opacity:.8}.tmst.big{flex:1;min-width:430px;cursor:default}.tmar{display:flex;align-items:center;color:#94A3B8;font-size:20px;padding:0 5px;font-style:normal}
@@ -1261,7 +1297,7 @@ body.team.tmnotabs .dtabs{display:none!important}
 .tmcards{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;margin-top:24px}.tmdone .tmcards{margin-top:0}.tmcard{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px 16px}.tmcard h3{margin:0 0 6px;font-size:14.5px}
 .tmt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}.tmt td,.tmt th{padding:7px 8px;border-bottom:1px solid #EEF2F7;text-align:left}.tmt th{font-size:11.5px;color:#6B7280}.tmt .n{text-align:right;white-space:nowrap}.tmt .stpgo{white-space:nowrap}.tmt tr.tt td{font-weight:800;border-top:2px solid #94A3B8}.tmt td.ok{color:#16A34A;font-weight:800}.tmt td.bad{color:#B45309;font-weight:800}
 .tmp{display:inline-block;border-radius:10px;padding:1px 8px;font-size:11.5px;font-weight:800;white-space:nowrap}.tmp.g{background:#E7F5EC;color:#2e7d32}.tmp.w{background:#FEF3C7;color:#92400E}.tmp.b{background:#DBEAFE;color:#1D4ED8}.tmp.r{background:#FDE8E8;color:#b42318}.tmp.x{background:#EEF2F7;color:#6B7280}
-.tmdo{display:flex;gap:10px;align-items:center;margin-top:14px}.tmdo .pri{background:#2563EB;color:#fff;border:0;border-radius:7px;padding:9px 16px;font:700 13.5px inherit;cursor:pointer}.tmdo .pri:disabled{opacity:.45;cursor:default}.tmdo .stpok{margin:0}.tmul{margin:4px 0 0;padding-left:18px;line-height:1.7}
+.tmdo{display:flex;gap:10px;align-items:center;margin-top:14px}.tmdo .pri{background:#2563EB;color:#fff;border:0;border-radius:7px;padding:9px 16px;font:700 13.5px inherit;cursor:pointer}.tmdo .pri:disabled{opacity:.45;cursor:default}.tmdo .stpok{margin:0}.tmwords{margin-top:14px}.tmwords summary{cursor:pointer;min-height:28px}.tmwords dl{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;margin:10px 0 0;font-size:13px}.tmwords dt{font-weight:700}.tmwords dd{margin:0;color:#4B5563}.tmul{margin:4px 0 0;padding-left:18px;line-height:1.7}
 .tmrep{padding-top:10px}.ttbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ttbar .sp{flex:1}.ttbar .seg{display:inline-flex;border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;flex:none}.ttbar .seg button{border:0;border-right:1px solid #E5E7EB;background:#fff;padding:5px 10px;font:600 12.5px inherit;cursor:pointer;min-height:30px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.ttbar .seg button:last-child{border-right:0}.ttbar .seg button.on{background:#14254A;color:#fff}.ttq{border:1px solid #CBD5E1;border-radius:6px;padding:5px 9px;font:inherit;min-width:180px;min-height:30px}
 .ttchip{background:#DBEAFE;color:#1D4ED8;border:0;border-radius:12px;padding:4px 10px;font:700 12px inherit;cursor:pointer;min-height:26px}
 .ttxb{display:flex;justify-content:flex-end;margin:-38px 0 8px auto;width:max-content;position:relative}.ttbar{padding-right:170px;flex-wrap:nowrap}.ttbar .ttchip{flex:none}
