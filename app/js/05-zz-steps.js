@@ -25,7 +25,7 @@ function stepsMods() {
   by.data.g[0][1].unshift(['files', 'Files', '◎', 'CJI3 is the main file – 4 detail files explain parts of it']);
   by.data.g[0][1].push([
     'cmp',
-    'My Excel vs tool',
+    'Excel vs tool',
     '⇄',
     'your own Excel of the month beside the tool – the gap per bucket, PKG, cost element',
   ]);
@@ -57,7 +57,7 @@ function stepsMods() {
     files: 'Files',
     split: 'Split',
     uml: 'Unmapped lines',
-    cmp: 'My Excel vs tool',
+    cmp: 'Excel vs tool',
     xport: 'Export',
     adjo: 'Adjust',
   });
@@ -301,7 +301,10 @@ function stpFiles() {
     cs = stOf('cji3', cj),
     nm = cj.length ? cj[cj.length - 1].name : '–';
   let h = `<div class="stp"><div class="stpmain"><div class="stpic">CJI3</div><div style="min-width:0;flex:1"><div class="stpk">MAIN FILE · ACTUAL COST LINE ITEMS (CJI3N · FICO2)</div><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">${esc(nm)}${cj.length > 1 ? ` <span class="help">+ ${cj.length - 1} earlier</span>` : ''}</div><div class="help">${fmt(rows(cj))} lines · ${esc(dLong(V.first) || '–')} to ${esc(dLong(V.last) || '–')} · uploaded ${esc(dLong(upd(cj)) || '–')} <span class="stpst ${cs[0]}">${esc(cs[1])}</span></div></div><div style="text-align:right"><div class="help">CJI3 cost (revenue kept out)</div><div class="big">${fmt(META.cost)}</div></div><button class="pri" data-lgo="upload" title="Upload the new SAP files – only what is new">⇪ Upload files…</button></div><div class="stpline"></div><div class="stpgrid">`;
-  STP_DET.forEach((d) => {
+  const tp = teamPart(), // team: a part sees CJI3 and its own files only
+    dets = STP_DET.filter((d) => !tp || d.p === tp.n);
+  if (tp && !dets.length) h += `<p class="help">${esc(tp.n)} has no SAP file of its own – CJI3 has all its lines.</p>`;
+  dets.forEach((d) => {
     const r = REPS.find((x) => x.k === d.k) || { n: d.k, t: d.k.toUpperCase() },
       fs = fsOf(d.k),
       s = stOf(d.k, fs),
@@ -314,7 +317,11 @@ function stpFiles() {
         : `<div class="stpbar" title="${pc}% of ${esc(d.p)} to date has its detail from ${esc(r.t)}"><i style="width:${Math.min(100, pc)}%"></i></div><div class="row help"><span>${pc}% of ${esc(d.p === 'Subcontractors' && d.k === 'zscd04' ? 'the deductions' : d.p)} has its detail</span></div>`
     }<div class="row help"><span class="stpst ${s[0]}">${esc(s[1])}</span><span class="sp"></span><span>${fs.length ? fmt(rows(fs)) + ' lines' + (d.k !== 'mb52' && last(fs) ? ' · to ' + esc(dShort(last(fs))) : '') : ''}</span></div></div>`;
   });
-  h += `</div><p class="help" style="margin-top:14px">The detail files are optional: CJI3 alone ties the register. The SAP files table, the CJI3 coverage, the checks and the Data log are the next tabs.</p></div>`;
+  h += `</div><p class="help" style="margin-top:14px">${
+    tp
+      ? 'The detail files are optional: CJI3 alone ties the register. Project overall uploads the SAP files – upload here only a file of your part that is not in yet.'
+      : 'The detail files are optional: CJI3 alone ties the register. The SAP files table, the CJI3 coverage, the checks and the Data log are the next tabs.'
+  }</p></div>`;
   return h;
 }
 const STPF = { fold: new Set() };
@@ -717,6 +724,7 @@ function stpSecond(m) {
 // the title: step · tab (· page), and the line under it says what the page is for
 function stpTitle() {
   if (TEAM_PG.includes(ST.tab)) return teamTitle();
+  if (teamPart() && ST.tab === 'files') return ['Files · ' + teamPart().n, 'CJI3 and the files of ' + teamPart().n];
   const m = modNow(),
     its = modItems(m),
     it = its.find(([go]) => modIs(go));

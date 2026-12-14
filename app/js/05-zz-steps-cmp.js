@@ -232,9 +232,9 @@ function cmpAlign(T, M, dim) {
 }
 function stpCmp() {
   const F = CMP.f;
-  const up = `<label class="pri stpcu"><input type="file" id="cmpFile" accept=".xlsx,.xlsm,.xls,.xlsb" hidden>⇪ ${F ? 'Upload another' : 'Upload my Excel'}</label>`;
+  const up = `<label class="pri stpcu"><input type="file" id="cmpFile" accept=".xlsx,.xlsm,.xls,.xlsb" hidden>⇪ ${F ? 'Upload another' : 'Upload your Excel'}</label>`;
   if (!F)
-    return `<div class="stp"><div class="stpx stpcmp"><h3>My Excel vs tool</h3><p class="help">Put the sheet you build yourself beside the tool. Upload your own monthly Excel – the register, a summary or a pivot of the same month. The tool finds the amount column (To date, AC, Actual, Amount …) and a column to compare by – bucket, PKG, MNL, cost element or item – adds both sides up and shows every gap, with the rows behind it on each side.</p><p class="help">Your file stays in this browser and is not saved: upload it again next time. Cut date here: <b>${esc(dLong(String(ST.cut)))}</b> – your sheet should be at the same cut date.</p>${up}</div></div>`;
+    return `<div class="stp"><div class="stpx stpcmp"><h3>Excel vs tool</h3><p class="help">Put the sheet you build yourself beside the tool. Upload your own monthly Excel – the register, a summary or a pivot of the same month. The tool finds the amount column (To date, AC, Actual, Amount …) and a column to compare by – bucket, PKG, MNL, cost element or item – adds both sides up and shows every gap, with the rows behind it on each side.</p><p class="help">Your file stays in this browser and is not saved: upload it again next time. Cut date here: <b>${esc(dLong(String(ST.cut)))}</b> – your sheet should be at the same cut date.</p>${up}</div></div>`;
   const dim = F.dim,
     T = cmpTool(dim),
     M = cmpMine(dim);
@@ -262,7 +262,7 @@ function stpCmp() {
     <span class="help">header on row ${F.hr + 1} · ${plural(M.n, 'row')} read${M.grp ? ' · ' + plural(M.grp, 'group row') + ' not added (their rows are)' : ''}${M.skip ? ' · ' + plural(M.skip, 'total row') + ' left out' : ''}</span>
     ${up}</div>`;
   const kp = `<div class="stpcs">
-    <div><span>My Excel</span><b>${fmt(M.tot)}</b></div>
+    <div><span>Your Excel</span><b>${fmt(M.tot)}</b></div>
     <div><span>Tool (To date)</span><b>${fmt(T.tot)}</b>${tie ? '' : ` <i class="stpbad" title="The tool's rows do not add up to To date ${fmt(R.toDate)}">≠ To date</i>`}</div>
     <div class="${ok(gap) ? 'g' : 'r'}"><span>Gap</span><b>${ok(gap) ? '0 ✓' : fmt(gap)}</b></div>
     <div><span>${dim ? CMP_DIMS.find((d) => d[0] === dim)[1] + ' rows' : 'Rows'}</span><b>${ok(gap) && !nGap ? '✓ all match' : nGap + ' of ' + keys.length + ' with a gap'}</b></div>${(() => {
@@ -279,7 +279,7 @@ function stpCmp() {
         st = ok(r.g)
           ? '<span class="cst ok">✓ match</span>'
           : !r.T
-            ? '<span class="cst w">only in my Excel</span>'
+            ? '<span class="cst w">only in your Excel</span>'
             : !r.Y
               ? '<span class="cst w">only in the tool</span>'
               : '<span class="cst r">gap</span>';
@@ -304,7 +304,10 @@ function stpCmp() {
               .map((e) => `<span><bdi>${esc(e.lab)}</bdi> mine ${fmt(e.y)} · tool ${fmt(e.t)} · <b>${fmt(e.y - e.t)}</b></span>`)
               .join('')}${df.length > 8 ? ` <span>… ${df.length - 8} more</span>` : ''}</div>`
           : '';
-        h += `<tr class="cd"><td colspan="5">${dfh}<div class="stpcd"><div><b>My Excel · ${plural(yr.length, 'row')}</b><table>${li(yr, 15)
+        h += `<tr class="cd"><td colspan="5">${dfh}<div class="stpcd"><div><b>Your Excel · ${plural(yr.length, 'row')}</b><table>${li(
+          yr,
+          15
+        )
           .map(([rn, t, a]) => `<tr><td class="help">row ${rn}</td><td><bdi>${esc(t)}</bdi></td><td class="n">${fmt(a)}</td></tr>`)
           .join(
             ''
@@ -320,8 +323,8 @@ function stpCmp() {
       return h;
     })
     .join('');
-  return `<div class="stp"><div class="stpcmp">${ctl}${kp}<table class="stpt stpctb"><thead><tr><th>${esc(dim ? CMP_DIMS.find((d) => d[0] === dim)[1] : 'Total')}</th><th class="n">My Excel</th><th class="n">Tool</th><th class="n">Gap (mine − tool)</th><th>Status</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(M.tot)}</td><td class="n">${fmt(T.tot)}</td><td class="n">${ok(gap) ? '0' : fmt(gap)}</td><td></td></tr></tfoot></table>
-  <p class="help">Gap = my Excel − the tool. A gap is either a difference in the data (another cut date, a file not uploaded, a line you added or left out) or a different choice (a code, a bucket) – open the row to see the rows on each side. Total rows of your sheet (Total, Σ, Sub total) are left out so they do not count twice.</p></div></div>`;
+  return `<div class="stp"><div class="stpcmp">${ctl}${kp}<table class="stpt stpctb"><thead><tr><th>${esc(dim ? CMP_DIMS.find((d) => d[0] === dim)[1] : 'Total')}</th><th class="n">Your Excel</th><th class="n">Tool</th><th class="n">Gap (yours − tool)</th><th>Status</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(M.tot)}</td><td class="n">${fmt(T.tot)}</td><td class="n">${ok(gap) ? '0' : fmt(gap)}</td><td></td></tr></tfoot></table>
+  <p class="help">Gap = your Excel − the tool. A gap is either a difference in the data (another cut date, a file not uploaded, a line you added or left out) or a different choice (a code, a bucket) – open the row to see the rows on each side. Total rows of your sheet (Total, Σ, Sub total) are left out so they do not count twice.</p></div></div>`;
 }
 // by month: one row per month (where a gap starts), then the gap per row × month – only the cells that differ
 function cmpMonths(T, M, keys, dim) {
@@ -339,7 +342,7 @@ function cmpMonths(T, M, keys, dim) {
     .join('');
   const sy = ms.reduce((s, k) => s + (M.mo[k] || 0), 0),
     st = ms.reduce((s, k) => s + (T.mo[k] || 0), 0);
-  const t1 = `<table class="stpt stpctb"><thead><tr><th>Month</th><th class="n">My Excel</th><th class="n">Tool</th><th class="n">Gap (mine − tool)</th><th class="n">Gap to date</th><th>Status</th></tr></thead><tbody>${mrow}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(sy)}</td><td class="n">${fmt(st)}</td><td class="n">${ok(sy - st) ? '0' : fmt(sy - st)}</td><td></td><td></td></tr></tfoot></table>`;
+  const t1 = `<table class="stpt stpctb"><thead><tr><th>Month</th><th class="n">Your Excel</th><th class="n">Tool</th><th class="n">Gap (yours − tool)</th><th class="n">Gap to date</th><th>Status</th></tr></thead><tbody>${mrow}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(sy)}</td><td class="n">${fmt(st)}</td><td class="n">${ok(sy - st) ? '0' : fmt(sy - st)}</td><td></td><td></td></tr></tfoot></table>`;
   if (!dim) return t1;
   const gk = keys
     .map((r) => ({ r, g: ms.map((k) => ((r.Y && r.Y.mo[k]) || 0) - ((r.T && r.T.mo[k]) || 0)) }))

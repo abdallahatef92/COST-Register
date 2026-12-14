@@ -40,25 +40,44 @@ const TEAM_CHK = {
   Materials: ['rates', 'Check rates', 'the same material bought at very different prices – look before you finish'],
   Subcontractors: ['sub:bridge', 'Bridge to CJI3', 'the subcontractor invoices against CJI3, invoice by invoice'],
 };
-// fixed Division colours (owner, 14 Dec 2026): the same on every project, so people learn them
-const TEAM_DC = {
-  M00: '#64748B',
-  M03: '#2563EB',
-  M04: '#B45309',
-  M05: '#475569',
-  M07: '#7C3AED',
-  M08: '#0D9488',
-  M09: '#E11D48',
-  M12: '#A16207',
-  M13: '#DB2777',
-  M22: '#0891B2',
-  M23: '#06B6D4',
-  M26: '#F59E0B',
-  M27: '#9333EA',
-  M31: '#854D0E',
-  M32: '#16A34A',
-};
-const teamDc = (d) => TEAM_DC[d] || '#94A3B8';
+// Division colours (owner, 14 Dec 2026): colour-blind safe (Paul Tol "muted" + "light"), in the tool's quiet tones, and every
+// Division of the project gets one – given in code order, so a Division keeps its colour month after month
+const TEAM_PAL = [
+  '#332288',
+  '#EE8866',
+  '#44AA99',
+  '#CC6677',
+  '#77AADD',
+  '#999933',
+  '#AA4499',
+  '#117733',
+  '#DDCC77',
+  '#882255',
+  '#88CCEE',
+  '#BBCC33',
+  '#FFAABB',
+  '#44BB99',
+  '#EEDD88',
+  '#AAAA00',
+  '#99DDFF',
+];
+let TEAM_DCM = null;
+function teamDcMap() {
+  if (TEAM_DCM) return TEAM_DCM;
+  TEAM_DCM = new Map();
+  const b = BK[MATI],
+    j = b ? b.cols.indexOf('Division') : -1;
+  if (j >= 0)
+    [...new Set(b.items.map((it) => S[it.v[j]]).filter(Boolean))].sort().forEach((d, k) => TEAM_DCM.set(d, TEAM_PAL[k % TEAM_PAL.length]));
+  return TEAM_DCM;
+}
+const teamDc = (d) => teamDcMap().get(d) || '#94A3B8';
+// a material group's Division colour (its code starts with the Division: M030201 › M03), null when it is not one
+function teamGrpDc(k) {
+  let best = '';
+  for (const d of teamDcMap().keys()) if (d.length >= 2 && String(k).startsWith(d) && d.length > best.length) best = d;
+  return best ? teamDc(best) : null;
+}
 const TEAM_PG = ['home', 'ulist', 'wbsv', 'pdone', 'plog'];
 const teamRoles = () => [{ n: 'Project overall', k: 'all' }, ...STP_PARTS.map((p) => ({ n: p.n, k: p.n, c: p.c }))];
 // the part on screen: the role's own part, or the part Project overall opened (null = the whole project)
@@ -121,7 +140,7 @@ function teamChip() {
   }
   const r = teamRoles(),
     me = r.find((x) => x.k === TEAM.role) || r[0];
-  c.innerHTML = `<button class="tmb" data-tmr="?" aria-haspopup="menu" aria-expanded="${TEAM.menu}" title="Your role – pick the part you work on"><span class="tmi" aria-hidden="true">${TEAM_IC[me.k] || '◎'}</span><b>${esc(me.n)}</b><small>${me.k === 'all' ? 'all parts' : 'my part'}</small><span aria-hidden="true">▾</span></button>${
+  c.innerHTML = `<button class="tmb" data-tmr="?" aria-haspopup="menu" aria-expanded="${TEAM.menu}" title="Your role – pick the part you work on"><span class="tmi" aria-hidden="true">${TEAM_IC[me.k] || '◎'}</span><b>${esc(me.n)}</b><small>${me.k === 'all' ? 'all parts' : 'one part'}</small><span aria-hidden="true">▾</span></button>${
     TEAM.menu
       ? `<div class="tmmenu" role="menu"><div class="tmh">I work on</div>${r
           .map(
@@ -129,7 +148,7 @@ function teamChip() {
               `<button role="menuitemradio" aria-checked="${x.k === TEAM.role}" data-tmr="${esc(x.k)}"${x.c ? ` style="--c:${x.c}"` : ''}><span class="tmi" aria-hidden="true">${TEAM_IC[x.k]}</span><span>${esc(x.n)}<small>${
                 x.k === 'all'
                   ? 'see and edit every part · close the cut'
-                  : 'my own part · ' +
+                  : 'one part · ' +
                     esc(
                       STP_PARTS.find((p) => p.n === x.k)
                         .b.map(bkName)
@@ -166,7 +185,7 @@ function teamNav() {
     const nd5 = STP_PARTS.filter((x) => teamState(x) === 'done').length;
     h =
       it('home', 'Home', '⌂', ['cycle', 'n']) +
-      g('My steps · Project overall') +
+      g('Steps · Project overall') +
       it('files', '① Upload SAP files', '⇪', modBadge('sec:chk')) +
       it('split', '② Split', '▥', splitBadge()) +
       it('uml', 'Unmapped lines', '!', modBadge('rules:g'), null, 1) +
@@ -194,7 +213,7 @@ function teamNav() {
       g('Set-up') +
       it('pkl', 'PKG names', '▦', modBadge('pkl')) +
       it('rlist', 'Resource list', '▦') +
-      it('cmp', 'My Excel vs tool', '⇄') +
+      it('cmp', 'Excel vs tool', '⇄') +
       g('History') +
       it('plog', 'Changes', '☰', ST.log.length ? [n(ST.log.length), 'n'] : null);
   } else {
@@ -211,9 +230,9 @@ function teamNav() {
       (TEAM.role === 'all'
         ? `<button class="nlk tmback" data-teamv="" title="Back to the whole project"><span class="ni">‹</span><span class="tx">Project overall</span></button>`
         : '') +
-      it('home', TEAM.role === 'all' ? 'Its home' : 'My home', '⌂', ['cycle', 'n']) +
-      g('My cycle · ' + p.n) +
-      it('files', `${'①②③④⑤'[k++ - 1]} My files`, '⇪', TEAM_FILES[p.n] ? null : ['✓', 'ok']) +
+      it('home', 'Home', '⌂', ['cycle', 'n']) +
+      g('Cycle · ' + p.n) +
+      it('files', `${'①②③④⑤'[k++ - 1]} Files`, '⇪', TEAM_FILES[p.n] ? null : ['✓', 'ok']) +
       it(
         a[0] || 'home',
         `${'①②③④⑤'[k++ - 1]} Adjust`,
@@ -237,8 +256,8 @@ function teamNav() {
         s === 'done' ? '✓' : '🔒',
         s === 'done' ? ['✓', 'ok'] : s === 'ready' ? ['ready', 'w'] : null
       ) +
-      it('cmp', 'My Excel vs tool', '·', null, null, 1) +
-      g('My reports') +
+      it('cmp', 'Excel vs tool', '·', null, null, 1) +
+      g('Reports') +
       it('xpm', 'Expenses', '▤') +
       it('ulist', 'Unique list', '▤') +
       it('wbsv', 'WBS view', '▤') +
@@ -287,8 +306,8 @@ function teamCycle() {
     bks = teamBks(p),
     ck = TEAM_CHK[p.n];
   return [
-    ['home', 'My home'],
-    ['files', 'My files'],
+    ['home', 'Home'],
+    ['files', 'Files'],
     ...(a.length ? [[a[0], 'Adjust']] : []),
     ['bk:' + bks[0], 'Code'],
     ...(ck ? [[ck[0], ck[1]]] : []),
@@ -318,10 +337,7 @@ function teamTitle() {
   return (
     {
       home: p
-        ? [
-            TEAM.role === 'all' ? p.n + ' · its cycle' : 'My cycle · ' + p.n,
-            'the same loop every cut – the steps are yours, Done closes your part',
-          ]
+        ? ['Cycle · ' + p.n, 'the same loop every cut – the steps are yours, Done closes your part']
         : ['The cost cycle', 'every cut runs the same loop · you start it, the parts work in parallel, you close it'],
       ulist: ['Reports · Unique list · ' + pn, 'every item once, in its hierarchy – qty, rate (amount ÷ qty) and amount to date'],
       wbsv: ['Reports · WBS view · ' + pn, 'the cost by WBS element from CJI3 – open a WBS to see its items'],
@@ -430,7 +446,7 @@ function teamPartHome(p) {
   const cyc =
     step(
       filesOk ? 'done' : 'now',
-      'My files',
+      'Files',
       fl.length ? fl.map((f) => f[1]).join(' · ') + ' + CJI3' : 'CJI3 – from Project overall',
       teamSt(filesOk ? 'g' : 'w', filesOk ? 'done' : 'waiting'),
       'files',
@@ -490,7 +506,7 @@ function teamPartHome(p) {
           )}<tr><td colspan="4" class="help">${todo.length > top.length ? `… ${(todo.length - top.length).toLocaleString('en-US')} more · the top 20 are ${allSum ? Math.round((100 * topSum) / allSum) : 0}% of the amount still to code` : ''}</td></tr></table>`
       : `<p class="help">Every item of ${esc(p.n)} has its codes. ${s === 'done' ? 'Your part is done ✓' : 'Open Done to close your part.'}</p>`
   }</div>
-<div class="tmcard"><h3>My part</h3><table class="tmt"><tr><td>To date</td><td class="n"><b>${fmt(tdTot)}</b></td></tr><tr><td>In CJI3</td><td class="n">${fmt(x.cj)}</td></tr>${Math.abs(tdTot - x.cj) >= 0.5 ? `<tr><td>Added in Adjust (not in CJI3 yet)</td><td class="n">${fmt(tdTot - x.cj)}</td></tr>` : ''}<tr><td>Items</td><td class="n">${bks.reduce((s2, bi) => s2 + BK[bi].items.length, 0).toLocaleString('en-US')}</td></tr><tr><td>Still to code</td><td class="n">${l.toLocaleString('en-US')}</td></tr></table>
+<div class="tmcard"><h3>${esc(p.n)}</h3><table class="tmt"><tr><td>To date</td><td class="n"><b>${fmt(tdTot)}</b></td></tr><tr><td>In CJI3</td><td class="n">${fmt(x.cj)}</td></tr>${Math.abs(tdTot - x.cj) >= 0.5 ? `<tr><td>Added in Adjust (not in CJI3 yet)</td><td class="n">${fmt(tdTot - x.cj)}</td></tr>` : ''}<tr><td>Items</td><td class="n">${bks.reduce((s2, bi) => s2 + BK[bi].items.length, 0).toLocaleString('en-US')}</td></tr><tr><td>Still to code</td><td class="n">${l.toLocaleString('en-US')}</td></tr></table>
 <h3 style="margin-top:14px">Changes by others</h3>${others.length ? `<table class="tmt">${others.map((y) => `<tr><td>${TEAM_IC[y.role === 'Project overall' ? 'all' : y.role] || '·'} ${esc(y.role)}</td><td dir="auto">${esc(y.label)}</td><td class="help">${esc(new Date(y.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</td></tr>`).join('')}</table><button class="stpgo" data-mgo="plog">See all ›</button>` : '<p class="help">No one else changed your part.</p>'}</div>
 </div></div>`;
 }
@@ -506,7 +522,7 @@ function teamDone() {
     d = teamDoneRec(p),
     chk = modBadge('sec:chk'),
     rows = [
-      [chk && chk[1] === 'ok', 'My files read', chk && chk[1] === 'ok' ? 'done' : 'waiting for the SAP files', 'files'],
+      [chk && chk[1] === 'ok', 'Files read', chk && chk[1] === 'ok' ? 'done' : 'waiting for the SAP files', 'files'],
       [
         !ao,
         'Adjust – ' +
@@ -536,7 +552,7 @@ function teamDone() {
       ? `<span class="stpok">✓ ${esc(p.n)} is done for this cut – marked ${esc(new Date(d.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} by ${esc(d.by)}</span><button class="stpgo" data-tmdone="">Reopen</button>`
       : `<button class="pri" data-tmdone="${esc(p.n)}"${s === 'ready' ? '' : ' disabled'}>${s === 'ready' ? '✓ Mark ' + esc(p.n) + ' done' : '🔒 Locked – ' + rows.filter((r) => !r[0]).length + ' left above'}</button><span class="help">${s === 'ready' ? 'everything above is ✓' : 'clear every ⚠ line above – each has its Go ›'}</span>`
   }</div></div>
-<div class="tmcard"><h3>What happens when you mark it done</h3><ul class="tmul"><li>Project overall's cycle shows <b>${esc(p.n)} ✓</b></li><li>your part stays open – a change later puts it back to <b>working</b></li><li>the next cut starts from these codes</li></ul><h3 style="margin-top:14px">My part as Excel</h3><p class="help">every report of your part – one Excel button on each table</p><button class="stpgo" data-mgo="ulist">Unique list ›</button> <button class="stpgo" data-mgo="xpm">Expenses ›</button> <button class="stpgo" data-mgo="wbsv">WBS view ›</button></div></div></div>`;
+<div class="tmcard"><h3>What happens when you mark it done</h3><ul class="tmul"><li>Project overall's cycle shows <b>${esc(p.n)} ✓</b></li><li>your part stays open – a change later puts it back to <b>working</b></li><li>the next cut starts from these codes</li></ul><h3 style="margin-top:14px">The part as Excel</h3><p class="help">every report of your part – one Excel button on each table</p><button class="stpgo" data-mgo="ulist">Unique list ›</button> <button class="stpgo" data-mgo="xpm">Expenses ›</button> <button class="stpgo" data-mgo="wbsv">WBS view ›</button></div></div></div>`;
 }
 // ---- Changes: the log with the role (a part sees the changes others made in it)
 function teamLog() {

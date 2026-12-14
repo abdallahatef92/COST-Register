@@ -3,7 +3,7 @@
 The owner decided this on 12 Dec 2026, after the first consistency audit (55 screens). The consistency auditor (`.claude/agents/ui-consistency-auditor.md`) checks every screen against this file. A screen that differs from it is a finding.
 
 ## Layout
-- **Sheet tabs on every step, like Files.** No side menu. The step's pages are tabs under the title; look-ups go at the right of the tab row. The tab row wraps at narrow widths and nothing is hidden.
+- **Sheet tabs on every step, like Files.** No side menu, except the role menu (owner, 14 Dec 2026): with a role picked, the left menu holds that role's cycle and reports, and the tabs show only the part's own pages. The step's pages are tabs under the title; look-ups go at the right of the tab row. The tab row wraps at narrow widths and nothing is hidden.
 - **Title = step name + tab name**, e.g. "Reports · Cost Analysis", with a one-line subtitle that changes with the tab.
 - **A plain figure strip under every title**: a small grey label over a bold value; "Difference to CJI3 0.00 ✓" in green.
 - **A link to another step opens it as a pop-up page** (one Undo bar). Back closes it.
@@ -39,3 +39,5 @@ The owner decided this on 12 Dec 2026, after the first consistency audit (55 scr
 - **Second level = a row of small tabs** under the sheet tabs, the same on every step: Code's 4 ways (with their number and count) and its rule pages, Reports' pages inside each group.
 - **Adjust**: tabs Decisions · Pending invoices · Orders not settled · Owner material · Asset depreciation · Client deductions · Adjustment lines, each with a badge showing what is still to decide.
 - **Reports**: 6 group tabs (Overview · Analysis · PO register · Client invoices · Budget · Forecast). Each group's pages are small tabs under it.
+- **Division colours (owner, 14 Dec 2026).** Colour-blind safe (Paul Tol muted + light), every Division of the project gets one, given in code order so it keeps its colour. A material group row takes its Division's colour.
+- **Generic words.** No "My" in labels: Home, Files, Cycle, Reports – the tool works the same for every role.
