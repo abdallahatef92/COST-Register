@@ -31,6 +31,29 @@ const cmpNum = (v) => {
     .replace(/^−/, '-');
   return /^-?\d+(\.\d+)?$/.test(s) ? +s : null;
 };
+// a month header → its key: Opening · 2026-05 · Pending (May-26, May 2026, 2026-05, 31/05/2026, an Excel date)
+const CMP_MN = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const cmpMon = (v) => {
+  if (v instanceof Date) return v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0');
+  if (typeof v === 'number' && v > 36000 && v < 60000) return cmpMon(new Date(Date.UTC(1899, 11, 30) + v * 864e5));
+  const t = String(v == null ? '' : v)
+    .trim()
+    .toUpperCase();
+  if (/^OPENING\b|^B\/?F$|^BEFORE\b/.test(t)) return 'OPEN';
+  if (/^PENDING\b|^AFTER\b/.test(t)) return 'PEND';
+  let m = /^([A-Z]{3})[A-Z]*[\s\-'./]*(\d{2}|\d{4})$/.exec(t);
+  if (m && CMP_MN.includes(m[1])) return (m[2].length === 2 ? '20' + m[2] : m[2]) + '-' + String(CMP_MN.indexOf(m[1]) + 1).padStart(2, '0');
+  if ((m = /^(\d{4})[-/.](\d{1,2})([-/.]\d{1,2})?$/.exec(t)) && +m[2] >= 1 && +m[2] <= 12) return m[1] + '-' + m[2].padStart(2, '0');
+  if ((m = /^\d{1,2}[-/.](\d{1,2})[-/.](\d{4})$/.exec(t)) && +m[1] >= 1 && +m[1] <= 12) return m[2] + '-' + m[1].padStart(2, '0');
+  return null;
+};
+const cmpMonL = (k) =>
+  k === 'OPEN'
+    ? 'Opening'
+    : k === 'PEND'
+      ? 'Pending'
+      : CMP_MN[+k.slice(5) - 1][0] + CMP_MN[+k.slice(5) - 1].slice(1).toLowerCase() + '-' + k.slice(2, 4);
+const cmpMonSort = (a, b) => (a === 'OPEN' || b === 'PEND' ? -1 : b === 'OPEN' || a === 'PEND' ? 1 : a < b ? -1 : 1);
 // the best sheet and header row: the row (of the first 40) whose cells name most of what we know
 function cmpGuess(wb) {
   let best = null;
@@ -59,7 +82,8 @@ function cmpGuess(wb) {
         }
       }
       const sc = Object.keys(dims).length * 2 + (amt >= 0 ? 3 : 0) + (/expenses|register|summary|cost/i.test(sn) ? 1 : 0);
-      if (amt >= 0 && (!best || sc > best.sc)) best = { sc, sheet: sn, hr, dims, amt, rows };
+      const months = amt >= 0 ? h.map((x, j) => [j, j === amt ? null : cmpMon(r[j])]).filter(([, k]) => k) : [];
+      if (amt >= 0 && (!best || sc > best.sc)) best = { sc, sheet: sn, hr, dims, amt, rows, months };
     });
   });
   return best;
@@ -92,27 +116,35 @@ function cmpSheet(sn) {
   renderStepPage();
 }
 // the tool's side: the Expenses rows (item + codes, the same as every report) – to date, as To date
+const CMP_PK = () => PER.map((l) => cmpMon(l));
 function cmpTool(dim) {
-  const m = new Map();
+  const m = new Map(),
+    mo = {},
+    pk = CMP_PK();
   let tot = 0;
   for (const e of R.exp.values()) {
     let a = 0;
     for (let p = 0; p < e.p.length - 1; p++) a += e.p[p];
-    if (Math.abs(a) < 0.005) continue;
+    if (Math.abs(a) < 0.005 && !e.p.some((v) => Math.abs(v) >= 0.005)) continue;
     const it = BK[e.b].items[e.ii],
       bn = BK[e.b].short || bkName(BK[e.b].id),
       k = dim === 'bk' ? bn : dim === 'pkg' ? e.pkg : dim === 'mnl' ? e.mnl : dim === 'ce' ? e.ce : dim === 'it' ? itemCode(it) : 'Total';
     const K = cmpKey(k) || '(blank)';
     let x = m.get(K);
-    if (!x) m.set(K, (x = { lab: k || '(blank)', a: 0, its: new Map() }));
+    if (!x) m.set(K, (x = { lab: k || '(blank)', a: 0, its: new Map(), mo: {} }));
     x.a += a;
+    e.p.forEach((v, p) => {
+      if (!v || !pk[p]) return;
+      x.mo[pk[p]] = (x.mo[pk[p]] || 0) + v;
+      mo[pk[p]] = (mo[pk[p]] || 0) + v;
+    });
     const ik = e.b + '|' + e.ii;
     const y = x.its.get(ik) || { n: itemCode(it) + ' · ' + itemDesc(it), k: cmpKey(itemCode(it)), b: bn, a: 0 };
     y.a += a;
     x.its.set(ik, y);
     tot += a;
   }
-  return { m, tot };
+  return { m, tot, mo };
 }
 // my Excel's side: every row with a number in the amount column – total rows left out (they would count twice). A column of
 // levels (indented, "PKG / Bucket / Item"): only the lowest rows count, and a row's PKG / bucket is the level above it.
@@ -120,7 +152,8 @@ function cmpMine(dim) {
   const F = CMP.f,
     d = dim ? F.dims[dim] : null,
     hj = Object.values(F.dims).find((x) => x.lvl !== undefined),
-    m = new Map();
+    m = new Map(),
+    mo = {};
   let tot = 0,
     skip = 0,
     n = 0,
@@ -152,18 +185,23 @@ function cmpMine(dim) {
         return;
       }
     }
-    if (Math.abs(a) < 0.005) return;
+    const rm = F.months.map(([j, mk]) => [mk, cmpNum(r[j]) || 0]);
+    if (Math.abs(a) < 0.005 && !rm.some(([, v]) => Math.abs(v) >= 0.005)) return;
     n++;
     const k = !d ? 'Total' : d.lvl !== undefined ? anc[d.lvl] || '' : r[d.j],
       K = cmpKey(k) || '(blank)';
     let y = m.get(K);
-    if (!y) m.set(K, (y = { lab: String(k || '(blank)'), a: 0, rows: [] }));
+    if (!y) m.set(K, (y = { lab: String(k || '(blank)'), a: 0, rows: [], mo: {} }));
     y.a += a;
+    rm.forEach(([mk, v]) => {
+      y.mo[mk] = (y.mo[mk] || 0) + v;
+      mo[mk] = (mo[mk] || 0) + v;
+    });
     const ik = cmpKey(hj ? anc[anc.length - 1] : F.dims.it ? r[F.dims.it.j] : '');
     y.rows.push([x.rn, (hj ? anc.slice(0, -1).concat(txt[0] || '') : txt.slice(0, 4)).join(' · '), a, ik]);
     tot += a;
   });
-  return { m, tot, skip, n, grp };
+  return { m, tot, skip, n, grp, mo };
 }
 // bucket names: my Excel may say "Sub. deductions" or "Subcontractors" – word by word, one may be the start of the other
 const cmpWords = (x) =>
@@ -220,13 +258,21 @@ function stpCmp() {
     <label>Sheet <select data-cmp="sheet">${F.wb.SheetNames.map((s) => opt(s, s, s === F.sheet)).join('')}</select></label>
     <label>Amount <select data-cmp="amt">${F.rows[F.hr].map((c, j) => (String(c).trim() ? opt(j, hdr(j), j === F.amt) : '')).join('')}</select></label>
     <label>Compare by <select data-cmp="dim">${opt('', 'Total only', !dim)}${CMP_DIMS.map(([k, l]) => (F.dims[k] !== undefined ? opt(k, l + ' (' + dhdr(F.dims[k]) + ')', k === dim) : '')).join('')}</select></label>
+    ${F.months.length ? `<span class="seg stpcv"><button data-cmpv="td" class="${CMP.view !== 'mon' ? 'on' : ''}">To date</button><button data-cmpv="mon" class="${CMP.view === 'mon' ? 'on' : ''}">By month · ${F.months.length}</button></span>` : '<span class="help" title="No month columns found in this sheet (May-26, May 2026, 2026-05 …)">no month columns</span>'}
     <span class="help">header on row ${F.hr + 1} · ${plural(M.n, 'row')} read${M.grp ? ' · ' + plural(M.grp, 'group row') + ' not added (their rows are)' : ''}${M.skip ? ' · ' + plural(M.skip, 'total row') + ' left out' : ''}</span>
     ${up}</div>`;
   const kp = `<div class="stpcs">
     <div><span>My Excel</span><b>${fmt(M.tot)}</b></div>
     <div><span>Tool (To date)</span><b>${fmt(T.tot)}</b>${tie ? '' : ` <i class="stpbad" title="The tool's rows do not add up to To date ${fmt(R.toDate)}">≠ To date</i>`}</div>
     <div class="${ok(gap) ? 'g' : 'r'}"><span>Gap</span><b>${ok(gap) ? '0 ✓' : fmt(gap)}</b></div>
-    <div><span>${dim ? CMP_DIMS.find((d) => d[0] === dim)[1] + ' rows' : 'Rows'}</span><b>${ok(gap) && !nGap ? '✓ all match' : nGap + ' of ' + keys.length + ' with a gap'}</b></div></div>`;
+    <div><span>${dim ? CMP_DIMS.find((d) => d[0] === dim)[1] + ' rows' : 'Rows'}</span><b>${ok(gap) && !nGap ? '✓ all match' : nGap + ' of ' + keys.length + ' with a gap'}</b></div>${(() => {
+      // a total that matches can hide a cost in the wrong month: say so on the To date view too
+      if (!F.months.length) return '';
+      const nm = [...new Set(F.months.map(([, k]) => k))].filter((k) => !ok((M.mo[k] || 0) - (T.mo[k] || 0))).length;
+      return `<div class="${nm ? 'r' : 'g'}"><span>Months</span><b>${nm ? `<button class="lk" data-cmpv="mon">${plural(nm, 'month')} with a gap ›</button>` : '✓ every month'}</b></div>`;
+    })()}</div>`;
+  if (CMP.view === 'mon' && F.months.length)
+    return `<div class="stp"><div class="stpcmp">${ctl}${kp}${cmpMonths(T, M, keys, dim)}</div></div>`;
   const rows = keys
     .map((r) => {
       const o = CMP.open.has(r.K),
@@ -277,6 +323,43 @@ function stpCmp() {
   return `<div class="stp"><div class="stpcmp">${ctl}${kp}<table class="stpt stpctb"><thead><tr><th>${esc(dim ? CMP_DIMS.find((d) => d[0] === dim)[1] : 'Total')}</th><th class="n">My Excel</th><th class="n">Tool</th><th class="n">Gap (mine − tool)</th><th>Status</th></tr></thead><tbody>${rows}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(M.tot)}</td><td class="n">${fmt(T.tot)}</td><td class="n">${ok(gap) ? '0' : fmt(gap)}</td><td></td></tr></tfoot></table>
   <p class="help">Gap = my Excel − the tool. A gap is either a difference in the data (another cut date, a file not uploaded, a line you added or left out) or a different choice (a code, a bucket) – open the row to see the rows on each side. Total rows of your sheet (Total, Σ, Sub total) are left out so they do not count twice.</p></div></div>`;
 }
+// by month: one row per month (where a gap starts), then the gap per row × month – only the cells that differ
+function cmpMonths(T, M, keys, dim) {
+  const ok = (g) => Math.abs(g) < 1,
+    ms = [...new Set(CMP.f.months.map(([, k]) => k))].sort(cmpMonSort);
+  let run = 0;
+  const mrow = ms
+    .map((k) => {
+      const y = M.mo[k] || 0,
+        t = T.mo[k] || 0,
+        g = y - t;
+      run += g;
+      return `<tr class="${ok(g) ? '' : 'cg'}"><td>${esc(cmpMonL(k))}</td><td class="n">${fmt(y)}</td><td class="n">${fmt(t)}</td><td class="n">${ok(g) ? '0' : fmt(g)}</td><td class="n">${ok(run) ? '0' : fmt(run)}</td><td>${ok(g) ? '<span class="cst ok">✓ match</span>' : '<span class="cst r">gap</span>'}</td></tr>`;
+    })
+    .join('');
+  const sy = ms.reduce((s, k) => s + (M.mo[k] || 0), 0),
+    st = ms.reduce((s, k) => s + (T.mo[k] || 0), 0);
+  const t1 = `<table class="stpt stpctb"><thead><tr><th>Month</th><th class="n">My Excel</th><th class="n">Tool</th><th class="n">Gap (mine − tool)</th><th class="n">Gap to date</th><th>Status</th></tr></thead><tbody>${mrow}</tbody><tfoot><tr class="t"><td>Σ Total</td><td class="n">${fmt(sy)}</td><td class="n">${fmt(st)}</td><td class="n">${ok(sy - st) ? '0' : fmt(sy - st)}</td><td></td><td></td></tr></tfoot></table>`;
+  if (!dim) return t1;
+  const gk = keys
+    .map((r) => ({ r, g: ms.map((k) => ((r.Y && r.Y.mo[k]) || 0) - ((r.T && r.T.mo[k]) || 0)) }))
+    .filter((x) => x.g.some((g) => !ok(g)));
+  const nm = CMP_DIMS.find((d) => d[0] === dim)[1];
+  const t2 = gk.length
+    ? `<h4 class="stpch">Where: ${esc(nm)} × month · ${plural(gk.length, nm.toLowerCase())} with a gap</h4><table class="stpt stpcg"><thead><tr><th>${esc(nm)}</th>${ms.map((k) => `<th class="n">${esc(cmpMonL(k))}</th>`).join('')}</tr></thead><tbody>${gk
+        .slice(0, 60)
+        .map(
+          (x) =>
+            `<tr><td><bdi>${esc(x.r.lab)}</bdi></td>${x.g.map((g) => (ok(g) ? '<td class="n z">·</td>' : `<td class="n gp">${fmt(g)}</td>`)).join('')}</tr>`
+        )
+        .join('')}</tbody></table>${gk.length > 60 ? `<p class="help">… ${gk.length - 60} more</p>` : ''}`
+    : `<p class="stpok" style="margin-top:12px">✓ Every ${esc(nm.toLowerCase())} matches in every month</p>`;
+  return (
+    t1 +
+    t2 +
+    '<p class="help">Gap to date = the gaps of the months so far added up – the month where it stops being 0 is where to look.</p>'
+  );
+}
 const stpCmpBadge = () => {
   if (!CMP.f) return '';
   const T = cmpTool(''),
@@ -297,6 +380,11 @@ document.addEventListener('change', (e) => {
 });
 document.addEventListener('click', (e) => {
   if (!SUI) return;
+  const v = e.target.closest('[data-cmpv]');
+  if (v) {
+    CMP.view = v.dataset.cmpv;
+    return renderStepPage();
+  }
   const b = e.target.closest('[data-cmpk]');
   if (!b) return;
   const k = b.dataset.cmpk;
@@ -306,5 +394,5 @@ document.addEventListener('click', (e) => {
 if (SUI)
   document.head.insertAdjacentHTML(
     'beforeend',
-    `<style>.stpcmp{max-width:1100px}.stpcc{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px;font-size:13px}.stpcc select{max-width:260px}.stpcu{cursor:pointer;display:inline-block}.stpcs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.stpcs>div{border:1px solid #E2E8F0;border-radius:8px;padding:8px 14px;background:#fff;min-width:170px}.stpcs span{display:block;font-size:11.5px;color:#6B7280}.stpcs b{font-size:18px}.stpcs .g b{color:#2e7d32}.stpcs .r b{color:#b42318}.stpctb tr.cg>td:nth-child(4){color:#b42318;font-weight:700}.stpctb tr.cd>td{background:#F8FAFC}.cst{display:inline-block;font-size:11.5px;font-weight:700;border-radius:9px;padding:1px 8px;line-height:16px;white-space:nowrap}.cst.ok{background:#E7F5EC;color:#2e7d32}.cst.w{background:#FEF3C7;color:#92400E}.cst.r{background:#FDE8E8;color:#b42318}.stpcs b{color:#14254A}.stpcdf{margin:6px 4px 2px;padding:6px 10px;background:#FDE8E8;border-radius:6px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 14px}.stpcdf b{color:#b42318}.stpcd{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 4px}.stpcd table{width:100%;border-collapse:collapse;font-size:12px}.stpcd td{padding:2px 6px;border-bottom:1px solid #EEF2F7}.stpcd td.n{text-align:right;white-space:nowrap}</style>`
+    `<style>.stpcmp{max-width:1100px}.stpcc{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 12px;font-size:13px}.stpcc select{max-width:260px}.stpcu{cursor:pointer;display:inline-block}.stpcs{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px}.stpcs>div{border:1px solid #E2E8F0;border-radius:8px;padding:8px 14px;background:#fff;min-width:170px}.stpcs span{display:block;font-size:11.5px;color:#6B7280}.stpcs b{font-size:18px}.stpcs .g b{color:#2e7d32}.stpcs .r b{color:#b42318}.stpctb tr.cg>td:nth-child(4){color:#b42318;font-weight:700}.stpctb tr.cd>td{background:#F8FAFC}.cst{display:inline-block;font-size:11.5px;font-weight:700;border-radius:9px;padding:1px 8px;line-height:16px;white-space:nowrap}.cst.ok{background:#E7F5EC;color:#2e7d32}.cst.w{background:#FEF3C7;color:#92400E}.cst.r{background:#FDE8E8;color:#b42318}.stpcs b{color:#14254A}.stpcdf{margin:6px 4px 2px;padding:6px 10px;background:#FDE8E8;border-radius:6px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:4px 14px}.stpcdf b{color:#b42318}.stpcs b .lk{font:inherit;color:#b42318;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline}.stpch{margin:16px 0 6px;font-size:14px}.stpcg td.z{color:#CBD5E1}.stpcg td.gp{background:#FDE8E8;color:#b42318;font-weight:700}.stpcg th,.stpcg td{white-space:nowrap}.stpcd{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:6px 4px}.stpcd table{width:100%;border-collapse:collapse;font-size:12px}.stpcd td{padding:2px 6px;border-bottom:1px solid #EEF2F7}.stpcd td.n{text-align:right;white-space:nowrap}</style>`
   );
