@@ -794,6 +794,7 @@ function pageDef0() {
       ? [...[...R.exps.values()].filter((e) => e.b !== SUBI), ...R.expPoS.values()]
           .filter(live)
           .filter(xpSrcOk)
+          .filter((e) => !SUI || teamBk(e.b)) // steps preview: a part sees its own buckets
           .sort(
             (x, y) =>
               x.b - y.b ||

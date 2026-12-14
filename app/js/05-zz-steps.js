@@ -7,8 +7,8 @@
 const STP_PARTS = [
   { n: 'Materials', c: '#2F5DA8', b: ['Material'], f: 'MB52' },
   { n: 'Subcontractors', c: '#6B4FA0', b: ['Subcontractor', 'Subcontractor deductions'], f: 'ZSCPRG01 · ZSCD04' },
-  { n: 'G&A', c: '#2F7D55', b: ['G&A', 'Labor', 'Other direct cost'], f: '' },
-  { n: 'Depreciation', c: '#A8641F', b: ['Asset depreciation'], f: '' },
+  { n: 'G&A / Finance', c: '#2F7D55', b: ['G&A', 'Labor', 'Other direct cost'], f: '' },
+  { n: 'Assets', c: '#A8641F', b: ['Asset depreciation'], f: '' },
   { n: 'Internal orders', c: '#1F7385', b: ['Equipment / fuel', 'Fleet / transportation', 'House rent'], f: 'ZINTC1' },
 ];
 const STP_SUBN = {
@@ -679,7 +679,8 @@ function stpTabs(m) {
       })
       .join('');
   }
-  const its = modItems(m);
+  let its = modItems(m);
+  if (m.k === 'adj' && teamPart()) its = its.filter(([go]) => teamAdj(teamPart()).includes(go)); // a part: its own decisions
   if (m.k === 'adj') its.sort((a, b) => STP_ADJO.indexOf(a[0]) - STP_ADJO.indexOf(b[0])); // the owner's order
   const h = its.map(
     ([go, l, , d]) =>
@@ -688,7 +689,7 @@ function stpTabs(m) {
         : '') + tab(go, STP_TABN[l] || l, d, modIs(go), go === 'uml' ? stpUmlBadge() : go === 'cmp' ? stpCmpBadge() : stpBadge(go))
   );
   // Adjust: the owner's 7 tabs – Asset depreciation greyed when the project has none
-  if (m.k === 'adj' && !its.some(([go]) => go === 'dep'))
+  if (m.k === 'adj' && !teamPart() && !its.some(([go]) => go === 'dep'))
     h.splice(
       Math.max(
         0,
@@ -715,6 +716,7 @@ function stpSecond(m) {
 }
 // the title: step · tab (· page), and the line under it says what the page is for
 function stpTitle() {
+  if (TEAM_PG.includes(ST.tab)) return teamTitle();
   const m = modNow(),
     its = modItems(m),
     it = its.find(([go]) => modIs(go));
@@ -725,6 +727,7 @@ function stpTitle() {
       wn = ['Previous report', 'By hand – lines', 'Unique list – items', 'Mapping rules'][w - 1];
     return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
+  if (m.k === 'act' && teamPart()) return ['Reports · ' + (it ? it[1] : m.n) + ' · ' + teamPart().n, (it && it[3]) || '']; // team: the part's report
   if (m.k === 'act') {
     const g = stpGrpOf(m);
     return [m.n + (g ? ' · ' + g[0] + (g[1].length > 1 && it ? ' · ' + it[1] : '') : ''), (it && it[3]) || ''];
@@ -745,7 +748,7 @@ function stpCodTabs(m) {
       const b = modBadge(go);
       return `<button class="dtab${on ? ' on' : ''}${STP_LOOK.includes(go) ? ' lk' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}" role="tab" aria-selected="${on}"${on ? ' aria-current="page"' : ''}>${esc(STP_TABN[l] || l)}${b && !STP_LOOK.includes(go) ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
     },
-    bks = its.filter(([go]) => go.startsWith('bk:'));
+    bks = its.filter(([go]) => go.startsWith('bk:') && teamBk(+go.slice(3))); // a part sees its own buckets
   return (
     bks.map((x) => tab(x, !look && ST.tab !== 'rules' && ST.bk === +x[0].slice(3))).join('') + // the rules are for every bucket: no bucket lit
     '<span class="dtsp"></span>' +
@@ -831,8 +834,9 @@ function renderStepPage() {
         ? ['stpa', 'stpn', 'stpt', 'stpm', 'stpd', 'stpf', 'stpgo'].find((k) => a.dataset && a.dataset[k] !== undefined)
         : '',
     fv = fk ? a.dataset[fk] : '';
-  $('last').innerHTML =
-    ST.tab === 'split'
+  $('last').innerHTML = TEAM_PG.includes(ST.tab)
+    ? teamPage()
+    : ST.tab === 'split'
       ? stpSplit()
       : ST.tab === 'uml'
         ? stpUml()

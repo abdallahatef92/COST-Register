@@ -1,7 +1,20 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  ['chk', SUI ? 'Files' : 'Data', [...(SUI ? ['files'] : []), 'last', 'dguide', 'dcov', 'chk', 'log', 'dlog', ...(SUI ? ['cmp'] : [])]],
+  [
+    'chk',
+    SUI ? 'Files' : 'Data',
+    [
+      ...(SUI ? ['files'] : []),
+      'last',
+      'dguide',
+      'dcov',
+      'chk',
+      'log',
+      'dlog',
+      ...(SUI ? ['cmp', 'home', 'ulist', 'wbsv', 'pdone', 'plog'] : []),
+    ],
+  ],
   ['cod', SUI ? 'Code' : 'Coding', ['cod', 'lines']],
   [
     'adj',
@@ -286,8 +299,8 @@ function renderProg() {
       kp('Last update', dLong(b0 ? b0.built : META.built)) +
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
   } else if (sec === 'cod' || (SUI && modNow().k === 'cod')) {
-    // steps preview: every Code page (rules and look-ups too) has the Code figures
-    const ls = leftStats(),
+    // steps preview: every Code page (rules and look-ups too) has the Code figures – of the part on screen (team)
+    const ls = SUI ? teamLs() : leftStats(),
       nn = pkNoName().length;
     fig =
       kp('To code', ls.n.toLocaleString('en-US') + ' items') +
@@ -346,7 +359,7 @@ function renderProg() {
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
   const stt = SUI && ST.tab !== 'more' ? stpTitle() : null; // steps preview: step · tab (· page) – UI standard
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? (modNow().k === 'split' ? kp('CJI3 lines', N.toLocaleString('en-US')) + (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g')) : kp('To date', fmt(R.toDate)) + kp('Coded', leftStats().pc + '%')) + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' ? chkWhyBar() : ''}`;
+    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? (modNow().k === 'split' ? kp('CJI3 lines', N.toLocaleString('en-US')) + (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g')) : kp('To date', fmt(teamTd())) + kp('Coded', teamLs().pc + '%')) + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : ''}`;
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
@@ -357,6 +370,7 @@ function renderProg() {
       q = ord[i + 1];
     return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;
   })();
+  if (SUI && ST.tab !== 'more') teamCmdNav(); // steps preview: Back / Next follow the role's cycle
 }
 $('cmdNav').onclick = (e) => {
   const b = e.target.closest('[data-stm]');
@@ -1306,7 +1320,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo', 'cmp'].includes(ST.tab)) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1323,6 +1337,7 @@ function render() {
               'split',
               'uml',
               'cmp',
+              ...TEAM_PG,
               'xport',
               'adjo',
               'more',
@@ -1359,7 +1374,7 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'split', 'uml', 'xport', 'adjo', 'cmp'].includes(ST.tab))
+  else if (['files', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();

@@ -156,7 +156,7 @@ const xpExport = (t) =>
 const xpPv = () =>
   `<span class="seg">${['Months', 'Quarters', 'Years'].map((v) => `<button data-pv="${v}" class="${(v === 'Months' && !PF.size) || (v === 'Years' && [...PF].some((x) => x[0] === 'Y')) || (v === 'Quarters' && PF.size && ![...PF].some((x) => x[0] === 'Y')) ? 'on' : ''}">${v}</button>`).join('')}</span>`;
 const xpTitle = () => `<b class="xpt">${esc((XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1])}</b>`;
-const xpLive = () => [...R.exps.values()].filter((e) => e.p.some((v) => Math.abs(v) >= 0.005));
+const xpLive = () => [...R.exps.values()].filter((e) => e.p.some((v) => Math.abs(v) >= 0.005) && (!SUI || teamBk(e.b))); // steps: a part sees its own
 // a border on the left of every month block (and of To date)
 function xpBlocks(cols, subs) {
   cols.forEach((c) => {

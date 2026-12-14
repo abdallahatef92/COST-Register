@@ -373,6 +373,7 @@ function renderMods() {
     let w = $('stpw');
     if (!w) $('dtabs').insertAdjacentElement('afterend', (w = Object.assign(document.createElement('div'), { id: 'stpw' })));
     w.innerHTML = ST.tab !== 'more' ? stpSecond(m) : '';
+    teamAfter(); // the role chip and the role's own left menu (05-zz-steps-team.js)
   }
   document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
   document.body.classList.toggle('modadj', m.k === 'adj'); // Data adjustment: its pages are on the left too

@@ -36,7 +36,13 @@ const ST = {
 let undo = [],
   redo = [];
 function logIt(label, n) {
-  ST.log.push({ at: new Date().toISOString(), label: String(label), n, cut: ST.cut });
+  const x = { at: new Date().toISOString(), label: String(label), n, cut: ST.cut };
+  if (SUI && typeof teamRoleName === 'function') {
+    x.role = teamRoleName(); // steps preview: who changed it (the role picked on the chip) and in which part
+    const p = ST.tab === 'cod' || ST.tab === 'lines' ? STP_PARTS[stpPart(ST.bk)] : teamPart();
+    if (p) x.part = p.n;
+  }
+  ST.log.push(x);
   if (ST.log.length > 3000) ST.log.splice(0, ST.log.length - 3000);
 } // the change log: kept with your codes and exported
 // changes not yet saved to a file (Save codes or Export Excel) – kept across reloads, warned about before closing
@@ -307,6 +313,7 @@ function snapshot() {
     indgl: ST.indgl || null, // your indirect list (Mapping rules › 2)
     bud: ST.bud || null, // Budget: the cost report read, the progress and the typed figures
     bdone: ST.bdone || null,
+    ...(ST.team ? { team: ST.team } : {}), // steps preview: each part's Done for the cut (05-zz-steps-team.js)
     bx: ST.bx || null,
     budMaps: ST.budMaps || null, // Budget: the columns you matched, per cost report layout
   };

@@ -493,7 +493,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       r.insertAdjacentHTML('beforeend', XB);
     }
     [...pg.querySelectorAll('table'), ...[...document.querySelectorAll('#peek table')]].forEach((tbl, k) => {
-      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc')) return;
+      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc, .tmcard, table.tt')) return; // team cards: short lists · tt: its own
       const body = stdBody(tbl);
       if (body.length < 5) return;
       // Export this table, when the page has none for it
@@ -623,7 +623,8 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       if (x) {
         e.stopPropagation();
         const bar = x.closest('.stdxb');
-        stdExport(bar ? bar.nextElementSibling : $('tbl'));
+        const nx = bar && bar.nextElementSibling;
+        stdExport(nx ? (nx.tagName === 'TABLE' ? nx : nx.querySelector('table')) : $('tbl')); // a table in a scroll box too
         return;
       }
       // a report page whose Export this table had no exporter: the table as shown
