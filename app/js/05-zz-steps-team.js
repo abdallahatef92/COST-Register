@@ -528,13 +528,13 @@ function teamDone() {
   return `<div class="stp tmdone"><div class="tmcards"><div class="tmcard"><h3>Before you finish</h3><table class="tmt">${rows
     .map(
       ([ok, t, st2, go, kind]) =>
-        `<tr><td class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '⚠'}</td><td>${esc(t)}</td><td>${teamSt(ok ? 'g' : 'w', st2)}</td><td>${kind === 'chk' ? `<button class="stpgo" data-tmchk="${esc(p.n)}">${ok ? 'Undo' : '✓ I looked'}</button> ` : ''}${go && !ok ? `<button class="stpgo" data-mgo="${esc(go)}">Go ›</button>` : ''}</td></tr>`
+        `<tr><td class="${ok ? 'ok' : 'bad'}">${ok ? '✓' : '⚠'}</td><td>${esc(t)}</td><td>${teamSt(ok ? 'g' : 'w', st2)}</td><td>${kind === 'chk' ? `<button class="stpgo" data-tmchk="${esc(p.n)}">${ok ? '☑ I looked · undo' : '☐ Tick: I looked'}</button> ` : ''}${go && !ok ? `<button class="stpgo" data-mgo="${esc(go)}">Go ›</button>` : ''}</td></tr>`
     )
     .join('')}</table>
 <div class="tmdo">${
     s === 'done'
       ? `<span class="stpok">✓ ${esc(p.n)} is done for this cut – marked ${esc(new Date(d.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))} by ${esc(d.by)}</span><button class="stpgo" data-tmdone="">Reopen</button>`
-      : `<button class="pri" data-tmdone="${esc(p.n)}"${s === 'ready' ? '' : ' disabled'}>✓ Mark ${esc(p.n)} done</button><span class="help">${s === 'ready' ? 'everything above is ✓' : 'opens when every line above is ✓'}</span>`
+      : `<button class="pri" data-tmdone="${esc(p.n)}"${s === 'ready' ? '' : ' disabled'}>${s === 'ready' ? '✓ Mark ' + esc(p.n) + ' done' : '🔒 Locked – ' + rows.filter((r) => !r[0]).length + ' left above'}</button><span class="help">${s === 'ready' ? 'everything above is ✓' : 'clear every ⚠ line above – each has its Go ›'}</span>`
   }</div></div>
 <div class="tmcard"><h3>What happens when you mark it done</h3><ul class="tmul"><li>Project overall's cycle shows <b>${esc(p.n)} ✓</b></li><li>your part stays open – a change later puts it back to <b>working</b></li><li>the next cut starts from these codes</li></ul><h3 style="margin-top:14px">My part as Excel</h3><p class="help">every report of your part – one Excel button on each table</p><button class="stpgo" data-mgo="ulist">Unique list ›</button> <button class="stpgo" data-mgo="xpm">Expenses ›</button> <button class="stpgo" data-mgo="wbsv">WBS view ›</button></div></div></div>`;
 }
@@ -647,7 +647,7 @@ function ttRender(key, cols, roots, opt = {}) {
           )
           .join('')
       : ''
-  }<span class="sp"></span><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…" aria-label="Search this table" value="${esc(TT.q[key] || '')}"></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Excel</button></div><div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
+  }<span class="sp"></span><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…" aria-label="Search this table" value="${esc(TT.q[key] || '')}"></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Export this table</button></div><div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
     .map((c, j) =>
       j === 0
         ? `<td>Σ ${esc(String(opt.totLab || 'Total').replace('{n}', nLeaf.toLocaleString('en-US')))}</td>`
@@ -998,7 +998,7 @@ function teamUlist() {
   if (!TT.open[key]) TT.open[key] = new Set();
   if (roots.length === 1) roots = roots[0].kids; // one bucket: its hierarchy straight away
   return `<div class="stp tmrep">${ttRender(key, cols, roots, {
-    totLab: (p ? p.n : 'all parts') + ' · {n} items',
+    totLab: 'Total · {n} items',
     groupAgg: (nd) => {
       const u = units(nd);
       nd.un = u.size === 1 ? [...u][0] : '';
@@ -1192,7 +1192,7 @@ function teamWbs() {
   if (!TT.open[key]) TT.open[key] = new Set(roots.map((r) => r.id));
   return `<div class="stp tmrep">${ttRender(key, cols, roots, {
     flat: true,
-    totLab: (p ? p.n : 'all parts') + ' · ' + W.size + ' WBS',
+    totLab: 'Total · ' + W.size + ' WBS',
     tools:
       ttSeg(
         'wbi',
@@ -1248,7 +1248,7 @@ body.team.tmnotabs .dtabs{display:none!important}
 .tmdo{display:flex;gap:10px;align-items:center;margin-top:14px}.tmdo .pri{background:#2563EB;color:#fff;border:0;border-radius:7px;padding:9px 16px;font:700 13.5px inherit;cursor:pointer}.tmdo .pri:disabled{opacity:.45;cursor:default}.tmdo .stpok{margin:0}.tmul{margin:4px 0 0;padding-left:18px;line-height:1.7}
 .tmrep{padding-top:10px}.ttbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.ttbar .sp{flex:1}.ttbar .seg{display:inline-flex;border:1px solid #CBD5E1;border-radius:6px;overflow:hidden;flex:none}.ttbar .seg button{border:0;border-right:1px solid #E5E7EB;background:#fff;padding:5px 10px;font:600 12.5px inherit;cursor:pointer;min-height:30px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}.ttbar .seg button:last-child{border-right:0}.ttbar .seg button.on{background:#14254A;color:#fff}.ttq{border:1px solid #CBD5E1;border-radius:6px;padding:5px 9px;font:inherit;min-width:180px;min-height:30px}
 .ttchip{background:#DBEAFE;color:#1D4ED8;border:0;border-radius:12px;padding:4px 10px;font:700 12px inherit;cursor:pointer;min-height:26px}
-.ttxb{display:flex;justify-content:flex-end;margin:-38px 0 8px auto;width:max-content;position:relative}.ttbar{padding-right:96px}
+.ttxb{display:flex;justify-content:flex-end;margin:-38px 0 8px auto;width:max-content;position:relative}.ttbar{padding-right:170px;flex-wrap:nowrap}.ttbar .ttchip{flex:none}
 .tg{display:inline-grid;place-items:center;width:13px;height:13px;border:1px solid #CBD5E1;border-radius:2px;background:#fff;font:700 10px/1 system-ui;color:#64748B;margin-right:6px;padding:0;vertical-align:-1px;cursor:pointer;font-style:normal}button.tg{min-height:0}
 .dvd{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
 .ttw{overflow-x:auto;max-width:100%}table.tt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px;background:#fff;border:1px solid #E2E8F0;border-radius:8px;table-layout:auto}

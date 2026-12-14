@@ -288,7 +288,7 @@ function renderProg() {
     Math.abs(C.off) < 0.5
       ? kp('Outside the cost report', '0 ✓', 'g')
       : `<div><span>Outside the cost report</span><a class="kpl w" data-outbud="go" role="button" tabindex="0" title="Cost coded to a PKG that is not in the cost report, or not coded yet – click to open these items in Coding">${fmtM(C.off)} ⚠ ›</a></div>`;
-  if (sec === 'chk') {
+  if (sec === 'chk' && !(SUI && TEAM_PG.includes(ST.tab))) {
     const b0 = DBF.db ? dbBuilds()[0] : null,
       cv = cjCov();
     fig =
@@ -309,8 +309,9 @@ function renderProg() {
       kp('PKG without a name', nn, nn ? 'w' : '') +
       diff;
   } else if (sec === 'adj') {
-    const T = stepTasks('adj'),
-      open = T.filter((x) => !x.ok && !x.info).length;
+    const tp = SUI && teamPart(), // team: the part's own decisions – the same count as its menu and home
+      T = tp ? teamAdj(tp) : stepTasks('adj'),
+      open = tp ? teamAdjOpen(tp) : T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
       kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
