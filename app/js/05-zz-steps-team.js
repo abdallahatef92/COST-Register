@@ -297,14 +297,19 @@ function teamCycle() {
   ];
 }
 function teamCmdNav() {
-  const c = teamCycle(),
-    i = c.findIndex(([go]) =>
-      go.startsWith('bk:')
-        ? ['cod', 'lines'].includes(ST.tab)
-        : go === 'home'
-          ? ST.tab === 'home'
-          : modIs(go) || (teamPart() && (TEAM_ADJ[teamPart().n] || []).includes(go) && modIs(go))
-    );
+  const c = teamCycle();
+  let i = c.findIndex(([go]) =>
+    go.startsWith('bk:')
+      ? ['cod', 'lines'].includes(ST.tab)
+      : go === 'home'
+        ? ST.tab === 'home'
+        : modIs(go) || (teamPart() && (TEAM_ADJ[teamPart().n] || []).includes(go) && modIs(go))
+  );
+  if (i < 0) {
+    // another tab of a step (a Files tab, Adjustment lines …): Back / Next of the step it belongs to (consistency audit, calm design)
+    const cs = (teamPart() ? calmSteps(teamPart()) : calmAllSteps()).find((x) => x.on());
+    if (cs) i = c.findIndex(([go]) => go === cs.go || (cs.k === 'cod' && go.startsWith('bk:')));
+  }
   const p = c[i - 1],
     nx = ST.tab === 'home' && teamPart() ? calmSteps(teamPart()).find((x) => x.now && x.go) : null, // Home: Next = the card's next step
     q = nx ? [nx.go, nx.l] : c[i + 1];

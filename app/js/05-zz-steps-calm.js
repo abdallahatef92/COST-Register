@@ -22,7 +22,7 @@ function calmSteps(p) {
         cnt: filesOk ? '' : 'wait',
         d: (TEAM_FILES[p.n] || []).length ? TEAM_FILES[p.n].map((f) => f[1]).join(' · ') + ' + CJI3' : 'CJI3 – from Project overall',
         next: 'the SAP files for this cut are not all read yet',
-        on: () => ST.tab === 'files',
+        on: () => modNow().k === 'data' && !['split', 'uml', 'cmp', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab), // every Files tab
       },
       {
         k: 'adj',
@@ -35,7 +35,7 @@ function calmSteps(p) {
           ? a.map((go) => (modItems(MODS.find((m) => m.k === 'adj')).find(([g]) => g === go) || [, go])[1]).join(' · ')
           : 'nothing to adjust',
         next: plural(ao, 'decision') + ' wait' + (ao === 1 ? 's' : '') + ' for you',
-        on: () => a.some((go) => modIs(go)),
+        on: () => modNow().k === 'adj' && !TEAM_PG.includes(ST.tab), // every Adjust page of the part
       },
       {
         k: 'cod',
@@ -90,7 +90,7 @@ function calmAllSteps() {
         l: 'Upload SAP files',
         done: !!(chk && chk[1] === 'ok'),
         cnt: chk && chk[1] !== 'ok' ? chk[0] : '',
-        on: () => ST.tab === 'files',
+        on: () => modNow().k === 'data' && !['split', 'uml', 'cmp', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab),
       },
       {
         k: 'split',
@@ -149,7 +149,13 @@ function calmHead(stt, fig) {
     if (cur.k === 'cod') {
       title = stpLook() ? parts.slice(1).join(' · ') || 'Code' : 'Code';
       if (stpLook()) crumb += ' › Code';
-    } else title = parts.join(' · ') || cur.l;
+    } else
+      title =
+        ST.tab === 'cmp'
+          ? 'Excel vs tool'
+          : !p
+            ? cur.l + (parts.length > 1 ? ' · ' + parts[parts.length - 1] : '')
+            : parts.join(' · ') || cur.l; // Project overall: the menu's name for the step
   } else if (parts[0] === 'Reports') {
     crumb = ' › Reports';
     title = parts.slice(1).join(' · ');

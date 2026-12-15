@@ -375,7 +375,7 @@ function stpXCheck() {
     row = (ok, t, go, l) =>
       `<li class="${ok ? 'stpok' : 'stpwait'}">${ok ? '✓' : '⚠'} ${t}${ok ? '' : ` <a class="lk" data-mgo="${go}">${l} ›</a>`}</li>`;
   const open = (um ? 1 : 0) + (ad ? 1 : 0) + (ls.n ? 1 : 0);
-  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `2 Split: ${plural(um, 'CJI3 line')} without a bucket` : '2 Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `3 Adjust: ${plural(ad, 'decision')} to make` : '3 Adjust: every decision made', 'adjo', 'Decisions')}${row(!ls.n, ls.n ? `4 Code: ${ls.n.toLocaleString('en-US')} items to code · ${fmt(ls.l)} – they go out as “To code”` : '4 Code: every item coded', 'sec:cod', 'Code')}</ul></div>`;
+  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `Split: ${plural(um, 'CJI3 line')} without a bucket` : 'Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `The parts · Adjust: ${plural(ad, 'decision')} to make` : 'The parts · Adjust: every decision made', 'adjo', 'Decisions')}${row(!ls.n, ls.n ? `The parts · Code: ${ls.n.toLocaleString('en-US')} items to code · ${fmt(ls.l)} – they go out as “To code”` : 'The parts · Code: every item coded', 'sec:cod', 'Code')}</ul></div>`;
 }
 // ---- Adjust (R2): one list of decisions (owner, 12 Dec 2026). Each row: what waits, what is in the cost, your decision, its status.
 // The pending invoices / orders open month › type of works (bucket) › invoice (order) with a tick on each – the Tool's own ticks
