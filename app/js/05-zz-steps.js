@@ -600,7 +600,7 @@ function stpDecide(a) {
 // every item got its codes. "By hand" is recorded from now on (ST.cby); older codes show where they most likely came from.
 const STP_CBY = [
   ['Previous report', '#4F46E5', 'the codes came with last month’s report'],
-  ['By hand', '#DB2777', 'a single SAP transaction line coded by you (2 By hand – lines) – it wins over its item'],
+  ['By hand', '#DB2777', 'Hand coded: a single SAP transaction line coded by you (Transaction lines) – it wins over its item'],
   ['Unique list', '#16A34A', 'the item coded once (3 Unique list – items) – all its lines take it'],
   ['Mapping rules', '#0284C7', 'the GL list, the WBS rules or the Indirect presets'],
   ['Earlier, not recorded', '#94A3B8', 'coded before the way was recorded'],
@@ -647,7 +647,7 @@ const STP_LOOK = ['pkl', 'rlist', 'res:x'],
   // short names in the bar's narrow parts
   STP_CBS = {
     'Previous report': 'Prev.',
-    'By hand': 'Hand',
+    'By hand': 'Hand coded',
     'Unique list': 'Unique',
     'Mapping rules': 'Rules',
     'Earlier, not recorded': 'Earlier',
@@ -834,6 +834,10 @@ function stpCbyCol(D) {
   const col = (n) => (n === 'To code' ? '#b45309' : (STP_CBY.find((y) => y[0] === n) || [n, '#94A3B8'])[1]),
     way = (r) => (r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it)); // a line you coded yourself: Hand coded
   D.cols = D.cols.filter((c) => c.k !== 'st'); // the old Coded / Not coded column: Status says it, and how
+  // To date / Amount next to the codes, so it is on screen at 1366 (UI review, calm design)
+  const ti = D.cols.findIndex((c) => c.l === 'To date' || c.l === 'Amount'),
+    pi = D.cols.findIndex((c) => c.k === 'pkg');
+  if (ti > pi && pi >= 0) D.cols.splice(pi, 0, D.cols.splice(ti, 1)[0]);
   const at = D.cols.findIndex((c) => c.k === 'pkg');
   D.cols.splice(at >= 0 ? at : D.cols.length, 0, {
     k: 'cby',
@@ -919,7 +923,7 @@ document.addEventListener(
       e.stopPropagation();
       const n = cb.dataset.stpcb;
       if (n === 'By hand') {
-        ST.tab = 'lines'; // the lines you coded are on 2 By hand – lines
+        ST.tab = 'lines'; // the lines you coded are on Transaction lines
         render();
         return;
       }
@@ -935,6 +939,7 @@ document.addEventListener(
     const wy = e.target.closest('[data-stpw],[data-stpr]');
     if (wy) {
       e.stopPropagation();
+      PEEK.click = null; // Code's ways switch the table – never a pop-up (this runs before the pop-up sees the click)
       sel.clear();
       if (wy.dataset.stpr) modGo(wy.dataset.stpr);
       else {

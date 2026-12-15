@@ -83,7 +83,7 @@ document.addEventListener(
     const tr = t.closest('#tb tr[data-k]');
     if (tr) PEEK.row = tr.dataset.k;
     // the main menu and the top bar leave the pop-up; the page's own tabs, buttons and filters stay in it; a link in the page opens one
-    const zone = t.closest('header.top, #nav, #mcs, #cmdbar')
+    const zone = t.closest('header.top, #nav, #mcs, #cmdbar, #stpw, .calm') // steps preview: the cycle card and Code's ways are navigation
       ? 'nav'
       : t.closest('#side, #phd .ptabs, #tools, #bkbar, .seg, select') || /^‹/.test(((t.closest('a, button') || t).textContent || '').trim())
         ? 'in' // a page's own "‹ Summary" link is a way back, not a drill-down

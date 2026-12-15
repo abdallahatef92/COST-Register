@@ -306,7 +306,8 @@ function teamCmdNav() {
           : modIs(go) || (teamPart() && (TEAM_ADJ[teamPart().n] || []).includes(go) && modIs(go))
     );
   const p = c[i - 1],
-    q = c[i + 1];
+    nx = ST.tab === 'home' && teamPart() ? calmSteps(teamPart()).find((x) => x.now && x.go) : null, // Home: Next = the card's next step
+    q = nx ? [nx.go, nx.l] : c[i + 1];
   $('cmdNav').innerHTML =
     i < 0
       ? ''

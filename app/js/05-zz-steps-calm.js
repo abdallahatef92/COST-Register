@@ -167,7 +167,7 @@ function stpHide(ln, cur, cm) {
     w = (ln ? 'line' : 'item') + (cm.todo + cm.coded === 1 ? '' : 's'),
     p = tot ? (100 * cm.coded) / tot : 100,
     nf = (v) => v.toLocaleString('en-US');
-  return `<button class="stphide${on ? ' on' : ''}" data-cm="${on ? 'all' : 'todo'}" role="checkbox" aria-checked="${on}" title="${on ? 'Ticked: only what is left to code – untick to see every ' + (ln ? 'line' : 'item') : 'Tick to see only what is left to code'}"><i aria-hidden="true">${on ? '✓' : ''}</i>Hide coded ${ln ? 'lines' : 'items'}</button><span class="stpprog" role="progressbar" aria-label="Coded" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(p)}" title="${p.toFixed(1)}% coded"><i style="width:${p}%"></i></span><span class="stpprt"><b>${nf(cm.coded)}</b> of ${nf(tot)} ${w} coded · ${cm.todo ? `<b class="o">${nf(cm.todo)} left</b>` : '<b class="g">all coded ✓</b>'}</span>`;
+  return `<button class="stphide${on ? ' on' : ''}" data-cm="${on ? 'all' : 'todo'}" role="checkbox" aria-checked="${on}" title="${on ? 'Ticked: only what is left to code – untick to see every ' + (ln ? 'line' : 'item') : 'Tick to see only what is left to code'}"><i aria-hidden="true">${on ? '✓' : ''}</i>Hide coded ${ln ? 'lines' : 'items'}</button><span class="stpprog" role="progressbar" aria-label="Coded" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(p)}" title="${p.toFixed(1)}% coded"><i style="width:${p}%"></i></span><span class="stpprt"><b>${nf(cm.coded)}</b> of ${nf(tot)} ${w} coded · ${cm.todo ? `<b class="o">${nf(cm.todo)} to code</b>` : '<b class="g">all coded ✓</b>'}</span>`;
 }
 // the part's home (owner, calm design): one card says the next step, a line of steps, the biggest items left, who changed what
 function calmPartHome(p) {
@@ -243,5 +243,5 @@ body.team tr.it.cdok td{background:#F7FBF5}body.team tr.it.cdhd td{background:#F
 .calm .crs{display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:left;padding:2px}.calm .crs .d{width:26px;height:26px;border-radius:50%;border:2px solid #C3CAD6;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#6B7280;font-size:12px;flex:none}.calm .crs b{display:block;font-size:13px}.calm .crs small{display:block;color:#6B7280;font-size:11.5px;white-space:nowrap}
 .calm .crs.dn .d{background:#2F6B3A;border-color:#2F6B3A;color:#fff}.calm .crs.nw .d{border-color:#2563EB;color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.13)}.calm .crs.nw b{color:#2563EB}.calm .crs.off{opacity:.5;cursor:default}
 .calm .tmcards{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.calm .cok{color:#2F6B3A;font-weight:700}.calm .cbad{color:#B45309;font-weight:700}
-@media (max-width:1180px){.calm .crs small{display:none}body.team #phd .kp{gap:12px}}
+@media (max-width:1280px){body.team #pg-tbl.codm #tools{flex-wrap:wrap}}@media (max-width:1180px){.calm .crs small{display:none}body.team #phd .kp{gap:12px}}
 `;

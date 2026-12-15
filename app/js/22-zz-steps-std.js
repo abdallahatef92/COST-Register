@@ -3,11 +3,11 @@
 // Only when SUI – the live Tool and its Excel export are unchanged. The names are set on screen after each drawing; when the
 // preview becomes the Tool, these words move into the source strings.
 if (SUI) {
-  // Month: the coding ways with the Code names and colours (Previous report · By hand · To code)
+  // Month: the coding ways with the Code names and colours (Previous report · Hand coded · To code)
   const mp = Object.fromEntries(MON_P.map((x) => [x[0], x]));
   Object.assign(mp.old, { 1: 'Previous report', 2: '#4F46E5' });
   Object.assign(mp.newc, { 1: 'Coded this month', 2: '#16A34A' });
-  Object.assign(mp.hand, { 1: 'By hand – lines', 2: '#DB2777' });
+  Object.assign(mp.hand, { 1: 'Hand coded lines', 2: '#DB2777' });
   Object.assign(mp.new, { 1: 'To code – new this month', 2: '#F59E0B' });
   Object.assign(mp.back, { 1: 'To code – older', 2: '#D97706' });
   // the 5 parts of Split and the Files cards: the colour of their main bucket, as on Summary
@@ -76,8 +76,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
     [/\bnot coded yet\b/g, 'to code'],
     [/\bNot coded\b/g, 'To code'],
     [/\bFrom earlier coding\b/g, 'Previous report'],
-    [/\bHand-coded lines\b/g, 'By hand – lines'],
-    [/\bHand-coded\b/g, 'By hand'],
+    [/\bHand-coded\b/g, 'Hand coded'],
     [/\bUnclassified lines\b/gi, 'Unmapped lines'],
     [/\bLines with no bucket\b/g, 'Unmapped lines'],
     [/\bLabour\b/g, 'Labor'],
