@@ -691,15 +691,20 @@ function renderTable() {
       nNew = !ln && !ST.next ? D.rows.filter((r) => r.it && r.it.nw).length : 0;
     $('tools').innerHTML =
       `${CODM ? codTabs(ST.tab).replace('class="ctabs"', 'class="ctabs sm"') : ''}<b class="tt">${esc(ST.bk < 0 ? 'All buckets' : BK[ST.bk].id)}</b><span class="help ts">${ST.bk === CDI && CDI >= 0 && ST.tab !== 'xpm' ? 'shown because you count them as cost on Adjust › Client deductions · exclude there and the codes are kept' : ST.tab === 'lines' ? 'every CJI3 line' : ST.tab === 'xpm' ? 'every item, by month' : ST.next ? 'largest cost first' : ''}</span>
-      <span class="seg big" title="To code: what is still without codes · Coded: what is done · All: everything">${[
-        ['todo', 'To code'],
-        ['coded', 'Coded'],
-        ['all', 'All'],
-      ]
-        .map(
-          ([k, l]) => `<button data-cm="${k}" class="${cur === k && !(ST.outBud && ST.bud) ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`
-        )
-        .join('')}</span>
+      ${
+        SUI
+          ? stpHide(ln, cur, cm)
+          : `<span class="seg big" title="To code: what is still without codes · Coded: what is done · All: everything">${[
+              ['todo', 'To code'],
+              ['coded', 'Coded'],
+              ['all', 'All'],
+            ]
+              .map(
+                ([k, l]) =>
+                  `<button data-cm="${k}" class="${cur === k && !(ST.outBud && ST.bud) ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`
+              )
+              .join('')}</span>`
+      }
       ${nNew ? `<button class="chip new ${S0.st === 'New' ? 'on' : ''}" data-st="New" title="Items that first appear this month – code them first">New this month · ${nNew}</button>` : ''} ${D.extraTools || ''}<span class="sp"></span>
       <input type="search" id="q" aria-label="Search this table" placeholder="Search…  ( / )" value="${esc(S0.q)}"> <button id="bClr" class="clr">✕ Clear filters</button> <button id="bCols" title="Show or hide columns">Columns ▾</button><button id="bFit" title="Fit every column to its content (drops the widths you dragged)">↔ Fit</button> <span class="help" id="cnt"></span>`;
   } else

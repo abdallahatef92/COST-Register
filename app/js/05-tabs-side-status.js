@@ -364,8 +364,19 @@ function renderProg() {
     const ls = teamLs();
     fig = kp('To date', fmt(teamTd())) + kp('To code', ls.n ? plural(ls.n, 'item') : '0 ✓', ls.n ? 'w' : 'g'); // the tie is in the bottom bar · To adjust on the menu badge
   }
+  fig =
+    fig ||
+    (stt
+      ? (modNow().k === 'split'
+          ? kp('CJI3 lines', N.toLocaleString('en-US')) +
+            (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g'))
+          : kp('To date', fmt(teamTd())) + kp('Coded', teamLs().pc + '%')) + diff
+      : '');
   $('phd').innerHTML =
-    `<div class="r1"><h2 title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[0] : n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(stt ? stt[1] : line)}">${esc(stt ? stt[1] : line)}</span></div>${(fig = fig || (stt ? (modNow().k === 'split' ? kp('CJI3 lines', N.toLocaleString('en-US')) + (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g')) : kp('To date', fmt(teamTd())) + kp('Coded', teamLs().pc + '%')) + diff : '')) && (stt || (ST.tab !== 'cod' && ST.tab !== 'lines')) ? `<div class="kp">${fig}</div>` : ''}${sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : ''}`;
+    (stt
+      ? calmHead(stt, fig) // steps preview (owner, calm design): where you are in one line, a short title, the figures beside it
+      : `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`) +
+    (sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : '');
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices

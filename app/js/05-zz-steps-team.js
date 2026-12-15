@@ -183,22 +183,15 @@ function teamNav() {
     it = (go, l, ic, b, on, sub) =>
       `<button class="nlk${(on ?? modIs(go)) ? ' on' : ''}${sub ? ' tmsub' : ''}" data-mgo="${esc(go)}" title="${esc(l)}"><span class="ni">${ic}</span><span class="tx">${esc(l)}</span>${b ? `<span class="nst"${b[2] ? ` title="${esc(b[2])}"` : ''}><b class="${b[1]}">${esc(b[0])}</b></span>` : ''}</button>`,
     g = (t) => `<div class="ng">${esc(t)}</div>`,
-    // a step with nothing to do in this project: shown, not clickable, says why (audit 2: Assets had a broken Code)
-    off = (l, ic, why) =>
-      `<div class="nlk tmlab tmoff" title="${esc(why)}"><span class="ni">${ic}</span><span class="tx">${esc(l)}</span><span class="nst"><b class="n">–</b></span></div>`,
     n = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
   let h = '';
   if (!p) {
-    const nd5 = STP_PARTS.filter((x) => teamState(x) === 'done').length;
     h =
       it('home', 'Home', '⌂', ['cycle', 'n']) +
-      g('Steps · Project overall') +
-      it('files', '① Upload SAP files', '⇪', modBadge('sec:chk')) +
-      it('split', '② Split', '▥', splitBadge()) +
-      it('uml', 'Unmapped lines', '!', modBadge('rules:g'), null, 1) +
-      it('rules:g', 'Mapping rules', '◎', null, ST.tab === 'rules', 1) +
-      `<div class="nlk tmlab"><span class="ni">◫</span><span class="tx">③ The 5 parts</span><span class="nst"><b class="${nd5 === 5 ? 'ok' : 'w'}">${nd5} / 5 ✓</b></span></div>` +
-      it('xport', '④ Close & export', '⇩', null) +
+      calmNavCycle(calmAllSteps(), 'Project overall', {
+        split:
+          it('uml', 'Unmapped lines', '·', modBadge('rules:g'), null, 1) + it('rules:g', 'Mapping rules', '·', null, ST.tab === 'rules', 1),
+      }) +
       g('The parts') +
       STP_PARTS.map((x, k) => {
         const s = teamState(x),
@@ -224,49 +217,25 @@ function teamNav() {
       g('History') +
       it('plog', 'Changes', '☰', ST.log.length ? [n(ST.log.length), 'n'] : null);
   } else {
-    const a = teamAdj(p),
-      ao = teamAdjOpen(p),
-      l = teamLeft(p),
-      ck = TEAM_CHK[p.n],
-      s = teamState(p),
-      bks = teamBks(p),
+    const bks = teamBks(p),
       onCod = ['cod', 'lines'].includes(ST.tab) && teamBk(ST.bk),
       others = ST.log.filter((x) => teamOther(x, p)).length;
-    let k = 1;
     h =
       (TEAM.role === 'all'
         ? `<button class="nlk tmback" data-teamv="" title="Back to the whole project"><span class="ni">‹</span><span class="tx">Project overall</span></button>`
         : '') +
       it('home', 'Home', '⌂', ['cycle', 'n']) +
-      g('Cycle · ' + p.n) +
-      it('files', `${'①②③④⑤'[k++ - 1]} Files`, '⇪', TEAM_FILES[p.n] ? null : ['✓', 'ok']) +
-      (a.length
-        ? it(
-            a[0],
-            `${'①②③④⑤'[k++ - 1]} Adjust`,
-            '±',
-            ao ? [String(ao), 'w'] : ['✓', 'ok'],
-            a.some((go) => modIs(go))
-          )
-        : off(`${'①②③④⑤'[k++ - 1]} Adjust`, '±', 'Nothing to adjust in ' + p.n)) +
-      (bks.length
-        ? it(
-            'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]),
-            `${'①②③④⑤'[k++ - 1]} Code`,
-            '✎',
-            l ? [n(l), 'w'] : ['✓', 'ok'],
-            onCod
-          ) + it('pkl', 'PKG names', '·', modBadge('pkl'), null, 1)
-        : off(`${'①②③④⑤'[k++ - 1]} Code`, '✎', 'No ' + p.n + ' lines in CJI3 – nothing to code')) +
-      (p.n === 'Materials' ? it('rlist', 'Resource list', '·', null, null, 1) + it('res:x', 'Resource map', '·', null, null, 1) : '') +
-      (ck ? it(ck[0], `${'①②③④⑤'[k++ - 1]} ${ck[1]}`, '✓', teamChecked(p) ? ['✓', 'ok'] : ['look', 'w']) : '') +
-      it(
-        'pdone',
-        `${'①②③④⑤'[k++ - 1]} Done`,
-        s === 'done' ? '✓' : '🔒',
-        s === 'done' ? ['✓', 'ok'] : s === 'ready' ? ['ready', 'w'] : null
-      ) +
-      it('cmp', 'Excel vs tool', '·', null, null, 1) +
+      calmNavCycle(calmSteps(p), 'Cycle', {
+        // the look-ups of Code and Excel vs tool show under their step while you are in it (calm design: a shorter menu)
+        cod:
+          bks.length && (onCod || stpLook())
+            ? it('pkl', 'PKG names', '·', modBadge('pkl'), null, 1) +
+              (p.n === 'Materials'
+                ? it('rlist', 'Resource list', '·', null, null, 1) + it('res:x', 'Resource map', '·', null, null, 1)
+                : '')
+            : '',
+        done: ['pdone', 'cmp'].includes(ST.tab) ? it('cmp', 'Excel vs tool', '·', null, null, 1) : '',
+      }) +
       g('Reports') +
       it('xpm', 'Expenses', '▤') +
       it('ulist', 'Unique list', '▤') +
@@ -296,6 +265,8 @@ function teamAfter() {
   // the sheet tabs: only the part's own (Code: its buckets · Adjust: its pages); reports and team pages are in the menu
   const tp = TEAM_PG.includes(ST.tab);
   if (tp || !(['cod', 'adj'].includes(m.k) || (!p && m.k === 'data'))) $('dtabs').innerHTML = '';
+  // one bucket / one Adjust page: no sheet tab to pick – the title says it (calm design)
+  if (p && ((m.k === 'cod' && teamBks(p).length < 2) || (m.k === 'adj' && teamAdj(p).length < 2))) $('dtabs').innerHTML = '';
   const w = $('stpw'),
     g = m.k === 'act' && stpGrpOf(m);
   // the second row: Code's 4 ways, and Budget / Forecast keep their pages (Budget · Progress · Resources); the rest is in the menu
@@ -339,7 +310,7 @@ function teamCmdNav() {
   $('cmdNav').innerHTML =
     i < 0
       ? ''
-      : `${p ? `<button data-tmgo="${esc(p[0])}">‹ Back: ${esc(p[1])}</button>` : ''}${q ? `<button class="nx" data-tmgo="${esc(q[0])}">Next: ${esc(q[1])} ›</button>` : ''}`;
+      : `${p ? `<button data-tmgo="${esc(p[0])}" title="Back: ${esc(p[1])}">‹ ${esc(p[1])}</button>` : ''}${q ? `<button class="nx" data-tmgo="${esc(q[0])}">Next: ${esc(q[1])} ›</button>` : ''}`;
 }
 // the title of the team pages
 function teamTitle() {
@@ -360,7 +331,7 @@ function teamTitle() {
 // ---- the home pages
 function teamHome() {
   const p = teamPart();
-  return p ? teamPartHome(p) : teamAllHome();
+  return p ? calmPartHome(p) : teamAllHome(); // the part home: calm design (owner, 15 Dec 2026)
 }
 const teamSt = (cls, t) => `<span class="tmp ${cls}">${esc(t)}</span>`;
 function teamAllHome() {
@@ -424,98 +395,6 @@ function teamAllHome() {
     ''
   )}${Math.abs(sp.out.td) >= 0.5 ? `<tr><td>Not in a part</td><td class="n">${fmt(sp.out.td)}</td></tr>` : ''}${Math.abs(sp.cd.td) >= 0.5 ? `<tr><td>Client deductions</td><td class="n">${fmt(sp.cd.td)}</td></tr>` : ''}<tr class="tt"><td>Σ = To date</td><td class="n">${fmt(tot)}</td></tr></table></div>
 </div></div>`;
-}
-function teamPartHome(p) {
-  const a = teamAdj(p),
-    ao = teamAdjOpen(p),
-    l = teamLeft(p),
-    ck = TEAM_CHK[p.n],
-    s = teamState(p),
-    bks = teamBks(p),
-    fl = TEAM_FILES[p.n] || [],
-    chk = modBadge('sec:chk'),
-    filesOk = chk && chk[1] === 'ok',
-    x = stpParts().P.find((y) => y.n === p.n) || { cj: 0, td: 0 },
-    // the biggest items still to code
-    todo = bks
-      .flatMap((bi) => BK[bi].items.filter((it) => it.inc !== 'No' && statusOf(it) !== 'Coded').map((it) => [bi, it]))
-      .sort((u, v) => Math.abs(v[1].td || 0) - Math.abs(u[1].td || 0)),
-    FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
-    tdTot = bks.reduce((s2, bi) => s2 + BK[bi].items.reduce((t, it) => t + (it.td || 0), 0), 0),
-    top = todo.slice(0, 6),
-    topSum = todo.slice(0, 20).reduce((t, [, it]) => t + Math.abs(it.td || 0), 0),
-    allSum = todo.reduce((t, [, it]) => t + Math.abs(it.td || 0), 0);
-  let k = 0;
-  const step = (cls, t, d, pill, go, here) =>
-    `<button class="tmst ${cls}" data-mgo="${esc(go)}"><small>STEP ${++k}${here ? ' · YOU ARE HERE' : ''}</small><b>${esc(t)}</b><span>${esc(d)}</span>${pill}</button><i class="tmar">›</i>`;
-  const here = !filesOk ? 1 : ao ? 2 : l ? 3 : ck && !teamChecked(p) ? 4 : 5;
-  let n = 0;
-  const cyc =
-    step(
-      filesOk ? 'done' : 'now',
-      'Files',
-      fl.length ? fl.map((f) => f[1]).join(' · ') + ' + CJI3' : 'CJI3 – from Project overall',
-      teamSt(filesOk ? 'g' : 'w', filesOk ? 'done' : 'waiting'),
-      'files',
-      here === ++n
-    ) +
-    step(
-      !a.length || !ao ? 'done' : here === 2 ? 'now' : '',
-      'Adjust',
-      a.length
-        ? a.map((go) => (modItems(MODS.find((m) => m.k === 'adj')).find(([g]) => g === go) || [, go])[1]).join(' · ')
-        : 'nothing to adjust',
-      teamSt(!a.length ? 'x' : ao ? 'w' : 'g', !a.length ? '–' : ao ? ao + ' open' : 'done'),
-      a[0] || 'home',
-      here === ++n
-    ) +
-    step(
-      !l ? 'done' : here === 3 ? 'now' : '',
-      'Code',
-      bks.length ? 'PKG · MNL · cost element' : 'no lines in CJI3 – nothing to code',
-      teamSt(!bks.length ? 'x' : l ? 'w' : 'g', !bks.length ? '–' : l ? plural(l, 'item') : 'done'),
-      bks.length ? 'bk:' + (bks.find((i) => (leftStats().bk[i] || {}).n) ?? bks[0]) : 'home',
-      here === ++n
-    ) +
-    (ck
-      ? step(
-          teamChecked(p) ? 'done' : here === 4 ? 'now' : '',
-          ck[1],
-          ck[2],
-          teamSt(teamChecked(p) ? 'g' : 'w', teamChecked(p) ? 'looked at' : 'to look'),
-          ck[0],
-          here === (n += 1)
-        )
-      : '') +
-    `<button class="tmst ${s === 'done' ? 'done' : here === 5 ? 'now' : 'next'}" data-mgo="pdone"><small>STEP ${++k}${here === 5 && s !== 'done' ? ' · YOU ARE HERE' : ''}</small><b>Done</b><span>the part is closed for the cut</span>${teamSt(s === 'done' ? 'g' : s === 'ready' ? 'b' : 'x', s === 'done' ? '✓ done' : s === 'ready' ? 'ready to mark' : 'opens at 0 left')}</button>`;
-  const others = ST.log
-    .filter((y) => teamOther(y, p))
-    .slice(-3)
-    .reverse();
-  return `<div class="stp tmhome">
-<div class="tmcyc">${cyc}</div>
-<div class="tmloop"><span>↺ next cut – your codes carry over, only the new items wait for you</span></div>
-<div class="tmcards">
-<div class="tmcard"><h3>👉 ${top.length ? 'Start here · biggest first' : 'Nothing left to code'}</h3>${
-    top.length
-      ? `<table class="tmt"><tr><th>Item</th><th>Needs</th><th class="n">To date</th><th></th></tr>${top
-          .map(
-            ([bi, it]) =>
-              `<tr><td><b>${esc(itemCode(it))}</b> <span class="help" dir="auto">${esc(itemDesc(it))}</span></td><td>${esc(
-                codeF(bi)
-                  .filter((f) => !it[f])
-                  .map((f) => FN[f])
-                  .join(' + ')
-              )}</td><td class="n">${fmt(it.td || 0)}</td><td><button class="stpgo" data-mgo="bk:${bi}">Code ›</button></td></tr>`
-          )
-          .join(
-            ''
-          )}<tr><td colspan="4" class="help">${todo.length > top.length ? `… ${(todo.length - top.length).toLocaleString('en-US')} more · the top 20 are ${allSum ? Math.round((100 * topSum) / allSum) : 0}% of the amount still to code` : ''}</td></tr></table>`
-      : `<p class="help">Every item of ${esc(p.n)} has its codes. ${s === 'done' ? 'Your part is done ✓' : 'Open Done to close your part.'}</p>`
-  }</div>
-<div class="tmcard"><h3>${esc(p.n)}</h3><table class="tmt"><tr><td>To date</td><td class="n"><b>${fmt(tdTot)}</b></td></tr><tr><td>In CJI3</td><td class="n">${fmt(x.cj)}</td></tr>${Math.abs(tdTot - x.cj) >= 0.5 ? `<tr><td>Added in Adjust (not in CJI3 yet)</td><td class="n">${fmt(tdTot - x.cj)}</td></tr>` : ''}<tr><td>Items</td><td class="n">${bks.reduce((s2, bi) => s2 + BK[bi].items.length, 0).toLocaleString('en-US')}</td></tr><tr><td>Still to code</td><td class="n">${l.toLocaleString('en-US')}</td></tr></table>
-<h3 style="margin-top:14px">Changes by others</h3>${others.length ? `<table class="tmt">${others.map((y) => `<tr><td>${TEAM_IC[y.role === 'Project overall' ? 'all' : y.role] || '·'} ${esc(y.role)}</td><td dir="auto">${esc(y.label)}</td><td class="help">${esc(new Date(y.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }))}</td></tr>`).join('')}</table><button class="stpgo" data-mgo="plog">See all ›</button>` : '<p class="help">No one else changed your part.</p>'}</div>
-</div>${TEAM_WORDS}</div>`;
 }
 // the words a new person meets on the way (workflow review, 14 Dec 2026)
 const TEAM_WORDS = `<details class="tmcard tmwords"><summary><b>Words used here</b> <span class="help">– bucket, PKG, MNL, cost element …</span></summary><dl>
@@ -1292,7 +1171,9 @@ function teamPage() {
 }
 function teamCss() {
   const st = document.createElement('style');
-  st.textContent = `body.team #mods,body.team #mcs,body.team #bExport{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
+  st.textContent =
+    CALM_CSS +
+    `body.team #mods,body.team #mcs,body.team #bExport{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
 body.team #nav .tmsub .tx{padding-left:18px;font-size:12.5px;opacity:.85}body.team #nav .tmsub .ni{opacity:.5}body.team #nav .tmback{color:#1D4ED8;font-weight:700}body.team #nav .tmlab{cursor:default;opacity:.9}body.team #nav .tmoff{opacity:.5}.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 body.team.tmnotabs .dtabs{display:none!important}
 .tmchip{position:relative;margin-left:6px}.tmb{display:flex;align-items:center;gap:7px;background:#fff;color:#14254A;border:0;border-radius:18px;padding:5px 12px 5px 8px;font:inherit;cursor:pointer;min-height:32px}.tmb b{font-size:13.5px}.tmv{font-weight:800;font-size:13.5px;color:#1D4ED8;white-space:nowrap}.tmb small{color:#6B7280;font-size:12px}.tmi{font-size:17px;line-height:1}

@@ -732,7 +732,7 @@ function stpTitle() {
     if (stpLook()) return ['Code · ' + (STP_TABN[it[1]] || it[1]), it[3] || ''];
     const w = stpWay(),
       bn = ST.bk >= 0 ? bkName(BK[ST.bk].id) : 'All buckets',
-      wn = ['Previous report', 'By hand – lines', 'Unique list – items', 'Mapping rules'][w - 1];
+      wn = ['Previous report', 'Transaction lines', 'Unique list', 'Mapping rules'][w - 1];
     return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
   if (teamPart() && TEAM_CHK[teamPart().n] && modIs(TEAM_CHK[teamPart().n][0]))
@@ -761,11 +761,7 @@ function stpCodTabs(m) {
     bks = its.filter(([go]) => go.startsWith('bk:') && teamBk(+go.slice(3))); // a part sees its own buckets
   return (
     bks.map((x) => tab(x, !look && ST.tab !== 'rules' && ST.bk === +x[0].slice(3))).join('') + // the rules are for every bucket: no bucket lit
-    '<span class="dtsp"></span>' +
-    its
-      .filter(([go]) => STP_LOOK.includes(go))
-      .map((x) => tab(x, modIs(x[0])))
-      .join('')
+    '' // the look-ups are quiet links on the How row (calm design)
   );
 }
 // the Code step opens on the first bucket with items still to code (owner's loop: Material first), else All
@@ -791,7 +787,7 @@ function stpWays() {
     op = m.get('To code').n,
     hd = m.get('By hand').n,
     way = (i, n, cnt, cls, dis, tip) =>
-      `<button class="stab${w === i ? ' on' : ''}" style="--wc:${STP_CBY[i - 1][1]}" data-stpw="${i}" role="tab" aria-selected="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}"><i class="stpn" style="background:${STP_CBY[i - 1][1]}">${i}</i>${esc(n)}${cnt !== '' ? `<b class="${cls}">${esc(cnt)}</b>` : ''}</button>`,
+      `<button class="stab${w === i ? ' on' : ''}" style="--wc:${STP_CBY[i - 1][1]}" data-stpw="${i}" role="tab" aria-selected="${w === i}"${dis ? ' disabled' : ''} title="${esc(tip)}">${esc(n)}${cnt !== '' ? `<b class="${cls}">${esc(cnt)}</b>` : ''}</button>`,
     tot = [...m.values()].reduce((s, x) => s + Math.max(0, x.a), 0),
     bar = STP_CBY.filter(([n]) => m.get(n).a >= 0.5)
       .map(([n, c]) => {
@@ -811,30 +807,58 @@ function stpWays() {
             )
             .join('')}</div>`
         : '';
-  return `<div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'By hand – lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list – items', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div>${rules}<div class="stphb" aria-hidden="true">${bar}</div>`;
+  // calm design (owner, 15 Dec 2026): How: the 3 ways (no numbers), the look-ups as quiet links, one line on what the way does
+  const looks = modItems(MODS.find((x) => x.k === 'cod'))
+      .filter(([go]) => STP_LOOK.includes(go) && (go === 'pkl' || BK.some((b, i) => b.id === 'Material' && teamBk(i))))
+      .map(
+        ([go, l, , d]) =>
+          `<button class="clk${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}">${esc(STP_TABN[l] || l)}</button>`
+      )
+      .join(''),
+    hint = [
+      pv
+        ? `<b>${plural(pv, 'item')}</b> took their codes from last month’s report – look them over, change a code here if it is wrong`
+        : STP_WAYL[0],
+      'Every SAP line takes its item’s code – code a <b>single line</b> here only when it differs from its item: it shows as Hand coded (pink) and wins',
+      'Every item once – its code goes to all its lines, new lines too',
+      STP_WAYL[3],
+    ][w - 1];
+  return `<div class="cway"><span class="lbl">How:</span><div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'Transaction lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div><span class="sp"></span>${looks}</div>${rules}<div class="chint">${hint}</div><div class="stphb" aria-hidden="true">${bar}</div>`;
 }
-// the Coded by column on the Code tables (a filter ▾ like every column)
+// the Status column on the Code tables (owner, calm design): how each row got its codes – a filter ▾ like every column.
+// Names as the owner reads them: Previous report · Unique list · Hand coded (a line coded by itself) · Left (no code yet)
+const STP_SHOW = { 'By hand': 'Hand coded', 'To code': 'Left', 'Earlier, not recorded': 'Earlier' };
+const stpShow = (n) => STP_SHOW[n] || n;
 function stpCbyCol(D) {
   if (D.cols.some((c) => c.k === 'cby')) return;
-  const col = (n) => (STP_CBY.find((y) => y[0] === n) || [n, '#94A3B8'])[1];
-  const at = D.cols.findIndex((c) => c.k === 'ce');
-  D.cols.splice(at >= 0 ? at + 1 : D.cols.length, 0, {
+  const col = (n) => (n === 'To code' ? '#b45309' : (STP_CBY.find((y) => y[0] === n) || [n, '#94A3B8'])[1]),
+    way = (r) => (r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it)); // a line you coded yourself: Hand coded
+  D.cols = D.cols.filter((c) => c.k !== 'st'); // the old Coded / Not coded column: Status says it, and how
+  const at = D.cols.findIndex((c) => c.k === 'pkg');
+  D.cols.splice(at >= 0 ? at : D.cols.length, 0, {
     k: 'cby',
-    l: 'Coded by',
-    w: 185,
-    v: (r) => (r.it ? (r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it)) : ''), // a line you coded yourself: By hand
+    l: 'Status',
+    tip: 'How the codes came: Previous report (last month) · Unique list (the item) · Hand coded (this line by itself – it wins) · Left (no code yet)',
+    w: 150,
+    v: (r) => (r.it ? stpShow(way(r)) : ''),
     h: (r) => {
       if (!r.it) return '<td></td>';
-      const n = r.i !== undefined && R.hand[r.i] ? 'By hand' : codedBy(r.it),
+      const n = way(r),
         d = n === 'Unique list' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
-      // half coded (a PKG typed, no cost element yet): say what is still missing, not only "To code"
+      // half coded (a PKG typed, no cost element yet): say what is still missing, not only "Left"
       const FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
         miss = n === 'To code' ? codeF(r.it.bi).filter((f) => !r.it[f]) : [],
         half = miss.length && miss.length < codeF(r.it.bi).length;
-      const t = half ? 'To code · needs ' + miss.map((f) => FN[f]).join(' + ') : n;
-      return `<td><span class="stpcbt" style="--c:${col(n)}" ${half ? 'title="The item counts as coded once every code is in"' : ''}>${esc(t)}${d ? ' · ' + esc(dLong(d)) : ''}</span></td>`;
+      const t = (n === 'To code' ? '● ' : '✓ ') + stpShow(n); // short: what is still missing is in the tip
+      return `<td><span class="stpcbt" style="--c:${col(n)}" title="${esc(half ? 'Still needs ' + miss.map((f) => FN[f]).join(' + ') + ' – the item counts as coded once every code is in' : (STP_CBY.find((y) => y[0] === n) || ['', '', ''])[2])}${d ? ' · ' + esc(dLong(d)) : ''}">${esc(t)}</span></td>`;
     },
   });
+  // a coded row reads green, a line coded by itself pink (owner, calm design)
+  const rc = D.rowCls;
+  D.rowCls = (r) => {
+    const n = r.it ? way(r) : '';
+    return (rc ? rc(r) + ' ' : '') + (n === 'By hand' ? 'cdhd' : n && n !== 'To code' ? 'cdok' : '');
+  };
 }
 function renderStepPage() {
   // keep the keyboard focus on the same control after the page is drawn again
