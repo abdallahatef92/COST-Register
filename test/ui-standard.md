@@ -17,7 +17,7 @@ The owner decided this on 12 Dec 2026, after the first consistency audit (55 scr
 
 ## Colours
 - **One colour = one bucket everywhere**, using the Summary colours. Red is only for errors and "To code"; gold is only for the cut month. GL list bands are neutral grey.
-- **How an item is coded** uses the same names and colours on Code, Month and everywhere else: Previous report #4F46E5 · Hand coded #DB2777 · Unique list #16A34A · Mapping rules #0284C7 · To code / Left #F59E0B. On Code the **Status** column shows ✓ Previous report · ✓ Unique list · ✓ Hand coded · ● Left (owner, calm design 15 Dec 2026).
+- **How an item is coded** uses the same names and colours on Code, Month and everywhere else: Previous report #4F46E5 · Hand coded #DB2777 · By item #16A34A · Mapping rules #0284C7 · To code / Left #F59E0B. On Code the **Status** column shows ✓ Previous report · ✓ By item · ✓ Hand coded · ● Left (owner, calm design 15 Dec 2026).
 
 ## One name per thing
 | Thing | Name | Not |
@@ -25,6 +25,7 @@ The owner decided this on 12 Dec 2026, after the first consistency audit (55 scr
 | Lines without a code | To code (the count, the step) · Left (the Status of one row) | Not coded, Not coded yet, backlog, Open |
 | Codes from last month | Previous report | From earlier coding |
 | A line you coded by itself | Hand coded (its Status) · Transaction lines (the way, on Code) | By hand, Hand-coded, typed over |
+| An item coded once, for all its lines | By item (the way and its Status) · the report keeps the name Unique list | Unique list (as a way), from its item |
 | Lines no rule catches | Unmapped lines | Unclassified, Lines with no bucket |
 | Cost element | Cost element ("Cost el." only in narrow columns) | Cost ele… |
 | Buckets | Material · Subcontractor · Sub. deductions · Labor · Equipment · Fleet · G&A | Materials, Labour, Fleet / transportation, Equipment / fuel |
@@ -36,7 +37,7 @@ The owner decided this on 12 Dec 2026, after the first consistency audit (55 scr
 | Cut date | Cut date | CUT, Cut off Date, cut month |
 | Currency | LE | EGP |
 
-- **Second level = a row of small tabs** under the sheet tabs, the same on every step: Code's ways – How: Previous report · Transaction lines · Unique list, with their count, no number and its rule pages, Reports' pages inside each group.
+- **Second level = a row of small tabs** under the sheet tabs, the same on every step: Code's ways – How: Previous report · Transaction lines · By item, with their count, no number and its rule pages, Reports' pages inside each group.
 - **Adjust**: tabs Decisions · Pending invoices · Orders not settled · Owner material · Asset depreciation · Client deductions · Adjustment lines, each with a badge showing what is still to decide.
 - **Reports**: 6 group tabs (Overview · Analysis · PO register · Client invoices · Budget · Forecast). Each group's pages are small tabs under it.
 - **Division colours (owner, 14 Dec 2026).** Colour-blind safe (Paul Tol muted + light), every Division of the project gets one, given in code order so it keeps its colour. A material group row takes its Division's colour.

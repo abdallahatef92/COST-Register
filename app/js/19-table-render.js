@@ -676,17 +676,18 @@ function renderTable() {
           });
           return { todo: t, coded: D.rows.length - t, all: D.rows.length };
         })();
-    const cur = ln
-        ? S0.st === 'Not coded'
-          ? 'todo'
-          : S0.st === 'Coded'
-            ? 'coded'
-            : 'all'
-        : ST.next
-          ? 'todo'
-          : S0.st === 'Coded'
-            ? 'coded'
-            : 'all',
+    const cur =
+        ln || SUI
+          ? S0.st === 'Not coded'
+            ? 'todo'
+            : S0.st === 'Coded'
+              ? 'coded'
+              : 'all'
+          : ST.next
+            ? 'todo'
+            : S0.st === 'Coded'
+              ? 'coded'
+              : 'all',
       nf = (n) => n.toLocaleString('en-US'),
       nNew = !ln && !ST.next ? D.rows.filter((r) => r.it && r.it.nw).length : 0;
     $('tools').innerHTML =
@@ -1282,7 +1283,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
   if (!b) return;
   const m = b.dataset.cm;
-  if (ST.tab === 'cod') {
+  if (ST.tab === 'cod' && SUI) {
+    ST.outBud = false;
+    ST.next = false;
+    vs().st = m === 'todo' ? 'Not coded' : 'All'; // Hide coded items: a filter, the view stays
+  } else if (ST.tab === 'cod') {
     ST.outBud = false; // To code · Coded · All: every item again
     ST.next = m === 'todo';
     if (!ST.next) vs().st = m === 'coded' ? 'Coded' : 'All';

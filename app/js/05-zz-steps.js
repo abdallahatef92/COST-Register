@@ -601,7 +601,7 @@ function stpDecide(a) {
 const STP_CBY = [
   ['Previous report', '#4F46E5', 'the codes came with last month’s report'],
   ['By hand', '#DB2777', 'Hand coded: a single SAP transaction line coded by you (Transaction lines) – it wins over its item'],
-  ['Unique list', '#16A34A', 'the item coded once (3 Unique list – items) – all its lines take it'],
+  ['By item', '#16A34A', 'the item coded once (By item) – all its lines take it'],
   ['Mapping rules', '#0284C7', 'the GL list, the WBS rules or the Indirect presets'],
   ['Earlier, not recorded', '#94A3B8', 'coded before the way was recorded'],
   ['To code', '#F59E0B', 'a code is still missing'],
@@ -610,11 +610,11 @@ const STP_CBY = [
 function codedBy(it) {
   if (statusOf(it) !== 'Coded') return 'To code';
   const k = BK[it.bi].id + '|' + it.k;
-  if (ST.cby[k]) return 'Unique list';
+  if (ST.cby[k]) return 'By item';
   if (HASPREV && !ITNEW.has(k)) return 'Previous report';
   const rk = ruleKeyOf(it),
     r = rk && ST.crules[rk];
-  if (r && Object.entries(r).every(([f, v]) => it[f] === v)) return 'Unique list';
+  if (r && Object.entries(r).every(([f, v]) => it[f] === v)) return 'By item';
   if ((it.n > 0 && it.nw === it.n) || (it.pkg && isIndPkg(it.pkg))) return 'Mapping rules';
   return 'Earlier, not recorded';
 }
@@ -648,7 +648,7 @@ const STP_LOOK = ['pkl', 'rlist', 'res:x'],
   STP_CBS = {
     'Previous report': 'Prev.',
     'By hand': 'Hand coded',
-    'Unique list': 'Unique',
+    'By item': 'By item',
     'Mapping rules': 'Rules',
     'Earlier, not recorded': 'Earlier',
     Open: 'Open',
@@ -732,7 +732,7 @@ function stpTitle() {
     if (stpLook()) return ['Code · ' + (STP_TABN[it[1]] || it[1]), it[3] || ''];
     const w = stpWay(),
       bn = ST.bk >= 0 ? bkName(BK[ST.bk].id) : 'All buckets',
-      wn = ['Previous report', 'Transaction lines', 'Unique list', 'Mapping rules'][w - 1];
+      wn = ['Previous report', 'Transaction lines', 'By item', 'Mapping rules'][w - 1];
     return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
   if (teamPart() && TEAM_CHK[teamPart().n] && modIs(TEAM_CHK[teamPart().n][0]))
@@ -770,7 +770,7 @@ const stpFirstBk = () => {
   return 'bk:' + i;
 };
 const stpLook = () => STP_LOOK.some((go) => modIs(go));
-// which way is on screen: 1 Previous report · 2 By hand – lines · 3 Unique list – items · 4 Mapping rules
+// which way is on screen: 1 Previous report · 2 By hand – lines · 3 By item · 4 Mapping rules
 function stpWay() {
   if (ST.tab === 'rules') return 4;
   if (ST.tab === 'lines') return 2;
@@ -823,10 +823,10 @@ function stpWays() {
       'Every item once – its code goes to all its lines, new lines too',
       STP_WAYL[3],
     ][w - 1];
-  return `<div class="cway"><span class="lbl">How:</span><div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'Transaction lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div><span class="sp"></span>${looks}</div>${rules}<div class="chint">${hint}</div><div class="stphb" aria-hidden="true">${bar}</div>`;
+  return `<div class="cway"><span class="lbl">How:</span><div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'Transaction lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'By item', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div><span class="sp"></span>${looks}</div>${rules}<div class="chint">${hint}</div><div class="stphb" aria-hidden="true">${bar}</div>`;
 }
 // the Status column on the Code tables (owner, calm design): how each row got its codes – a filter ▾ like every column.
-// Names as the owner reads them: Previous report · Unique list · Hand coded (a line coded by itself) · Left (no code yet)
+// Names as the owner reads them: Previous report · By item · Hand coded (a line coded by itself) · Left (no code yet)
 const STP_SHOW = { 'By hand': 'Hand coded', 'To code': 'Left', 'Earlier, not recorded': 'Earlier' };
 const stpShow = (n) => STP_SHOW[n] || n;
 function stpCbyCol(D) {
@@ -842,13 +842,13 @@ function stpCbyCol(D) {
   D.cols.splice(at >= 0 ? at : D.cols.length, 0, {
     k: 'cby',
     l: 'Status',
-    tip: 'How the codes came: Previous report (last month) · Unique list (the item) · Hand coded (this line by itself – it wins) · Left (no code yet)',
+    tip: 'How the codes came: Previous report (last month) · By item (the item once) · Hand coded (this line by itself – it wins) · Left (no code yet)',
     w: 150,
     v: (r) => (r.it ? stpShow(way(r)) : ''),
     h: (r) => {
       if (!r.it) return '<td></td>';
       const n = way(r),
-        d = n === 'Unique list' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
+        d = n === 'By item' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
       // half coded (a PKG typed, no cost element yet): say what is still missing, not only "Left"
       const FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
         miss = n === 'To code' ? codeF(r.it.bi).filter((f) => !r.it[f]) : [],

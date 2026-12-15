@@ -284,6 +284,11 @@ function pageDef0() {
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
     rep = R.rep;
+  if (SUI && ST.tab === 'cod' && ST.next) {
+    // calm design (owner): Code keeps one view – Hide coded items is only a filter, the view changes from Families / Groups / Items
+    ST.next = false;
+    vs().st = 'Not coded';
+  }
   if (ST.tab === 'cod' && bi < 0) return codAllDef();
   if (ST.tab === 'cod') {
     const GN = META.grpNames || {},
