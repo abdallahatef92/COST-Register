@@ -18240,6 +18240,12 @@ function renderProg() {
     return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;
   })();
   if (SUI && ST.tab !== 'more') teamCmdNav(); // steps preview: Back / Next follow the role's cycle
+  if (SUI) {
+    // design A (owner, 16 Dec 2026): the page title and its figures go up into the navy bar, after the part
+    const c = $('tmChip');
+    if (c && $('phd').previousElementSibling !== c) c.after($('phd'));
+    document.body.classList.toggle('hasway', !!document.querySelector('#stpw .cway'));
+  }
 }
 $('cmdNav').onclick = (e) => {
   const b = e.target.closest('[data-stm]');
@@ -19973,9 +19979,6 @@ function calmNavCycle(st, title, subs) {
 // the page header (one line above the title says where you are; the title is short; the figures sit next to it)
 function calmHead(stt, fig) {
   const p = teamPart(),
-    who = p
-      ? `<span aria-hidden="true">${TEAM_IC[p.n] || ''}</span> <b>${esc(p.n)}</b>`
-      : `<span aria-hidden="true">${TEAM_IC.all}</span> <b>Project overall</b>`,
     st = p ? calmSteps(p) : calmAllSteps(),
     cur = st.find((x) => x.on()),
     parts = String(stt[0] || '')
@@ -20008,7 +20011,10 @@ function calmHead(stt, fig) {
     crumb = ' › Set-up';
     title = parts[parts.length - 1];
   }
-  return `<div class="crumb">${who}${esc(crumb)}</div><div class="r1"><h2 title="${esc(stt[1] || '')}">${esc(title)}</h2>${fig ? `<div class="kp">${fig}</div>` : ''}</div>`;
+  // design A (owner, 16 Dec 2026): the title and its figures sit in the navy top bar, after the part – no "Step 3 of 5"
+  // (the left menu shows the step); a report or History keeps one small word before the title
+  const pre = crumb.startsWith(' › Step') || ST.tab === 'home' ? '' : crumb.replace(/^ › /, '');
+  return `<span class="slash" aria-hidden="true">/</span><div class="r1">${pre ? `<small class="pre">${esc(pre)}</small>` : ''}<h2 title="${esc(stt[1] || '')}">${esc(title)}</h2>${fig ? `<div class="kp">${fig}</div>` : ''}</div>`;
 }
 // the coding desk's tick box (owner, calm design): instead of To code / Coded / All – one box and how far you are
 function stpHide(ln, cur, cm) {
@@ -20073,18 +20079,48 @@ body.team #nav .cng{display:flex;justify-content:space-between}body.team #nav .c
 body.team #nav .cst .cd{width:20px;height:20px;border-radius:50%;border:1.5px solid #C3CAD6;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#6B7280;flex:none;line-height:1}
 body.team #nav .cst.dn .cd{background:#2F6B3A;border-color:#2F6B3A;color:#fff}body.team #nav .cst.nw .cd{border-color:#2563EB;color:#2563EB}
 body.team #nav .nlk.on{background:#1F3864!important;color:#fff!important;font-weight:700}body.team #nav .nlk.on .tx{color:#fff}body.team #nav .nlk.on .ni{color:#fff;opacity:1}body.team #nav .nlk.on .cd{background:#fff;border-color:#fff;color:#1F3864}body.team #nav .nlk.on .nst b{background:transparent;color:#FFD56B}
-body.team #phd .crumb{font-size:12px;color:#6B7280;margin:0 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.team #phd .crumb b{color:#1F3864}
-body.team #phd .r1{display:flex;align-items:flex-end;gap:20px;flex-wrap:nowrap}body.team #phd h2{font-size:23px;white-space:nowrap}
-body.team #phd .kp{display:flex;gap:20px;margin:0;padding:0 0 2px}body.team #phd .kp div{display:flex;flex-direction:column;gap:0}body.team #phd .kp div span{font-size:11px;line-height:1.2}body.team #phd .kp b{font-size:15px;line-height:1.25}
 body.team #cmdbar #bFocus{font-size:0;width:32px;padding:0}body.team #cmdbar #bFocus::before{content:'⤢';font-size:15px}
 body.team #cmdNav button.nx{background:#2563EB;border-color:#2563EB;color:#fff}
+/* design A (owner, 16 Dec 2026) – skills: interface-design (dammyjay93) + better-ui (jakubkrehel): navy top bar only, white menu, thin soft lines */
+body.team header.top{background:#1F3864;height:52px}
+body.team header.top .tmb{background:rgba(255,255,255,.09);color:#fff;border-radius:8px;min-height:34px}body.team header.top .tmb b,body.team header.top .tmv{color:#fff}body.team header.top .tmb small{display:none}
+body.team header.top #phd{display:flex;align-items:center;gap:12px;margin:0 0 0 4px;padding:0;min-width:0;background:none;border:0;color:#fff}
+body.team header.top #phd .slash{color:#5B74A3;font-size:20px;font-weight:300}
+body.team header.top #phd .r1{display:flex;align-items:center;gap:22px;flex-wrap:nowrap;min-width:0}
+body.team header.top #phd .pre{color:#A9B8D3;font-size:12px;margin-right:-12px;white-space:nowrap}
+body.team header.top #phd h2{font-size:19px;font-weight:700;color:#fff;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+body.team header.top #phd .kp{display:flex;gap:22px;margin:0;padding:0}body.team header.top #phd .kp div{display:flex;flex-direction:column;gap:0;white-space:nowrap}
+body.team header.top #phd .kp div span{font-size:10px;line-height:1.2;color:#A9B8D3;text-transform:uppercase;letter-spacing:.05em}
+body.team header.top #phd .kp b{font-size:15px;line-height:1.25;color:#fff}body.team header.top #phd .kp b.w{color:#FCD34D}body.team header.top #phd .kp b.g{color:#86EFAC}body.team header.top #phd .kp b.r{color:#FCA5A5}
+body.team header.top #phd .chkwhy,body.team header.top #phd>:not(.slash):not(.r1){display:none}
+body.team #phrow{min-height:0;padding:6px 18px 0;border:0;background:none}body.team #phrow #cmdbar{margin-left:auto;width:auto;padding:0;border:0;background:none}
+body.team #mainrow{position:relative}body.team.hasway #phrow{position:absolute;right:0;top:0;z-index:6;padding-top:6px}
+body.team.hasway .cway{padding-right:330px;min-height:44px;flex-wrap:nowrap}
+body.team #cmdNav button.nx{background:#1F3864;border-color:#1F3864;color:#fff}body.team #cmdNav button:not(.nx){background:none;border-color:transparent;color:#1F3864;font-weight:600}
+body.team #nav{background:#fff;border-right:1px solid #E5E7EB}
+body.team #nav .nlk.on{background:#EEF2FF!important;color:#1F3864!important;font-weight:700}body.team #nav .nlk.on .tx,body.team #nav .nlk.on .ni{color:#1F3864}body.team #nav .nlk.on .cd{background:#1F3864;border-color:#1F3864;color:#fff}body.team #nav .nlk.on .nst b{background:#E0E7FF;color:#1F3864}
+body.team #nav .cst.dn .cd{background:#16A34A;border-color:#16A34A}body.team #nav .cprog i{background:#16A34A}body.team #nav .cprog{background:#E5E7EB}
+.cway .lbl{color:#6B7280}.cway .stabs{border:1px solid #E5E7EB;border-radius:8px}.cway .stab{display:inline-flex;align-items:center;gap:7px;color:#374151;font-weight:500;border-right:1px solid #E5E7EB!important}
+.cway .stab::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--wc,#9CA3AF);flex:none}.cway .stab[disabled]::before{opacity:.45}
+body.team .cway .stab.on{background:#F0FDF4!important;color:#14532D!important;font-weight:650;box-shadow:inset 0 -2px 0 var(--wc,#16A34A)}body.team .cway .stab.on b{color:#16A34A}
+body.team .cway .clk{display:none}body.team.hasway .chint{margin:-2px 18px 2px 60px}
+#fstrip,.fstrip{display:flex;align-items:center;gap:10px;padding:6px 12px;background:#FEF2F2;border:1px solid #FECACA;border-radius:8px;margin:0 0 6px;color:#7F1D1D;font-size:12.5px;min-height:38px}#fstrip[hidden],.fstrip[hidden]{display:none}
+:is(#fstrip,.fstrip) .ft{color:#DC2626;font-size:14px}:is(#fstrip,.fstrip) .fl{color:#DC2626}:is(#fstrip,.fstrip) .fm{white-space:nowrap}:is(#fstrip,.fstrip) .sp{flex:1}
+:is(#fstrip,.fstrip) .fch{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #FCA5A5;border-radius:14px;padding:2px 4px 2px 10px;color:#991B1B;font-weight:600;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#fstrip,.fstrip) .fch button{border:0;background:none;color:#DC2626;cursor:pointer;font-size:11px;min-width:22px;min-height:22px;border-radius:50%;padding:0}:is(#fstrip,.fstrip) .fch button:hover{background:#FEE2E2}
+:is(#fstrip,.fstrip) .fmore{color:#991B1B;text-decoration:underline dotted;cursor:help;white-space:nowrap}
+:is(#fstrip,.fstrip) .fclr{background:#DC2626;color:#fff;border:0;border-radius:7px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer;white-space:nowrap;min-height:30px}:is(#fstrip,.fstrip) .fclr:hover{background:#B91C1C}
+body.team #tools .rr2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;row-gap:6px}body.team #tools .rr2 .rgt{display:contents}body.team #tools .rr2 #q{order:-2;width:220px;margin:0}body.team #tools .rr2 .rgt>:not(#q){order:5}body.team #tools .rr2 #cnt{margin-left:auto}body.team #tools .rr2 .stdxi{order:6}
+body.team #bClr{display:none!important}body.team #mr .pkt #mrQ{order:-1;width:220px}body.team #mr .fstrip{margin:0 12px 6px}body.team #tools>#q{order:-1;width:230px;max-width:230px!important;margin-right:6px}
+body.team #th th.fon{color:#DC2626;box-shadow:inset 0 -2px 0 #DC2626}body.team #th th.fon .fb,body.team #th .fb.act{color:#fff;background:#DC2626;border-color:#DC2626}.ttf.on{background:#DC2626!important;border-color:#DC2626!important}
+body.team #th th{background:#F3F5F8;border-right:1px solid #E6E9EF;border-bottom:1px solid #E3E7ED;color:#4B5563}body.team #tb td{border-bottom:1px solid #EDF0F4;border-right:1px solid #F1F3F6}
 .stphb{display:none!important}
 .cway{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px 0}.cway .lbl{color:#6B7280;font-size:12px}.cway .stabs{border:1px solid #C9D1DE;border-radius:8px;overflow:hidden;background:#fff;gap:0;padding:0;margin:0}.cway .stab{border:0!important;border-right:1px solid #E3E7EE!important;border-radius:0!important;margin:0!important;padding:6px 13px!important;font-weight:600;background:#fff}.cway .stab:last-child{border-right:0!important}.cway .stab.on{background:#1F3864!important;color:#fff!important}.cway .stab b{background:none!important;color:#9CA3AF;margin-left:5px;padding:0}.cway .stab.on b{color:#FFD56B}.cway .stab[disabled]{color:#9CA3AF;background:#F8FAFC}
 .cway .sp{flex:1}.cway .clk{background:none;border:0;color:#2563EB;font:600 12.5px inherit;cursor:pointer;padding:4px;min-height:28px}.cway .clk:hover{text-decoration:underline}.cway .clk.on{color:#1F3864;text-decoration:underline}
 .chint{color:#6B7280;font-size:12px;margin:4px 18px 4px 52px;flex-basis:100%}body.team #stpw{flex-wrap:wrap}.chint b{color:#1D2433}
 #tools .stphide{display:inline-flex;align-items:center;gap:7px;background:none;border:0;font:600 12.5px inherit;color:#1D2433;cursor:pointer;padding:4px 2px;min-height:30px}#tools .stphide i{width:16px;height:16px;border-radius:4px;border:1.5px solid #8B95A5;background:#fff;color:#fff;font-size:10px;font-style:normal;display:inline-flex;align-items:center;justify-content:center}#tools .stphide.on i{background:#1F3864;border-color:#1F3864}
 #tools .stpprog{width:130px;height:9px;border-radius:5px;background:#F6D7A7;overflow:hidden;display:inline-block}#tools .stpprog i{display:block;height:100%;background:#2F6B3A}#tools .stpprt{font-size:12px;color:#4B5563;white-space:nowrap}#tools .stpprt b{color:#1D2433}#tools .stpprt b.o{color:#B45309}#tools .stpprt b.g{color:#2F6B3A}
-body.team #tools b.tt,body.team #tools .help.ts{display:none}body.team #pg-tbl.codm #tools{flex-wrap:nowrap}body.team #pg-tbl.codm #tools .sgrp{font-size:0}body.team #pg-tbl.codm #tools .sgrp select{font-size:12.5px}body.team #pg-tbl.codm #tools #bFit{font-size:0;min-width:32px}body.team #pg-tbl.codm #tools #bFit::before{content:'↔';font-size:14px}body.team #pg-tbl.codm #tools #q{max-width:170px}
+body.team #tools b.tt,body.team #tools .help.ts{display:none}body.team #pg-tbl.codm #tools{flex-wrap:nowrap}body.team #pg-tbl.codm #tools .sgrp{font-size:0}body.team #pg-tbl.codm #tools .sgrp select{font-size:12.5px}body.team #pg-tbl.codm #tools #bFit{font-size:0;min-width:32px}body.team #pg-tbl.codm #tools #bFit::before{content:'↔';font-size:14px}body.team #pg-tbl.codm #tools #q{max-width:230px}
 body.team #pg-tbl.codm #tools .stdchip,body.team #pg-tbl.codm #cnt{display:none!important}
 body.team tr.it.cdok td{background:#F7FBF5}body.team tr.it.cdhd td{background:#FDF2F8}
 .calm .cnext{background:#fff;border:1px solid #DDE2EA;border-left:5px solid #2563EB;border-radius:12px;padding:16px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px}.calm .cnext.dn{border-left-color:#2F6B3A}.calm .cnext .k{font-size:10.5px;font-weight:800;color:#2563EB;letter-spacing:.07em}.calm .cnext.dn .k{color:#2F6B3A}.calm .cnext .t{font-size:18px;font-weight:700;margin:3px 0}.calm .cnext .s{color:#6B7280}
@@ -21050,6 +21086,9 @@ function ttRender(key, cols, roots, opt = {}) {
   let nLeaf = 0;
   const cnt = (nd) => (nd.leaf ? nd.vis && nLeaf++ : (nd.kids || []).forEach(cnt));
   roots.forEach(cnt);
+  let D0n = 0;
+  const cnt0 = (nd) => (nd.leaf ? D0n++ : (nd.kids || []).forEach(cnt0));
+  roots.forEach(cnt0);
   cols.forEach((c) => c.n && (tot[c.k] = roots.reduce((s, r) => s + (r.vis ? r.s[c.k] : 0), 0)));
   const nf = Object.keys(fl).filter((k) => fl[k]).length;
   const head = cols
@@ -21058,17 +21097,21 @@ function ttRender(key, cols, roots, opt = {}) {
         `<th class="${c.n ? 'n' : ''}"${c.w ? ` style="width:${c.w}px"` : ''}>${esc(c.l)}<button class="ttf${fl[c.k] || (so && so.k === c.k) ? ' on' : ''}" data-ttf="${esc(key + '\u0001' + c.k)}" title="Sort and filter this column" aria-label="Filter ${esc(c.l)}">▾</button></th>`
     )
     .join('');
-  return `<div class="ttbar">${opt.tools || ''}<span class="seg ttx"><button data-tta="${esc(key)}|1" title="Open every group"><i class="tg">+</i>all</button><button data-tta="${esc(key)}|0" title="Close every group"><i class="tg">−</i>all</button></span>${
-    nf
-      ? Object.keys(fl)
-          .filter((k) => fl[k])
-          .map(
-            (k) =>
-              `<button class="ttchip" data-ttc="${esc(key + '\u0001' + k)}" title="Clear this filter">${esc((cols.find((c) => c.k === k) || {}).l || k)}: ${esc([...fl[k]].slice(0, 2).join(', '))}${fl[k].size > 2 ? ' +' + (fl[k].size - 2) : ''} ✕</button>`
-          )
-          .join('')
-      : ''
-  }<span class="sp"></span><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…" aria-label="Search this table" value="${esc(TT.q[key] || '')}"></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Export this table</button></div><div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
+  // design A (owner, 16 Dec 2026): search first; what is filtered sits in one red strip above the table, a search counts
+  const tq = TT.q[key] || '',
+    chips = Object.keys(fl)
+      .filter((k) => fl[k])
+      .map((k) => {
+        const l = (cols.find((c) => c.k === k) || {}).l || k,
+          v = [...fl[k]].map(String),
+          txt = v.length <= 2 ? `${l} = ${v.join(', ')}` : `${l} = ${v[0]} +${(v.length - 1).toLocaleString('en-US')} more`;
+        return `<span class="fch" dir="auto" title="${esc(v.slice(0, 40).join('\n'))}">${esc(txt)}<button data-ttc="${esc(key + '\u0001' + k)}" aria-label="Remove the filter ${esc(txt)}" title="Remove this filter">✕</button></span>`;
+      }),
+    strip =
+      nf || tq
+        ? `<div class="fstrip" role="status"><span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${nLeaf.toLocaleString('en-US')} of ${D0n.toLocaleString('en-US')} rows shown</span>${tq ? `<span class="fch" dir="auto">Search = “${esc(tq)}”<button data-ttqx="${esc(key)}" aria-label="Remove the search" title="Remove this filter">✕</button></span>` : ''}${chips.slice(0, 4).join('')}${chips.length > 4 ? `<span class="fmore">+${chips.length - 4} more columns</span>` : ''}<span class="sp"></span><button class="fclr" data-ttca="${esc(key)}" title="Show every row again">✕ Clear all filters</button></div>`
+        : '';
+  return `<div class="ttbar"><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…  ( / )" aria-label="Search this table" value="${esc(tq)}">${opt.tools || ''}<span class="seg ttx"><button data-tta="${esc(key)}|1" title="Open every group"><i class="tg">+</i>all</button><button data-tta="${esc(key)}|0" title="Close every group"><i class="tg">−</i>all</button></span><span class="sp"></span></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Export this table</button></div>${strip}<div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
     .map((c, j) =>
       j === 0
         ? `<td>Σ ${esc(String(opt.totLab || 'Total').replace('{n}', nLeaf.toLocaleString('en-US')))}</td>`
@@ -21255,6 +21298,15 @@ document.addEventListener(
       const [key, on] = ta.dataset.tta.split('|'),
         D = TT.src && TT.src[key];
       TT.open[key] = new Set(on === '1' && D ? D.groups : []);
+      renderStepPage();
+      return;
+    }
+    const tx = e.target.closest('[data-ttqx], [data-ttca]');
+    if (tx) {
+      e.stopPropagation();
+      const key = tx.dataset.ttqx || tx.dataset.ttca;
+      TT.q[key] = '';
+      if (tx.dataset.ttca) TT.flt[key] = {};
       renderStepPage();
       return;
     }
@@ -22309,7 +22361,7 @@ function stpDecide(a) {
 const STP_CBY = [
   ['Previous report', '#4F46E5', 'the codes came with last month’s report'],
   ['By hand', '#DB2777', 'Hand coded: a single SAP transaction line coded by you (Transaction lines) – it wins over its item'],
-  ['Unique list', '#16A34A', 'the item coded once (3 Unique list – items) – all its lines take it'],
+  ['By item', '#16A34A', 'the item coded once (By item) – all its lines take it'],
   ['Mapping rules', '#0284C7', 'the GL list, the WBS rules or the Indirect presets'],
   ['Earlier, not recorded', '#94A3B8', 'coded before the way was recorded'],
   ['To code', '#F59E0B', 'a code is still missing'],
@@ -22318,11 +22370,11 @@ const STP_CBY = [
 function codedBy(it) {
   if (statusOf(it) !== 'Coded') return 'To code';
   const k = BK[it.bi].id + '|' + it.k;
-  if (ST.cby[k]) return 'Unique list';
+  if (ST.cby[k]) return 'By item';
   if (HASPREV && !ITNEW.has(k)) return 'Previous report';
   const rk = ruleKeyOf(it),
     r = rk && ST.crules[rk];
-  if (r && Object.entries(r).every(([f, v]) => it[f] === v)) return 'Unique list';
+  if (r && Object.entries(r).every(([f, v]) => it[f] === v)) return 'By item';
   if ((it.n > 0 && it.nw === it.n) || (it.pkg && isIndPkg(it.pkg))) return 'Mapping rules';
   return 'Earlier, not recorded';
 }
@@ -22356,7 +22408,7 @@ const STP_LOOK = ['pkl', 'rlist', 'res:x'],
   STP_CBS = {
     'Previous report': 'Prev.',
     'By hand': 'Hand coded',
-    'Unique list': 'Unique',
+    'By item': 'By item',
     'Mapping rules': 'Rules',
     'Earlier, not recorded': 'Earlier',
     Open: 'Open',
@@ -22440,7 +22492,7 @@ function stpTitle() {
     if (stpLook()) return ['Code · ' + (STP_TABN[it[1]] || it[1]), it[3] || ''];
     const w = stpWay(),
       bn = ST.bk >= 0 ? bkName(BK[ST.bk].id) : 'All buckets',
-      wn = ['Previous report', 'Transaction lines', 'Unique list', 'Mapping rules'][w - 1];
+      wn = ['Previous report', 'Transaction lines', 'By item', 'Mapping rules'][w - 1];
     return ['Code · ' + (w === 4 ? wn + (it ? ' · ' + it[1] : '') : (STP_TABN[bn] || bn) + ' · ' + wn), STP_WAYL[w - 1]];
   }
   if (teamPart() && TEAM_CHK[teamPart().n] && modIs(TEAM_CHK[teamPart().n][0]))
@@ -22478,7 +22530,7 @@ const stpFirstBk = () => {
   return 'bk:' + i;
 };
 const stpLook = () => STP_LOOK.some((go) => modIs(go));
-// which way is on screen: 1 Previous report · 2 By hand – lines · 3 Unique list – items · 4 Mapping rules
+// which way is on screen: 1 Previous report · 2 By hand – lines · 3 By item · 4 Mapping rules
 function stpWay() {
   if (ST.tab === 'rules') return 4;
   if (ST.tab === 'lines') return 2;
@@ -22531,10 +22583,10 @@ function stpWays() {
       'Every item once – its code goes to all its lines, new lines too',
       STP_WAYL[3],
     ][w - 1];
-  return `<div class="cway"><span class="lbl">How:</span><div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'Transaction lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'Unique list', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div><span class="sp"></span>${looks}</div>${rules}<div class="chint">${hint}</div><div class="stphb" aria-hidden="true">${bar}</div>`;
+  return `<div class="cway"><span class="lbl">How:</span><div class="stabs" role="tablist" aria-label="The way to code ${esc(bn)} – in your order">${way(1, 'Previous report', pv ? pv.toLocaleString('en-US') : HASPREV ? '0' : '', 'ok', !pv, pv ? 'Items whose codes came with last month’s report – show them' : 'Optional – no item of ' + bn + ' took its codes from last month’s report (read last month’s register in step 1 Files)')}${way(2, 'Transaction lines', hd ? hd.toLocaleString('en-US') : '', 'ok', false, 'Every SAP transaction line of ' + bn + ' – code a single line when it differs from its item; it wins')}${way(3, 'By item', op ? op.toLocaleString('en-US') : '✓', op ? 'w' : 'ok', false, 'Every item of ' + bn + ' once – all its lines take the code, new lines too')}</div><span class="sp"></span>${looks}</div>${rules}<div class="chint">${hint}</div><div class="stphb" aria-hidden="true">${bar}</div>`;
 }
 // the Status column on the Code tables (owner, calm design): how each row got its codes – a filter ▾ like every column.
-// Names as the owner reads them: Previous report · Unique list · Hand coded (a line coded by itself) · Left (no code yet)
+// Names as the owner reads them: Previous report · By item · Hand coded (a line coded by itself) · Left (no code yet)
 const STP_SHOW = { 'By hand': 'Hand coded', 'To code': 'Left', 'Earlier, not recorded': 'Earlier' };
 const stpShow = (n) => STP_SHOW[n] || n;
 function stpCbyCol(D) {
@@ -22550,13 +22602,13 @@ function stpCbyCol(D) {
   D.cols.splice(at >= 0 ? at : D.cols.length, 0, {
     k: 'cby',
     l: 'Status',
-    tip: 'How the codes came: Previous report (last month) · Unique list (the item) · Hand coded (this line by itself – it wins) · Left (no code yet)',
+    tip: 'How the codes came: Previous report (last month) · By item (the item once) · Hand coded (this line by itself – it wins) · Left (no code yet)',
     w: 150,
     v: (r) => (r.it ? stpShow(way(r)) : ''),
     h: (r) => {
       if (!r.it) return '<td></td>';
       const n = way(r),
-        d = n === 'Unique list' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
+        d = n === 'By item' ? ST.cby[BK[r.it.bi].id + '|' + r.it.k] : '';
       // half coded (a PKG typed, no cost element yet): say what is still missing, not only "Left"
       const FN = { pkg: 'PKG', mnl: 'MNL', ce: 'cost element' },
         miss = n === 'To code' ? codeF(r.it.bi).filter((f) => !r.it[f]) : [],
@@ -28001,6 +28053,11 @@ function pageDef0() {
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
     rep = R.rep;
+  if (SUI && ST.tab === 'cod' && ST.next) {
+    // calm design (owner): Code keeps one view – Hide coded items is only a filter, the view changes from Families / Groups / Items
+    ST.next = false;
+    vs().st = 'Not coded';
+  }
   if (ST.tab === 'cod' && bi < 0) return codAllDef();
   if (ST.tab === 'cod') {
     const GN = META.grpNames || {},
@@ -34061,7 +34118,7 @@ function renderMRateG() {
         ([k, l]) =>
           `<button class="chip ${f === k ? 'on' : ''}" data-mrf="${k}"${k === 'mix' ? ' title="Groups whose materials are more than 5× apart in rate – different items under one group"' : ''}>${l}</button>`
       )
-      .join('')}</div>
+      .join('')}</div>${mrStrip(rows.length, nAll, 'groups')}
     <div class="pkg"><table class="t pkgt pkrt fxt" data-fx="mrg"><colgroup><col style="width:30px"><col><col style="width:62px"><col style="width:100px"><col style="width:112px"><col style="width:250px"><col style="width:96px"><col style="width:100px"><col style="width:96px"><col style="width:90px"><col style="width:120px"><col style="width:90px"><col style="width:84px"><col style="width:128px"><col style="width:100px"></colgroup>
     <thead><tr><th></th><th>Material group</th><th>Unit</th><th class="num">Materials</th><th class="num">Qty to date</th><th title="Each dot is one material's rate to date; the line is the group average">Rate range · ● material | average</th><th class="num">Average</th><th class="num">Latest</th><th title="Group rate per month">Trend</th><th class="num" title="Latest month's group rate vs the month before">vs prev.</th><th class="num">To date</th><th class="code">PKG</th><th class="code">MNL</th><th class="code">Cost element</th><th>Coded</th></tr></thead>
     <tbody>${
@@ -34197,7 +34254,7 @@ function renderMRate() {
       .map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-mrf="${k}">${l}</button>`)
       .join(
         ''
-      )}<span style="flex:1"></span><span class="pkfill">PKG <input id="mfPKG" list="dl-pkg"> MNL <input id="mfMNL" list="dl-mnl"> CE <input id="mfCE" list="dl-ce"> <button id="mfGo" title="Fill these codes on every material shown that has them empty">Fill empty</button></span></div>
+      )}<span style="flex:1"></span><span class="pkfill">PKG <input id="mfPKG" list="dl-pkg"> MNL <input id="mfMNL" list="dl-mnl"> CE <input id="mfCE" list="dl-ce"> <button id="mfGo" title="Fill these codes on every material shown that has them empty">Fill empty</button></span></div>${mrStrip(rows.length, nAll, 'materials')}
     <div class="pkg"><table class="t pkgt pkrt fxt" data-fx="mri"><colgroup><col style="width:30px"><col style="width:110px"><col><col style="width:62px"><col style="width:112px"><col style="width:86px"><col style="width:250px"><col style="width:96px"><col style="width:100px"><col style="width:96px"><col style="width:96px"><col style="width:116px"><col style="width:90px"><col style="width:84px"><col style="width:128px"><col style="width:100px"></colgroup>
     <thead><tr><th></th><th>Material</th><th>Description</th><th>Unit</th><th class="num">Qty to date</th><th class="num">Months</th><th title="Each dot is one month's rate (moving price); ringed = latest month; the line is the average">Rate range · ● month | average</th><th class="num">Average</th><th class="num">Latest</th><th title="Rate per month">Trend</th><th class="num" title="Latest month's rate vs the month before it">vs prev.</th><th class="num">To date</th><th class="code">PKG</th><th class="code">MNL</th><th class="code">Cost element</th><th>Status</th></tr></thead>
     <tbody>${
@@ -34272,6 +34329,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (!$('mr').contains(t)) return;
+  const fx = t.closest('[data-mrx]');
+  if (fx) {
+    if (fx.dataset.mrx !== 'f') ST.mrQ = '';
+    if (fx.dataset.mrx !== 'q') ST.mrF = 'all';
+    renderMRate();
+    return;
+  }
   const fl = t.closest('[data-mrf]');
   if (fl) {
     ST.mrF = fl.dataset.mrf;
@@ -34311,6 +34375,17 @@ document.addEventListener('change', (e) => {
     FN[t.dataset.mf] + ' ' + (t.value.trim() || '(empty)') + ' · ' + it.vals[3]
   );
 });
+// steps preview, design A (owner, 16 Dec 2026): what is filtered on Check rates – the search and the Show chip – in the red strip
+function mrStrip(n, all, w) {
+  if (!SUI) return '';
+  const f = ST.mrF || 'all',
+    q = ST.mrQ || '',
+    lab = { sp: 'Spread ≥ 10%', up: '▲ Up', dn: '▼ Down', not: 'Not coded', mix: 'Mixed items' }[f];
+  if (!q && !lab) return '';
+  const chip = (k, l) =>
+    `<span class="fch" dir="auto">${esc(l)}<button data-mrx="${k}" aria-label="Remove the filter ${esc(l)}" title="Remove this filter">✕</button></span>`;
+  return `<div class="fstrip" role="status"><span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${n.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} ${w} shown</span>${q ? chip('q', `Search = “${q}”`) : ''}${lab ? chip('f', 'Show = ' + lab) : ''}<span class="sp"></span><button class="fclr" data-mrx="all" title="Show every row again">✕ Clear all filters</button></div>`;
+}
 function pkPlan(target) {
   // target: Map line index → new package; returns the item + line changes (one undo step)
   const want = (i) => (target.has(i) ? target.get(i) : efPkg(i)),
@@ -35358,17 +35433,18 @@ function renderTable() {
           });
           return { todo: t, coded: D.rows.length - t, all: D.rows.length };
         })();
-    const cur = ln
-        ? S0.st === 'Not coded'
-          ? 'todo'
-          : S0.st === 'Coded'
-            ? 'coded'
-            : 'all'
-        : ST.next
-          ? 'todo'
-          : S0.st === 'Coded'
-            ? 'coded'
-            : 'all',
+    const cur =
+        ln || SUI
+          ? S0.st === 'Not coded'
+            ? 'todo'
+            : S0.st === 'Coded'
+              ? 'coded'
+              : 'all'
+          : ST.next
+            ? 'todo'
+            : S0.st === 'Coded'
+              ? 'coded'
+              : 'all',
       nf = (n) => n.toLocaleString('en-US'),
       nNew = !ln && !ST.next ? D.rows.filter((r) => r.it && r.it.nw).length : 0;
     $('tools').innerHTML =
@@ -35716,6 +35792,7 @@ function renderTable() {
         (CODM && !!S1.sort && !ST.next) ||
         Object.values(S1.f).some((f) => f && (f.set || f.q));
     $('bClr') && $('bClr').classList.toggle('on', on);
+    if (SUI) fStrip(D, rows, S1);
   }
   $('bulk').classList.toggle('show', !!D.sel && sel.size > 0);
   $('bdiv').style.display = (ST.tab === 'cod' && isSub(ST.bk)) || ST.tab === 'sub' ? '' : 'none';
@@ -35964,7 +36041,11 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
   if (!b) return;
   const m = b.dataset.cm;
-  if (ST.tab === 'cod') {
+  if (ST.tab === 'cod' && SUI) {
+    ST.outBud = false;
+    ST.next = false;
+    vs().st = m === 'todo' ? 'Not coded' : 'All'; // Hide coded items: a filter, the view stays
+  } else if (ST.tab === 'cod') {
     ST.outBud = false; // To code · Coded · All: every item again
     ST.next = m === 'todo';
     if (!ST.next) vs().st = m === 'coded' ? 'Coded' : 'All';
@@ -36111,6 +36192,75 @@ $('tools').addEventListener('click', (e) => {
     render();
   }
 });
+// steps preview (owner, 16 Dec 2026): "once someone filters a red box must appear to clear the filter – people forget they filtered".
+// One strip above the table: what is filtered (a chip per column, a search counts), how many rows of how many, ✕ Clear all filters.
+function fStrip(D, rows, S1) {
+  let el = $('fstrip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fstrip';
+    el.setAttribute('role', 'status');
+    $('tools').after(el);
+    el.onclick = (e) => {
+      const S0 = vs(),
+        x = e.target.closest('[data-fx]');
+      if (e.target.closest('.fclr')) {
+        S0.f = {};
+        S0.q = '';
+        if (!['cod', 'lines'].includes(ST.tab)) S0.st = 'All'; // Hide coded items is the coding desk's own tick, not a filter
+      } else if (x) {
+        const k = x.dataset.fx;
+        if (k === '~q') S0.q = '';
+        else if (k === '~st') S0.st = 'All';
+        else delete S0.f[k];
+      } else return;
+      render();
+    };
+  }
+  const codm = ['cod', 'lines'].includes(ST.tab),
+    nf = (v) => v.toLocaleString('en-US'),
+    ch = [];
+  if (S1.q) ch.push(['~q', `Search = “${S1.q}”`, '']);
+  if (!codm && S1.st && S1.st !== 'All') ch.push(['~st', 'Status = ' + S1.st, '']);
+  for (const c of D.cols) {
+    const f = S1.f[c.k];
+    if (!f || !(f.set || f.q)) continue;
+    if (f.q && !f.set) {
+      ch.push([c.k, `${c.l} contains “${f.q}”`, '']);
+      continue;
+    }
+    const v = [...f.set],
+      shw = (x) => (x === '' ? '(blank)' : x);
+    ch.push([
+      c.k,
+      !v.length
+        ? c.l + ' = nothing ticked'
+        : v.length <= 2
+          ? `${c.l} = ${v.map(shw).join(', ')}`
+          : `${c.l} = ${shw(v[0])} +${nf(v.length - 1)} more`,
+      v.slice(0, 40).map(shw).join('\n') + (v.length > 40 ? `\n… ${v.length - 40} more` : ''),
+    ]);
+  }
+  el.hidden = !ch.length;
+  document.querySelectorAll('#th th').forEach((th) => {
+    const b = th.querySelector('.fb');
+    th.classList.toggle('fon', !!(b && S1.f[b.dataset.k] && S1.f[b.dataset.k].set));
+  });
+  if (!ch.length) return (el.innerHTML = '');
+  const all = D.rows.length,
+    show = ch.slice(0, 4),
+    more = ch.length - show.length;
+  el.innerHTML = `<span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${nf(rows.length)} of ${nf(all)} ${codm ? (ST.tab === 'lines' ? 'lines' : 'items') : 'rows'} shown</span>${show.map(([k, l, tip]) => `<span class="fch" dir="auto" title="${esc(tip || l)}">${esc(l)}<button data-fx="${esc(k)}" aria-label="Remove the filter ${esc(l)}" title="Remove this filter">✕</button></span>`).join('')}${
+    more
+      ? `<span class="fmore" title="${esc(
+          ch
+            .slice(4)
+            .map((x) => x[1])
+            .join('\n')
+        )}">+${more} more column${more > 1 ? 's' : ''}</span>`
+      : ''
+  }<span class="sp"></span><button class="fclr" title="Show every row again">✕ Clear all filters</button>`;
+}
 $('tools').addEventListener('input', (e) => {
   if (e.target.id === 'q') {
     vs().q = e.target.value;
