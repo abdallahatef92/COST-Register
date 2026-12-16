@@ -4198,6 +4198,333 @@ const settle = async (pg, ms) => {
       }
       ok("Excel opens every sheet without repair (sheet settings in Excel's order, no broken numbers)", !bad.length, bad.join(' · '));
     }
+    {
+      // ---------------------------------------------------------------------------- 9b. the live Excel register (steps preview)
+      head('9b. The live Excel register (steps preview): formulas, the tie, B4, a typed code, the read-back');
+      const ExcelJS = require('exceljs'),
+        JSZip = require('jszip'),
+        APP2 = path.join(OUT, 'test_steps_app.html');
+      fs.writeFileSync(APP2, require('../tools/build-app').page('const DATA0=' + JSON.stringify(D) + ';', { steps: true }));
+      const { ctx: c2, p: p2 } = await open(APP2);
+      const t0 = Date.now(),
+        [dl2] = await Promise.all([
+          p2.waitForEvent('download', { timeout: 180000 }),
+          p2.evaluate(() => document.getElementById('bExport').click()),
+        ]);
+      const LX = path.join(OUT, 'live.xlsx');
+      await dl2.saveAs(LX);
+      const secs = (Date.now() - t0) / 1000,
+        mb = fs.statSync(LX).size / 1e6;
+      ok(
+        'the live register is written in under 60 s and under 15 MB',
+        secs < 60 && mb < 15,
+        secs.toFixed(1) + ' s · ' + mb.toFixed(1) + ' MB'
+      );
+      const T = await p2.evaluate(() => ({
+        toDate: R.toDate,
+        thisM: R.thisM,
+        pend: R.pend,
+        diff: R.diff,
+        cut: __ST.cut,
+        cuts: __XL.cuts(),
+        cost: __XL.cost(),
+      }));
+      const res = (x) => (x && typeof x === 'object' && 'formula' in x ? (x.result === undefined ? 0 : x.result) : x),
+        load = async (f) => {
+          const w = new ExcelJS.Workbook();
+          await w.xlsx.readFile(f);
+          return w;
+        },
+        val = (w, s, a) => res(w.getWorksheet(s).getCell(a).value),
+        nChecks = (w) => {
+          const k = w.getWorksheet('Checks'),
+            out = [];
+          for (let r = 5; r <= 30 && k.getCell(r, 1).value; r++) out.push([String(k.getCell(r, 1).value), res(k.getCell(r, 3).value)]);
+          return out;
+        };
+      const w0 = await load(LX),
+        names = w0.worksheets.map((s) => s.name);
+      ok(
+        'sheets: Summary, Expenses, GL, WBS, PKG summary, the Coding sheets, Lists, Lines, Checks – then the trail',
+        ['Summary', 'Expenses', 'GL', 'WBS', 'PKG summary'].every((n, i) => names[i] === n) &&
+          names.includes('Lists') &&
+          names.includes('Lines') &&
+          names.includes('Checks') &&
+          names.includes('Data log') &&
+          names.indexOf('Data log') > names.indexOf('Checks') &&
+          !names.includes('Line overrides') &&
+          names.filter((n) => / Coding$/.test(n)).length >= 3,
+        names.join(', ')
+      );
+      const fC7 = w0.getWorksheet('Summary').getCell('C7').formula || '',
+        fL = w0.getWorksheet('Lines').getCell('P5').formula || '';
+      ok(
+        'every figure is a formula: Summary To date SUMIFS on Lines, the Lines period key from CutDate',
+        /SUMIFS\(L_Amt/.test(fC7) && /CutDate/.test(fL) && !/UNIQUE|LET\(|_xlfn/.test(fC7 + fL),
+        fC7 + ' · ' + fL
+      );
+      ok(
+        'named ranges: CutDate (Summary B4), RepKey, CJI3_total and the Lines columns',
+        ['CutDate', 'RepKey', 'CJI3_total', 'L_Amt', 'L_PKG', 'L_PK', 'L_Inc'].every((n) => w0.definedNames.getRanges(n).ranges.length),
+        JSON.stringify(w0.definedNames.model.map((x) => x.name))
+      );
+      const b4 = w0.getWorksheet('Summary').getCell('B4').value;
+      eq('Summary B4 = the cut date of the tool', b4 instanceof Date ? b4.toISOString().slice(0, 10) : String(b4), T.cut);
+      eq(
+        'stored results = the tool: To date, This month, Pending, difference to CJI3 0',
+        ['C7', 'B7', 'D7', 'F7'].map((a) => r2(val(w0, 'Summary', a))),
+        [r2(T.toDate), r2(T.thisM), r2(T.pend), 0]
+      );
+      eq('Checks: CJI3 cost (the SAP total)', r2(val(w0, 'Checks', 'C3')), r2(T.cost));
+      {
+        const k = nChecks(w0);
+        ok(
+          'Checks: every check is ✔ 0 (the tie to CJI3 inside Excel)',
+          k.length >= 7 && k.every((x) => Math.abs(x[1] || 0) < 0.005),
+          JSON.stringify(k)
+        );
+      }
+      {
+        const z = await JSZip.loadAsync(fs.readFileSync(LX));
+        let bad = 0;
+        for (const n of Object.keys(z.files))
+          if (
+            /^xl\/worksheets\/sheet\d+\.xml$/.test(n) &&
+            /<v>(NaN|-?Infinity|undefined|null)<\/v>|#REF!/.test(await z.files[n].async('string'))
+          )
+            bad++;
+        eq('no broken number and no #REF in any sheet', bad, 0, 0);
+      }
+      // the Coding sheet: the codes at export kept in hidden columns
+      const mc = w0.worksheets.find((s) => / Coding$/.test(s.name)),
+        mh = mc.getRow(5).values,
+        mcol = (n) => mh.indexOf(n);
+      ok(
+        'Coding sheets: the codes at the export in hidden columns (to tell a change in Excel from one in the tool)',
+        mcol('PKG at export') > 0 && mc.getColumn(mcol('PKG at export')).hidden,
+        mc.name
+      );
+      // LibreOffice: a full recalculation gives the stored results
+      let soffice = '';
+      try {
+        soffice = execFileSync('which', ['soffice']).toString().trim();
+      } catch (e) {
+        soffice = '';
+      }
+      const PROF = path.join(OUT, 'lo-profile');
+      const recalc = (src, dir) => {
+        fs.mkdirSync(path.join(PROF, 'user'), { recursive: true });
+        fs.writeFileSync(
+          path.join(PROF, 'user', 'registrymodifications.xcu'),
+          '<?xml version="1.0" encoding="UTF-8"?><oor:items xmlns:oor="http://openoffice.org/2001/registry" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><item oor:path="/org.openoffice.Office.Calc/Formula/Load"><prop oor:name="OOXMLRecalcMode" oor:op="fuse"><value>0</value></prop></item></oor:items>'
+        );
+        fs.rmSync(dir, { recursive: true, force: true });
+        execFileSync(soffice, ['--headless', '-env:UserInstallation=file://' + PROF, '--convert-to', 'xlsx', '--outdir', dir, src], {
+          stdio: 'pipe',
+          timeout: 240000,
+        });
+        return load(path.join(dir, path.basename(src)));
+      };
+      const sameNum = (u, v) => {
+        const z = (x) => (x === undefined || x === null || x === '' ? 0 : x);
+        if (typeof z(u) === 'number' && typeof z(v) === 'number') return Math.abs(z(u) - z(v)) <= 0.011 + 1e-9 * Math.abs(z(u));
+        return String(z(u)) === String(z(v));
+      };
+      if (!soffice) ok('LibreOffice recalculation: soffice is not on this machine – skipped (information)', true);
+      else {
+        const lo = await recalc(LX, path.join(OUT, 'lo1'));
+        let n = 0;
+        const bad = [];
+        w0.worksheets.forEach((ws) => {
+          const wt = lo.getWorksheet(ws.name);
+          ws.eachRow((row, r) =>
+            row.eachCell((c, k) => {
+              if (!c.formula) return;
+              n++;
+              if (!sameNum(res(c.value), res(wt.getCell(r, k).value))) bad.push(ws.name + '!' + c.address);
+            })
+          );
+        });
+        ok(
+          `LibreOffice recalculation gives the stored result in every formula cell (${n})`,
+          n > 1000 && !bad.length,
+          bad.slice(0, 8).join(' · ')
+        );
+        // B4 one month back: This month, To date and Pending move as in the tool at that cut; the tie stays 0
+        const prev = T.cuts[T.cuts.indexOf(T.cut) - 1],
+          wB = await load(LX);
+        wB.getWorksheet('Summary').getCell('B4').value = new Date(prev + 'T00:00:00Z');
+        const LB = path.join(OUT, 'live_b4.xlsx');
+        await wB.xlsx.writeFile(LB);
+        const lb = await recalc(LB, path.join(OUT, 'lo2'));
+        const TP = await p2.evaluate((c) => {
+          const c0 = __ST.cut;
+          __ST.cut = c;
+          __XL.compute();
+          const o = { toDate: R.toDate, thisM: R.thisM, pend: R.pend };
+          __ST.cut = c0;
+          __XL.compute();
+          return o;
+        }, prev);
+        eq(
+          `B4 set to ${prev}: This month, To date and Pending = the tool at that cut`,
+          ['B7', 'C7', 'D7'].map((a) => r2(val(lb, 'Summary', a))),
+          [r2(TP.thisM), r2(TP.toDate), r2(TP.pend)]
+        );
+        ok('…This month moved (another month)', Math.abs(val(lb, 'Summary', 'B7') - T.thisM) > 1, val(lb, 'Summary', 'B7'));
+        {
+          const k = nChecks(lb),
+            cut = k.find((x) => /Cut date/.test(x[0]));
+          ok(
+            '…the tie to CJI3 stays 0, and Checks says B4 is not the cut of the export',
+            k.filter((x) => !/Cut date/.test(x[0])).every((x) => Math.abs(x[1] || 0) < 0.005) && cut && cut[1] === 1,
+            JSON.stringify(k)
+          );
+        }
+        // a PKG typed on a Coding sheet flows to Lines and Expenses; a new PKG on a spare row of Lists gets its own row
+        const wT = await load(LX),
+          cs = wT.getWorksheet(mc.name),
+          lists = wT.getWorksheet('Lists');
+        let row = 0;
+        for (let r = 6; r <= cs.rowCount && !row; r++)
+          if (!cs.getCell(r, mcol('PKG')).value && Math.abs(res(cs.getCell(r, mcol('To date')).value) || 0) > 1000) row = r;
+        let spare = 0;
+        for (let r = 5; r < 200 && !spare; r++) if (lists.getCell(r, 5).value === null && lists.getCell(r - 1, 5).value) spare = r;
+        const itTD = res(cs.getCell(row, mcol('To date')).value),
+          itKey = String(cs.getCell(row, mcol('Item key')).value);
+        cs.getCell(row, mcol('PKG')).value = 'ZZ8';
+        lists.getCell(spare, 5).value = 'ZZ8';
+        lists.getCell(spare, 6).value = 'Test package';
+        const LT = path.join(OUT, 'live_typed.xlsx');
+        await wT.xlsx.writeFile(LT);
+        const lt = await recalc(LT, path.join(OUT, 'lo3')),
+          ex = lt.getWorksheet('Expenses'),
+          eh = ex.getRow(4).values,
+          tdc = eh.indexOf('To date');
+        const rowOf = (w, lab) => {
+          for (let r = 5; r <= w.rowCount; r++) if (String(res(w.getCell(r, 1).value)) === lab) return r;
+          return 0;
+        };
+        const e0 = w0.getWorksheet('Expenses'),
+          np0 = res(e0.getCell(rowOf(e0, '(no PKG yet)'), tdc).value),
+          np1 = res(ex.getCell(rowOf(ex, '(no PKG yet)'), tdc).value),
+          zz = rowOf(ex, 'ZZ8');
+        ok(
+          'a PKG typed on a Coding sheet (ZZ8, added on a spare row of Lists): its Expenses row gets the item, "(no PKG yet)" loses it',
+          zz > 0 && Math.abs(res(ex.getCell(zz, tdc).value) - itTD) < 0.011 && Math.abs(np0 - np1 - itTD) < 0.011,
+          `row ${zz} · ${zz ? res(ex.getCell(zz, tdc).value) : '-'} · item ${itTD} · no PKG ${np0} → ${np1}`
+        );
+        {
+          const ll = lt.getWorksheet('Lines'),
+            lh = ll.getRow(4).values,
+            got = [];
+          for (let r = 5; r <= ll.rowCount; r++)
+            if (String(ll.getCell(r, lh.indexOf('Item key')).value) === itKey && ll.getCell(r, 1).value === mc.name.replace(/ Coding$/, ''))
+              got.push(res(ll.getCell(r, lh.indexOf('PKG')).value));
+          ok('…its lines on the Lines sheet carry ZZ8', got.length > 0 && got.every((x) => x === 'ZZ8'), got.slice(0, 5).join(','));
+        }
+        {
+          const k = nChecks(lt);
+          ok(
+            '…the tie to CJI3 and every check stay 0',
+            k.every((x) => Math.abs(x[1] || 0) < 0.005),
+            JSON.stringify(k)
+          );
+        }
+      }
+      // the read-back: the export as it is changes nothing
+      const codes = () =>
+        p2.evaluate(() => JSON.stringify([__BK.map((b) => b.items.map((it) => [it.pkg, it.mnl, it.ce, it.inc])), __OVR(), __ST.cut]));
+      const k0 = await codes();
+      await p2.setInputFiles('#file', LX);
+      await settle(p2, 2500);
+      eq(
+        'read back as exported: every code, line code and the cut date kept · difference 0 · nothing changed in Excel',
+        [(await codes()) === k0, await p2.evaluate(() => R.diff), await p2.evaluate(() => (__ST.xlBack || {}).excel)],
+        [true, 0, 0]
+      );
+      // the read-back of a workbook worked on in Excel (and a code changed in the tool since the export)
+      {
+        const wE = await load(LX),
+          cs = wE.getWorksheet(mc.name),
+          ll = wE.getWorksheet('Lines'),
+          lh = ll.getRow(4).values,
+          L0 = (h) => lh.indexOf(h);
+        let rNew = 0,
+          rTool = 0,
+          rCoded = 0;
+        for (let r = 6; r <= cs.rowCount; r++) {
+          const pk = cs.getCell(r, mcol('PKG')).value;
+          if (!pk && !rNew) rNew = r;
+          else if (!pk && rNew && !rTool) rTool = r;
+        }
+        // a coded item (any Coding sheet): its PKG cleared in Excel
+        const cs2 = wE.worksheets.find((w) => {
+            if (!/ Coding$/.test(w.name)) return false;
+            const h = w.getRow(5).values;
+            for (let r = 6; r <= w.rowCount; r++)
+              if (w.getCell(r, h.indexOf('PKG')).value) {
+                rCoded = r;
+                return true;
+              }
+            return false;
+          }),
+          h2 = cs2.getRow(5).values;
+        const kNew = String(cs.getCell(rNew, mcol('Item key')).value),
+          kTool = String(cs.getCell(rTool, mcol('Item key')).value),
+          kCoded = String(cs2.getCell(rCoded, h2.indexOf('Item key')).value),
+          pkCoded = String(cs2.getCell(rCoded, h2.indexOf('PKG')).value),
+          bn2 = cs2.name;
+        cs.getCell(rNew, mcol('PKG')).value = 'ZZ7'; // typed in Excel
+        cs2.getCell(rCoded, h2.indexOf('PKG')).value = null; // a blank never wipes a code
+        const id1 = String(ll.getCell(5, L0('Line ID')).value),
+          id2 = String(ll.getCell(6, L0('Line ID')).value);
+        ll.getCell(5, L0('Line PKG')).value = 'ZZ6'; // a line code typed in its Line column
+        ll.getCell(6, L0('MNL')).value = 'QQ'; // typed over the formula
+        const lists = wE.getWorksheet('Lists');
+        let lr = 0;
+        for (let r = 5; r < 300 && !lr; r++) if (lists.getCell(r, 5).value) lr = r;
+        const lcode = String(lists.getCell(lr, 5).value);
+        lists.getCell(lr, 6).value = 'Name typed in Excel';
+        const prev = T.cuts[T.cuts.indexOf(T.cut) - 1];
+        wE.getWorksheet('Summary').getCell('B4').value = new Date(prev + 'T00:00:00Z');
+        const LE = path.join(OUT, 'live_edited.xlsx');
+        await wE.xlsx.writeFile(LE);
+        const bn = mc.name;
+        // in the tool, after the export: a code on another item (Excel still has it blank – the tool's code must stay)
+        await p2.evaluate(
+          ([b, k]) => {
+            const bi = __BK.findIndex((x) => __XL.codingSheet(x.id) === b),
+              it = __BK[bi].items.find((x) => x.k === k);
+            __WB.change([{ t: 'item', bi, ii: it.ii, f: 'pkg', v: 'ZZ5' }], 'test');
+          },
+          [bn, kTool]
+        );
+        await p2.setInputFiles('#file', LE);
+        await settle(p2, 2500);
+        const got = await p2.evaluate(
+          ([b, b2, kN, kC, kT, i1, i2, lc]) => {
+            const g = (bb, k) => __BK.find((x) => __XL.codingSheet(x.id) === bb).items.find((x) => x.k === k).pkg;
+            return [g(b, kN), g(b2, kC), g(b, kT), (__OVR()[i1] || {}).pkg, (__OVR()[i2] || {}).mnl, __XL.pkgLabel(lc), __ST.cut, R.diff];
+          },
+          [bn, bn2, kNew, kCoded, kTool, id1, id2, lcode]
+        );
+        eq(
+          'read back: PKG typed on Coding · blank keeps the code · tool change kept · Line PKG · typed over the formula · Lists name · B4 · difference 0',
+          got,
+          ['ZZ7', pkCoded, 'ZZ5', 'ZZ6', 'QQ', 'Name typed in Excel', prev, 0]
+        );
+        const xb = await p2.evaluate(() => __ST.xlBack || {});
+        ok(
+          '…kept for later: what changed in Excel and what in the tool since the export',
+          xb.items.some((x) => x[1] === kNew && x[6] === 'excel') &&
+            xb.items.some((x) => x[1] === kTool && x[6] === 'tool') &&
+            xb.lines.some((x) => x[0] === id1 && x[5] === 'excel'),
+          JSON.stringify({ excel: xb.excel, tool: xb.tool, both: xb.both })
+        );
+      }
+      await c2.close();
+    }
 
     // ---------------------------------------------------------------------------- 10. the empty Tool: drop the files, build
   }

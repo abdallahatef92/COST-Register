@@ -313,6 +313,7 @@ function snapshot() {
     indgl: ST.indgl || null, // your indirect list (Mapping rules › 2)
     bud: ST.bud || null, // Budget: the cost report read, the progress and the typed figures
     bdone: ST.bdone || null,
+    ...(ST.xlBack ? { xlBack: ST.xlBack } : {}), // steps preview: the last live register read back – what changed where (22-topbar-live-export.js)
     ...(ST.team ? { team: ST.team } : {}), // steps preview: each part's Done for the cut (05-zz-steps-team.js)
     bx: ST.bx || null,
     budMaps: ST.budMaps || null, // Budget: the columns you matched, per cost report layout

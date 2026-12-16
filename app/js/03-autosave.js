@@ -210,6 +210,7 @@ function applySnap(s, replaceLines) {
   if (s.depx && s.depx.mode) ST.depx = { mode: s.depx.mode, pick: (s.depx.pick || []).map(String) };
   if (s.crules && typeof s.crules === 'object') ST.crules = { ...ST.crules, ...s.crules };
   if (Array.isArray(s.log) && s.log.length >= ST.log.length) ST.log = s.log.slice(-3000);
+  if (s.xlBack && typeof s.xlBack === 'object') ST.xlBack = s.xlBack; // steps preview: the last live register read back
   if (s.team && typeof s.team === 'object') ST.team = { done: s.team.done || {}, chk: s.team.chk || {} }; // steps preview
   if (s.psg && Array.isArray(s.psg.direct)) ST.psg = s.psg;
   if (s.indOff !== undefined) ST.indOff = !!s.indOff;
