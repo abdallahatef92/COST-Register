@@ -4522,6 +4522,32 @@ const settle = async (pg, ms) => {
             xb.lines.some((x) => x[0] === id1 && x[5] === 'excel'),
           JSON.stringify({ excel: xb.excel, tool: xb.tool, both: xb.both })
         );
+        // a code changed in both Excel and the tool since the export: one question – Cancel keeps the tool codes, OK takes Excel's
+        const both = async (yes) => {
+          await p2.evaluate(
+            ([b, k, y]) => {
+              window.confirm = () => y;
+              const bi = __BK.findIndex((x) => __XL.codingSheet(x.id) === b),
+                it = __BK[bi].items.find((x) => x.k === k);
+              __WB.change([{ t: 'item', bi, ii: it.ii, f: 'pkg', v: 'ZZ4' }], 'test');
+            },
+            [bn, kNew, yes]
+          );
+          await p2.setInputFiles('#file', LE);
+          await settle(p2, 2500);
+          return p2.evaluate(
+            ([b, k]) => [__BK.find((x) => __XL.codingSheet(x.id) === b).items.find((x) => x.k === k).pkg, __ST.xlBack.win, R.diff],
+            [bn, kNew]
+          );
+        };
+        eq(
+          'changed in both: Cancel keeps the tool code · OK takes the Excel code · difference 0',
+          [await both(false), await both(true)],
+          [
+            ['ZZ4', 'tool', 0],
+            ['ZZ7', 'excel', 0],
+          ]
+        );
       }
       await c2.close();
     }
