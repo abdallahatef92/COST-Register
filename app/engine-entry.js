@@ -4,6 +4,7 @@ const { prepare } = require('../src/prepare');
 const { toAppData } = require('../src/appdata');
 const { BUCKETS } = require('../src/model');
 const { sniff, sniffInfo, KINDS } = require('../src/sniff');
+const { liveBook } = require('../src/liveexport');
 // a saved codes file (JSON from the app) as "last report": same shape as readPrev()
 function prevFromJson(s) {
   const coding = new Map(),
@@ -67,6 +68,8 @@ function peek(f, kind) {
   return { first: '', last: '' };
 }
 globalThis.Engine = {
+  // the live Excel register (steps preview): ExcelJS from the page, the data from app/js/22-topbar-live-export.js
+  liveBook,
   peek(f, kind) {
     try {
       return peek(f, kind);
