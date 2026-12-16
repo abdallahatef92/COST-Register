@@ -360,7 +360,7 @@ function renderMods() {
   document.body.classList.toggle('modmore', ST.tab === 'more'); // Settings (⚙) is its own page: no step menu, no Back / Next (deep test 5.45)
   $('dtabs').innerHTML =
     m.k === 'data' && ST.tab !== 'more'
-      ? modItems(m)
+      ? calmDataTabs(modItems(m)) // steps preview, Project overall: Upload's tabs or CJI3 summary's (05-zz-steps-calm.js)
           .map(([go, l, , d]) => {
             const b = go === 'sec:chk' ? modBadge(go) : null; // SAP files: ✓ when every report is in and it ties
             return `<button class="dtab${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${modIs(go) ? ' aria-current="page"' : ''}>${esc(l)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;

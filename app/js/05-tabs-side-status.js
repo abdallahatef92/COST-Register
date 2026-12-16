@@ -293,10 +293,10 @@ function renderProg() {
       cv = cjCov();
     fig =
       diff +
-      kp('Cut date', dLong(String(ST.cut))) +
-      (cv.first ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
+      (SUI ? '' : kp('Cut date', dLong(String(ST.cut)))) + // steps preview: the cut is in the top bar, CJI3 covers on the page (one row at 1366)
+      (cv.first && !SUI ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
       (cv.ent ? kp('CJI3 pulled from SAP', dLong(cv.ent.slice(0, 10)), cv.ent.slice(0, 10) < String(ST.cut) ? 'r' : '') : '') +
-      kp('Last update', dLong(b0 ? b0.built : META.built)) +
+      (SUI ? '' : kp('Last update', dLong(b0 ? b0.built : META.built))) + // steps preview: on Project overall's Home
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
   } else if (sec === 'cod' || (SUI && modNow().k === 'cod')) {
     // steps preview: every Code page (rules and look-ups too) has the Code figures – of the part on screen (team)
@@ -307,7 +307,7 @@ function renderProg() {
       kp(SUI ? 'To code · amount' : 'Left', SUI ? fmt(ls.l) : fmtM(ls.l)) + // steps: full figures, as every other page
       kp('Coded', ls.pc + '%') +
       kp('PKG without a name', nn, nn ? 'w' : '') +
-      diff;
+      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar (one row at 1366, as the parts)
   } else if (sec === 'adj') {
     const tp = SUI && teamPart(), // team: the part's own decisions – the same count as its menu and home
       T = tp ? teamAdj(tp) : stepTasks('adj'),
@@ -317,7 +317,7 @@ function renderProg() {
       kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
       (SUI ? kp('Not added', fmt(R.unsExc || 0)) : '') + // pending you chose not to add – never in CJI3, so not in the bridge
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
-      diff;
+      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar
   } else if (sec === 'bud') {
     // Budget (5.39): the cost report, its budget and the progress
     if (ST.bud) {
@@ -363,6 +363,10 @@ function renderProg() {
     // team (audit 2): one set of figures on every page of a part – its own To date, the tie, what is left in it
     const ls = teamLs();
     fig = kp('To date', fmt(teamTd())) + kp('To code', ls.n ? plural(ls.n, 'item') : '0 ✓', ls.n ? 'w' : 'g'); // the tie is in the bottom bar · To adjust on the menu badge
+  } else if (stt && ST.tab === 'home') {
+    // Project overall's Home (owner, 16 Dec 2026): To date · this month · To code · the tie
+    const n2 = leftStats().n;
+    fig = kp('To date', fmt(R.toDate)) + kp(R.repLab, fmt(R.thisM)) + kp('To code', n2 ? plural(n2, 'item') : '0 ✓', n2 ? 'r' : 'g') + diff;
   }
   fig =
     fig ||

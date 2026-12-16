@@ -37,6 +37,11 @@ function stepsMods() {
   by.act.g.push(...by.inv.g, ['Budget', by.bud.g.flatMap(([, its]) => its)], ['Forecast', by.fc.g.flatMap(([, its]) => its)]);
   // Reports: 6 group tabs, the pages as small tabs (owner, UI standard)
   by.act.g = by.act.g.map(([g, its]) => [g === 'Reports' ? 'PO register' : g === 'Billing' ? 'Client invoices' : g, its]);
+  // Project overall has one Reports step (owner, 16 Dec 2026): Unique list and WBS view are Overview pages, not menu links
+  by.act.g[0][1].push(
+    ['ulist', 'Unique list', '▤', 'every item once, in its hierarchy – qty, rate and amount to date'],
+    ['wbsv', 'WBS view', '▤', 'the cost by WBS element from CJI3']
+  );
   const split = {
       k: 'split',
       n: 'Split',

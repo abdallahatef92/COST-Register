@@ -78,33 +78,112 @@ function calmSteps(p) {
   if (nx) nx.now = true;
   return st;
 }
-// the Project overall cycle, the same way
+// the Project overall cycle (owner, 16 Dec 2026 – the register goes in at 1 and comes out at 7): Upload · CJI3 summary · Split &
+// buckets · Adjust · Code (optional) · Reports · Download register. The pages behind each step are today's, only their place moved.
+// The parts keep their own 5 steps (calmSteps). Each step: d = what it is, s = its state on Home (c: g ok · w open · r to code/error).
+const CALM_S2 = ['dcov', 'chk', 'sub:bridge']; // CJI3 summary: today's CJI3 coverage, Checks and Bridge to CJI3 (its own page comes next)
+const calmShort = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
+const calmS2On = () => CALM_S2.some((go) => modIs(go));
+// the Files tabs of the step on screen (Project overall): CJI3 summary keeps its 3, Upload the rest (parts: every tab, as today)
+const calmDataTabs = (its) => (!SUI || teamPart() ? its : its.filter(([go]) => CALM_S2.includes(go) === calmS2On()));
 function calmAllSteps() {
   const chk = modBadge('sec:chk'),
     um = mapUnmapped(),
-    nd = STP_PARTS.filter((x) => teamState(x) === 'done').length,
+    ad = stepTasks('adj').filter((x) => !x.ok && !x.info),
+    ls = leftStats(),
+    xp = jobExported(),
+    tie = Math.abs(R.diff) < 0.01,
+    fl = ((META.dlog || {}).files || []).filter((f) => f.used),
+    prev = fl.some((f) => f.src === 'prev'),
+    nf = fl.filter((f) => f.src !== 'prev' && f.src !== 'cji3').length,
+    nb = BK.filter((b, i) => stpPart(i) >= 0).length,
     st = [
       {
-        k: 'files',
+        k: 'up',
         go: 'files',
-        l: 'Upload SAP files',
+        l: 'Upload',
         done: !!(chk && chk[1] === 'ok'),
         cnt: chk && chk[1] !== 'ok' ? chk[0] : '',
-        on: () => modNow().k === 'data' && !['split', 'uml', 'cmp', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab),
+        d: (prev ? 'register + ' : '') + 'CJI3 + ' + plural(nf, 'file'),
+        s: chk && chk[1] === 'ok' ? ['g', 'all read ✓'] : ['w', (chk && chk[2]) || 'files missing'],
+        next: 'read the register and this month’s SAP files',
+        on: () => modNow().k === 'data' && !calmS2On() && !['split', 'uml', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'cj',
+        go: 'dcov',
+        l: 'CJI3 summary',
+        done: tie,
+        cnt: tie ? '' : '!',
+        cc: 'bad',
+        d: 'CJI3 ' + fmt(META.cost),
+        s: tie ? ['g', 'ties 0.00 ✓'] : ['r', 'difference ' + fmt2(R.diff)],
+        next: 'the register must tie to CJI3',
+        on: calmS2On,
       },
       {
         k: 'split',
         go: 'split',
-        l: 'Split',
+        l: 'Split & buckets',
         done: !um,
-        cnt: um ? (um > 999 ? Math.round(um / 100) / 10 + 'k' : String(um)) : '',
-        on: () => ['split', 'uml'].includes(ST.tab) || ST.tab === 'rules',
+        cnt: um ? calmShort(um) : '',
+        cc: 'bad',
+        d: STP_PARTS.length + ' parts · ' + plural(nb, 'bucket'),
+        s: um ? ['r', um.toLocaleString('en-US') + ' unmapped'] : ['g', '0 unmapped'],
+        next: plural(um, 'CJI3 line') + ' without a bucket',
+        on: () => ['split', 'uml', 'rules'].includes(ST.tab),
       },
-      { k: 'parts', go: 'home', l: 'The 5 parts', done: nd === 5, cnt: nd + '/5', on: () => false, lab: 1 },
-      { k: 'xport', go: 'xport', l: 'Close & export', done: false, cnt: '', on: () => ST.tab === 'xport' },
+      {
+        k: 'adj',
+        go: 'adjo',
+        l: 'Adjust',
+        done: !ad.length,
+        cnt: ad.length ? ad.length + ' left' : '',
+        d:
+          modItems(MODS.find((m) => m.k === 'adj'))
+            .filter(([go]) => !['adjo', 'adjl'].includes(go))
+            .map(([, l]) => STP_TABN[l] || l)
+            .join(' · ') || 'nothing to decide',
+        s: ad.length ? ['w', ad.length + ' to decide'] : ['g', 'all decided ✓'],
+        next: plural(ad.length, 'decision') + ' wait' + (ad.length === 1 ? 's' : '') + ' for you',
+        on: () => modNow().k === 'adj' && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'cod',
+        go: stpFirstBk(),
+        l: 'Code',
+        opt: 'optional',
+        done: !ls.n,
+        cnt: ls.n ? calmShort(ls.n) : '',
+        cc: 'bad',
+        d: 'optional · biggest first',
+        s: ls.n ? ['r', plural(ls.n, 'item') + ' to code'] : ['g', 'every item coded ✓'],
+        next: plural(ls.n, 'item') + ' to code, biggest first',
+        on: () => modNow().k === 'cod' && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'rep',
+        go: 'sum',
+        l: 'Reports',
+        done: xp, // the reports go out in the downloaded register
+        d: '6 groups',
+        s: ['x', 'Overview › Forecast'],
+        next: 'look at the reports of the month',
+        on: () => (modNow().k === 'act' && !TEAM_PG.includes(ST.tab)) || ['ulist', 'wbsv'].includes(ST.tab),
+      },
+      {
+        k: 'xport',
+        go: 'xport',
+        l: 'Download register',
+        done: xp,
+        d: R.repLab + ' · one Excel file',
+        s: xp ? ['g', 'downloaded ✓'] : ['x', 'after Adjust'],
+        next: 'download the register of ' + R.repLab,
+        on: () => ST.tab === 'xport',
+      },
     ];
   st.forEach((x, i) => (x.i = i + 1));
-  const nx = st.find((x) => !x.done);
+  const nx = st.find((x) => !x.done && !x.opt); // Code is optional: the next step skips it
   if (nx) nx.now = true;
   return st;
 }
@@ -116,11 +195,12 @@ function calmNavCycle(st, title, subs) {
         cls = `nlk cst${on ? ' on' : ''}${x.done ? ' dn' : ''}${x.now ? ' nw' : ''}${x.off ? ' tmoff' : ''}`,
         dot = `<span class="ni cd" aria-hidden="true">${x.done ? '✓' : x.off ? '–' : x.i}</span>`,
         tip = x.off || (x.done ? x.l + ' – done' : x.now ? x.l + ' – the next step' : x.l),
-        b = x.cnt ? `<span class="nst"><b class="${x.done ? 'ok' : 'w'}">${esc(x.cnt)}</b></span>` : '';
+        b = x.cnt ? `<span class="nst"><b class="${x.done ? 'ok' : x.cc || 'w'}">${esc(x.cnt)}</b></span>` : '',
+        tx = `<span class="tx">${esc(x.l)}${x.opt ? ` <small class="copt">${esc(x.opt)}</small>` : ''}</span>`;
       return (
         (x.off || x.lab
-          ? `<div class="${cls} tmlab" title="${esc(tip)}">${dot}<span class="tx">${esc(x.l)}</span>${b}</div>`
-          : `<button class="${cls}" data-mgo="${esc(x.go)}" title="${esc(tip)}"${on ? ' aria-current="step"' : ''}>${dot}<span class="tx">${esc(x.l)}</span>${b}</button>`) +
+          ? `<div class="${cls} tmlab" title="${esc(tip)}">${dot}${tx}${b}</div>`
+          : `<button class="${cls}" data-mgo="${esc(x.go)}" title="${esc(tip)}"${on ? ' aria-current="step"' : ''}>${dot}${tx}${b}</button>`) +
         ((subs && subs[x.k]) || '')
       );
     };
@@ -140,7 +220,7 @@ function calmHead(stt, fig) {
   if (ST.tab === 'home') {
     const cd = new Date(String(ST.cut) + 'T00:00:00');
     crumb = isNaN(cd) ? '' : ' · cut ' + dLong(String(ST.cut));
-    title = p ? 'Your cycle' : 'The cost cycle';
+    title = p ? 'Your cycle' : 'Home';
   } else if (cur) {
     crumb = ` › Step ${cur.i} of ${st.length}`;
     if (cur.k === 'cod') {
@@ -279,5 +359,6 @@ body.team tr.it.cdok td{background:#F7FBF5}body.team tr.it.cdhd td{background:#F
 .calm .crs{display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:left;padding:2px}.calm .crs .d{width:26px;height:26px;border-radius:50%;border:2px solid #C3CAD6;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#6B7280;font-size:12px;flex:none}.calm .crs b{display:block;font-size:13px}.calm .crs small{display:block;color:#6B7280;font-size:11.5px;white-space:nowrap}
 .calm .crs.dn .d{background:#2F6B3A;border-color:#2F6B3A;color:#fff}.calm .crs.nw .d{border-color:#2563EB;color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.13)}.calm .crs.nw b{color:#2563EB}.calm .crs.off{opacity:.5;cursor:default}
 .calm .tmcards{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.calm .cok{color:#2F6B3A;font-weight:700}.calm .cbad{color:#B45309;font-weight:700}
+@media (max-width:1500px){body.team header.top #phd .r1{gap:14px}body.team header.top #phd .kp{gap:14px}body.team header.top #phd h2{font-size:17px}body.team header.top #phd .kp b{font-size:14px}}
 @media (max-width:1280px){body.team #pg-tbl.codm #tools{flex-wrap:wrap}}@media (max-width:1180px){.calm .crs small{display:none}body.team #phd .kp{gap:12px}}
 `;
