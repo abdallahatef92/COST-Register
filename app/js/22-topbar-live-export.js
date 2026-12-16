@@ -162,3 +162,5 @@ function liveData() {
 }
 // the live workbook (its sheets first); the export adds the value sheets – the trail – after them
 const liveBook = () => Engine.liveBook(ExcelJS, liveData());
+// for the checks (test/run.js 9b): the cut dates, the CJI3 cost, a recompute at another cut, the names
+globalThis.__XL = { cuts: () => CUTS, cost: () => META.cost, compute: () => compute(), codingSheet, pkgLabel };

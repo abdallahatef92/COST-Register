@@ -127,6 +127,11 @@ function liveBook(ExcelJS, D, opt = {}) {
     if (b) b[1] = j + 1;
     else block[l.p][l.i] = [j + 1, j + 1];
   });
+  // the PKG list (Lists sheet): every PKG you named or use, every PKG on a line, then spare rows for a new one
+  const SPARE = 10,
+    pkName = new Map((D.lists.pkg || []).map(([c, n]) => [String(c), n || '']));
+  col.L_PKG.forEach((c) => c && !pkName.has(c) && pkName.set(c, ''));
+  const pkList = [...pkName.keys()].sort((a, b) => a.localeCompare(b)).concat(new Array(SPARE).fill(''));
   // a SUMIFS over Lines (the whole column, or one item's block a..z) – the formula and its value in one go.
   // A blank code is "no code": SUMIFS(all) − SUMIFS(code "?*") – Excel and LibreOffice agree on that, not on "" as a criterion.
   const rng = (nm, a, z) => (a ? `INDEX(${nm},${a}):INDEX(${nm},${z})` : nm);
@@ -174,7 +179,8 @@ function liveBook(ExcelJS, D, opt = {}) {
     const vals = scan('L_Amt', [YES, ...conds], a, z, true);
     P.forEach((p, k) => {
       const c = ws.getCell(row, c0 + k);
-      setF(c, fx('L_Amt', [YES, ...conds, ['L_PK', key(colL(c0 + k) + '$3', p.key)]], a, z), vals[k]);
+      const f = fx('L_Amt', [YES, ...conds, ['L_PK', key(colL(c0 + k) + '$3', p.key)]], a, z);
+      setF(c, o.wrap ? o.wrap(f) : f, vals[k]);
     });
     const t = ws.getCell(row, c0 + NPk),
       tv = vals.slice(0, NPk - 1).reduce((x, y) => x + y, 0);
@@ -242,15 +248,16 @@ function liveBook(ExcelJS, D, opt = {}) {
   wsLi.getCell('C6').font = { name: A, size: 8, color: { argb: GREY } };
   wb.definedNames.add('Lists!$C$5', 'RepKey');
   const lists = [
-    ['PKG', 'PKG name', D.lists.pkg, 'List_PKG', 5],
+    ['PKG', 'PKG name', pkList.map((c) => [c, pkName.get(c) || '']), 'List_PKG', 5],
     ['MNL', '', D.lists.mnl.map((c) => [c, '']), 'List_MNL', 8],
     ['Cost element code', '', D.lists.ce.map((c) => [c, '']), 'List_CE', 10],
   ];
   lists.forEach(([h1, h2, rows, nm, c0]) => {
     head(wsLi, 4, h2 ? [h1, h2] : [h1], c0);
     rows.forEach(([c, n], i) => {
-      wsLi.getCell(5 + i, c0).value = c;
+      wsLi.getCell(5 + i, c0).value = c || null;
       if (h2) wsLi.getCell(5 + i, c0 + 1).value = n || null;
+      if (h2) [0, 1].forEach((d) => (wsLi.getCell(5 + i, c0 + d).fill = fill(BLUE)));
     });
     wb.definedNames.add(`Lists!$${colL(c0)}$5:$${colL(c0)}$${4 + Math.max(1, rows.length)}`, nm);
   });
@@ -265,7 +272,7 @@ function liveBook(ExcelJS, D, opt = {}) {
       C = {};
     const labs = [...p.cols, ...CODES, 'Status', ...(p.qty ? ['Qty to date', 'Rate'] : []), 'To date', 'This month', 'Pending', 'Lines'];
     if (p.names) labs.push('Names (CJI3)');
-    labs.push('Item key', 'First line', 'Last line');
+    labs.push('Item key', 'First line', 'Last line', ...CODES.map((l) => l + ' at export'));
     labs.forEach((l, i) => (C[l] = i + 1));
     const r1 = 6,
       rz = r1 + Math.max(1, p.items.length) - 1,
@@ -346,6 +353,7 @@ function liveBook(ExcelJS, D, opt = {}) {
       row.getCell(C['Last line']).value = z || null;
       ['To date', 'This month', 'Pending'].forEach((l) => (row.getCell(C[l]).numFmt = NUM));
       for (const l of ['Item key', 'First line', 'Last line']) row.getCell(C[l]).font = { name: A, size: 8, color: { argb: GREY } };
+      ['pkg', 'mnl', 'ce', 'inc'].forEach((f, k) => (row.getCell(C[CODES[k] + ' at export']).value = str(it[f]) || null));
     });
     // the band on top: follows the codes typed below and the cut date
     const band = [
@@ -393,8 +401,9 @@ function liveBook(ExcelJS, D, opt = {}) {
     labs.forEach((l, i) => {
       ws.getColumn(i + 1).width = /Description|name|Name/.test(l) ? 36 : l === 'Type of works' ? 22 : l === 'Item key' ? 22 : 12;
     });
+    CODES.forEach((l) => (ws.getColumn(C[l + ' at export']).hidden = true));
     ws.views = [{ state: 'frozen', ySplit: 5, showGridLines: false }];
-    ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: rz, column: labs.length } };
+    ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: rz, column: C['Last line'] } };
   });
 
   // ------------------------------------------------------------------ Lines: every CJI3 line; your line codes typed (blue)
@@ -442,6 +451,10 @@ function liveBook(ExcelJS, D, opt = {}) {
     'Added (not in CJI3)',
     'Data adjustment',
     'Kind',
+    'Line PKG at export',
+    'Line MNL at export',
+    'Line cost element code at export',
+    'Line Include at export',
   ];
   const LC = Object.fromEntries(LH.map((h, i) => [h, i + 1])),
     lr = (h, r) => `$${colL(LC[h])}${r}`;
@@ -512,6 +525,10 @@ function liveBook(ExcelJS, D, opt = {}) {
       fv(`${lr('Amount', r)}-${lr('SAP amount', r)}-${lr('VAT in', r)}`, col.L_Add[j]),
       l.adj,
       l.kind,
+      str(o.pkg) || null,
+      str(o.mnl) || null,
+      str(o.ce) || null,
+      str(o.inc) || null,
     ]);
   });
   // named ranges: the Lines columns the report sheets read
@@ -541,6 +558,7 @@ function liveBook(ExcelJS, D, opt = {}) {
   ['Counted', 'Period key', 'Month key', 'Item key', 'Item row', 'WBS rule PKG', 'WBS rule MNL', 'WBS rule cost element code'].forEach(
     (h) => (wsL.getColumn(LC[h]).font = { name: A, size: 8, color: { argb: 'FF8C8C8C' } })
   );
+  LH.filter((h) => / at export$/.test(h)).forEach((h) => (wsL.getColumn(LC[h]).hidden = true));
   LH.forEach((h, i) => {
     wsL.getColumn(i + 1).width = /Description|name|Name/.test(h) ? 30 : /Line ID|Item key|Subcontractor/.test(h) ? 22 : 11;
   });
@@ -775,8 +793,6 @@ function liveBook(ExcelJS, D, opt = {}) {
       s = m.get(+p) || m.set(+p, []).get(+p);
     s.push(+i);
   });
-  const pkOrder = [...pkgs.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b));
-  if (!pkgs.has('')) pkOrder.push('');
   r = 5;
   const helper = (row, kind, pk, bn, ik) => {
     [kind, pk, bn, ik].forEach((v, i) => {
@@ -785,16 +801,10 @@ function liveBook(ExcelJS, D, opt = {}) {
       x.font = { name: A, size: 8, color: { argb: GREY } };
     });
   };
-  pkOrder.forEach((pk) => {
-    const pc = ['L_PKG', pk ? is(pk) : blank()];
-    txt(wsE, r, [pk || '(no PKG yet)', pk ? '' : 'the lines with no PKG – type one on a Coding sheet'], {
-      b: 1,
-      f: pk ? 'FFDCE6F2' : 'FFFCE4D6',
-    });
-    perRow(wsE, r, EC, [pc], 0, 0, { b: 1, f: pk ? 'FFDCE6F2' : 'FFFCE4D6' });
-    helper(r, pk ? 'PKG' : 'PKG none', pk, '', '');
-    r++;
-    const m = pkgs.get(pk) || new Map();
+  // a row ready for every PKG on the Lists sheet (owner, 16 Dec 2026) and for the spare rows there: a PKG typed on Lists gets
+  // its row here at once. Each row reads its code from Lists; the lines with no PKG last.
+  const E1 = 5;
+  const itemRows = (m, pc, pkV, pkRef) =>
     [...m.keys()]
       .sort((a, b) => a - b)
       .forEach((pi) => {
@@ -802,7 +812,8 @@ function liveBook(ExcelJS, D, opt = {}) {
           its = m.get(pi).sort((a, b) => a - b);
         txt(wsE, r, ['   ' + pt.name, its.length + (its.length === 1 ? ' item' : ' items')], { b: 1 });
         perRow(wsE, r, EC, [pc, ['L_Bkt', is(pt.name)]], 0, 0, { b: 1 });
-        helper(r, 'Bucket', pk, pt.name, '');
+        helper(r, 'Bucket', '', pt.name, '');
+        if (pkRef) setF(wsE.getCell(r, EH + 1), pkRef, pkV);
         wsE.getRow(r).outlineLevel = 1;
         r++;
         const si = sheets.indexOf(pt);
@@ -817,40 +828,35 @@ function liveBook(ExcelJS, D, opt = {}) {
             setF(wsE.getCell(r, 4), `IFERROR(INDEX(${cr.ce},${mt})&"","")`, str(it.ce));
           }
           perRow(wsE, r, EC, [pc], b[0], b[1]);
-          helper(r, 'Item', pk, pt.name, String(it.k));
+          helper(r, 'Item', '', pt.name, String(it.k));
+          if (pkRef) setF(wsE.getCell(r, EH + 1), pkRef, pkV);
           wsE.getRow(r).outlineLevel = 2;
           r++;
         });
       });
+  pkList.forEach((pk, li) => {
+    const lref = `Lists!$E$${5 + li}`,
+      href = `$${colL(EH + 1)}$${r}`,
+      pc = ['L_PKG', { crit: `"="&${href}`, test: (x) => pk !== '' && lc(x) === lc(pk) }],
+      o = { b: 1, f: pk ? 'FFDCE6F2' : 'FFF7F9FC' };
+    txt(wsE, r, ['', pk ? '' : 'ready for a new PKG – type it on Lists, row ' + (5 + li)], o);
+    setF(wsE.getCell(r, 1), `IF(${lref}="","(spare)",${lref}&"")`, pk || '(spare)');
+    perRow(wsE, r, EC, [pc], 0, 0, { ...o, wrap: (f) => `IF(${href}="",0,${f})` });
+    helper(r, 'PKG', '', '', '');
+    setF(wsE.getCell(r, EH + 1), `${lref}&""`, pk);
+    r++;
+    if (pk && pkgs.get(pk)) itemRows(pkgs.get(pk), pc, pk, href);
   });
-  // a PKG typed after the export (not a row here yet): its amount, so the total still ties
-  const E1 = 5,
-    rNew = r,
-    rowR = `$${colL(EH)}$${E1}:$${colL(EH)}$${rNew - 1}`;
-  txt(wsE, r, ['PKG typed after the export', 'a code that has no row here yet – export again from the tool for its rows'], {
-    b: 1,
-    fc: 'FF9B2C2C',
-  });
+  // the lines with no PKG yet, by bucket and item
   {
-    const vals = scan('L_Amt', [YES, ['L_PKG', filled()]], 0, 0, true);
-    let tdv = 0;
-    P.forEach((p, k) => {
-      const c = colL(EC + k),
-        listed = [];
-      for (let rr = E1; rr < rNew; rr++) if (wsE.getCell(rr, EH).value === 'PKG') listed.push(wsE.getCell(rr, EC + k).value.result || 0);
-      const v = vals[k] - listed.reduce((x, y) => x + y, 0);
-      setF(
-        wsE.getCell(r, EC + k),
-        `${fx('L_Amt', [YES, ['L_PKG', filled()], ['L_PK', key(c + '$3', p.key)]])}-SUMIFS(${c}$${E1}:${c}$${rNew - 1},${rowR},"PKG")`,
-        Math.abs(v) < 0.005 ? 0 : v
-      );
-      if (k < NPk - 1) tdv += Math.abs(v) < 0.005 ? 0 : v;
-    });
-    setF(wsE.getCell(r, ET), `SUM(${colL(EC)}${r}:${colL(ET - 2)}${r})`, tdv);
-    style(wsE, r, EC, ET, { b: 1 });
-    helper(r, 'PKG new', '', '', '');
+    const pc = ['L_PKG', blank()],
+      o = { b: 1, f: 'FFFCE4D6' };
+    txt(wsE, r, ['(no PKG yet)', 'the lines with no PKG – type one on a Coding sheet'], o);
+    perRow(wsE, r, EC, [pc], 0, 0, o);
+    helper(r, 'PKG none', '', '', '');
+    r++;
+    if (pkgs.get('')) itemRows(pkgs.get(''), pc, '', '');
   }
-  r++;
   const rTot = r;
   txt(wsE, r, ['TOTAL counted'], { b: 1, f: 'FFDDEBF7' });
   let eTotTD = 0;
@@ -1008,6 +1014,20 @@ function liveBook(ExcelJS, D, opt = {}) {
     };
   const IND = ['L_PKG', is('Indirect')];
   const codeRow = (row, sec) => {
+    if (row.li !== undefined) {
+      // a PKG of the Lists sheet with no row above (or a spare row there): it reads its code from Lists
+      const lref = `Lists!$E$${5 + row.li}`,
+        pk = row.code,
+        s = S('L_Amt', [YES, TD, ['L_PKG', { crit: `"="&${lref}`, test: (x) => pk !== '' && lc(x) === lc(pk) }]]),
+        me = pLine('', '', `IF(${lref}="",0,${s.f})`, s.v, { b: 1, f: 'FFDCEBD5' }, 2);
+      setF(wsP.getCell(me, 1), `IF(${lref}="","(spare)",${lref}&"")`, pk || '(spare)');
+      setF(
+        wsP.getCell(me, 2),
+        `IF(${lref}="","ready for a new PKG on Lists, row ${5 + row.li}",Lists!$F$${5 + row.li}&"")`,
+        pk ? pkName.get(pk) || '' : `ready for a new PKG on Lists, row ${5 + row.li}`
+      );
+      return { row: me, v: s.v };
+    }
     // Direct: PKG › MNL › cost element · Indirect: cost element › MNL
     const base = sec === 'D' ? [YES, TD, ['L_PKG', is(row.code)]] : [YES, TD, IND, ['L_CE', row.ce ? is(row.ce) : blank()]];
     const s = S('L_Amt', base),
@@ -1043,6 +1063,15 @@ function liveBook(ExcelJS, D, opt = {}) {
     };
     groups.forEach((g) => grp(g.n, g.rows, 'FFD5D9E0'));
     grp(sec === 'D' ? 'PKGs not in a group' : 'Indirect cost elements not in a group', other, 'FFFFF1D6');
+    if (sec === 'D') {
+      // every other PKG on Lists, and its spare rows: a PKG typed there gets its row here at once
+      const seen = new Set([...groups.flatMap((g) => g.rows), ...other].map((x) => lc(x.code)));
+      grp(
+        'Other PKGs on Lists',
+        pkList.map((code, li) => ({ code, li })).filter((x) => !x.code || (!seen.has(lc(x.code)) && lc(x.code).trim() !== 'indirect')),
+        'FFF1F1F1'
+      );
+    }
     setF(wsP.getCell(sr, 3), gRows.map((x) => 'C' + x).join('+') || '0', sv);
     wsP.getCell(sr, 4).value = { formula: `IF($C$TOT=0,0,C${sr}/$C$TOT)`, result: lineTD ? sv / lineTD : 0 };
     return { row: sr, v: sv };
@@ -1056,7 +1085,7 @@ function liveBook(ExcelJS, D, opt = {}) {
     totR = r + 1;
   pLine(
     '',
-    'Codes not on this sheet (typed after the export – export again from the tool)',
+    'PKG not on Lists – type it in a spare row on the Lists sheet',
     `C${totR}-C${dS.row}-C${iS.row}-C${naR}`,
     Math.abs(rest) < 0.005 ? 0 : rest,
     { b: 1, fc: 'FF9B2C2C' }
@@ -1087,7 +1116,12 @@ function liveBook(ExcelJS, D, opt = {}) {
   const checks = [
     ['Every CJI3 line is on the Lines sheet', 'SAP amount of all lines − CJI3 cost', 'ROUND(SUM(L_SAP)-CJI3_total,2)', sapV - D.cost],
     ['Difference to CJI3', 'the reconciliation on Summary (shown on Summary F7)', `ROUND(${diffCell},2)`, diffV],
-    ['Expenses', 'TOTAL counted, To date − Lines up to the cut date', `ROUND(${eTD}-Summary!$C$7,2)`, eTotTD - lineTD],
+    [
+      'Expenses',
+      'TOTAL counted, To date − Lines up to the cut date: not 0 = a PKG that is not on Lists (type it in a spare row there)',
+      `ROUND(${eTD}-Summary!$C$7,2)`,
+      eTotTD - lineTD,
+    ],
     ['GL', 'TOTAL cost, To date − Lines up to the cut date', `ROUND(${gTD}-Summary!$C$7,2)`, gTDv - lineTD],
     ['WBS', 'TOTAL cost, To date − Lines up to the cut date', `ROUND(${wTD}-Summary!$C$7,2)`, wTDv - lineTD],
     [
@@ -1098,7 +1132,7 @@ function liveBook(ExcelJS, D, opt = {}) {
     ],
     [
       'PKG summary',
-      'codes typed after the export that have no row on PKG summary / Expenses (export again from the tool)',
+      'a PKG that is not on the Lists sheet has no row here: not 0 = type it in a spare row on Lists',
       `ROUND(${pOther},2)`,
       rest,
     ],

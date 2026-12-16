@@ -85,6 +85,12 @@ async function importCodes(f) {
     }
     let matched = 0,
       sheets = 0;
+    // the live register (steps preview): its Coding sheets and Lines keep the codes as they were at the export (hidden columns),
+    // so a code is read only where it was changed in Excel – not where the tool changed it since. Each difference is kept in
+    // ST.xlBack: changed in Excel · in the tool · in both (the Home view of it comes later).
+    const xb = { at: new Date().toISOString(), file: f.name, items: [], lines: [] },
+      incN = (v) => (/^no$/i.test(v) ? 'No' : /^yes$/i.test(v) ? 'Yes' : v);
+    let xbOn = false;
     // Coding sheets: this register's own export ('<bucket> Coding', 'Coding'), and the reports of the earlier offline tools –
     // Subcontract Cost Report ('Coding': Service, Description, DIV, PKG, MNL, Cost element) and Inventory report ('Coding': Material, CSI = the PKG, MNL, Cost element)
     const hdrOf = (n) => {
@@ -148,10 +154,15 @@ async function importCodes(f) {
           pkg: String(r[cp] ?? '').trim(),
           mnl: String(r[c('MNL')] ?? '').trim(),
           ce: ce >= 0 ? String(r[ce] ?? '').trim() : '',
-          inc: c('Include') >= 0 ? String(r[c('Include')]).trim() : '',
+          inc: c('Include') >= 0 ? incN(String(r[c('Include')]).trim()) : '',
           div: c('DIV') >= 0 ? String(r[c('DIV')]).trim() : '',
         };
-        if (!o.pkg && !o.mnl && !o.ce && !o.div) continue;
+        const xc = (n) => (c(n + ' at export') >= 0 ? String(r[c(n + ' at export')] ?? '').trim() : null);
+        if (xc('PKG') !== null) {
+          o.x = { pkg: xc('PKG'), mnl: xc('MNL'), ce: xc('Cost element code'), inc: incN(xc('Include')) };
+          xbOn = true;
+        }
+        if (!o.x && !o.pkg && !o.mnl && !o.ce && !o.div) continue;
         if (c('Item key') >= 0 && r[c('Item key')]) byKey.set(String(r[c('Item key')]), o);
         if (isSub(bi) && c('Service') >= 0) {
           const sv = String(r[c('Service')]).trim();
@@ -182,7 +193,20 @@ async function importCodes(f) {
         matched++;
         if (od) fromData++;
         ['pkg', 'mnl', 'ce', 'inc', 'div'].forEach((fl) => {
-          if (o[fl] && (fl !== 'div' || isSub(bi))) ch.push({ t: 'item', bi, ii: it.ii, f: fl, v: o[fl] });
+          if (fl === 'div' && !isSub(bi)) return;
+          if (o.x && o.x[fl] !== undefined) {
+            // read only what was changed in Excel; a blank never wipes a code
+            const cv = (v) => (fl === 'inc' ? incN(v) : canon(fl, v)),
+              exp = cv(o.x[fl]),
+              xl = cv(o[fl] || ''),
+              tool = cv(String(it[fl] ?? ''));
+            if (!xl || xl === exp) {
+              if (tool !== exp) xb.items.push([b.id, it.k, fl, exp, xl, tool, 'tool']);
+              return;
+            }
+            xb.items.push([b.id, it.k, fl, exp, xl, tool, tool !== exp && tool !== xl ? 'both' : 'excel']);
+          }
+          if (o[fl]) ch.push({ t: 'item', bi, ii: it.ii, f: fl, v: o[fl] });
         });
       });
     });
@@ -231,7 +255,70 @@ async function importCodes(f) {
         }
       }
     }
+    // the live register's Lines: the Line columns are your line codes (typed); a code typed over the formula of the PKG / MNL /
+    // Cost element code / Include column counts as a line code too
+    let liveLines = false;
     if (wb.SheetNames.includes('Lines')) {
+      const ws = wb.Sheets.Lines,
+        rg = XLSX.utils.decode_range(ws['!ref'] || 'A1:A1'),
+        cl = (r, c) => (c === undefined ? null : ws[XLSX.utils.encode_cell({ r, c })] || null),
+        tv = (x) => (x && x.v !== undefined && x.v !== null ? String(x.v).trim() : '');
+      let hr = -1,
+        H = {};
+      for (let r = rg.s.r; r <= Math.min(rg.e.r, 12) && hr < 0; r++) {
+        const m = {};
+        for (let c = rg.s.c; c <= rg.e.c; c++) {
+          const t = tv(cl(r, c));
+          if (t && m[t] === undefined) m[t] = c;
+        }
+        if (m['Line ID'] !== undefined && m['Line PKG'] !== undefined) {
+          hr = r;
+          H = m;
+        }
+      }
+      if (hr >= 0) {
+        liveLines = true;
+        const ix2 = new Map(L.id.map((id, i) => [id, i]));
+        for (let r = hr + 1; r <= rg.e.r; r++) {
+          const i = ix2.get(tv(cl(r, H['Line ID'])));
+          if (i === undefined) continue;
+          const it = BK[L.b[i]].items[L.it[i]],
+            cur = lnO(i) || {},
+            ov = OVR[L.id[i]] || {};
+          [
+            ['PKG', 'Line PKG', 'pkg'],
+            ['MNL', 'Line MNL', 'mnl'],
+            ['Cost element code', 'Line cost element code', 'ce'],
+            ['Include', 'Line Include', 'inc'],
+          ].forEach(([eh, lh, fl]) => {
+            const nv = (v) => (fl === 'inc' ? incN(v) : canon(fl, v)),
+              v = nv(tv(cl(r, H[lh]))),
+              ex = H[lh + ' at export'] !== undefined ? nv(tv(cl(r, H[lh + ' at export']))) : null,
+              tool = nv(String(ov[fl] ?? ''));
+            if (ex !== null) xbOn = true;
+            if (!v) {
+              const e = cl(r, H[eh]);
+              if (e && !e.f && tv(e)) {
+                const t = nv(tv(e)),
+                  now = nv(String(cur[fl] !== undefined ? cur[fl] : (it[fl] ?? '')));
+                if (t !== now) {
+                  xb.lines.push([L.id[i], fl, ex || '', t, tool, tool !== (ex || '') ? 'both' : 'excel']);
+                  ch.push({ t: 'line', i, f: fl, v: t });
+                }
+              } else if (ex !== null && tool !== ex) xb.lines.push([L.id[i], fl, ex, '', tool, 'tool']);
+              return;
+            }
+            if (ex !== null && v === ex) {
+              if (tool !== ex) xb.lines.push([L.id[i], fl, ex, v, tool, 'tool']);
+              return;
+            }
+            if (ex !== null) xb.lines.push([L.id[i], fl, ex, v, tool, tool !== ex && tool !== v ? 'both' : 'excel']);
+            ch.push({ t: 'line', i, f: fl, v });
+          });
+        }
+      }
+    }
+    if (!liveLines && wb.SheetNames.includes('Lines')) {
       const rows = XLSX.utils.sheet_to_json(wb.Sheets.Lines, { header: 1, defval: '' }),
         hi = rows.findIndex((r) => r.includes('Line ID') && r.includes('Item PKG'));
       if (hi >= 0) {
@@ -272,8 +359,50 @@ async function importCodes(f) {
       toast('No Coding sheet found in ' + f.name);
       return f.name + ': no Coding sheet';
     }
+    // the live register: Summary B4 is the cut date; the PKG names typed on Lists
+    let cutMsg = '',
+      cutNew = false,
+      names = 0;
+    const SM = wb.Sheets.Summary,
+      live = !!(SM && /^Cut date/.test(String((SM.A4 || {}).v || '')));
+    if (live && SM.B4 && typeof SM.B4.v === 'number') {
+      const iso = new Date(Math.round((SM.B4.v - 25569) * 864e5)).toISOString().slice(0, 10);
+      if (iso !== ST.cut && CUTS.includes(iso)) {
+        ST.cut = iso;
+        $('cut').value = iso;
+        cutNew = true;
+        cutMsg = ', cut date ' + dLong(iso) + ' (Summary B4)';
+      } else if (iso !== ST.cut) cutMsg = ', B4 ' + iso + ' is not a cut date of this register – kept ' + dLong(ST.cut);
+    }
+    if (live && wb.Sheets.Lists) {
+      const rows = XLSX.utils.sheet_to_json(wb.Sheets.Lists, { header: 1, defval: '' }),
+        hi = rows.findIndex((r) => r.includes('PKG name'));
+      if (hi >= 0) {
+        const cP = rows[hi].indexOf('PKG'),
+          cN = rows[hi].indexOf('PKG name');
+        rows.slice(hi + 1).forEach((r) => {
+          const c = canon('pkg', String(r[cP] ?? '').trim()),
+            n = String(r[cN] ?? '').trim();
+          if (c && n && n !== pkgLabel(c)) {
+            psPk()[c] = { ...(psPk()[c] || {}), n };
+            names++;
+          }
+        });
+      }
+      if (names) {
+        persist();
+        logIt('PKG names from ' + f.name + ' (Lists)', names);
+        lists();
+      }
+    }
+    if (xbOn) {
+      const k = (a, t) => a.filter((x) => x[x.length - 1] === t).length;
+      ['excel', 'tool', 'both'].forEach((t) => (xb[t] = k(xb.items, t) + k(xb.lines, t)));
+      ST.xlBack = { ...xb, cut: ST.cut };
+    }
     change(ch, 'Imported ' + f.name);
-    const msg = `${f.name}${old.length ? ' (earlier ' + old.join(' / ') + ' report)' : ''}: ${matched} items matched on ${sheets} Coding sheet${sheets === 1 ? '' : 's'}${lo.length ? ', ' + lo.length + ' line overrides' : ''}${fromData ? ' (' + fromData + ' coded from its Data tab)' : ''}${dataLines ? ', ' + dataLines + ' lines with their own code from the Data tab' : ''}`;
+    if (cutNew) after('Cut date ' + dLong(ST.cut) + ' (from ' + f.name + ')');
+    const msg = `${f.name}${old.length ? ' (earlier ' + old.join(' / ') + ' report)' : ''}: ${matched} items matched on ${sheets} Coding sheet${sheets === 1 ? '' : 's'}${lo.length ? ', ' + lo.length + ' line overrides' : ''}${fromData ? ' (' + fromData + ' coded from its Data tab)' : ''}${dataLines ? ', ' + dataLines + ' lines with their own code from the Data tab' : ''}${cutMsg}${names ? ', ' + names + ' PKG names' : ''}${xbOn ? ` · changed in Excel ${xb.excel}, in the tool ${xb.tool}, in both ${xb.both}` : ''}`;
     toast('Imported ' + msg + ' (blank cells never wipe a code)');
     return msg;
   } catch (err) {
