@@ -3955,6 +3955,31 @@ const settle = async (pg, ms) => {
         r2(D.META.cost),
         1
       );
+      // the CJI3 summary (steps preview): every list adds up to the CJI3 cost exactly, and each bucket is Split's (the register lines)
+      {
+        const c3 = dl.c3 || {},
+          tot = (a) => r2((a || []).reduce((t, x) => t + x[3], 0)),
+          lists = ['bk', 'ce', 'wbs', 'ty', 'mon'];
+        ok(
+          'CJI3 summary: buckets, cost elements, WBS, document types and months each add up to the CJI3 cost (difference 0)',
+          lists.every((k) => tot(c3[k]) === r2(D.META.cost)) && r2(c3.amt) === r2(D.META.cost),
+          lists.map((k) => k + ' ' + r2(tot(c3[k]) - D.META.cost)).join(' · ')
+        );
+        ok(
+          'CJI3 summary: cost lines + revenue lines = the CJI3 lines; cost + revenue = the CJI3 file total',
+          c3.n + c3.rev[0] === D.META.cjiFiles.reduce((t, f) => t + f.lines - f.dropped - f.conflicts, 0) - (D.META.dupes || 0) &&
+            c3.bk.reduce((t, x) => t + x[2], 0) === c3.n &&
+            r2(c3.amt + c3.rev[1]) === r2(D.META.sum)
+        );
+        const byBk = {};
+        for (let i = 0; i < D.L.b.length; i++) if (!D.L.uns[i]) byBk[D.BK[D.L.b[i]].id] = (byBk[D.BK[D.L.b[i]].id] || 0) + D.L.amt[i];
+        const off = c3.bk.filter(([k, , , a]) => k !== 'Client deductions' && Math.abs(r2(a - (byBk[k] || 0))) >= 0.01);
+        ok(
+          'CJI3 summary: each bucket = the register lines of that bucket (as Split)',
+          !off.length,
+          off.map(([k, , , a]) => k + ' ' + r2(a - (byBk[k] || 0))).join(' · ')
+        );
+      }
       ok(
         'ZSCPRG01: certificates per month (all POs)',
         !dl.cov.zscprg01 || Object.values(dl.cov.zscprg01).reduce((t, c) => t + c.n, 0) === dl.certs.length

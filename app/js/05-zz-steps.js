@@ -23,6 +23,14 @@ function stepsMods() {
   const by = Object.fromEntries(MODS.map((m) => [m.k, m]));
   by.data.n = 'Files';
   by.data.g[0][1].unshift(['files', 'Files', '◎', 'CJI3 is the main file – 4 detail files explain parts of it']);
+  // Project overall step 2 opens on the CJI3 summary (owner, 16 Dec 2026 – 05-zz-steps-csum.js), before CJI3 coverage
+  const dc = by.data.g[0][1].findIndex(([go]) => go === 'dcov');
+  by.data.g[0][1].splice(dc < 0 ? 1 : dc, 0, [
+    'csum',
+    'CJI3 summary',
+    '▤',
+    'the whole CJI3 on one page – complete?, cost by month, bucket, cost element, WBS element and document type',
+  ]);
   by.data.g[0][1].push([
     'cmp',
     'Excel vs tool',
@@ -60,6 +68,7 @@ function stepsMods() {
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
   Object.assign(PGNAME, {
     files: 'Files',
+    csum: 'CJI3 summary',
     split: 'Split',
     uml: 'Unmapped lines',
     cmp: 'Excel vs tool',
@@ -68,6 +77,7 @@ function stepsMods() {
   });
   Object.assign(PGLINE, {
     files: 'CJI3 is the main file · 4 detail files explain parts of it',
+    csum: 'the whole CJI3 on one page – is it complete, and where the cost is',
     split: 'CJI3 in 5 parts · revenue is set apart (not cost)',
     uml: 'every CJI3 line needs a bucket – the rules decide it: Document types › WBS › Special › GL list',
     xport: 'the register as one Excel file – every sheet, as today',
@@ -879,17 +889,19 @@ function renderStepPage() {
     fv = fk ? a.dataset[fk] : '';
   $('last').innerHTML = TEAM_PG.includes(ST.tab)
     ? teamPage()
-    : ST.tab === 'split'
-      ? stpSplit()
-      : ST.tab === 'uml'
-        ? stpUml()
-        : ST.tab === 'cmp'
-          ? stpCmp()
-          : ST.tab === 'xport'
-            ? stpExport()
-            : ST.tab === 'adjo'
-              ? stpAdj()
-              : stpFiles();
+    : ST.tab === 'csum'
+      ? stpCsum()
+      : ST.tab === 'split'
+        ? stpSplit()
+        : ST.tab === 'uml'
+          ? stpUml()
+          : ST.tab === 'cmp'
+            ? stpCmp()
+            : ST.tab === 'xport'
+              ? stpExport()
+              : ST.tab === 'adjo'
+                ? stpAdj()
+                : stpFiles();
   if (fk) {
     const b = [...$('last').querySelectorAll('[data-' + fk + ']')].find((x) => x.dataset[fk] === fv);
     if (b) b.focus();

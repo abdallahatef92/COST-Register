@@ -12,7 +12,7 @@ const SECS = [
       'chk',
       'log',
       'dlog',
-      ...(SUI ? ['cmp', 'home', 'ulist', 'wbsv', 'pdone', 'plog'] : []),
+      ...(SUI ? ['csum', 'cmp', 'home', 'ulist', 'wbsv', 'pdone', 'plog'] : []),
     ],
   ],
   ['cod', SUI ? 'Code' : 'Coding', ['cod', 'lines']],
@@ -1347,7 +1347,8 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' && ['last', 'dguide', 'dcov', 'files', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab)) ||
+          (p === 'last' &&
+            ['last', 'dguide', 'dcov', 'files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1361,6 +1362,7 @@ function render() {
               'dguide',
               'dcov',
               'files',
+              'csum',
               'split',
               'uml',
               'cmp',
@@ -1401,7 +1403,7 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab))
+  else if (['files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
