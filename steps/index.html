@@ -38241,6 +38241,7 @@ async function importCodes(f) {
     const xb = { at: new Date().toISOString(), file: f.name, items: [], lines: [] },
       incN = (v) => (/^no$/i.test(v) ? 'No' : /^yes$/i.test(v) ? 'Yes' : v);
     let xbOn = false;
+    const both = new Set(); // the changes (index in ch) of codes changed in both Excel and the tool since the export
     // Coding sheets: this register's own export ('<bucket> Coding', 'Coding'), and the reports of the earlier offline tools –
     // Subcontract Cost Report ('Coding': Service, Description, DIV, PKG, MNL, Cost element) and Inventory report ('Coding': Material, CSI = the PKG, MNL, Cost element)
     const hdrOf = (n) => {
@@ -38354,7 +38355,9 @@ async function importCodes(f) {
               if (tool !== exp) xb.items.push([b.id, it.k, fl, exp, xl, tool, 'tool']);
               return;
             }
-            xb.items.push([b.id, it.k, fl, exp, xl, tool, tool !== exp && tool !== xl ? 'both' : 'excel']);
+            const isB = tool !== exp && tool !== xl;
+            xb.items.push([b.id, it.k, fl, exp, xl, tool, isB ? 'both' : 'excel']);
+            if (isB) both.add(ch.length);
           }
           if (o[fl]) ch.push({ t: 'item', bi, ii: it.ii, f: fl, v: o[fl] });
         });
@@ -38453,6 +38456,7 @@ async function importCodes(f) {
                   now = nv(String(cur[fl] !== undefined ? cur[fl] : (it[fl] ?? '')));
                 if (t !== now) {
                   xb.lines.push([L.id[i], fl, ex || '', t, tool, tool !== (ex || '') ? 'both' : 'excel']);
+                  if (tool !== (ex || '')) both.add(ch.length);
                   ch.push({ t: 'line', i, f: fl, v: t });
                 }
               } else if (ex !== null && tool !== ex) xb.lines.push([L.id[i], fl, ex, '', tool, 'tool']);
@@ -38462,7 +38466,10 @@ async function importCodes(f) {
               if (tool !== ex) xb.lines.push([L.id[i], fl, ex, v, tool, 'tool']);
               return;
             }
-            if (ex !== null) xb.lines.push([L.id[i], fl, ex, v, tool, tool !== ex && tool !== v ? 'both' : 'excel']);
+            if (ex !== null) {
+              xb.lines.push([L.id[i], fl, ex, v, tool, tool !== ex && tool !== v ? 'both' : 'excel']);
+              if (tool !== ex && tool !== v) both.add(ch.length);
+            }
             ch.push({ t: 'line', i, f: fl, v });
           });
         }
@@ -38548,11 +38555,22 @@ async function importCodes(f) {
     if (xbOn) {
       const k = (a, t) => a.filter((x) => x[x.length - 1] === t).length;
       ['excel', 'tool', 'both'].forEach((t) => (xb[t] = k(xb.items, t) + k(xb.lines, t)));
+      // a code changed in both: one simple question for all of them – use the Excel codes or keep the tool codes
+      xb.win = 'excel';
+      if (
+        both.size &&
+        !confirm(
+          `${both.size} code${both.size === 1 ? ' was' : 's were'} changed in both Excel and the tool since the export.\n\nOK = use the Excel codes\nCancel = keep the tool codes`
+        )
+      ) {
+        xb.win = 'tool';
+        [...both].sort((x, y) => y - x).forEach((j) => ch.splice(j, 1));
+      }
       ST.xlBack = { ...xb, cut: ST.cut };
     }
     change(ch, 'Imported ' + f.name);
     if (cutNew) after('Cut date ' + dLong(ST.cut) + ' (from ' + f.name + ')');
-    const msg = `${f.name}${old.length ? ' (earlier ' + old.join(' / ') + ' report)' : ''}: ${matched} items matched on ${sheets} Coding sheet${sheets === 1 ? '' : 's'}${lo.length ? ', ' + lo.length + ' line overrides' : ''}${fromData ? ' (' + fromData + ' coded from its Data tab)' : ''}${dataLines ? ', ' + dataLines + ' lines with their own code from the Data tab' : ''}${cutMsg}${names ? ', ' + names + ' PKG names' : ''}${xbOn ? ` · changed in Excel ${xb.excel}, in the tool ${xb.tool}, in both ${xb.both}` : ''}`;
+    const msg = `${f.name}${old.length ? ' (earlier ' + old.join(' / ') + ' report)' : ''}: ${matched} items matched on ${sheets} Coding sheet${sheets === 1 ? '' : 's'}${lo.length ? ', ' + lo.length + ' line overrides' : ''}${fromData ? ' (' + fromData + ' coded from its Data tab)' : ''}${dataLines ? ', ' + dataLines + ' lines with their own code from the Data tab' : ''}${cutMsg}${names ? ', ' + names + ' PKG names' : ''}${xbOn ? ` · changed in Excel ${xb.excel}, in the tool ${xb.tool}, in both ${xb.both}${xb.both ? ' (' + (xb.win === 'tool' ? 'tool' : 'Excel') + ' codes kept)' : ''}` : ''}`;
     toast('Imported ' + msg + ' (blank cells never wipe a code)');
     return msg;
   } catch (err) {
