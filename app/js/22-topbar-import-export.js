@@ -311,7 +311,8 @@ $('bExport').onclick = async () => {
   renderJob(); // step 5 turns Done at once, also with the panel open
   toast('Building the Excel report…');
   await new Promise((r) => setTimeout(r, 30));
-  const wb = new ExcelJS.Workbook(),
+  // the steps preview writes the live register (src/liveexport.js) and adds the value sheets below after its own
+  const wb = LIVE_XL ? liveBook() : new ExcelJS.Workbook(),
     NAVY = 'FF1F3864',
     GOLD = 'FFBF8F00',
     bd = { style: 'thin', color: { argb: 'FFD9D9D9' } },
@@ -347,169 +348,172 @@ $('bExport').onclick = async () => {
       if (fmts[i]) c.numFmt = fmts[i];
       if (o.fill) c.fill = fill(o.fill);
     });
-  const note = `Codes in blue can be edited here and imported back into the app (or given to the next build as last report) · ${META.project} · cut date ${ST.cut} (report month ${R.repLab}) · ${ST.vat}${ST.vat === 'Include VAT before date' ? ' ' + ST.vatFrom : ''} · exported ${new Date().toLocaleString()} from the Cost Register Tool __VER__ · values (not live)`;
-  // Summary
-  const ws = wb.addWorksheet('Summary', { properties: { tabColor: { argb: NAVY } } });
-  title(ws, 'Project Cost Register — ' + META.project, note);
-  [
-    ['Previous', R.toDate - R.thisM],
-    ['This month · ' + R.repLab, R.thisM],
-    ['To date', R.toDate],
-    ['Pending', R.pend],
-    ['Excluded', R.excl],
-    ['Difference to CJI3', R.diff],
-  ].forEach(([l, v], i) => {
-    const a = ws.getCell(4, i + 1),
-      b2 = ws.getCell(5, i + 1);
-    a.value = l;
-    a.font = { name: A, bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
-    a.fill = fill(i === 1 ? GOLD : i === 5 ? 'FFC00000' : NAVY);
-    a.alignment = { horizontal: 'center', wrapText: true };
-    b2.value = r2(v);
-    b2.numFmt = i === 5 ? NUM2 : NUM;
-    b2.font = { name: A, bold: true, size: 13, color: { argb: NAVY } };
-    b2.alignment = { horizontal: 'center' };
-    b2.border = box;
-  });
-  ws.getRow(4).height = 30;
-  let r = 7;
-  ws.getCell(r, 1).value = 'Cost by bucket';
-  ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
-  r++;
-  head(ws, r, ['Bucket', 'Opening', 'Previous', 'This month', 'To date', '% of to date', 'Pending', 'Excluded']);
-  r++;
-  BK.forEach((b, bi) => {
-    const a = R.bkP[bi],
-      td = a.slice(0, NP - 1).reduce((s, v) => s + v, 0),
-      tm = R.rep > 0 ? a[R.rep] : 0;
-    put(ws, r, [b.id, r2(a[0]), r2(td - tm), r2(tm), r2(td), R.toDate ? td / R.toDate : 0, r2(a[NP - 1]), r2(R.bkExc[bi])], {
-      1: NUM,
-      2: NUM,
-      3: NUM,
-      4: NUM,
-      5: '0.0%',
-      6: NUM,
-      7: NUM,
+  const note = `Codes in blue can be edited here and imported back into the app (or given to the next build as last report) · ${META.project} · cut date ${ST.cut} (report month ${R.repLab}) · ${ST.vat}${ST.vat === 'Include VAT before date' ? ' ' + ST.vatFrom : ''} · exported ${new Date().toLocaleString()} from the Cost Register Tool __VER__ · ${LIVE_XL ? 'values – the live sheets are Summary, Expenses, GL, WBS, PKG summary, the Coding sheets, Lines and Checks' : 'values (not live)'}`;
+  let r;
+  // Summary (the live workbook has its own: Summary … Checks are not added again)
+  if (!LIVE_XL) {
+    const ws = wb.addWorksheet('Summary', { properties: { tabColor: { argb: NAVY } } });
+    title(ws, 'Project Cost Register — ' + META.project, note);
+    [
+      ['Previous', R.toDate - R.thisM],
+      ['This month · ' + R.repLab, R.thisM],
+      ['To date', R.toDate],
+      ['Pending', R.pend],
+      ['Excluded', R.excl],
+      ['Difference to CJI3', R.diff],
+    ].forEach(([l, v], i) => {
+      const a = ws.getCell(4, i + 1),
+        b2 = ws.getCell(5, i + 1);
+      a.value = l;
+      a.font = { name: A, bold: true, size: 9, color: { argb: 'FFFFFFFF' } };
+      a.fill = fill(i === 1 ? GOLD : i === 5 ? 'FFC00000' : NAVY);
+      a.alignment = { horizontal: 'center', wrapText: true };
+      b2.value = r2(v);
+      b2.numFmt = i === 5 ? NUM2 : NUM;
+      b2.font = { name: A, bold: true, size: 13, color: { argb: NAVY } };
+      b2.alignment = { horizontal: 'center' };
+      b2.border = box;
     });
+    ws.getRow(4).height = 30;
+    r = 7;
+    ws.getCell(r, 1).value = 'Cost by bucket';
+    ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
     r++;
-  });
-  put(
-    ws,
-    r,
-    ['Total', r2(R.tot[0]), r2(R.toDate - R.thisM), R.thisM, R.toDate, 1, R.pend, R.excl],
-    { 1: NUM, 2: NUM, 3: NUM, 4: NUM, 5: '0.0%', 6: NUM, 7: NUM },
-    { bold: true, fill: 'FFDDEBF7' }
-  );
-  r += 2;
-  ws.getCell(r, 1).value = 'Cost per month';
-  ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
-  r++;
-  head(ws, r, ['Month', ...BK.map((b) => b.short), 'Total']);
-  r++;
-  PER.slice(0, NP - 1).forEach((p, k) => {
-    if (k > 0 && R.rep > 0 && k > R.rep) return;
+    head(ws, r, ['Bucket', 'Opening', 'Previous', 'This month', 'To date', '% of to date', 'Pending', 'Excluded']);
+    r++;
+    BK.forEach((b, bi) => {
+      const a = R.bkP[bi],
+        td = a.slice(0, NP - 1).reduce((s, v) => s + v, 0),
+        tm = R.rep > 0 ? a[R.rep] : 0;
+      put(ws, r, [b.id, r2(a[0]), r2(td - tm), r2(tm), r2(td), R.toDate ? td / R.toDate : 0, r2(a[NP - 1]), r2(R.bkExc[bi])], {
+        1: NUM,
+        2: NUM,
+        3: NUM,
+        4: NUM,
+        5: '0.0%',
+        6: NUM,
+        7: NUM,
+      });
+      r++;
+    });
     put(
       ws,
       r,
-      [p, ...BK.map((b, bi) => r2(R.bkP[bi][k])), r2(R.tot[k])],
-      Object.fromEntries(BK.map((b, j) => [j + 1, NUM]).concat([[BK.length + 1, NUM]])),
-      k === R.rep ? { fill: 'FFFFF2CC', bold: true } : {}
+      ['Total', r2(R.tot[0]), r2(R.toDate - R.thisM), R.thisM, R.toDate, 1, R.pend, R.excl],
+      { 1: NUM, 2: NUM, 3: NUM, 4: NUM, 5: '0.0%', 6: NUM, 7: NUM },
+      { bold: true, fill: 'FFDDEBF7' }
     );
+    r += 2;
+    ws.getCell(r, 1).value = 'Cost per month';
+    ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
     r++;
-  });
-  r++;
-  ws.getCell(r, 1).value = 'Reconciliation to CJI3';
-  ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
-  r++;
-  [
-    ['CJI3 cost', META.cost],
-    ['– To date (counted up to the cut date)', R.toDate],
-    ['– Pending', R.pend],
-    ['– Excluded', R.excl],
-    ...(DEPI >= 0 ? [['– Depreciation excluded', R.depExc]] : []),
-    ['– Client deductions', R.cdOut],
-    ['+ VAT included', R.vatIn],
-    ...(HASUNS
-      ? [
-          ['+ CJI3 difference: ZINTC1 orders not yet settled, included', R.unsInK.o],
-          ['+ CJI3 difference: pending subcontractor invoices, included', R.unsInK.c],
-        ]
-      : []),
-    ['Difference (must be 0)', R.diff],
-  ].forEach(([l, v], i, arr) => {
-    put(ws, r, [l, r2(v)], { 1: NUM2 }, i === arr.length - 1 ? { bold: true } : {});
+    head(ws, r, ['Month', ...BK.map((b) => b.short), 'Total']);
     r++;
-  });
-  ws.getColumn(1).width = 34;
-  for (let c = 2; c <= BK.length + 2; c++) ws.getColumn(c).width = 15;
-  ws.views = [{ showGridLines: false }];
-  // Expenses: PKG › Bucket › Item
-  const we = wb.addWorksheet('Expenses', { properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } } });
-  title(we, 'Expenses — PKG › Bucket › Item', note);
-  head(we, 4, ['PKG / Bucket / Item', 'Description', 'MNL', 'Cost element code', ...PER, 'To date']);
-  r = 5;
-  const er = [...R.exp.values()].filter((e) => e.p.some((v) => Math.abs(v) > 0.005)),
-    pk = [...new Set(er.map((e) => e.pkg))].sort((a, b2) => (a === '') - (b2 === '') || a.localeCompare(b2)),
-    nf = Object.fromEntries(PER.map((p, k) => [k + 4, NUM]).concat([[NP + 4, NUM]]));
-  const sumP = (es) => {
-    const t = new Array(NP).fill(0);
-    es.forEach((e) =>
-      e.p.forEach((v, k) => {
-        t[k] += v;
-      })
-    );
-    return t;
-  };
-  pk.forEach((p, j) => {
-    const es = er.filter((e) => e.pkg === p),
-      col = p ? hx(SOFT[j % SOFT.length]) : 'FFFFE699',
-      t = sumP(es);
-    put(we, r, [p || '(no PKG yet)', '', '', '', ...t.map(r2), r2(t.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
-      bold: true,
-      fill: col,
-    });
-    r++;
-    BK.forEach((b, bi) => {
-      const eb = es.filter((e) => e.b === bi);
-      if (!eb.length) return;
-      const tb = sumP(eb);
-      put(we, r, ['   ' + b.id, eb.length + ' items', '', '', ...tb.map(r2), r2(tb.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
-        bold: true,
-      });
-      we.getRow(r).outlineLevel = 1;
+    PER.slice(0, NP - 1).forEach((p, k) => {
+      if (k > 0 && R.rep > 0 && k > R.rep) return;
+      put(
+        ws,
+        r,
+        [p, ...BK.map((b, bi) => r2(R.bkP[bi][k])), r2(R.tot[k])],
+        Object.fromEntries(BK.map((b, j) => [j + 1, NUM]).concat([[BK.length + 1, NUM]])),
+        k === R.rep ? { fill: 'FFFFF2CC', bold: true } : {}
+      );
       r++;
-      eb.sort((x, y) => x.ii - y.ii).forEach((e) => {
-        const it = b.items[e.ii];
-        put(
-          we,
-          r,
-          [
-            '      ' + itemCode(it),
-            itemDesc(it) + (e.hand ? '  (hand-coded)' : ''),
-            e.mnl,
-            e.ce,
-            ...Array.from(e.p).map(r2),
-            r2(e.p.slice(0, NP - 1).reduce((s, v) => s + v, 0)),
-          ],
-          nf
-        );
-        we.getRow(r).outlineLevel = 2;
+    });
+    r++;
+    ws.getCell(r, 1).value = 'Reconciliation to CJI3';
+    ws.getCell(r, 1).font = { name: A, bold: true, size: 12, color: { argb: NAVY } };
+    r++;
+    [
+      ['CJI3 cost', META.cost],
+      ['– To date (counted up to the cut date)', R.toDate],
+      ['– Pending', R.pend],
+      ['– Excluded', R.excl],
+      ...(DEPI >= 0 ? [['– Depreciation excluded', R.depExc]] : []),
+      ['– Client deductions', R.cdOut],
+      ['+ VAT included', R.vatIn],
+      ...(HASUNS
+        ? [
+            ['+ CJI3 difference: ZINTC1 orders not yet settled, included', R.unsInK.o],
+            ['+ CJI3 difference: pending subcontractor invoices, included', R.unsInK.c],
+          ]
+        : []),
+      ['Difference (must be 0)', R.diff],
+    ].forEach(([l, v], i, arr) => {
+      put(ws, r, [l, r2(v)], { 1: NUM2 }, i === arr.length - 1 ? { bold: true } : {});
+      r++;
+    });
+    ws.getColumn(1).width = 34;
+    for (let c = 2; c <= BK.length + 2; c++) ws.getColumn(c).width = 15;
+    ws.views = [{ showGridLines: false }];
+    // Expenses: PKG › Bucket › Item
+    const we = wb.addWorksheet('Expenses', { properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } } });
+    title(we, 'Expenses — PKG › Bucket › Item', note);
+    head(we, 4, ['PKG / Bucket / Item', 'Description', 'MNL', 'Cost element code', ...PER, 'To date']);
+    r = 5;
+    const er = [...R.exp.values()].filter((e) => e.p.some((v) => Math.abs(v) > 0.005)),
+      pk = [...new Set(er.map((e) => e.pkg))].sort((a, b2) => (a === '') - (b2 === '') || a.localeCompare(b2)),
+      nf = Object.fromEntries(PER.map((p, k) => [k + 4, NUM]).concat([[NP + 4, NUM]]));
+    const sumP = (es) => {
+      const t = new Array(NP).fill(0);
+      es.forEach((e) =>
+        e.p.forEach((v, k) => {
+          t[k] += v;
+        })
+      );
+      return t;
+    };
+    pk.forEach((p, j) => {
+      const es = er.filter((e) => e.pkg === p),
+        col = p ? hx(SOFT[j % SOFT.length]) : 'FFFFE699',
+        t = sumP(es);
+      put(we, r, [p || '(no PKG yet)', '', '', '', ...t.map(r2), r2(t.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
+        bold: true,
+        fill: col,
+      });
+      r++;
+      BK.forEach((b, bi) => {
+        const eb = es.filter((e) => e.b === bi);
+        if (!eb.length) return;
+        const tb = sumP(eb);
+        put(we, r, ['   ' + b.id, eb.length + ' items', '', '', ...tb.map(r2), r2(tb.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
+          bold: true,
+        });
+        we.getRow(r).outlineLevel = 1;
         r++;
+        eb.sort((x, y) => x.ii - y.ii).forEach((e) => {
+          const it = b.items[e.ii];
+          put(
+            we,
+            r,
+            [
+              '      ' + itemCode(it),
+              itemDesc(it) + (e.hand ? '  (hand-coded)' : ''),
+              e.mnl,
+              e.ce,
+              ...Array.from(e.p).map(r2),
+              r2(e.p.slice(0, NP - 1).reduce((s, v) => s + v, 0)),
+            ],
+            nf
+          );
+          we.getRow(r).outlineLevel = 2;
+          r++;
+        });
       });
     });
-  });
-  const tAll = sumP(er);
-  put(we, r, ['TOTAL counted', '', '', '', ...tAll.map(r2), r2(tAll.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
-    bold: true,
-    fill: 'FFDDEBF7',
-  });
-  [30, 44, 8, 14].forEach((w, i) => {
-    we.getColumn(i + 1).width = w;
-  });
-  for (let c = 5; c <= NP + 5; c++) we.getColumn(c).width = 13;
-  we.views = [{ state: 'frozen', xSplit: 1, ySplit: 4, showGridLines: false }];
+    const tAll = sumP(er);
+    put(we, r, ['TOTAL counted', '', '', '', ...tAll.map(r2), r2(tAll.slice(0, NP - 1).reduce((s, v) => s + v, 0))], nf, {
+      bold: true,
+      fill: 'FFDDEBF7',
+    });
+    [30, 44, 8, 14].forEach((w, i) => {
+      we.getColumn(i + 1).width = w;
+    });
+    for (let c = 5; c <= NP + 5; c++) we.getColumn(c).width = 13;
+    we.views = [{ state: 'frozen', xSplit: 1, ySplit: 4, showGridLines: false }];
+  }
   // GL and WBS (values, to the cut date)
-  {
+  if (!LIVE_XL) {
     const sumP = (a, k0, k1) => {
         let x = 0;
         for (let k = k0; k <= k1; k++) x += a[k];
@@ -832,7 +836,7 @@ $('bExport').onclick = async () => {
     wm.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
     wm.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(5, rr - 1), column: 12 } };
   }
-  {
+  if (!LIVE_XL) {
     const wp2 = wb.addWorksheet('PKG summary', { properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } } }),
       D = psData(),
       T = R.toDate || 1,
@@ -975,161 +979,164 @@ $('bExport').onclick = async () => {
     });
   }
   // one Coding sheet per bucket (readable as "last report" by the register build)
-  BK.forEach((b, bi) => {
-    const wc = wb.addWorksheet(codingSheet(b.id), { properties: { tabColor: { argb: GOLD } } });
-    title(wc, bkName(b.id) + ' Coding', note);
-    const cf = codeF(bi),
-      labs = [
-        ...b.cols,
-        ...cf.map((f) => (f === 'ce' ? (isSub(bi) ? 'Cost element' : 'Cost element code') : FN[f])),
-        'Status',
-        'Include',
-        ...(b.qty ? ['Qty to date', 'Rate'] : []),
-        'To date',
-        'This month',
-        'Pending',
-        'Lines',
-        ...(bi === MATI ? ['Names (CJI3)'] : []),
-        'Item key',
-      ];
-    head(wc, 4, labs, ['DIV', 'PKG', 'MNL', 'Cost element', 'Cost element code', 'Include']);
-    let rr = 5,
-      lastG = null;
-    b.items.forEach((it) => {
-      const stt = statusOf(it),
-        v = [
-          ...it.vals,
-          ...cf.map((f) => it[f]),
-          stt,
-          it.inc,
-          ...(b.qty ? [r2(it.qtd), Math.abs(it.qtd) > 1e-9 ? it.td / it.qtd : null] : []),
-          it.td,
-          it.tm,
-          it.pe,
-          it.n,
-          ...(bi === MATI ? [(it.names || []).map((x) => x[0]).join(' · ')] : []),
-          it.k,
-        ],
-        k0 = b.cols.length;
-      const fm = {};
-      if (b.qty) {
-        fm[k0 + cf.length + 2] = '#,##0.00';
-        fm[k0 + cf.length + 3] = '#,##0.00';
-      }
-      const o = k0 + cf.length + 2 + (b.qty ? 2 : 0);
-      fm[o] = NUM;
-      fm[o + 1] = NUM;
-      fm[o + 2] = NUM;
-      put(wc, rr, v, fm);
-      if (b.tree) wc.getCell(rr, 1).fill = fill(hx(grpCol(it.grp)));
-      wc.getCell(rr, k0 + cf.length + 1).fill = fill(stt === 'Coded' ? 'FFE2EFDA' : stt === 'Partly coded' ? 'FFFFF2CC' : 'FFFCE4D6');
-      cf.forEach((f, j) => {
-        wc.getCell(rr, k0 + j + 1).fill = fill(it[f] ? 'FFEEF3FB' : 'FFFFF0E8');
-        wc.getCell(rr, k0 + j + 1).font = { name: A, size: 10, bold: true };
+  if (!LIVE_XL)
+    BK.forEach((b, bi) => {
+      const wc = wb.addWorksheet(codingSheet(b.id), { properties: { tabColor: { argb: GOLD } } });
+      title(wc, bkName(b.id) + ' Coding', note);
+      const cf = codeF(bi),
+        labs = [
+          ...b.cols,
+          ...cf.map((f) => (f === 'ce' ? (isSub(bi) ? 'Cost element' : 'Cost element code') : FN[f])),
+          'Status',
+          'Include',
+          ...(b.qty ? ['Qty to date', 'Rate'] : []),
+          'To date',
+          'This month',
+          'Pending',
+          'Lines',
+          ...(bi === MATI ? ['Names (CJI3)'] : []),
+          'Item key',
+        ];
+      head(wc, 4, labs, ['DIV', 'PKG', 'MNL', 'Cost element', 'Cost element code', 'Include']);
+      let rr = 5,
+        lastG = null;
+      b.items.forEach((it) => {
+        const stt = statusOf(it),
+          v = [
+            ...it.vals,
+            ...cf.map((f) => it[f]),
+            stt,
+            it.inc,
+            ...(b.qty ? [r2(it.qtd), Math.abs(it.qtd) > 1e-9 ? it.td / it.qtd : null] : []),
+            it.td,
+            it.tm,
+            it.pe,
+            it.n,
+            ...(bi === MATI ? [(it.names || []).map((x) => x[0]).join(' · ')] : []),
+            it.k,
+          ],
+          k0 = b.cols.length;
+        const fm = {};
+        if (b.qty) {
+          fm[k0 + cf.length + 2] = '#,##0.00';
+          fm[k0 + cf.length + 3] = '#,##0.00';
+        }
+        const o = k0 + cf.length + 2 + (b.qty ? 2 : 0);
+        fm[o] = NUM;
+        fm[o + 1] = NUM;
+        fm[o + 2] = NUM;
+        put(wc, rr, v, fm);
+        if (b.tree) wc.getCell(rr, 1).fill = fill(hx(grpCol(it.grp)));
+        wc.getCell(rr, k0 + cf.length + 1).fill = fill(stt === 'Coded' ? 'FFE2EFDA' : stt === 'Partly coded' ? 'FFFFF2CC' : 'FFFCE4D6');
+        cf.forEach((f, j) => {
+          wc.getCell(rr, k0 + j + 1).fill = fill(it[f] ? 'FFEEF3FB' : 'FFFFF0E8');
+          wc.getCell(rr, k0 + j + 1).font = { name: A, size: 10, bold: true };
+        });
+        if (b.tree && it.grp !== lastG) {
+          for (let c = 1; c <= labs.length; c++) wc.getCell(rr, c).border = { ...box, top: { style: 'medium', color: { argb: NAVY } } };
+          lastG = it.grp;
+        }
+        wc.getCell(rr, labs.length).font = { name: A, size: 8, color: { argb: 'FF7F7F7F' } };
+        rr++;
       });
-      if (b.tree && it.grp !== lastG) {
-        for (let c = 1; c <= labs.length; c++) wc.getCell(rr, c).border = { ...box, top: { style: 'medium', color: { argb: NAVY } } };
-        lastG = it.grp;
-      }
-      wc.getCell(rr, labs.length).font = { name: A, size: 8, color: { argb: 'FF7F7F7F' } };
-      rr++;
+      labs.forEach((l, i) => {
+        wc.getColumn(i + 1).width = /Description|name|Name/.test(l) ? 40 : l === 'Type of works' ? 24 : l === 'Item key' ? 26 : 13;
+      });
+      wc.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+      wc.autoFilter = { from: { row: 4, column: 1 }, to: { row: rr - 1, column: labs.length } };
     });
-    labs.forEach((l, i) => {
-      wc.getColumn(i + 1).width = /Description|name|Name/.test(l) ? 40 : l === 'Type of works' ? 24 : l === 'Item key' ? 26 : 13;
-    });
-    wc.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
-    wc.autoFilter = { from: { row: 4, column: 1 }, to: { row: rr - 1, column: labs.length } };
-  });
   // Lines (all buckets) + line overrides
-  const wl = wb.addWorksheet('Lines', { properties: { tabColor: { argb: 'FF7F7F7F' } } });
-  title(wl, 'Lines — every CJI3 line with its codes', note);
-  const LH = [
-    'Bucket',
-    'Posting date',
-    'Period',
-    'Item',
-    'Description',
-    'Name (CJI3)',
-    'PO',
-    'Subcontractor',
-    'Qty',
-    'Amount',
-    'PKG',
-    'MNL',
-    'Cost element code',
-    'Include',
-    'Hand-coded',
-    'Document',
-    'Type',
-    'Cost element',
-    'Cost element name',
-    'WBS element',
-    'Line ID',
-    'Item PKG',
-    'Item MNL',
-    'Item CE',
-    'Item Include',
-  ];
-  head(wl, 4, LH);
-  const rowsL = [];
-  for (let i = 0; i < N; i++) {
-    const b = BK[L.b[i]],
-      it = b.items[L.it[i]],
-      o = lnO(i) || {},
-      g = (f) => (o[f] !== undefined ? o[f] : it[f]);
-    rowsL.push([
-      b.id,
-      L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') : '',
-      PER[R.per[i]],
-      itemCode(it),
-      S[L.desc[i]],
-      S[L.name[i]],
-      S[L.po[i]],
-      S[L.sup[i]],
-      L.qty[i] || null,
-      r2(R.amt[i]),
-      g('pkg'),
-      g('mnl'),
-      g('ce'),
-      g('inc'),
-      R.hand[i] ? 'Yes' : '',
-      S[L.doc[i]],
-      S[L.ty[i]],
-      S[L.ce[i]],
-      S[L.cen[i]],
-      S[L.wbs[i]],
-      L.id[i],
-      it.pkg,
-      it.mnl,
-      it.ce,
-      it.inc,
-    ]);
+  if (!LIVE_XL) {
+    const wl = wb.addWorksheet('Lines', { properties: { tabColor: { argb: 'FF7F7F7F' } } });
+    title(wl, 'Lines — every CJI3 line with its codes', note);
+    const LH = [
+      'Bucket',
+      'Posting date',
+      'Period',
+      'Item',
+      'Description',
+      'Name (CJI3)',
+      'PO',
+      'Subcontractor',
+      'Qty',
+      'Amount',
+      'PKG',
+      'MNL',
+      'Cost element code',
+      'Include',
+      'Hand-coded',
+      'Document',
+      'Type',
+      'Cost element',
+      'Cost element name',
+      'WBS element',
+      'Line ID',
+      'Item PKG',
+      'Item MNL',
+      'Item CE',
+      'Item Include',
+    ];
+    head(wl, 4, LH);
+    const rowsL = [];
+    for (let i = 0; i < N; i++) {
+      const b = BK[L.b[i]],
+        it = b.items[L.it[i]],
+        o = lnO(i) || {},
+        g = (f) => (o[f] !== undefined ? o[f] : it[f]);
+      rowsL.push([
+        b.id,
+        L.d[i] ? String(L.d[i]).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') : '',
+        PER[R.per[i]],
+        itemCode(it),
+        S[L.desc[i]],
+        S[L.name[i]],
+        S[L.po[i]],
+        S[L.sup[i]],
+        L.qty[i] || null,
+        r2(R.amt[i]),
+        g('pkg'),
+        g('mnl'),
+        g('ce'),
+        g('inc'),
+        R.hand[i] ? 'Yes' : '',
+        S[L.doc[i]],
+        S[L.ty[i]],
+        S[L.ce[i]],
+        S[L.cen[i]],
+        S[L.wbs[i]],
+        L.id[i],
+        it.pkg,
+        it.mnl,
+        it.ce,
+        it.inc,
+      ]);
+    }
+    wl.addRows(rowsL);
+    wl.getColumn(10).numFmt = NUM2;
+    wl.getColumn(9).numFmt = '#,##0.###';
+    [16, 11, 8, 12, 40, 30, 11, 24, 10, 14, 10, 7, 12, 8, 10, 11, 6, 11, 24, 20, 26, 9, 8, 9, 8].forEach((w, i) => {
+      wl.getColumn(i + 1).width = w;
+    });
+    for (let c = 22; c <= 25; c++) {
+      wl.getColumn(c).font = { name: A, size: 8, color: { argb: 'FFA6A6A6' } };
+    }
+    [11, 12, 13, 14].forEach((c) => {
+      wl.getColumn(c).fill = fill('FFEEF3FB');
+    });
+    wl.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+    wl.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + N, column: LH.length } };
+    const wo = wb.addWorksheet('Line overrides', { properties: { tabColor: { argb: 'FFC55A11' } } });
+    wo.addRow(['Bucket', 'Line ID', 'PKG', 'MNL', 'Cost element code', 'Include']);
+    const ix = new Map(L.id.map((id, i) => [id, i]));
+    Object.entries(OVR).forEach(([id, o]) => {
+      const i = ix.get(id);
+      if (i !== undefined) wo.addRow([BK[L.b[i]].id, id, o.pkg ?? '', o.mnl ?? '', o.ce ?? '', o.inc ?? '']);
+    });
+    wo.getRow(1).font = { name: A, bold: true };
+    [18, 30, 10, 8, 14, 8].forEach((w, i) => {
+      wo.getColumn(i + 1).width = w;
+    });
   }
-  wl.addRows(rowsL);
-  wl.getColumn(10).numFmt = NUM2;
-  wl.getColumn(9).numFmt = '#,##0.###';
-  [16, 11, 8, 12, 40, 30, 11, 24, 10, 14, 10, 7, 12, 8, 10, 11, 6, 11, 24, 20, 26, 9, 8, 9, 8].forEach((w, i) => {
-    wl.getColumn(i + 1).width = w;
-  });
-  for (let c = 22; c <= 25; c++) {
-    wl.getColumn(c).font = { name: A, size: 8, color: { argb: 'FFA6A6A6' } };
-  }
-  [11, 12, 13, 14].forEach((c) => {
-    wl.getColumn(c).fill = fill('FFEEF3FB');
-  });
-  wl.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
-  wl.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + N, column: LH.length } };
-  const wo = wb.addWorksheet('Line overrides', { properties: { tabColor: { argb: 'FFC55A11' } } });
-  wo.addRow(['Bucket', 'Line ID', 'PKG', 'MNL', 'Cost element code', 'Include']);
-  const ix = new Map(L.id.map((id, i) => [id, i]));
-  Object.entries(OVR).forEach(([id, o]) => {
-    const i = ix.get(id);
-    if (i !== undefined) wo.addRow([BK[L.b[i]].id, id, o.pkg ?? '', o.mnl ?? '', o.ce ?? '', o.inc ?? '']);
-  });
-  wo.getRow(1).font = { name: A, bold: true };
-  [18, 30, 10, 8, 14, 8].forEach((w, i) => {
-    wo.getColumn(i + 1).width = w;
-  });
   // the trail (owner, 5.39): the file carries what was read, what was decided and every PO – a reviewer needs no Tool to follow it
   {
     const TRAIL = 'FFBF8F00',
@@ -1252,17 +1259,19 @@ $('bExport').onclick = async () => {
       }
   }
   // Checks
-  const wk = wb.addWorksheet('Checks');
-  title(wk, 'Checks', note);
-  head(wk, 4, ['Check', 'Value']);
-  [
-    ['Register vs CJI3 cost – difference', R.diff],
-    ['Duplicate line keys', META.dupes],
-    ['Lines with no bucket', META.unclassified],
-    ['Lines typed over', [...R.hand].reduce((s, v) => s + v, 0)],
-  ].forEach(([l, v], i) => put(wk, 5 + i, [l, v], { 1: '#,##0.00' }));
-  wk.getColumn(1).width = 44;
-  wk.getColumn(2).width = 16;
+  if (!LIVE_XL) {
+    const wk = wb.addWorksheet('Checks');
+    title(wk, 'Checks', note);
+    head(wk, 4, ['Check', 'Value']);
+    [
+      ['Register vs CJI3 cost – difference', R.diff],
+      ['Duplicate line keys', META.dupes],
+      ['Lines with no bucket', META.unclassified],
+      ['Lines typed over', [...R.hand].reduce((s, v) => s + v, 0)],
+    ].forEach(([l, v], i) => put(wk, 5 + i, [l, v], { 1: '#,##0.00' }));
+    wk.getColumn(1).width = 44;
+    wk.getColumn(2).width = 16;
+  }
   const buf = await wb.xlsx.writeBuffer();
   dl(
     new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }),
