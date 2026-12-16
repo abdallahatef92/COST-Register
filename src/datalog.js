@@ -55,7 +55,8 @@ function cjiSummary(P) {
     ce = new Map(),
     wbs = new Map(),
     ty = new Map(),
-    mon = new Map();
+    mon = new Map(),
+    mb = new Map(); // month × bucket (the stacked month chart)
   let n = 0,
     a = 0,
     rn = 0,
@@ -78,6 +79,12 @@ function cjiSummary(P) {
     add(wbs, l.wbs || '(no WBS)', l.wbsName, c);
     add(ty, l.type, '', c);
     add(mon, l.ym || '(no date)', '', c);
+    {
+      const b = l.bucket === 'Revenue' ? 'Client deductions' : l.bucket,
+        k = l.ym || '(no date)',
+        e = mb.get(k) || mb.set(k, {}).get(k);
+      e[b] = (e[b] || 0) + c;
+    }
     if (c < 0) {
       negN++;
       negA += c;
@@ -97,6 +104,7 @@ function cjiSummary(P) {
     wbs: out(wbs),
     ty: out(ty),
     mon: out(mon, true),
+    mb: Object.fromEntries([...mb].map(([k, e]) => [k, Object.fromEntries(Object.entries(e).map(([b, v]) => [b, v / 100]))])), // month → bucket → cost
     neg: [negN, negA / 100], // credit lines (amount below 0)
     zero, // lines with amount 0
     zy: [zy, P.zyPaired || 0], // ZY accrual reversals · paired with their equal-and-opposite line

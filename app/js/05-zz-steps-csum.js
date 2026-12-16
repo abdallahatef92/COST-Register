@@ -151,14 +151,6 @@ function stpCsum() {
     mx = Math.max(1, ...mon.map((m) => m[3])),
     many = mon.length > 12,
     ci = mon.findIndex((z) => z[0] === cutYm),
-    chart = `<div class="csch" role="img" aria-label="CJI3 cost per posting month – the cut month in gold">${mon
-      .map((m, i) => {
-        const cut = m[0] === cutYm,
-          aft = m[0] > cutYm,
-          h = Math.max(1.5, (100 * Math.max(0, m[3])) / mx);
-        return `<div class="${cut ? 'cut' : aft ? 'aft' : ''}" title="${esc(ymLbl(m[0]))} · ${esc(fmt(m[3]))} · ${esc(plural(m[2], 'cost line'))}${aft ? ' · after the cut date (Pending)' : ''}">${many && !cut && m[3] !== mx ? '' : `<span class="v">${esc(fmtM(m[3]))}</span>`}<i style="height:${h.toFixed(1)}%"></i><span class="x">${i === 0 || cut ? esc(ymLbl(m[0])) : many && (i < 3 || Math.abs(i - ci) < 2 || (ci - i) % 3) ? '' : m[0].endsWith('-01') ? esc(ymLbl(m[0])) : esc(MON[+m[0].slice(5, 7) - 1])}</span>${cut ? '<span class="c">cut month</span>' : ''}</div>`;
-      })
-      .join('')}</div>`,
     zy = c3.zy,
     aftN = mon.filter((m) => m[0] > cutYm).reduce((t, m) => t + m[2], 0),
     aftA = mon.filter((m) => m[0] > cutYm).reduce((t, m) => t + m[3], 0),
@@ -217,6 +209,53 @@ ${aftN ? `<li><button class="csck" data-mgo="dcov" title="CJI3 lines posted afte
     }),
     TY = csumTable(c3.ty, { w: ['58px', '', '62px', '92px'], k: 'Type', n: 'What it is', cost, name: (x) => CSUM_TY[x[0]] || '' }),
     M = r2(mon.reduce((t, m) => t + m[3], 0) - cost);
+  // ---- the month chart, stacked by bucket (design from the old tool: one colour per bucket, the cut month in gold, click → coverage)
+  const bkOrd = bk
+      .filter((x) => x[0] !== 'Unclassified' && x[0] !== 'Client deductions')
+      .map((x) => x[0])
+      .concat(['Unclassified']),
+    mtot = (m) => bkOrd.reduce((t, b) => t + Math.max(0, (c3.mb[m[0]] || {})[b] || 0), 0),
+    mxs = Math.max(1, ...mon.map(mtot)),
+    stack = `<div class="csch" role="img" aria-label="CJI3 cost per posting month, stacked by bucket – the cut month in gold">${mon
+      .map((m, i) => {
+        const cut = m[0] === cutYm,
+          aft = m[0] > cutYm,
+          t = mtot(m),
+          segs = bkOrd
+            .map((b) => [b, Math.max(0, (c3.mb[m[0]] || {})[b] || 0)])
+            .filter((z) => z[1] > 0)
+            .map(
+              ([b, v]) =>
+                `<i style="height:${((100 * v) / (t || 1)).toFixed(2)}%;background:${col(b)}" title="${esc(bkName(b))} ${esc(fmt(v))}"></i>`
+            )
+            .join('');
+        return `<button class="${cut ? 'cut' : aft ? 'aft' : ''}" data-mgo="dcov" title="${esc(ymLbl(m[0]))} · ${esc(fmt(m[3]))} · ${esc(plural(m[2], 'cost line'))}${aft ? ' · after the cut date (Pending)' : ''} – open CJI3 coverage"><span class="v">${many && !cut ? '' : esc(fmtM(m[3]))}</span><span class="stk" style="height:${Math.max(1.5, (100 * t) / mxs).toFixed(1)}%">${segs}</span><span class="x">${i === 0 || cut || !many ? esc(ymLbl(m[0])) : m[0].endsWith('-01') ? esc(ymLbl(m[0])) : ''}</span>${cut ? '<span class="c">cut month</span>' : ''}</button>`;
+      })
+      .join('')}</div><div class="csleg">${bkOrd
+      .filter((b) => mon.some((m) => ((c3.mb[m[0]] || {})[b] || 0) > 0))
+      .map(
+        (b) =>
+          `<span><i class="sw" style="background:${col(b)}"></i>${esc(b === 'Unclassified' ? 'No bucket' : STP_TABN[b] || bkName(b))}</span>`
+      )
+      .join('')}</div>`,
+    // the bucket chips (click → that bucket's postings)
+    chips = `<div class="cschip"><span>Open a bucket:</span>${pos
+      .map((x) => {
+        const bi = BK.findIndex((b) => b.id === x[0]),
+          c = col(x[0]);
+        return `<button data-mgo="${bi >= 0 ? 'bk:' + bi : 'split'}" style="--c:${c}" title="${esc(bkName(x[0]))} – open its postings"><b>${esc((STP_TABN[x[0]] || bkName(x[0])).slice(0, 1))}</b>${esc(STP_TABN[x[0]] || bkName(x[0]))} · ${esc(Math.round((100 * x[3]) / (cost || 1)) + '%')}</button>`;
+      })
+      .join('')}</div>`,
+    // cumulative cost (the months up to the cut month; pale after it)
+    cum = (() => {
+      let t = 0;
+      const pts = mon.map((m) => (t += m[3])),
+        W = 300,
+        H = 130,
+        top = Math.max(1, t),
+        xy = pts.map((v, i) => [10 + (mon.length < 2 ? 140 : (i * (W - 20)) / (mon.length - 1)), H - 8 - (v / top) * (H - 22)]);
+      return `<svg class="cscu" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Cumulative CJI3 cost"><polyline fill="none" stroke="#2E7D32" stroke-width="2.4" vector-effect="non-scaling-stroke" points="${xy.map((z) => z.join(',')).join(' ')}"/></svg><div class="cscx"><span>${esc(mon[0] ? ymLbl(mon[0][0]) : '')}</span><b>${esc(fmt(t))}</b><span>${esc(mon.length ? ymLbl(mon[mon.length - 1][0]) : '')}</span></div>`;
+    })();
   const card = (t, sub, go, gl, body, cls) =>
     `<section class="cscd${cls ? ' ' + cls : ''}"><div class="hd"><h3>${esc(t)}</h3>${sub ? `<small>${sub}</small>` : ''}${go ? `<button class="cslk" data-mgo="${esc(go)}">${esc(gl)} ›</button>` : ''}</div>${body}</section>`;
   const ties = [
@@ -232,9 +271,11 @@ ${aftN ? `<li><button class="csck" data-mgo="dcov" title="CJI3 lines posted afte
     .join(
       ' · '
     )} · cost + revenue = SAP grand total <span class="${sapOk ? 'ok' : 'bad'}">${K.sap === null ? '–' : esc(csumDiff(K.sap)) + (sapOk ? ' ✓' : '')}</span></p>`;
-  return `<div class="stp" id="csum">${status}${kpis}
-<div class="csr2">${card('Cost per posting month', '', 'dcov', 'CJI3 coverage', chart + worth, 'csmo')}${card('Cost by bucket', 'share of the CJI3 cost', 'split', 'Split & buckets', bar + B.h, 'csbk')}${card('Document types', plural(c3.ty.length, 'type'), 'rules:d', 'Type rules', TY.h)}</div>
-<div class="csr3">${card('Top cost elements', plural(c3.ce.length, 'GL'), 'gl', 'GL · WBS', CE.h)}${card('Top WBS elements', plural(c3.wbs.length, 'WBS element'), 'wbsv', 'WBS view', WB.h)}</div>
+  return `<div class="stp" id="csum">${kpis}${chips}
+<div class="csr1">${card('Cost per posting month', 'stacked by bucket · click a bar for the coverage', 'dcov', 'CJI3 coverage', stack + worth, 'csmo')}</div>
+<div class="csr3">${card('Top cost elements', plural(c3.ce.length, 'GL'), 'gl', 'GL · WBS', CE.h)}${card('Document types', plural(c3.ty.length, 'type'), 'rules:d', 'Type rules', TY.h)}${card('Cumulative cost', '', '', '', cum)}</div>
+<div class="csr4">${card('Top WBS elements', plural(c3.wbs.length, 'WBS element'), 'wbsv', 'WBS view', WB.h)}${card('Cost by bucket', 'share of the CJI3 cost', 'split', 'Split & buckets', bar + B.h, 'csbk')}</div>
+${status}
 ${tie}</div>`;
 }
 if (SUI) {
@@ -254,11 +295,13 @@ if (SUI) {
 #csum .cskp span{flex-basis:100%;font-size:11px;line-height:15px;color:#5B6472;font-weight:600;white-space:nowrap}
 #csum .cskp b{font-size:16px;line-height:21px;font-weight:650;white-space:nowrap}#csum .cskp b.g small{color:#2E7D32;font-size:13px}#csum .cskp b.r{color:#B42318}
 #csum .cskp em{flex:1;min-width:0;font-style:normal;font-size:11px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#csum .csr1{display:block}
+#csum .csr4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #csum .csr2{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.3fr) minmax(0,.98fr);gap:8px}
-#csum .csr3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#csum .csr3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.85fr) minmax(0,.85fr);gap:8px}
 #csum .cscd{background:#fff;border:1px solid #E3E7EE;border-radius:8px;padding:6px 12px 6px;min-width:0;display:flex;flex-direction:column}
 #csum .cscd .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;min-width:0}#csum .cscd .hd small{font-size:11.5px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#csum .cscd .hd .cslk{margin-left:auto}
-#csum .csch{display:flex;align-items:stretch;gap:6px;flex:1;min-height:88px;max-height:260px;padding:0 4px;border-bottom:1px solid #D5DBE4;margin:0 0 29px}
+#csum .csch{display:flex;align-items:stretch;gap:6px;flex:1;min-height:150px;max-height:260px;padding:0 4px;border-bottom:1px solid #D5DBE4;margin:0 0 40px}
 #csum .csch>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
 #csum .csch i{display:block;width:min(52px,70%);background:#B4BFCE;border-radius:3px 3px 0 0}#csum .csch .cut i{background:#BF8F00}#csum .csch .aft i{background:#DDE3EB}
 #csum .csch .v{font-size:11px;color:#4B5563;margin-bottom:2px;white-space:nowrap}#csum .csch .cut .v,#csum .csch .cut .x{font-weight:700;color:#1D2433}
@@ -280,6 +323,17 @@ if (SUI) {
 #csum .stdneg,#csum td.stdneg{color:inherit!important}
 #csum .cstie{margin:0;font-size:11.5px;color:#5B6472}#csum .cstie b{color:#1D2433;margin-right:6px}#csum .cstie .ok{color:#2E7D32;font-weight:650}#csum .cstie .bad{color:#B42318;font-weight:700}
 #csum .csno{max-width:640px;gap:8px;padding:16px 18px}
+#csum .cskp>div{border-top:3px solid var(--kc,#B4BFCE)}#csum .cskp>div:nth-child(1){--kc:#1F3A5F}#csum .cskp>div:nth-child(2){--kc:#2F6FA8}#csum .cskp>div:nth-child(3){--kc:#2A8579}#csum .cskp>div:nth-child(4){--kc:#9AA5B4}#csum .cskp>div:nth-child(5){--kc:#2E7D32}
+#csum .cschip{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#csum .cschip>span{color:#5B6472;font-weight:600;font-size:11.5px}
+#csum .cschip button{display:inline-flex;align-items:center;gap:6px;border:1px solid color-mix(in srgb,var(--c) 35%,#fff);background:color-mix(in srgb,var(--c) 10%,#fff);color:var(--c);border-radius:14px;padding:2px 10px 2px 3px;font:600 12px inherit;cursor:pointer;min-height:24px}#csum .cschip button:hover{background:color-mix(in srgb,var(--c) 22%,#fff)}
+#csum .cschip button b{width:18px;height:18px;border-radius:50%;background:var(--c);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px}
+#csum .csch>button{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0;background:none;border:0;padding:0;cursor:pointer}
+#csum .csch>button .stk{display:flex;flex-direction:column-reverse;width:min(54px,70%);border-radius:3px 3px 0 0;overflow:hidden}#csum .csch>button .stk i{display:block;width:100%}
+#csum .csch>button .v{font-size:11px;color:#4B5563;margin-bottom:2px;white-space:nowrap}#csum .csch>button.cut .stk{outline:2px solid #BF8F00}#csum .csch>button.aft .stk{opacity:.4}
+#csum .csch>button .x{position:absolute;top:100%;margin-top:3px;font-size:10.5px;color:#4B5563;white-space:nowrap}#csum .csch>button .c{position:absolute;top:100%;margin-top:16px;font-size:10.5px;color:#8A6A00;font-weight:650;white-space:nowrap}
+#csum .csch>button:hover .stk{filter:brightness(.93)}
+#csum .csleg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:#4B5563;margin:0 0 8px}#csum .csleg i.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px}
+#csum .cscu{width:100%;height:130px;display:block;border-bottom:1px solid #D5DBE4}#csum .cscx{display:flex;justify-content:space-between;font-size:11px;color:#5B6472;padding-top:3px}#csum .cscx b{color:#1D2433}
 @media (max-width:1280px){#csum .csr2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#csum .csr2>.cscd:last-child{grid-column:1/-1}#csum .cskp{grid-template-columns:repeat(3,minmax(0,1fr))}}`;
   document.head.appendChild(st);
 }
