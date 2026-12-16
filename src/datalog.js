@@ -39,6 +39,70 @@ function cjiWbs(lines) {
   return w;
 }
 
+// The CJI3 summary (steps preview › CJI3 summary, owner 16 Dec 2026): the CJI3 cost by bucket, cost element, WBS element, document type
+// and posting month, and the lines worth a look – figured here so the page only shows them. Cost = every line whose GL does not start
+// with 4 (revenue apart, as META.cost). Summed in cents: every list adds up to the CJI3 cost exactly (difference 0).
+// Lists: [key, name, lines, amount], largest amount first · bk: the bucket of each line after the rules (Revenue's non-4 lines = Client
+// deductions) · mon: [yyyy-mm, '', lines, amount] in month order.
+function cjiSummary(P) {
+  const ct = (v) => Math.round(v * 100),
+    add = (m, k, nm, a) => {
+      const e = m.get(k) || m.set(k, [k, nm || '', 0, 0]).get(k);
+      e[2]++;
+      e[3] += a;
+    },
+    bk = new Map(),
+    ce = new Map(),
+    wbs = new Map(),
+    ty = new Map(),
+    mon = new Map();
+  let n = 0,
+    a = 0,
+    rn = 0,
+    ra = 0,
+    negN = 0,
+    negA = 0,
+    zero = 0,
+    zy = 0;
+  for (const l of P.cji.lines) {
+    const c = ct(l.amt);
+    if (l.ce[0] === '4') {
+      rn++;
+      ra += c;
+      continue;
+    }
+    n++;
+    a += c;
+    add(bk, l.bucket === 'Revenue' ? 'Client deductions' : l.bucket, '', c);
+    add(ce, l.ce, l.cen, c);
+    add(wbs, l.wbs || '(no WBS)', l.wbsName, c);
+    add(ty, l.type, '', c);
+    add(mon, l.ym || '(no date)', '', c);
+    if (c < 0) {
+      negN++;
+      negA += c;
+    } else if (c === 0) zero++;
+    if (l.type === 'ZY') zy++;
+  }
+  const out = (m, byKey) =>
+    [...m.values()]
+      .map((e) => [e[0], e[1], e[2], e[3] / 100])
+      .sort((x, y) => (byKey ? (x[0] < y[0] ? -1 : 1) : Math.abs(y[3]) - Math.abs(x[3]) || (x[0] < y[0] ? -1 : 1)));
+  return {
+    n,
+    amt: a / 100,
+    rev: [rn, ra / 100], // revenue (4xxxxxxx): kept out of the cost
+    bk: out(bk),
+    ce: out(ce),
+    wbs: out(wbs),
+    ty: out(ty),
+    mon: out(mon, true),
+    neg: [negN, negA / 100], // credit lines (amount below 0)
+    zero, // lines with amount 0
+    zy: [zy, P.zyPaired || 0], // ZY accrual reversals · paired with their equal-and-opposite line
+  };
+}
+
 function dataLog(P, o) {
   const files = [],
     cov = {},
@@ -193,6 +257,6 @@ function dataLog(P, o) {
   const certs = P.prog ? (P.prog.certs || []).map((c) => [c.po, c.serial, c.date, c.amt]) : [];
   // CJI3 cost per WBS and month (to tell which WBS a later, smaller CJI3 is missing)
   const wbs = cjiWbs(P.cji.lines);
-  return { files, cov, ovl, certs, wbs };
+  return { files, cov, ovl, certs, wbs, c3: cjiSummary(P) };
 }
-module.exports = { dataLog, cutType, cjiWbs };
+module.exports = { dataLog, cutType, cjiWbs, cjiSummary };

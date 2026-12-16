@@ -495,7 +495,7 @@ th .stdfv.on{color:#2f5597;font-weight:800}
       r.insertAdjacentHTML('beforeend', XB);
     }
     [...pg.querySelectorAll('table'), ...[...document.querySelectorAll('#peek table')]].forEach((tbl, k) => {
-      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc, .tmcard, table.tt')) return; // team cards: short lists · tt: its own
+      if (tbl.id === 'tbl' || !vis(tbl) || tbl.closest('#sum .sc, .tmcard, table.tt, #csum')) return; // team cards: short lists · tt: its own · CJI3 summary: tiles
       const body = stdBody(tbl);
       if (body.length < 5) return;
       // Export this table, when the page has none for it

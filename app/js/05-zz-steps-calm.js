@@ -81,11 +81,13 @@ function calmSteps(p) {
 // the Project overall cycle (owner, 16 Dec 2026 – the register goes in at 1 and comes out at 7): Upload · CJI3 summary · Split &
 // buckets · Adjust · Code (optional) · Reports · Download register. The pages behind each step are today's, only their place moved.
 // The parts keep their own 5 steps (calmSteps). Each step: d = what it is, s = its state on Home (c: g ok · w open · r to code/error).
-const CALM_S2 = ['dcov', 'chk', 'sub:bridge']; // CJI3 summary: today's CJI3 coverage, Checks and Bridge to CJI3 (its own page comes next)
+const CALM_S2 = ['csum', 'dcov', 'chk', 'sub:bridge']; // CJI3 summary: its own page first, then CJI3 coverage, Checks and Bridge to CJI3
 const calmShort = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
 const calmS2On = () => CALM_S2.some((go) => modIs(go));
-// the Files tabs of the step on screen (Project overall): CJI3 summary keeps its 3, Upload the rest (parts: every tab, as today)
-const calmDataTabs = (its) => (!SUI || teamPart() ? its : its.filter(([go]) => CALM_S2.includes(go) === calmS2On()));
+// the Files tabs of the step on screen (Project overall): CJI3 summary keeps its 4, Upload the rest (parts: every tab, as today –
+// the CJI3 summary is Project overall's step)
+const calmDataTabs = (its) =>
+  !SUI ? its : teamPart() ? its.filter(([go]) => go !== 'csum') : its.filter(([go]) => CALM_S2.includes(go) === calmS2On());
 function calmAllSteps() {
   const chk = modBadge('sec:chk'),
     um = mapUnmapped(),
@@ -111,7 +113,7 @@ function calmAllSteps() {
       },
       {
         k: 'cj',
-        go: 'dcov',
+        go: 'csum',
         l: 'CJI3 summary',
         done: tie,
         cnt: tie ? '' : '!',
@@ -231,7 +233,7 @@ function calmHead(stt, fig) {
         ST.tab === 'cmp'
           ? 'Excel vs tool'
           : !p
-            ? cur.l + (parts.length > 1 ? ' · ' + parts[parts.length - 1] : '')
+            ? cur.l + (parts.length > 1 && parts[parts.length - 1] !== cur.l ? ' · ' + parts[parts.length - 1] : '')
             : parts.join(' · ') || cur.l; // Project overall: the menu's name for the step
   } else if (parts[0] === 'Reports') {
     crumb = ' › Reports';
