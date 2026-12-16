@@ -18145,10 +18145,10 @@ function renderProg() {
       cv = cjCov();
     fig =
       diff +
-      kp('Cut date', dLong(String(ST.cut))) +
-      (cv.first ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
+      (SUI ? '' : kp('Cut date', dLong(String(ST.cut)))) + // steps preview: the cut is in the top bar, CJI3 covers on the page (one row at 1366)
+      (cv.first && !SUI ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
       (cv.ent ? kp('CJI3 pulled from SAP', dLong(cv.ent.slice(0, 10)), cv.ent.slice(0, 10) < String(ST.cut) ? 'r' : '') : '') +
-      kp('Last update', dLong(b0 ? b0.built : META.built)) +
+      (SUI ? '' : kp('Last update', dLong(b0 ? b0.built : META.built))) + // steps preview: on Project overall's Home
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
   } else if (sec === 'cod' || (SUI && modNow().k === 'cod')) {
     // steps preview: every Code page (rules and look-ups too) has the Code figures – of the part on screen (team)
@@ -18159,7 +18159,7 @@ function renderProg() {
       kp(SUI ? 'To code · amount' : 'Left', SUI ? fmt(ls.l) : fmtM(ls.l)) + // steps: full figures, as every other page
       kp('Coded', ls.pc + '%') +
       kp('PKG without a name', nn, nn ? 'w' : '') +
-      diff;
+      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar (one row at 1366, as the parts)
   } else if (sec === 'adj') {
     const tp = SUI && teamPart(), // team: the part's own decisions – the same count as its menu and home
       T = tp ? teamAdj(tp) : stepTasks('adj'),
@@ -18169,7 +18169,7 @@ function renderProg() {
       kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
       (SUI ? kp('Not added', fmt(R.unsExc || 0)) : '') + // pending you chose not to add – never in CJI3, so not in the bridge
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
-      diff;
+      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar
   } else if (sec === 'bud') {
     // Budget (5.39): the cost report, its budget and the progress
     if (ST.bud) {
@@ -18215,6 +18215,10 @@ function renderProg() {
     // team (audit 2): one set of figures on every page of a part – its own To date, the tie, what is left in it
     const ls = teamLs();
     fig = kp('To date', fmt(teamTd())) + kp('To code', ls.n ? plural(ls.n, 'item') : '0 ✓', ls.n ? 'w' : 'g'); // the tie is in the bottom bar · To adjust on the menu badge
+  } else if (stt && ST.tab === 'home') {
+    // Project overall's Home (owner, 16 Dec 2026): To date · this month · To code · the tie
+    const n2 = leftStats().n;
+    fig = kp('To date', fmt(R.toDate)) + kp(R.repLab, fmt(R.thisM)) + kp('To code', n2 ? plural(n2, 'item') : '0 ✓', n2 ? 'r' : 'g') + diff;
   }
   fig =
     fig ||
@@ -19777,7 +19781,7 @@ function renderMods() {
   document.body.classList.toggle('modmore', ST.tab === 'more'); // Settings (⚙) is its own page: no step menu, no Back / Next (deep test 5.45)
   $('dtabs').innerHTML =
     m.k === 'data' && ST.tab !== 'more'
-      ? modItems(m)
+      ? calmDataTabs(modItems(m)) // steps preview, Project overall: Upload's tabs or CJI3 summary's (05-zz-steps-calm.js)
           .map(([go, l, , d]) => {
             const b = go === 'sec:chk' ? modBadge(go) : null; // SAP files: ✓ when every report is in and it ties
             return `<button class="dtab${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${modIs(go) ? ' aria-current="page"' : ''}>${esc(l)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
@@ -19928,33 +19932,112 @@ function calmSteps(p) {
   if (nx) nx.now = true;
   return st;
 }
-// the Project overall cycle, the same way
+// the Project overall cycle (owner, 16 Dec 2026 – the register goes in at 1 and comes out at 7): Upload · CJI3 summary · Split &
+// buckets · Adjust · Code (optional) · Reports · Download register. The pages behind each step are today's, only their place moved.
+// The parts keep their own 5 steps (calmSteps). Each step: d = what it is, s = its state on Home (c: g ok · w open · r to code/error).
+const CALM_S2 = ['dcov', 'chk', 'sub:bridge']; // CJI3 summary: today's CJI3 coverage, Checks and Bridge to CJI3 (its own page comes next)
+const calmShort = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
+const calmS2On = () => CALM_S2.some((go) => modIs(go));
+// the Files tabs of the step on screen (Project overall): CJI3 summary keeps its 3, Upload the rest (parts: every tab, as today)
+const calmDataTabs = (its) => (!SUI || teamPart() ? its : its.filter(([go]) => CALM_S2.includes(go) === calmS2On()));
 function calmAllSteps() {
   const chk = modBadge('sec:chk'),
     um = mapUnmapped(),
-    nd = STP_PARTS.filter((x) => teamState(x) === 'done').length,
+    ad = stepTasks('adj').filter((x) => !x.ok && !x.info),
+    ls = leftStats(),
+    xp = jobExported(),
+    tie = Math.abs(R.diff) < 0.01,
+    fl = ((META.dlog || {}).files || []).filter((f) => f.used),
+    prev = fl.some((f) => f.src === 'prev'),
+    nf = fl.filter((f) => f.src !== 'prev' && f.src !== 'cji3').length,
+    nb = BK.filter((b, i) => stpPart(i) >= 0).length,
     st = [
       {
-        k: 'files',
+        k: 'up',
         go: 'files',
-        l: 'Upload SAP files',
+        l: 'Upload',
         done: !!(chk && chk[1] === 'ok'),
         cnt: chk && chk[1] !== 'ok' ? chk[0] : '',
-        on: () => modNow().k === 'data' && !['split', 'uml', 'cmp', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab),
+        d: (prev ? 'register + ' : '') + 'CJI3 + ' + plural(nf, 'file'),
+        s: chk && chk[1] === 'ok' ? ['g', 'all read ✓'] : ['w', (chk && chk[2]) || 'files missing'],
+        next: 'read the register and this month’s SAP files',
+        on: () => modNow().k === 'data' && !calmS2On() && !['split', 'uml', 'xport'].includes(ST.tab) && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'cj',
+        go: 'dcov',
+        l: 'CJI3 summary',
+        done: tie,
+        cnt: tie ? '' : '!',
+        cc: 'bad',
+        d: 'CJI3 ' + fmt(META.cost),
+        s: tie ? ['g', 'ties 0.00 ✓'] : ['r', 'difference ' + fmt2(R.diff)],
+        next: 'the register must tie to CJI3',
+        on: calmS2On,
       },
       {
         k: 'split',
         go: 'split',
-        l: 'Split',
+        l: 'Split & buckets',
         done: !um,
-        cnt: um ? (um > 999 ? Math.round(um / 100) / 10 + 'k' : String(um)) : '',
-        on: () => ['split', 'uml'].includes(ST.tab) || ST.tab === 'rules',
+        cnt: um ? calmShort(um) : '',
+        cc: 'bad',
+        d: STP_PARTS.length + ' parts · ' + plural(nb, 'bucket'),
+        s: um ? ['r', um.toLocaleString('en-US') + ' unmapped'] : ['g', '0 unmapped'],
+        next: plural(um, 'CJI3 line') + ' without a bucket',
+        on: () => ['split', 'uml', 'rules'].includes(ST.tab),
       },
-      { k: 'parts', go: 'home', l: 'The 5 parts', done: nd === 5, cnt: nd + '/5', on: () => false, lab: 1 },
-      { k: 'xport', go: 'xport', l: 'Close & export', done: false, cnt: '', on: () => ST.tab === 'xport' },
+      {
+        k: 'adj',
+        go: 'adjo',
+        l: 'Adjust',
+        done: !ad.length,
+        cnt: ad.length ? ad.length + ' left' : '',
+        d:
+          modItems(MODS.find((m) => m.k === 'adj'))
+            .filter(([go]) => !['adjo', 'adjl'].includes(go))
+            .map(([, l]) => STP_TABN[l] || l)
+            .join(' · ') || 'nothing to decide',
+        s: ad.length ? ['w', ad.length + ' to decide'] : ['g', 'all decided ✓'],
+        next: plural(ad.length, 'decision') + ' wait' + (ad.length === 1 ? 's' : '') + ' for you',
+        on: () => modNow().k === 'adj' && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'cod',
+        go: stpFirstBk(),
+        l: 'Code',
+        opt: 'optional',
+        done: !ls.n,
+        cnt: ls.n ? calmShort(ls.n) : '',
+        cc: 'bad',
+        d: 'optional · biggest first',
+        s: ls.n ? ['r', plural(ls.n, 'item') + ' to code'] : ['g', 'every item coded ✓'],
+        next: plural(ls.n, 'item') + ' to code, biggest first',
+        on: () => modNow().k === 'cod' && !TEAM_PG.includes(ST.tab),
+      },
+      {
+        k: 'rep',
+        go: 'sum',
+        l: 'Reports',
+        done: xp, // the reports go out in the downloaded register
+        d: '6 groups',
+        s: ['x', 'Overview › Forecast'],
+        next: 'look at the reports of the month',
+        on: () => (modNow().k === 'act' && !TEAM_PG.includes(ST.tab)) || ['ulist', 'wbsv'].includes(ST.tab),
+      },
+      {
+        k: 'xport',
+        go: 'xport',
+        l: 'Download register',
+        done: xp,
+        d: R.repLab + ' · one Excel file',
+        s: xp ? ['g', 'downloaded ✓'] : ['x', 'after Adjust'],
+        next: 'download the register of ' + R.repLab,
+        on: () => ST.tab === 'xport',
+      },
     ];
   st.forEach((x, i) => (x.i = i + 1));
-  const nx = st.find((x) => !x.done);
+  const nx = st.find((x) => !x.done && !x.opt); // Code is optional: the next step skips it
   if (nx) nx.now = true;
   return st;
 }
@@ -19966,11 +20049,12 @@ function calmNavCycle(st, title, subs) {
         cls = `nlk cst${on ? ' on' : ''}${x.done ? ' dn' : ''}${x.now ? ' nw' : ''}${x.off ? ' tmoff' : ''}`,
         dot = `<span class="ni cd" aria-hidden="true">${x.done ? '✓' : x.off ? '–' : x.i}</span>`,
         tip = x.off || (x.done ? x.l + ' – done' : x.now ? x.l + ' – the next step' : x.l),
-        b = x.cnt ? `<span class="nst"><b class="${x.done ? 'ok' : 'w'}">${esc(x.cnt)}</b></span>` : '';
+        b = x.cnt ? `<span class="nst"><b class="${x.done ? 'ok' : x.cc || 'w'}">${esc(x.cnt)}</b></span>` : '',
+        tx = `<span class="tx">${esc(x.l)}${x.opt ? ` <small class="copt">${esc(x.opt)}</small>` : ''}</span>`;
       return (
         (x.off || x.lab
-          ? `<div class="${cls} tmlab" title="${esc(tip)}">${dot}<span class="tx">${esc(x.l)}</span>${b}</div>`
-          : `<button class="${cls}" data-mgo="${esc(x.go)}" title="${esc(tip)}"${on ? ' aria-current="step"' : ''}>${dot}<span class="tx">${esc(x.l)}</span>${b}</button>`) +
+          ? `<div class="${cls} tmlab" title="${esc(tip)}">${dot}${tx}${b}</div>`
+          : `<button class="${cls}" data-mgo="${esc(x.go)}" title="${esc(tip)}"${on ? ' aria-current="step"' : ''}>${dot}${tx}${b}</button>`) +
         ((subs && subs[x.k]) || '')
       );
     };
@@ -19990,7 +20074,7 @@ function calmHead(stt, fig) {
   if (ST.tab === 'home') {
     const cd = new Date(String(ST.cut) + 'T00:00:00');
     crumb = isNaN(cd) ? '' : ' · cut ' + dLong(String(ST.cut));
-    title = p ? 'Your cycle' : 'The cost cycle';
+    title = p ? 'Your cycle' : 'Home';
   } else if (cur) {
     crumb = ` › Step ${cur.i} of ${st.length}`;
     if (cur.k === 'cod') {
@@ -20091,7 +20175,7 @@ body.team header.top #phd .pre{color:#A9B8D3;font-size:12px;margin-right:-12px;w
 body.team header.top #phd h2{font-size:19px;font-weight:700;color:#fff;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
 body.team header.top #phd .kp{display:flex;gap:22px;margin:0;padding:0}body.team header.top #phd .kp div{display:flex;flex-direction:column;gap:0;white-space:nowrap}
 body.team header.top #phd .kp div span{font-size:10px;line-height:1.2;color:#A9B8D3;text-transform:uppercase;letter-spacing:.05em}
-body.team header.top #phd .kp b{font-size:15px;line-height:1.25;color:#fff}body.team header.top #phd .kp b.w{color:#FCD34D}body.team header.top #phd .kp b.g{color:#86EFAC}body.team header.top #phd .kp b.r{color:#FCA5A5}
+body.team header.top #phd .kp b{font-size:15px;line-height:1.25;color:#fff}body.team header.top #phd .kp b.w{color:#FCA5A5}body.team header.top #phd .kp b.g{color:#86EFAC}body.team header.top #phd .kp b.r{color:#FCA5A5}
 body.team header.top #phd .chkwhy,body.team header.top #phd>:not(.slash):not(.r1){display:none}
 body.team #phrow{min-height:0;padding:6px 18px 0;border:0;background:none}body.team #phrow #cmdbar{margin-left:auto;width:auto;padding:0;border:0;background:none}
 body.team #mainrow{position:relative}body.team.hasway #phrow{position:absolute;right:0;top:0;z-index:6;padding-top:6px}
@@ -20112,7 +20196,7 @@ body.team .cway .clk{display:none}body.team.hasway .chint{margin:-2px 18px 2px 6
 :is(#fstrip,.fstrip) .fclr{background:#DC2626;color:#fff;border:0;border-radius:7px;padding:6px 12px;font:700 12.5px inherit;cursor:pointer;white-space:nowrap;min-height:30px}:is(#fstrip,.fstrip) .fclr:hover{background:#B91C1C}
 body.team #tools .rr2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;width:100%;row-gap:6px}body.team #tools .rr2 .rgt{display:contents}body.team #tools .rr2 #q{order:-2;width:220px;margin:0}body.team #tools .rr2 .rgt>:not(#q){order:5}body.team #tools .rr2 #cnt{margin-left:auto}body.team #tools .rr2 .stdxi{order:6}
 body.team #bClr{display:none!important}body.team #mr .pkt #mrQ{order:-1;width:220px}body.team #mr .fstrip{margin:0 12px 6px}body.team #tools>#q{order:-1;width:230px;max-width:230px!important;margin-right:6px}
-body.team #th th.fon{color:#DC2626;box-shadow:inset 0 -2px 0 #DC2626}body.team #th th.fon .fb,body.team #th .fb.act{color:#fff;background:#DC2626;border-color:#DC2626}.ttf.on{background:#DC2626!important;border-color:#DC2626!important}
+body.team #th th.fon{color:#DC2626;box-shadow:inset 0 -2px 0 #DC2626}body.team #th th.fon .fb,body.team #th .fb.act{color:#fff!important;background:#DC2626!important;border-color:#DC2626!important}.ttf.on{background:#DC2626!important;border-color:#DC2626!important}
 body.team #th th{background:#F3F5F8;border-right:1px solid #E6E9EF;border-bottom:1px solid #E3E7ED;color:#4B5563}body.team #tb td{border-bottom:1px solid #EDF0F4;border-right:1px solid #F1F3F6}
 .stphb{display:none!important}
 .cway{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 18px 0}.cway .lbl{color:#6B7280;font-size:12px}.cway .stabs{border:1px solid #C9D1DE;border-radius:8px;overflow:hidden;background:#fff;gap:0;padding:0;margin:0}.cway .stab{border:0!important;border-right:1px solid #E3E7EE!important;border-radius:0!important;margin:0!important;padding:6px 13px!important;font-weight:600;background:#fff}.cway .stab:last-child{border-right:0!important}.cway .stab.on{background:#1F3864!important;color:#fff!important}.cway .stab b{background:none!important;color:#9CA3AF;margin-left:5px;padding:0}.cway .stab.on b{color:#FFD56B}.cway .stab[disabled]{color:#9CA3AF;background:#F8FAFC}
@@ -20129,6 +20213,7 @@ body.team tr.it.cdok td{background:#F7FBF5}body.team tr.it.cdhd td{background:#F
 .calm .crs{display:flex;align-items:center;gap:8px;background:none;border:0;font:inherit;color:inherit;cursor:pointer;text-align:left;padding:2px}.calm .crs .d{width:26px;height:26px;border-radius:50%;border:2px solid #C3CAD6;display:inline-flex;align-items:center;justify-content:center;font-weight:700;color:#6B7280;font-size:12px;flex:none}.calm .crs b{display:block;font-size:13px}.calm .crs small{display:block;color:#6B7280;font-size:11.5px;white-space:nowrap}
 .calm .crs.dn .d{background:#2F6B3A;border-color:#2F6B3A;color:#fff}.calm .crs.nw .d{border-color:#2563EB;color:#2563EB;box-shadow:0 0 0 4px rgba(37,99,235,.13)}.calm .crs.nw b{color:#2563EB}.calm .crs.off{opacity:.5;cursor:default}
 .calm .tmcards{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.calm .cok{color:#2F6B3A;font-weight:700}.calm .cbad{color:#B45309;font-weight:700}
+@media (max-width:1500px){body.team header.top #phd .r1{gap:14px}body.team header.top #phd .kp{gap:14px}body.team header.top #phd h2{font-size:17px}body.team header.top #phd .kp b{font-size:14px}}
 @media (max-width:1280px){body.team #pg-tbl.codm #tools{flex-wrap:wrap}}@media (max-width:1180px){.calm .crs small{display:none}body.team #phd .kp{gap:12px}}
 `;
 // =====================================================================================  Files › My Excel vs tool (steps preview)
@@ -20720,34 +20805,11 @@ function teamNav() {
     n = (v) => (v > 999 ? Math.round(v / 100) / 10 + 'k' : String(v));
   let h = '';
   if (!p) {
+    // Project overall (owner, 16 Dec 2026): Home, the 7 steps of the month, History – the parts, the reports and the look-ups are
+    // in the steps (Home's table opens a part · Reports has 6 group tabs · PKG names and Resource list are Code's look-ups)
     h =
-      it('home', 'Home', '⌂', ['cycle', 'n']) +
-      calmNavCycle(calmAllSteps(), 'Project overall', {
-        split:
-          it('uml', 'Unmapped lines', '·', modBadge('rules:g'), null, 1) + it('rules:g', 'Mapping rules', '·', null, ST.tab === 'rules', 1),
-      }) +
-      g('The parts') +
-      STP_PARTS.map((x, k) => {
-        const s = teamState(x),
-          l = teamLeft(x);
-        return `<button class="nlk" data-teamv="${esc(x.n)}" title="Open ${esc(x.n)} – its cycle, as its owner sees it"><span class="ni"><span class="tmdot" style="background:${x.c}"></span></span><span class="tx">${esc(x.n)}</span><span class="nst"><b class="${s === 'done' ? 'ok' : 'w'}">${s === 'done' ? '✓' : s === 'ready' ? 'ready' : l ? n(l) : '…'}</b></span></button>`;
-      }).join('') +
-      g('Reports') +
-      it('sum', 'Summary', '▤') +
-      it('mon', 'Month', '▤') +
-      it('xpm', 'Expenses', '▤') +
-      it('ulist', 'Unique list', '▤') +
-      it('wbsv', 'WBS view', '▤') +
-      it('flow', 'Cost flow · drivers', '↳', null, ST.tab === 'flow' || ST.tab === 'drv') +
-      it('psum', 'PKG summary', '↳') +
-      it('sub:reg', 'PO register', '▤') +
-      it('cinv', 'Client invoices', '▤') +
-      it('bca', 'Budget', '◫', modBadge('bca'), ['bca', 'bprog', 'res'].includes(ST.tab)) +
-      it('bsum', 'Forecast', '◫', modBadge('bsum'), ['bsum', 'bpkg'].includes(ST.tab)) +
-      g('Set-up') +
-      it('pkl', 'PKG names', '▦', modBadge('pkl')) +
-      it('rlist', 'Resource list', '▦') +
-      it('cmp', 'Excel vs tool', '⇄') +
+      it('home', 'Home', '⌂', ['register', 'n']) +
+      calmNavCycle(calmAllSteps(), 'Month ' + R.repLab) +
       g('History') +
       it('plog', 'Changes', '☰', ST.log.length ? [n(ST.log.length), 'n'] : null);
   } else {
@@ -20797,26 +20859,23 @@ function teamAfter() {
   const p = teamPart(),
     m = modNow();
   // the sheet tabs: only the part's own (Code: its buckets · Adjust: its pages); reports and team pages are in the menu
-  const tp = TEAM_PG.includes(ST.tab);
-  if (tp || !(['cod', 'adj'].includes(m.k) || (!p && m.k === 'data'))) $('dtabs').innerHTML = '';
+  // Project overall (owner, 16 Dec 2026): Split & buckets shows its tabs (5 parts · Unmapped lines · the rules); Reports its 6 group
+  // tabs and the group's pages – Unique list and WBS view too
+  const rp = !p && m.k === 'act' && (!TEAM_PG.includes(ST.tab) || ['ulist', 'wbsv'].includes(ST.tab)),
+    tp = TEAM_PG.includes(ST.tab) && !rp;
+  if (tp || !(['cod', 'adj'].includes(m.k) || (!p && ['data', 'split'].includes(m.k)) || rp)) $('dtabs').innerHTML = '';
   // one bucket / one Adjust page: no sheet tab to pick – the title says it (calm design)
   if (p && ((m.k === 'cod' && teamBks(p).length < 2) || (m.k === 'adj' && teamAdj(p).length < 2))) $('dtabs').innerHTML = '';
   const w = $('stpw'),
     g = m.k === 'act' && stpGrpOf(m);
   // the second row: Code's 4 ways, and Budget / Forecast keep their pages (Budget · Progress · Resources); the rest is in the menu
-  if (w && (tp || !(m.k === 'cod' || (g && g[1].some(([go]) => go === 'bca' || go === 'bsum'))))) w.innerHTML = '';
+  if (w && (tp || !(m.k === 'cod' || rp || (g && g[1].some(([go]) => go === 'bca' || go === 'bsum'))))) w.innerHTML = '';
   document.body.classList.toggle('tmnotabs', !$('dtabs').innerHTML.trim());
 }
 // Back / Next follow the role's cycle
 function teamCycle() {
   const p = teamPart();
-  if (!p)
-    return [
-      ['files', 'Upload SAP files'],
-      ['split', 'Split'],
-      ['home', 'The 5 parts'],
-      ['xport', 'Close & export'],
-    ];
+  if (!p) return [['home', 'Home'], ...calmAllSteps().map((x) => [x.go, x.l])];
   const a = teamAdj(p),
     bks = teamBks(p),
     ck = TEAM_CHK[p.n];
@@ -20845,12 +20904,12 @@ function teamCmdNav() {
     if (cs) i = c.findIndex(([go]) => go === cs.go || (cs.k === 'cod' && go.startsWith('bk:')));
   }
   const p = c[i - 1],
-    nx = ST.tab === 'home' && teamPart() ? calmSteps(teamPart()).find((x) => x.now && x.go) : null, // Home: Next = the card's next step
-    q = nx ? [nx.go, nx.l] : c[i + 1];
+    nx = ST.tab === 'home' ? (teamPart() ? calmSteps(teamPart()) : calmAllSteps()).find((x) => x.now && x.go) : null, // Home: Next = the next step
+    q = nx ? [nx.go, nx.l, nx.next] : c[i + 1];
   $('cmdNav').innerHTML =
     i < 0
       ? ''
-      : `${p ? `<button data-tmgo="${esc(p[0])}" title="Back: ${esc(p[1])}">‹ ${esc(p[1])}</button>` : ''}${q ? `<button class="nx" data-tmgo="${esc(q[0])}">Next: ${esc(q[1])} ›</button>` : ''}`;
+      : `${p ? `<button data-tmgo="${esc(p[0])}" title="Back: ${esc(p[1])}">‹ ${esc(p[1])}</button>` : ''}${q ? `${q[2] && !teamPart() ? `<span class="cnxt">Next: ${esc(q[2])}</span>` : ''}<button class="nx" data-tmgo="${esc(q[0])}">Next: ${esc(q[1])} ›</button>` : ''}`;
 }
 // the title of the team pages
 function teamTitle() {
@@ -20874,68 +20933,118 @@ function teamHome() {
   return p ? calmPartHome(p) : teamAllHome(); // the part home: calm design (owner, 15 Dec 2026)
 }
 const teamSt = (cls, t) => `<span class="tmp ${cls}">${esc(t)}</span>`;
+// Project overall's Home (owner, 16 Dec 2026): the register state (the last register read, this month's SAP files, where the month
+// is), the 7 steps and how every part got its codes. Only what the app stores: In Excel / Coded in both wait for the register's
+// read-back (base codes in the Coding sheets) – they are left out, not guessed.
 function teamAllHome() {
-  const sp = stpParts(),
-    chk = modBadge('sec:chk'),
-    um = mapUnmapped(),
-    st = STP_PARTS.map((x) => teamState(x)),
-    nd = st.filter((s) => s === 'done').length,
-    lane = (x, k) => {
-      const a = teamAdj(x),
-        ao = teamAdjOpen(x),
-        l = teamLeft(x),
-        s = st[k],
-        ck = TEAM_CHK[x.n];
-      return `<div class="tmlane"><button class="tmln" data-teamv="${esc(x.n)}"><span class="tmdot" style="background:${x.c}"></span>${esc(x.n)}</button><span class="c ${!a.length ? '' : ao ? 'w' : 'd'}">${!a.length ? '–' : ao ? ao + ' open' : '✓'}</span><span class="c ${l ? 'w' : 'd'}">${l ? plural(l, 'item') : '✓'}</span><span class="c ${!ck ? '' : teamChecked(x) ? 'd' : 'w'}">${!ck ? '–' : teamChecked(x) ? '✓' : 'look'}</span><span class="c ${s === 'done' ? 'd' : s === 'ready' ? 'b' : ''}">${s === 'done' ? '✓ done' : s === 'ready' ? 'ready' : '–'}</span></div>`;
-    },
-    next = [];
-  if (chk && chk[1] !== 'ok')
-    next.push(['w', 'Upload SAP files', 'CJI3 and the detail files for the cut – ' + (chk[2] || 'not all in yet'), 'files']);
-  if (um) next.push(['r', 'Split', um.toLocaleString('en-US') + ' CJI3 lines have no bucket – give their GL a bucket', 'uml']);
-  STP_PARTS.forEach((x, k) => {
-    if (st[k] === 'done') return;
-    const l = teamLeft(x),
-      ao = teamAdjOpen(x);
-    next.push([
-      st[k] === 'ready' ? 'b' : 'w',
-      x.n,
-      st[k] === 'ready'
-        ? 'nothing left – waiting for “Mark ' + x.n + ' done”'
-        : [ao ? ao + ' to adjust' : '', l ? plural(l, 'item') + ' to code' : '', teamChecked(x) ? '' : TEAM_CHK[x.n][1] + ' not looked at']
-            .filter(Boolean)
-            .join(' · '),
-      '@' + x.n,
-    ]);
-  });
-  next.push(
-    nd === 5
-      ? ['g', 'Close & export', 'every part is done – export the register', 'xport']
-      : ['x', 'Close & export', 'after the 5 parts are done (' + nd + ' of 5)', '']
-  );
-  const tot = sp.P.reduce((s, x) => s + x.td, 0) + sp.out.td + sp.cd.td;
-  return `<div class="stp tmhome">
-<div class="tmcyc">
-<div class="tmst ${chk && chk[1] === 'ok' ? 'done' : 'now'}"><small>OVERALL · 1</small><b>Upload SAP files</b><span>CJI3 + the detail files</span>${teamSt(chk && chk[1] === 'ok' ? 'g' : 'w', chk && chk[1] === 'ok' ? 'done' : 'to do')}</div><i class="tmar">›</i>
-<div class="tmst ${um ? 'now' : 'done'}"><small>OVERALL · 2</small><b>Split</b><span>every line in a bucket</span>${teamSt(um ? 'r' : 'g', um ? um.toLocaleString('en-US') + ' unmapped' : '0 unmapped')}</div><i class="tmar">›</i>
-<div class="tmst big ${nd === 5 ? 'done' : 'now'}"><small>THE 5 PARTS · IN PARALLEL</small><b>Adjust › Code › Check › Done</b>
-<div class="tmlane h"><span></span><span>Adjust</span><span>Code</span><span>Check</span><span>Done</span></div>${STP_PARTS.map(lane).join('')}</div><i class="tmar">›</i>
-<div class="tmst ${nd === 5 ? 'now' : 'next'}"><small>OVERALL · 4</small><b>Close &amp; export</b><span>one Excel for the cut</span>${teamSt(nd === 5 ? 'g' : 'x', nd === 5 ? 'ready' : 'after 5 ✓')}</div>
-</div>
-<div class="tmloop"><span>↺ next cut – upload the new CJI3; every part starts again with this cut's codes</span></div>
-<div class="tmcards">
-<div class="tmcard"><h3>👉 Next for you</h3><table class="tmt">${next
+  const st = calmAllSteps(),
+    fl = ((META.dlog || {}).files || []).filter((f) => f.used),
+    pv = fl.find((f) => f.src === 'prev'),
+    bs = DBF.db ? dbBuilds() : [],
+    built = String((bs[0] && bs[0].built) || META.built || ''),
+    pcut = bs[1] && bs[1].cut, // the cut of the update before this one (the data file keeps every update)
+    xp = jobExported(),
+    when = built ? dLong(built) + (built.length > 15 ? ' · ' + built.slice(11, 16) : '') : '–',
+    cutT = dLong(String(ST.cut));
+  // the register and this month's files
+  const chip = (f) => {
+    if (f.src !== 'cji3') return `<span class="hmf ok">${esc(DLSRC[f.src] || f.src)} ✓</span>`;
+    const ok = !f.lastDate || f.lastDate >= String(ST.cut);
+    return `<span class="hmf ${ok ? 'ok' : 'bad'}" title="CJI3 covers ${esc(dLong(f.first + '-01'))} – ${esc(dLong(f.lastDate || ''))}">CJI3 to ${ok ? `<b class="gold">${esc(cutT)}</b> ✓` : esc(dLong(f.lastDate)) + ' ⚠'}</span>`;
+  };
+  const reg = `<div class="tmcard hmreg">
+<div class="hmc hmbase${pv ? '' : ' none'}"><span class="xl" aria-hidden="true">XLSX</span><div><small>LAST MONTH’S REGISTER – THE BASE</small>${
+    pv
+      ? `<b title="${esc(pv.name)}">${esc(pv.name)}</b><span>${pcut ? 'Cut ' + esc(dLong(pcut)) + ' · ' : ''}codes of ${pv.used.toLocaleString('en-US')} items</span>`
+      : `<b>No register read in this update</b><span>the codes come from the data file – Upload reads last month’s register</span>`
+  }</div></div>
+<div class="hmc"><small>THIS MONTH’S FILES</small><div class="hmfs">${fl
+    .filter((f) => f.src !== 'prev')
+    .sort((x, y) => (x.src === 'cji3' ? -1 : y.src === 'cji3' ? 1 : 0))
+    .map(chip)
+    .join('')}</div></div>
+<div class="hmc"><small>REGISTER STATE</small><dl>
+<dt>Month in register</dt><dd>${pcut ? esc(ymLbl(String(pcut).slice(0, 7))) + ' → ' : ''}${esc(R.repLab)}</dd>
+<dt>Last uploaded</dt><dd>${esc(when)}</dd>
+<dt>${esc(R.repLab)} register</dt><dd class="${xp ? 'ok' : ''}" title="Kept in this browser">${xp ? 'downloaded ✓' : 'not downloaded yet'}</dd></dl></div></div>`;
+  // the 7 steps
+  const strip = `<div class="tmcard hmst"><div class="hmh"><h3>The month, in ${st.length} steps</h3><span class="help">the register goes in at 1 and comes out at ${st.length} · Code can be done in Excel instead</span></div><div class="hmsteps">${st
     .map(
-      ([c, t, d, go]) =>
-        `<tr><td>${teamSt(c, c === 'g' ? 'go' : c === 'b' ? 'waiting' : c === 'x' ? 'later' : c === 'r' ? 'fix' : 'open')}</td><td><b>${esc(t)}</b> – ${esc(d)}</td><td>${go ? (go[0] === '@' ? `<button class="stpgo" data-teamv="${esc(go.slice(1))}">Open ›</button>` : `<button class="stpgo" data-mgo="${esc(go)}">Go ›</button>`) : ''}</td></tr>`
+      (x) =>
+        `<button class="hms${x.done ? ' dn' : ''}${x.now ? ' nw' : ''}${x.opt ? ' op' : ''}" data-mgo="${esc(x.go)}" title="${esc(x.l + (x.done ? ' – done' : x.now ? ' – the next step' : ''))}"><span class="hd"><i aria-hidden="true">${x.done ? '✓' : x.i}</i><b>${esc(x.l)}</b></span><small>${esc(x.d)}</small><em class="${x.s[0]}">${esc(x.s[1])}</em></button>`
     )
-    .join('')}</table></div>
-<div class="tmcard"><h3>The total, by part</h3><table class="tmt">${sp.P.map(
-    (x) => `<tr><td><span class="tmdot" style="background:${x.c}"></span>${esc(x.n)}</td><td class="n">${fmt(x.td)}</td></tr>`
-  ).join(
-    ''
-  )}${Math.abs(sp.out.td) >= 0.5 ? `<tr><td>Not in a part</td><td class="n">${fmt(sp.out.td)}</td></tr>` : ''}${Math.abs(sp.cd.td) >= 0.5 ? `<tr><td>Client deductions</td><td class="n">${fmt(sp.cd.td)}</td></tr>` : ''}<tr class="tt"><td>Σ = To date</td><td class="n">${fmt(tot)}</td></tr></table></div>
-</div></div>`;
+    .join('')}</div><div class="hmloop"><span>↺ next month: upload this register again with the new CJI3</span></div></div>`;
+  // how every part got its codes: Previous report · In tool · To code (= Items)
+  const sp = stpParts(),
+    rows = sp.P.map((x) => ({ n: x.n, c: x.c, td: x.td, it: 0, pr: 0, tl: 0, tc: 0 })),
+    out = { n: 'Not in a part', td: sp.out.td, it: 0, pr: 0, tl: 0, tc: 0 },
+    cd = { n: 'Client deductions', td: sp.cd.td, it: 0, pr: 0, tl: 0, tc: 0 };
+  BK.forEach((b, bi) => {
+    const k = stpPart(bi),
+      x = b.id === 'Client deductions' ? cd : k < 0 ? out : rows[k];
+    b.items.forEach((it) => {
+      if (it.inc === 'No') return;
+      const w = codedBy(it);
+      x.it++;
+      if (w === 'To code') x.tc++;
+      else if (w === 'Previous report') x.pr++;
+      else x.tl++;
+    });
+  });
+  const all = [...rows, ...[out, cd].filter((x) => x.it || Math.abs(x.td) >= 0.5)],
+    T = all.reduce((t, x) => ({ it: t.it + x.it, td: t.td + x.td, pr: t.pr + x.pr, tl: t.tl + x.tl, tc: t.tc + x.tc }), {
+      it: 0,
+      td: 0,
+      pr: 0,
+      tl: 0,
+      tc: 0,
+    }),
+    nn = (v, r) => (v ? `<span class="${r || ''}">${v.toLocaleString('en-US')}</span>` : '<span class="z">–</span>'),
+    row = (x) =>
+      `<tr><td>${x.c ? `<button class="tmln" data-teamv="${esc(x.n)}" title="Open ${esc(x.n)} – its own 5 steps, as its owner sees it"><span class="tmdot" style="background:${x.c}"></span>${esc(x.n)}</button>` : esc(x.n)}</td><td class="n">${nn(x.it)}</td><td class="n">${x.it || Math.abs(x.td) >= 0.5 ? fmt(x.td) : '<span class="z">–</span>'}</td><td class="n">${nn(x.pr)}</td><td class="n">${nn(x.tl)}</td><td class="n">${nn(x.tc, 'r')}</td></tr>`;
+  const cod = `<div class="tmcard hmcod"><div class="hmh"><h3>Coding, by part – where it was done</h3><span class="help">open a part to see its own steps</span></div>
+<table class="tmt"><thead><tr><th>Part</th><th class="n">Items</th><th class="n">To date</th><th class="n" title="the codes came with last month’s register"><i class="sw" style="background:#4F46E5"></i>Prev. report</th><th class="n" title="coded in the tool – By item, Hand coded, Mapping rules or earlier"><i class="sw" style="background:#16A34A"></i>In tool</th><th class="n">To code</th></tr></thead>
+<tbody>${all.map(row).join('')}</tbody><tfoot><tr><td>Σ Total</td><td class="n">${T.it.toLocaleString('en-US')}</td><td class="n">${fmt(T.td)}</td><td class="n">${nn(T.pr)}</td><td class="n">${nn(T.tl)}</td><td class="n">${nn(T.tc, 'r')}</td></tr></tfoot></table>
+<p class="help hmnote">Items and To date as the reports, cut ${esc(cutT)} · Prev. report + In tool + To code = Items. In Excel and Coded in both come when the register is read back with its codes.</p></div>`;
+  // what is still open, step by step
+  const open = st.filter((x) => !x.done),
+    nxt = `<div class="tmcard"><h3>Open this month</h3>${
+      open.length
+        ? `<table class="tmt">${open
+            .map(
+              (x) =>
+                `<tr><td><span class="hmn${x.now ? ' nw' : ''}">${x.i}</span></td><td><b>${esc(x.l)}</b>${x.opt ? ' <span class="help">optional</span>' : ''}<br><span class="help">${esc(x.s[1])}</span></td><td class="n"><button class="stpgo" data-mgo="${esc(x.go)}">Go ›</button></td></tr>`
+            )
+            .join('')}</table>`
+        : `<p class="cok">Every step is done for ${esc(R.repLab)} ✓</p>`
+    }</div>`;
+  return `<div class="stp tmhome hmall">${reg}${strip}<div class="tmcards">${cod}${nxt}</div>${TEAM_WORDS}</div>`;
 }
+const HOME_CSS = `
+.hmall{display:flex;flex-direction:column;gap:14px}.hmall .tmcards{margin-top:0;grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.hmall .tmwords{margin-top:0}
+.hmreg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.1fr) minmax(0,1fr);gap:0;padding:14px 0}.hmc{padding:0 18px;min-width:0}.hmc+.hmc{border-left:1px solid #E5E7EB}
+.hmc small{display:block;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#6B7280;margin-bottom:6px}
+.hmbase{display:flex;gap:14px;align-items:center}.hmbase .xl{flex:none;width:46px;height:46px;border-radius:8px;background:#E9F5EE;border:1px solid #BFE3CC;color:#1E7B34;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}.hmbase.none .xl{background:#F3F5F8;border-color:#E5E7EB;color:#9CA3AF}
+.hmbase>div{min-width:0}.hmbase b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hmbase span:not(.xl){display:block;color:#6B7280;font-size:12.5px;margin-top:2px}
+.hmfs{display:flex;flex-wrap:wrap;gap:6px}.hmf{background:#F3F5F8;border-radius:6px;padding:3px 8px;font-size:12.5px;font-weight:600;color:#1F2937;white-space:nowrap}.hmf.ok{color:#1F2937}.hmf.bad{background:#FEF2F2;color:#B42318}.hmf .gold{background:#FFF4D1;color:#7A5600;border-radius:4px;padding:0 4px}
+.hmc dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:13px}.hmc dt{color:#6B7280}.hmc dd{margin:0;font-weight:700;white-space:nowrap}.hmc dd.ok{color:#1E7B34}
+.hmh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:8px}.hmh h3{margin:0}.hmh .help{font-size:12.5px}
+.hmsteps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.hms{display:flex;flex-direction:column;gap:3px;text-align:left;background:#fff;border:1px solid #E5E7EB;border-radius:8px;padding:9px 10px;font:inherit;color:inherit;cursor:pointer;min-width:0;min-height:96px}.hms:hover{border-color:#94A3B8}
+.hms .hd{display:flex;align-items:center;gap:7px}.hms .hd i{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #C3CAD6;display:inline-flex;align-items:center;justify-content:center;font:700 11px/1 inherit;color:#6B7280}
+.hms b{font-size:13px;line-height:1.2}.hms small{color:#6B7280;font-size:11.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hms em{font-style:normal;font-size:12px;font-weight:700;margin-top:auto}.hms em.g{color:#1E7B34}.hms em.w{color:#8A5A00}.hms em.r{color:#DC2626}.hms em.x{color:#6B7280;font-weight:600}
+.hms.dn{background:#F3FBF5;border-color:#CDEBD6}.hms.dn .hd i{background:#16A34A;border-color:#16A34A;color:#fff}
+.hms.nw{border:2px solid #1F3864;padding:8px 9px}.hms.nw .hd i{border-color:#1F3864;color:#1F3864}.hms.nw b{color:#1F3864}.hms.op:not(.dn){border-style:dashed}
+.hmloop{margin:4px 40px 0;border:1.5px dashed #CBD5E1;border-top:0;border-radius:0 0 12px 12px;height:12px;position:relative}.hmloop span{position:absolute;left:50%;transform:translateX(-50%);bottom:-9px;background:#fff;padding:0 8px;color:#6B7280;font-size:12px;white-space:nowrap}
+.hmst{padding-bottom:18px}
+.hmcod .tmt th{background:#F3F5F8;border-bottom:1px solid #E3E7ED}.hmcod .tmt th.n{text-align:right}.hmcod .tmt .sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.hmcod .tmt td .r{color:#DC2626;font-weight:700}.hmcod .tmt .z{color:#9CA3AF}.hmcod .tmt tfoot td{font-weight:800;border-top:2px solid #94A3B8;background:#F8FAFC}.hmcod .tmln{min-height:28px}
+.hmnote{font-size:12px;margin:8px 0 0}.hmn{display:inline-flex;width:20px;height:20px;border-radius:50%;border:1.5px solid #C3CAD6;align-items:center;justify-content:center;font:700 11px/1 inherit;color:#6B7280}.hmn.nw{border-color:#1F3864;color:#1F3864}
+#cmdNav .cnxt{color:#4B5563;font-size:12.5px;margin-right:8px;white-space:nowrap;align-self:center}
+#nav .copt{font-size:11px;color:#6B7280;font-weight:400}#nav .nlk.on .copt{color:inherit;opacity:.8}
+@media (max-width:1240px){.hmsteps{grid-template-columns:repeat(4,minmax(0,1fr))}.hmreg{grid-template-columns:1fr 1fr}.hmreg .hmc:last-child{grid-column:1/-1;border-left:0;border-top:1px solid #E5E7EB;padding-top:10px;margin-top:10px}}
+`;
 // the words a new person meets on the way (workflow review, 14 Dec 2026)
 const TEAM_WORDS = `<details class="tmcard tmwords"><summary><b>Words used here</b> <span class="help">– bucket, PKG, MNL, cost element …</span></summary><dl>
 <dt>Bucket</dt><dd>a cost type the tool sorts every CJI3 line into (Material, Subcontractor, Labor …) – a part has one or more</dd>
@@ -21729,6 +21838,7 @@ function teamCss() {
   const st = document.createElement('style');
   st.textContent =
     CALM_CSS +
+    HOME_CSS +
     `body.team #mods,body.team #mcs,body.team #bExport{display:none!important}body.team #nav{display:block!important}body.team{--nw:232px}body.team.navfold{--nw:76px}body.team #mainrow,body.team #sbar{margin-left:var(--nw)!important}
 body.team #nav .tmsub .tx{padding-left:18px;font-size:12.5px;opacity:.85}body.team #nav .tmsub .ni{opacity:.5}body.team #nav .tmback{color:#1D4ED8;font-weight:700}body.team #nav .tmlab{cursor:default;opacity:.9}body.team #nav .tmoff{opacity:.5}.tmdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 body.team.tmnotabs .dtabs{display:none!important}
@@ -21797,6 +21907,11 @@ function stepsMods() {
   by.act.g.push(...by.inv.g, ['Budget', by.bud.g.flatMap(([, its]) => its)], ['Forecast', by.fc.g.flatMap(([, its]) => its)]);
   // Reports: 6 group tabs, the pages as small tabs (owner, UI standard)
   by.act.g = by.act.g.map(([g, its]) => [g === 'Reports' ? 'PO register' : g === 'Billing' ? 'Client invoices' : g, its]);
+  // Project overall has one Reports step (owner, 16 Dec 2026): Unique list and WBS view are Overview pages, not menu links
+  by.act.g[0][1].push(
+    ['ulist', 'Unique list', '▤', 'every item once, in its hierarchy – qty, rate and amount to date'],
+    ['wbsv', 'WBS view', '▤', 'the cost by WBS element from CJI3']
+  );
   const split = {
       k: 'split',
       n: 'Split',
