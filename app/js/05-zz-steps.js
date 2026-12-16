@@ -86,7 +86,7 @@ function stepsMods() {
   });
   // a preview: say so next to the name (the start page too)
   const tn = $('tname');
-  if (tn) {
+  if (tn && !tn.querySelector('.stpprev')) {
     tn.title = 'Steps preview of the Cost Register – a test link; the live Tool is unchanged';
     tn.querySelector('b').insertAdjacentHTML('afterend', '<em class="stpprev">STEPS PREVIEW</em>');
   }
