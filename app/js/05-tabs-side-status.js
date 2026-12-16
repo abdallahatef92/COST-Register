@@ -388,6 +388,12 @@ function renderProg() {
     return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;
   })();
   if (SUI && ST.tab !== 'more') teamCmdNav(); // steps preview: Back / Next follow the role's cycle
+  if (SUI) {
+    // design A (owner, 16 Dec 2026): the page title and its figures go up into the navy bar, after the part
+    const c = $('tmChip');
+    if (c && $('phd').previousElementSibling !== c) c.after($('phd'));
+    document.body.classList.toggle('hasway', !!document.querySelector('#stpw .cway'));
+  }
 }
 $('cmdNav').onclick = (e) => {
   const b = e.target.closest('[data-stm]');

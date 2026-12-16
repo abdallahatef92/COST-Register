@@ -552,6 +552,9 @@ function ttRender(key, cols, roots, opt = {}) {
   let nLeaf = 0;
   const cnt = (nd) => (nd.leaf ? nd.vis && nLeaf++ : (nd.kids || []).forEach(cnt));
   roots.forEach(cnt);
+  let D0n = 0;
+  const cnt0 = (nd) => (nd.leaf ? D0n++ : (nd.kids || []).forEach(cnt0));
+  roots.forEach(cnt0);
   cols.forEach((c) => c.n && (tot[c.k] = roots.reduce((s, r) => s + (r.vis ? r.s[c.k] : 0), 0)));
   const nf = Object.keys(fl).filter((k) => fl[k]).length;
   const head = cols
@@ -560,17 +563,21 @@ function ttRender(key, cols, roots, opt = {}) {
         `<th class="${c.n ? 'n' : ''}"${c.w ? ` style="width:${c.w}px"` : ''}>${esc(c.l)}<button class="ttf${fl[c.k] || (so && so.k === c.k) ? ' on' : ''}" data-ttf="${esc(key + '\u0001' + c.k)}" title="Sort and filter this column" aria-label="Filter ${esc(c.l)}">▾</button></th>`
     )
     .join('');
-  return `<div class="ttbar">${opt.tools || ''}<span class="seg ttx"><button data-tta="${esc(key)}|1" title="Open every group"><i class="tg">+</i>all</button><button data-tta="${esc(key)}|0" title="Close every group"><i class="tg">−</i>all</button></span>${
-    nf
-      ? Object.keys(fl)
-          .filter((k) => fl[k])
-          .map(
-            (k) =>
-              `<button class="ttchip" data-ttc="${esc(key + '\u0001' + k)}" title="Clear this filter">${esc((cols.find((c) => c.k === k) || {}).l || k)}: ${esc([...fl[k]].slice(0, 2).join(', '))}${fl[k].size > 2 ? ' +' + (fl[k].size - 2) : ''} ✕</button>`
-          )
-          .join('')
-      : ''
-  }<span class="sp"></span><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…" aria-label="Search this table" value="${esc(TT.q[key] || '')}"></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Export this table</button></div><div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
+  // design A (owner, 16 Dec 2026): search first; what is filtered sits in one red strip above the table, a search counts
+  const tq = TT.q[key] || '',
+    chips = Object.keys(fl)
+      .filter((k) => fl[k])
+      .map((k) => {
+        const l = (cols.find((c) => c.k === k) || {}).l || k,
+          v = [...fl[k]].map(String),
+          txt = v.length <= 2 ? `${l} = ${v.join(', ')}` : `${l} = ${v[0]} +${(v.length - 1).toLocaleString('en-US')} more`;
+        return `<span class="fch" dir="auto" title="${esc(v.slice(0, 40).join('\n'))}">${esc(txt)}<button data-ttc="${esc(key + '\u0001' + k)}" aria-label="Remove the filter ${esc(txt)}" title="Remove this filter">✕</button></span>`;
+      }),
+    strip =
+      nf || tq
+        ? `<div class="fstrip" role="status"><span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${nLeaf.toLocaleString('en-US')} of ${D0n.toLocaleString('en-US')} rows shown</span>${tq ? `<span class="fch" dir="auto">Search = “${esc(tq)}”<button data-ttqx="${esc(key)}" aria-label="Remove the search" title="Remove this filter">✕</button></span>` : ''}${chips.slice(0, 4).join('')}${chips.length > 4 ? `<span class="fmore">+${chips.length - 4} more columns</span>` : ''}<span class="sp"></span><button class="fclr" data-ttca="${esc(key)}" title="Show every row again">✕ Clear all filters</button></div>`
+        : '';
+  return `<div class="ttbar"><input type="search" class="ttq" data-ttq="${esc(key)}" placeholder="Search…  ( / )" aria-label="Search this table" value="${esc(tq)}">${opt.tools || ''}<span class="seg ttx"><button data-tta="${esc(key)}|1" title="Open every group"><i class="tg">+</i>all</button><button data-tta="${esc(key)}|0" title="Close every group"><i class="tg">−</i>all</button></span><span class="sp"></span></div><div class="stdxb ttxb"><button data-stdx="1" class="xb" title="This table as Excel – the rows as you see them">⇩ Export this table</button></div>${strip}<div class="ttw"><table class="tt" data-ttk="${esc(key)}"><thead><tr>${head}</tr></thead><tbody>${rows}</tbody><tfoot><tr class="sum">${cols
     .map((c, j) =>
       j === 0
         ? `<td>Σ ${esc(String(opt.totLab || 'Total').replace('{n}', nLeaf.toLocaleString('en-US')))}</td>`
@@ -757,6 +764,15 @@ document.addEventListener(
       const [key, on] = ta.dataset.tta.split('|'),
         D = TT.src && TT.src[key];
       TT.open[key] = new Set(on === '1' && D ? D.groups : []);
+      renderStepPage();
+      return;
+    }
+    const tx = e.target.closest('[data-ttqx], [data-ttca]');
+    if (tx) {
+      e.stopPropagation();
+      const key = tx.dataset.ttqx || tx.dataset.ttca;
+      TT.q[key] = '';
+      if (tx.dataset.ttca) TT.flt[key] = {};
       renderStepPage();
       return;
     }

@@ -1035,6 +1035,7 @@ function renderTable() {
         (CODM && !!S1.sort && !ST.next) ||
         Object.values(S1.f).some((f) => f && (f.set || f.q));
     $('bClr') && $('bClr').classList.toggle('on', on);
+    if (SUI) fStrip(D, rows, S1);
   }
   $('bulk').classList.toggle('show', !!D.sel && sel.size > 0);
   $('bdiv').style.display = (ST.tab === 'cod' && isSub(ST.bk)) || ST.tab === 'sub' ? '' : 'none';
@@ -1434,6 +1435,75 @@ $('tools').addEventListener('click', (e) => {
     render();
   }
 });
+// steps preview (owner, 16 Dec 2026): "once someone filters a red box must appear to clear the filter – people forget they filtered".
+// One strip above the table: what is filtered (a chip per column, a search counts), how many rows of how many, ✕ Clear all filters.
+function fStrip(D, rows, S1) {
+  let el = $('fstrip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fstrip';
+    el.setAttribute('role', 'status');
+    $('tools').after(el);
+    el.onclick = (e) => {
+      const S0 = vs(),
+        x = e.target.closest('[data-fx]');
+      if (e.target.closest('.fclr')) {
+        S0.f = {};
+        S0.q = '';
+        if (!['cod', 'lines'].includes(ST.tab)) S0.st = 'All'; // Hide coded items is the coding desk's own tick, not a filter
+      } else if (x) {
+        const k = x.dataset.fx;
+        if (k === '~q') S0.q = '';
+        else if (k === '~st') S0.st = 'All';
+        else delete S0.f[k];
+      } else return;
+      render();
+    };
+  }
+  const codm = ['cod', 'lines'].includes(ST.tab),
+    nf = (v) => v.toLocaleString('en-US'),
+    ch = [];
+  if (S1.q) ch.push(['~q', `Search = “${S1.q}”`, '']);
+  if (!codm && S1.st && S1.st !== 'All') ch.push(['~st', 'Status = ' + S1.st, '']);
+  for (const c of D.cols) {
+    const f = S1.f[c.k];
+    if (!f || !(f.set || f.q)) continue;
+    if (f.q && !f.set) {
+      ch.push([c.k, `${c.l} contains “${f.q}”`, '']);
+      continue;
+    }
+    const v = [...f.set],
+      shw = (x) => (x === '' ? '(blank)' : x);
+    ch.push([
+      c.k,
+      !v.length
+        ? c.l + ' = nothing ticked'
+        : v.length <= 2
+          ? `${c.l} = ${v.map(shw).join(', ')}`
+          : `${c.l} = ${shw(v[0])} +${nf(v.length - 1)} more`,
+      v.slice(0, 40).map(shw).join('\n') + (v.length > 40 ? `\n… ${v.length - 40} more` : ''),
+    ]);
+  }
+  el.hidden = !ch.length;
+  document.querySelectorAll('#th th').forEach((th) => {
+    const b = th.querySelector('.fb');
+    th.classList.toggle('fon', !!(b && S1.f[b.dataset.k] && S1.f[b.dataset.k].set));
+  });
+  if (!ch.length) return (el.innerHTML = '');
+  const all = D.rows.length,
+    show = ch.slice(0, 4),
+    more = ch.length - show.length;
+  el.innerHTML = `<span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${nf(rows.length)} of ${nf(all)} ${codm ? (ST.tab === 'lines' ? 'lines' : 'items') : 'rows'} shown</span>${show.map(([k, l, tip]) => `<span class="fch" dir="auto" title="${esc(tip || l)}">${esc(l)}<button data-fx="${esc(k)}" aria-label="Remove the filter ${esc(l)}" title="Remove this filter">✕</button></span>`).join('')}${
+    more
+      ? `<span class="fmore" title="${esc(
+          ch
+            .slice(4)
+            .map((x) => x[1])
+            .join('\n')
+        )}">+${more} more column${more > 1 ? 's' : ''}</span>`
+      : ''
+  }<span class="sp"></span><button class="fclr" title="Show every row again">✕ Clear all filters</button>`;
+}
 $('tools').addEventListener('input', (e) => {
   if (e.target.id === 'q') {
     vs().q = e.target.value;

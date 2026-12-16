@@ -134,7 +134,7 @@ function renderMRateG() {
         ([k, l]) =>
           `<button class="chip ${f === k ? 'on' : ''}" data-mrf="${k}"${k === 'mix' ? ' title="Groups whose materials are more than 5× apart in rate – different items under one group"' : ''}>${l}</button>`
       )
-      .join('')}</div>
+      .join('')}</div>${mrStrip(rows.length, nAll, 'groups')}
     <div class="pkg"><table class="t pkgt pkrt fxt" data-fx="mrg"><colgroup><col style="width:30px"><col><col style="width:62px"><col style="width:100px"><col style="width:112px"><col style="width:250px"><col style="width:96px"><col style="width:100px"><col style="width:96px"><col style="width:90px"><col style="width:120px"><col style="width:90px"><col style="width:84px"><col style="width:128px"><col style="width:100px"></colgroup>
     <thead><tr><th></th><th>Material group</th><th>Unit</th><th class="num">Materials</th><th class="num">Qty to date</th><th title="Each dot is one material's rate to date; the line is the group average">Rate range · ● material | average</th><th class="num">Average</th><th class="num">Latest</th><th title="Group rate per month">Trend</th><th class="num" title="Latest month's group rate vs the month before">vs prev.</th><th class="num">To date</th><th class="code">PKG</th><th class="code">MNL</th><th class="code">Cost element</th><th>Coded</th></tr></thead>
     <tbody>${
@@ -270,7 +270,7 @@ function renderMRate() {
       .map(([k, l]) => `<button class="chip ${f === k ? 'on' : ''}" data-mrf="${k}">${l}</button>`)
       .join(
         ''
-      )}<span style="flex:1"></span><span class="pkfill">PKG <input id="mfPKG" list="dl-pkg"> MNL <input id="mfMNL" list="dl-mnl"> CE <input id="mfCE" list="dl-ce"> <button id="mfGo" title="Fill these codes on every material shown that has them empty">Fill empty</button></span></div>
+      )}<span style="flex:1"></span><span class="pkfill">PKG <input id="mfPKG" list="dl-pkg"> MNL <input id="mfMNL" list="dl-mnl"> CE <input id="mfCE" list="dl-ce"> <button id="mfGo" title="Fill these codes on every material shown that has them empty">Fill empty</button></span></div>${mrStrip(rows.length, nAll, 'materials')}
     <div class="pkg"><table class="t pkgt pkrt fxt" data-fx="mri"><colgroup><col style="width:30px"><col style="width:110px"><col><col style="width:62px"><col style="width:112px"><col style="width:86px"><col style="width:250px"><col style="width:96px"><col style="width:100px"><col style="width:96px"><col style="width:96px"><col style="width:116px"><col style="width:90px"><col style="width:84px"><col style="width:128px"><col style="width:100px"></colgroup>
     <thead><tr><th></th><th>Material</th><th>Description</th><th>Unit</th><th class="num">Qty to date</th><th class="num">Months</th><th title="Each dot is one month's rate (moving price); ringed = latest month; the line is the average">Rate range · ● month | average</th><th class="num">Average</th><th class="num">Latest</th><th title="Rate per month">Trend</th><th class="num" title="Latest month's rate vs the month before it">vs prev.</th><th class="num">To date</th><th class="code">PKG</th><th class="code">MNL</th><th class="code">Cost element</th><th>Status</th></tr></thead>
     <tbody>${
@@ -345,6 +345,13 @@ document.addEventListener('click', (e) => {
     return;
   }
   if (!$('mr').contains(t)) return;
+  const fx = t.closest('[data-mrx]');
+  if (fx) {
+    if (fx.dataset.mrx !== 'f') ST.mrQ = '';
+    if (fx.dataset.mrx !== 'q') ST.mrF = 'all';
+    renderMRate();
+    return;
+  }
   const fl = t.closest('[data-mrf]');
   if (fl) {
     ST.mrF = fl.dataset.mrf;
@@ -384,3 +391,14 @@ document.addEventListener('change', (e) => {
     FN[t.dataset.mf] + ' ' + (t.value.trim() || '(empty)') + ' · ' + it.vals[3]
   );
 });
+// steps preview, design A (owner, 16 Dec 2026): what is filtered on Check rates – the search and the Show chip – in the red strip
+function mrStrip(n, all, w) {
+  if (!SUI) return '';
+  const f = ST.mrF || 'all',
+    q = ST.mrQ || '',
+    lab = { sp: 'Spread ≥ 10%', up: '▲ Up', dn: '▼ Down', not: 'Not coded', mix: 'Mixed items' }[f];
+  if (!q && !lab) return '';
+  const chip = (k, l) =>
+    `<span class="fch" dir="auto">${esc(l)}<button data-mrx="${k}" aria-label="Remove the filter ${esc(l)}" title="Remove this filter">✕</button></span>`;
+  return `<div class="fstrip" role="status"><span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${n.toLocaleString('en-US')} of ${all.toLocaleString('en-US')} ${w} shown</span>${q ? chip('q', `Search = “${q}”`) : ''}${lab ? chip('f', 'Show = ' + lab) : ''}<span class="sp"></span><button class="fclr" data-mrx="all" title="Show every row again">✕ Clear all filters</button></div>`;
+}
