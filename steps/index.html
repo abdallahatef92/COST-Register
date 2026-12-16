@@ -20705,9 +20705,9 @@ function csumTable(rows, o) {
     ln = (a) => a.reduce((t, x) => t + x[2], 0),
     tot = r2(sum(rows)),
     d = r2(tot - o.cost);
-  const w = o.w || ['26%', '', '50px', '92px'];
+  const w = o.w || ['26%', '', '62px', '96px'];
   let h = `<table class="csmt"><colgroup>${w
-    .concat(o.share ? ['50px'] : [])
+    .concat(o.share ? ['52px'] : [])
     .map((x) => `<col${x ? ` style="width:${x}"` : ''}>`)
     .join(
       ''
@@ -20774,12 +20774,14 @@ function stpCsum() {
   // ---- 3 cost per posting month (gold = the cut month)
   const mon = c3.mon.filter((m) => /^\d{4}-\d\d$/.test(m[0])),
     mx = Math.max(1, ...mon.map((m) => m[3])),
+    many = mon.length > 12,
+    ci = mon.findIndex((z) => z[0] === cutYm),
     chart = `<div class="csch" role="img" aria-label="CJI3 cost per posting month – the cut month in gold">${mon
       .map((m, i) => {
         const cut = m[0] === cutYm,
           aft = m[0] > cutYm,
           h = Math.max(1.5, (100 * Math.max(0, m[3])) / mx);
-        return `<div class="${cut ? 'cut' : aft ? 'aft' : ''}" title="${esc(ymLbl(m[0]))} · ${esc(fmt(m[3]))} · ${esc(plural(m[2], 'cost line'))}${aft ? ' · after the cut date (Pending)' : ''}"><span class="v">${esc(fmtM(m[3]))}</span><i style="height:${h.toFixed(1)}%"></i><span class="x">${esc(i === 0 || cut || m[0].endsWith('-01') ? ymLbl(m[0]) : MON[+m[0].slice(5, 7) - 1])}</span>${cut ? '<span class="c">cut month</span>' : ''}</div>`;
+        return `<div class="${cut ? 'cut' : aft ? 'aft' : ''}" title="${esc(ymLbl(m[0]))} · ${esc(fmt(m[3]))} · ${esc(plural(m[2], 'cost line'))}${aft ? ' · after the cut date (Pending)' : ''}">${many && !cut && m[3] !== mx ? '' : `<span class="v">${esc(fmtM(m[3]))}</span>`}<i style="height:${h.toFixed(1)}%"></i><span class="x">${i === 0 || cut ? esc(ymLbl(m[0])) : many && (i < 3 || Math.abs(i - ci) < 2 || (ci - i) % 3) ? '' : m[0].endsWith('-01') ? esc(ymLbl(m[0])) : esc(MON[+m[0].slice(5, 7) - 1])}</span>${cut ? '<span class="c">cut month</span>' : ''}</div>`;
       })
       .join('')}</div>`,
     zy = c3.zy,
@@ -20803,7 +20805,7 @@ ${aftN ? `<li><button class="csck" data-mgo="dcov" title="CJI3 lines posted afte
     pos = bk.filter((x) => x[3] > 0 && x[0] !== 'Unclassified'),
     bar = `<div class="csbar" aria-hidden="true">${pos.map((x) => `<i style="flex:${x[3]};background:${col(x[0])}" title="${esc(bkName(x[0]))} ${esc(fmt(x[3]))}"></i>`).join('')}</div>`,
     B = csumTable(bk, {
-      w: ['126px', '', '46px', '86px'],
+      w: ['126px', '', '62px', '86px'],
       k: 'Bucket',
       n: 'Part',
       cost,
@@ -20827,10 +20829,10 @@ ${aftN ? `<li><button class="csck" data-mgo="dcov" title="CJI3 lines posted afte
       cls: (x) => (x[0] === 'Unclassified' ? 'bad' : ''),
     }),
     // ---- 5 the details: top cost elements, top WBS elements, document types
-    CE = csumTable(c3.ce, { w: ['78px', '', '50px', '92px'], k: 'GL', n: 'Cost element', cost, top: CSUM_TOP, more: 'cost elements' }),
+    CE = csumTable(c3.ce, { w: ['78px', '', '62px', '92px'], k: 'GL', n: 'Cost element', cost, top: CSUM_TOP, more: 'cost elements' }),
     WN = META.wbsNames || {},
     WB = csumTable(c3.wbs, {
-      w: ['150px', '', '50px', '92px'],
+      w: ['150px', '', '62px', '92px'],
       k: 'WBS element',
       n: 'Name',
       cost,
@@ -20838,7 +20840,7 @@ ${aftN ? `<li><button class="csck" data-mgo="dcov" title="CJI3 lines posted afte
       more: 'WBS elements',
       name: (x) => WN[x[0]] || x[1],
     }),
-    TY = csumTable(c3.ty, { w: ['58px', '', '46px', '92px'], k: 'Type', n: 'What it is', cost, name: (x) => CSUM_TY[x[0]] || '' }),
+    TY = csumTable(c3.ty, { w: ['58px', '', '62px', '92px'], k: 'Type', n: 'What it is', cost, name: (x) => CSUM_TY[x[0]] || '' }),
     M = r2(mon.reduce((t, m) => t + m[3], 0) - cost);
   const card = (t, sub, go, gl, body, cls) =>
     `<section class="cscd${cls ? ' ' + cls : ''}"><div class="hd"><h3>${esc(t)}</h3>${sub ? `<small>${sub}</small>` : ''}${go ? `<button class="cslk" data-mgo="${esc(go)}">${esc(gl)} ›</button>` : ''}</div>${body}</section>`;
@@ -20881,7 +20883,7 @@ if (SUI) {
 #csum .csr3{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 #csum .cscd{background:#fff;border:1px solid #E3E7EE;border-radius:8px;padding:6px 12px 6px;min-width:0;display:flex;flex-direction:column}
 #csum .cscd .hd{display:flex;align-items:baseline;gap:8px;margin-bottom:2px;min-width:0}#csum .cscd .hd small{font-size:11.5px;color:#6B7280;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#csum .cscd .hd .cslk{margin-left:auto}
-#csum .csch{display:flex;align-items:stretch;gap:6px;height:88px;padding:0 4px;border-bottom:1px solid #D5DBE4;margin:0 0 29px}
+#csum .csch{display:flex;align-items:stretch;gap:6px;flex:1;min-height:88px;max-height:260px;padding:0 4px;border-bottom:1px solid #D5DBE4;margin:0 0 29px}
 #csum .csch>div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;min-width:0}
 #csum .csch i{display:block;width:min(52px,70%);background:#B4BFCE;border-radius:3px 3px 0 0}#csum .csch .cut i{background:#BF8F00}#csum .csch .aft i{background:#DDE3EB}
 #csum .csch .v{font-size:11px;color:#4B5563;margin-bottom:2px;white-space:nowrap}#csum .csch .cut .v,#csum .csch .cut .x{font-weight:700;color:#1D2433}
@@ -22245,7 +22247,7 @@ function stepsMods() {
   });
   // a preview: say so next to the name (the start page too)
   const tn = $('tname');
-  if (tn) {
+  if (tn && !tn.querySelector('.stpprev')) {
     tn.title = 'Steps preview of the Cost Register – a test link; the live Tool is unchanged';
     tn.querySelector('b').insertAdjacentHTML('afterend', '<em class="stpprev">STEPS PREVIEW</em>');
   }
