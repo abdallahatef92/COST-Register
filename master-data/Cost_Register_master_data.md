@@ -580,36 +580,36 @@ The indirect cost elements of the template, by head, with the equipment name wor
 
 ## Bucket rules
 
-Every rule in order – the first rule that fits a line decides its bucket – with the bucket colour.
+Every rule in order – the first rule that fits a line decides its bucket – with the part of the Split page the bucket belongs to (Materials, Subcontractors, G&A / Finance, Assets, Internal orders) and the bucket colour.
 
-| Rule | Bucket | Bucket order | Colour | G&A group | A line goes there when… (first match wins) |
-|---|---|---|---|---|---|
-| 1 | Revenue | 11 | #14254A |  | GL number starts with 4 |
-| 2 | Revenue | 11 | #14254A | client deductions | GL number starts with 30402 Client-Deductions, Liquid Damage LDFD, Poor workmanship, Utilites, penalty · or GL name starts with Client-Deduction · or Document type is RV with a positive amount (GL not starting with 4) |
-| 3 | Subcontractor deductions | 3 | #2A9D8F |  | Document type is SC and GL name is Other Deduction, Main Material |
-| 4 | Subcontractor | 2 | #E07B39 |  | Document type is SC (subcontract) – any GL not listed in # 3 |
-| 5 | Subcontractor deductions | 3 | #2A9D8F |  | GL name is Other Deduction |
-| 6 | Material | 1 | #1F4E9A |  | Document type is WA (goods issue) |
-| 7 | Asset depreciation | 9 | #6D7B8D |  | Document type is AF · or GL name starts with DC- |
-| 8 | Equipment / fuel | 6 | #E9B949 |  | GL name is Inhouse Charge EQ, Inhouse Charge Fuel |
-| 9 | Fleet / transportation | 7 | #C0504D |  | GL name is Inhouse Charge Fleet |
-| 10 | House rent | 8 | #8E5EA2 |  | GL name is Housing Rent, Housing expenses, Housing Commission, HO-Housing Rent |
-| 11 | Labor | 5 | #7CB342 |  | GL name is Casual Labour |
-| 12 | Subcontractor | 2 | #E07B39 |  | GL name is Subcontractor Cost, Equip Rent - Outside |
-| 13 | Material | 1 | #1F4E9A |  | The line has a material number (any document type) |
-| 14 | Equipment / fuel | 6 | #E9B949 |  | GL name is Fuel, Diesel, Oil and Lubricant, Other Equip Exp., Maintenace & repairs, Insurance For Equip |
-| 15 | Other direct cost | 4 | #7D8F3A |  | GL name is Spare Parts – and the line has no material number |
-| 16 | Fleet / transportation | 7 | #C0504D |  | GL name is Transp & Car Allow, Transp.of Material |
-| 17 | Other direct cost | 4 | #7D8F3A |  | GL name is Main Material, Consumables Material, Material Damages – and the line has no material number |
-| 18 | G&A | 10 | #3BA3C7 | Other labour / payroll | GL name is Outside Hire manp. · or GL name is Salaries, Wages, Bonus and the WBS ends with .IN-02-1 |
-| 19 | G&A | 10 | #3BA3C7 | Staff payroll | GL name is Salaries, Wages, Bonus |
-| 20 | G&A | 10 | #3BA3C7 | Social insurance and levy | GL name is Contra insurance exp, Manpower cost, General Expenses |
-| 21 | G&A | 10 | #3BA3C7 | Finance charges | GL name is LG Comm charges, Debit interes, Debit interest, Bank Charges, Bank Charges&comm. · or GL name starts with Debit inter |
-| 22 | G&A | 10 | #3BA3C7 | CAR insurance | GL name is Insurance Charges |
-| 23 | G&A | 10 | #3BA3C7 | Taxes and government fees | GL name is Stamp Taxes, Governmental Charges |
-| 24 | G&A | 10 | #3BA3C7 | Site running costs | GL name is Meals Night Staff, Miscel. allowances, Buffet & hosp allow, Buffet & Cleaning, Consultant fees, Consultant Fees, Tech Consul & Insp, Utilities Wat & Elec, Location service, Location treatment, Donations, Stationary &supplies, Others, Other Expenses, Miscel consultancy, Miscel. consultancy, Cash consultancy, Security expenses, Utilities, Advertising |
-| 25 | G&A | 10 | #3BA3C7 | Equipment, fleet, housing – not an order | A line the rules put in Equipment, Fleet or House rent – and it has no internal order (not an order settlement) |
-| 26 | Unclassified | 12 | #B42318 |  | None of the conditions above |
+| Rule | Bucket | Part | Bucket order | Colour | G&A group | A line goes there when… (first match wins) |
+|---|---|---|---|---|---|---|
+| 1 | Revenue | Revenue (set apart, not cost) | 11 | #14254A |  | GL number starts with 4 |
+| 2 | Revenue | Client deductions (kept with the revenue) | 11 | #14254A | client deductions | GL number starts with 30402 Client-Deductions, Liquid Damage LDFD, Poor workmanship, Utilites, penalty · or GL name starts with Client-Deduction · or Document type is RV with a positive amount (GL not starting with 4) |
+| 3 | Subcontractor deductions | Subcontractors | 3 | #2A9D8F |  | Document type is SC and GL name is Other Deduction, Main Material |
+| 4 | Subcontractor | Subcontractors | 2 | #E07B39 |  | Document type is SC (subcontract) – any GL not listed in # 3 |
+| 5 | Subcontractor deductions | Subcontractors | 3 | #2A9D8F |  | GL name is Other Deduction |
+| 6 | Material | Materials | 1 | #1F4E9A |  | Document type is WA (goods issue) |
+| 7 | Asset depreciation | Assets | 9 | #6D7B8D |  | Document type is AF · or GL name starts with DC- |
+| 8 | Equipment / fuel | Internal orders | 6 | #E9B949 |  | GL name is Inhouse Charge EQ, Inhouse Charge Fuel |
+| 9 | Fleet / transportation | Internal orders | 7 | #C0504D |  | GL name is Inhouse Charge Fleet |
+| 10 | House rent | Internal orders | 8 | #8E5EA2 |  | GL name is Housing Rent, Housing expenses, Housing Commission, HO-Housing Rent |
+| 11 | Labor | G&A / Finance | 5 | #7CB342 |  | GL name is Casual Labour |
+| 12 | Subcontractor | Subcontractors | 2 | #E07B39 |  | GL name is Subcontractor Cost, Equip Rent - Outside |
+| 13 | Material | Materials | 1 | #1F4E9A |  | The line has a material number (any document type) |
+| 14 | Equipment / fuel | Internal orders | 6 | #E9B949 |  | GL name is Fuel, Diesel, Oil and Lubricant, Other Equip Exp., Maintenace & repairs, Insurance For Equip |
+| 15 | Other direct cost | G&A / Finance | 4 | #7D8F3A |  | GL name is Spare Parts – and the line has no material number |
+| 16 | Fleet / transportation | Internal orders | 7 | #C0504D |  | GL name is Transp & Car Allow, Transp.of Material |
+| 17 | Other direct cost | G&A / Finance | 4 | #7D8F3A |  | GL name is Main Material, Consumables Material, Material Damages – and the line has no material number |
+| 18 | G&A | G&A / Finance | 10 | #3BA3C7 | Other labour / payroll | GL name is Outside Hire manp. · or GL name is Salaries, Wages, Bonus and the WBS ends with .IN-02-1 |
+| 19 | G&A | G&A / Finance | 10 | #3BA3C7 | Staff payroll | GL name is Salaries, Wages, Bonus |
+| 20 | G&A | G&A / Finance | 10 | #3BA3C7 | Social insurance and levy | GL name is Contra insurance exp, Manpower cost, General Expenses |
+| 21 | G&A | G&A / Finance | 10 | #3BA3C7 | Finance charges | GL name is LG Comm charges, Debit interes, Debit interest, Bank Charges, Bank Charges&comm. · or GL name starts with Debit inter |
+| 22 | G&A | G&A / Finance | 10 | #3BA3C7 | CAR insurance | GL name is Insurance Charges |
+| 23 | G&A | G&A / Finance | 10 | #3BA3C7 | Taxes and government fees | GL name is Stamp Taxes, Governmental Charges |
+| 24 | G&A | G&A / Finance | 10 | #3BA3C7 | Site running costs | GL name is Meals Night Staff, Miscel. allowances, Buffet & hosp allow, Buffet & Cleaning, Consultant fees, Consultant Fees, Tech Consul & Insp, Utilities Wat & Elec, Location service, Location treatment, Donations, Stationary &supplies, Others, Other Expenses, Miscel consultancy, Miscel. consultancy, Cash consultancy, Security expenses, Utilities, Advertising |
+| 25 | G&A | G&A / Finance | 10 | #3BA3C7 | Equipment, fleet, housing – not an order | A line the rules put in Equipment, Fleet or House rent – and it has no internal order (not an order settlement) |
+| 26 | Unclassified | Not in a part | 12 | #B42318 |  | None of the conditions above |
 
 ## Material groups
 
