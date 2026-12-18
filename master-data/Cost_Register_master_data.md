@@ -409,127 +409,127 @@ SAP chart of accounts as a tree: account group, then its GLs. No mapping.
 
 ## GL mapping
 
-The GLs that have a bucket and/or an indirect cost element. A GL with neither is decided by its document type or material number.
+The GLs that have a bucket and/or an indirect cost element. Names are on the GL tree (GL) and Indirect cost elements (cost element). A GL with neither is decided by its document type or material number.
 
-| GL | SAP short text | Description 2 (SAP long text) | Bucket | G&A group | Indirect cost element | Cost element name | Head |
-|---|---|---|---|---|---|---|---|
-| 30101200 | Spare Parts | Spare Parts | Other direct cost |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
-| 30101300 | Oil and Lubricant | Oil and Lubricant | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| 30101310 | Fuel | Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| 30101320 | Diesel | Diesel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| 30101500 | Equip Rent - Outside | Equipment Rent - Outside | Subcontractor |  |  |  |  |
-| 30101600 | Insurance For Equip | Insurance For Equipment | Equipment / fuel |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
-| 30101700 | License- Penal Equip | License Expenses & Penalties For Equip |  |  | TR-01 | Transportation Expenses | Transportation |
-| 30101800 | Other Equip Exp. | Other Equipment Related Expenses | Equipment / fuel |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 30101900 | DC- Machine & Equip | Depr Cost - Machinery & Equip | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 30102000 | DC- Vehicle & Motor | Depreciation Cost - Vehicle & Motor | Asset depreciation |  |  |  |  |
-| 30103000 | Inhouse Charge Fleet | In- house Charge Fleet | Fleet / transportation |  | TR-01 | Transportation Expenses | Transportation |
-| 30103100 | Inhouse Charge EQ | In- house Charge Equipment | Equipment / fuel |  |  |  |  |
-| 30103200 | Inhouse Charge Fuel | In- house Charge Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| 30201100 | Main Material | Main Material | Other direct cost |  |  |  |  |
-| 30201200 | Consumables Material | Consumables Material | Other direct cost |  |  |  |  |
-| 30201400 | Transp.of Material | Transp.of Material & Other Charges | Fleet / transportation |  | TR-02 | Material Transportation | Transportation |
-| 30202000 | Material Damages | Material Damages | Other direct cost |  |  |  |  |
-| 30301100 | Salaries | Salaries | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
-| 30301200 | Wages | Wages | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
-| 30301300 | Outside Hire manp. | Outside Hire manpower | G&A | Other labour / payroll | SF-02 | In-Direct Labor | Personnel and Manning |
-| 30301400 | Overtime | Overtime |  |  | SF-01 | Staff Salaries | Personnel and Manning |
-| 30301500 | Bonus | Bonus | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
-| 30302500 | Transp & Car Allow | Transportation and Car Allowance | Fleet / transportation |  | TR-01 | Transportation Expenses | Transportation |
-| 30402000 | Client-Deductions | Client-Deductions | Revenue › Client deductions | client deductions |  |  |  |
-| 30402100 | Liquid Damage LDFD | liquidated damages for delay | Revenue › Client deductions | client deductions |  |  |  |
-| 30402200 | Poor workmanship | Poor workmanship | Revenue › Client deductions | client deductions |  |  |  |
-| 30402300 | Utilites | Utilites | Revenue › Client deductions | client deductions |  |  |  |
-| 30402400 | penalty | penalty | Revenue › Client deductions | client deductions |  |  |  |
-| 30501100 | Subcontractor Cost | Subcontractor Cost | Subcontractor |  |  |  |  |
-| 30501200 | Other Deduction | Other Deduction | Subcontractor deductions |  |  |  |  |
-| 30501300 | Casual Labour | Casual Labour | Labor |  |  |  |  |
-| 30601200 | Stationary &supplies | Stationary and other office Supplies | G&A | Site running costs | SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) | Site preliminaries |
-| 30601300 | Maintenace & repairs | Maintenace and repairs | Equipment / fuel |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
-| 30601400 | Tele. & Inter. Exp | Telephone & Internet Expenses |  |  | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) | Site preliminaries |
-| 30601500 | DC- Building & Cons | Depr Cost - Building & Construction | Asset depreciation |  |  |  |  |
-| 30601600 | DC- Furn & Fixt | Depreciation Cost- Furniture & Fixture | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
-| 30601700 | DC- Tools | Depreciation Cost - Tools | Asset depreciation |  |  |  |  |
-| 30601800 | DC- Intangible Asset | Depreciation Cost - Intangible Assets | Asset depreciation |  |  |  |  |
-| 30601900 | DC- Scaffolding | Depreciation Cost - Scaffolding | Asset depreciation |  | SE-13 | Light Scaffolding | Equipment, vehicles, tools |
-| 30602000 | DC- IT Equip & Comm | Depr Cost - IT Equip & Comm. devices | Asset depreciation |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| 30602100 | DC- Acs & Elec | Depr Cost - Acs & Elec Appliances | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
-| 30602200 | DC- Small equipment | Depreciation Cost - Small equipment | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 30602300 | DC- Woods | Depreciation Cost - Woods | Asset depreciation |  | SE-16 | FW/Steel workshop Equipment's | Equipment, vehicles, tools |
-| 30602400 | DC- Caravans & cont | Depr Cost - Caravans and containers | Asset depreciation |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
-| 30602500 | DC- Generators | Depreciation Cost - Generators | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 30602600 | DC- Heavy equipment | Depreciation Cost - Heavy equipment | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 30602800 | Utilities Wat & Elec | Utilities - Water & Electricity | G&A | Site running costs | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) | Site preliminaries |
-| 30603300 | Advertising | Advertising | G&A | Site running costs | SP-14 | Project Sign Boards/Temporary Fences / Marketing | Site preliminaries |
-| 30603500 | Buffet & Cleaning | Buffet And Cleaning Expenses | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
-| 30603600 | Tech Consul & Insp | Technical Consultant & Inspection | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
-| 30604200 | Insurance Charges | Insurance Charges | G&A | CAR insurance | Sponsorship | Sponsorship | Owner / consultant |
-| 30604300 | General Expenses | General Expenses | G&A | Social insurance and levy | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 30604400 | Other Expenses | Other Expenses | G&A | Site running costs | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| 30604500 | Housing expenses | Housing expenses | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
-| 30604800 | Meals Night Staff | Meals Nightlife Staff | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
-| 30605100 | Miscel. allowances | Miscellaneous allowances | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 30605200 | Buffet & hosp allow | Buffet and hospitality allowances | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
-| 30605300 | Consultant fees | Consultant fees and hospitality | G&A | Site running costs | CO-01 | Client & Engineer Expenses | Owner / consultant |
-| 30605400 | Cash consultancy | Cash consultancy | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
-| 30605500 | Miscel consultancy | Miscellaneous consultancy | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
-| 30605600 | Location treatment | Location treatment | G&A | Site running costs | SP-18 | Medical Expenses -First Aid | Site preliminaries |
-| 30605700 | Donations | Donations & Charitable contributions | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 30605800 | Location service | Location service | G&A | Site running costs | SE-12 | Surveying Equipment | Equipment, vehicles, tools |
-| 30605900 | Security expenses | Security expenses | G&A | Site running costs | SF-03 | Arab Fees & Site Guarding | Personnel and Manning |
-| 30606000 | Housing Rent | Housing Rent | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
-| 30606100 | Housing Commission | Housing Commission | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
-| 30606200 | Manpower cost | Manpower cost | G&A | Social insurance and levy | Sponsorship | Sponsorship | Owner / consultant |
-| 30701100 | LG Comm charges | LG Commission charges | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
-| 30701200 | Bank Charges | Bank Charges and commissions | G&A | Finance charges |  |  |  |
-| 30701300 | Debit interes | Debit  interest | G&A | Finance charges |  |  |  |
-| 31001200 | Financial Audit Fees | Financial Auditors Fees |  |  | Sponsorship | Sponsorship | Owner / consultant |
-| 31001400 | Consultant Fees | Consultant Fees | G&A | Site running costs |  |  |  |
-| 31001500 | Governmental Charges | Governmental Charges | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
-| 31001600 | Others | Others | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 31201200 | Contra insurance exp | Contractors' insurance expenses | G&A | Social insurance and levy | Sponsorship | Sponsorship | Owner / consultant |
-| 31301800 | Stamp Taxes | Stamp Taxes | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
-| 32000002 | Oil and Lubricant | Oil and Lubricant | Equipment / fuel |  |  |  |  |
-| 32000003 | Fuel | Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| 32000004 | Diesel | Diesel | Equipment / fuel |  |  |  |  |
-| 32000006 | Equipment Insurance | Insurance For Equipment |  |  | TR-01 | Transportation Expenses | Transportation |
-| 32000008 | Equip Other Exp. | Other Equipment Related Expenses |  |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| 32000013 | Salaries | Salaries | G&A | Staff payroll |  |  |  |
-| 32000014 | Wages | Wages | G&A | Staff payroll |  |  |  |
-| 32000015 | Outside Hire manp. | Outside Hire manpower | G&A | Other labour / payroll |  |  |  |
-| 32000017 | Bonus | Bonus | G&A | Staff payroll |  |  |  |
-| 32000019 | Medical Insurance | Medical Insurance |  |  | Sponsorship | Sponsorship | Owner / consultant |
-| 32000036 | DC-Machinery & Equip | Depreciation Cost - Machinery & Equip | Asset depreciation |  |  |  |  |
-| 32000037 | DC-Vehicle & Motor | Depreciation Cost - Vehicle & Motor | Asset depreciation |  |  |  |  |
-| 32000038 | DC- Building & Cons. | Depreciation Cost-Building &Construction | Asset depreciation |  |  |  |  |
-| 32000039 | DC-Furn. & Fixture | Depreciation Cost- Furniture & Fixture | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
-| 32000041 | DC-Intangible Assets | Depreciation Cost - Intangible Assets | Asset depreciation |  |  |  |  |
-| 32000042 | DC-Scaffolding | Depreciation Cost - Scaffolding | Asset depreciation |  |  |  |  |
-| 32000045 | Advertising | Advertising | G&A | Site running costs | SP-14 | Project Sign Boards/Temporary Fences / Marketing | Site preliminaries |
-| 32000048 | Technical Cons&Insp | Technical Consultant & Inspection |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| 32000053 | Insurance Charges | Insurance Charges | G&A | CAR insurance |  |  |  |
-| 32000054 | General Expenses | General Expenses | G&A | Social insurance and levy |  |  |  |
-| 32000055 | Other Expenses | Other Expenses | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 32000056 | IT Equip&Telec. Dev. | IT Equipement & Telecommuncation Devices |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| 32000057 | ACs & Computers | ACs & Computers |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| 32000069 | Bank Charges&comm. | Bank Charges and commissions | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
-| 32000070 | Debit interes | Debit interest | G&A | Finance charges |  |  |  |
-| 32000082 | Consultant Fees | Consultant Fees | G&A | Site running costs |  |  |  |
-| 32000083 | Governmental Charges | Governmental Charges | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
-| 32000084 | Others | Others | G&A | Site running costs | Sponsorship | Sponsorship | Owner / consultant |
-| 32000085 | Zakat & Donations | Zakat & Donations |  |  | SP-28 | Tips & Other Expenses | Site preliminaries |
-| 32000087 | HO-Housing Rent | HO-Housing Rent | House rent |  |  |  |  |
-| 32000089 | Contra insurance exp | Contra insurance exp | G&A | Social insurance and levy |  |  |  |
-| 32000092 | LG Comm charges | LG Comm charges | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
-| 40101100 | Op contracts Income | Operation contracts Income | Revenue |  |  |  |  |
-| 40101200 | Prod units income | Production units income | Revenue |  |  |  |  |
-| 40201100 | Gain-Loss diff ExRat | Gain -Loss from diff in Exchange Rate | Revenue |  |  |  |  |
-| 40201200 | Gain-Loss FA sold | Gain / Loss from Fixed Assets sold | Revenue |  |  |  |  |
-| 40201300 | Gain-Loss Mat sold | Gain / Loss from Material sold | Revenue |  |  |  |  |
-| 40201400 | Gain-Loss Interest | Gain / Loss from Interest | Revenue |  |  |  |  |
-| 40201500 | Other Revenue | Other Revenue | Revenue |  |  |  |  |
-| 40201600 | Bank-Interest Certif | Bank-Interest Certifcates | Revenue |  |  |  |  |
-| 40201700 | Other Revenue-privat | Other Revenue-private project | Revenue |  |  |  |  |
+| GL | Bucket | G&A group | Indirect cost element |
+|---|---|---|---|
+| 30101200 | Other direct cost |  | SE-19 |
+| 30101300 | Equipment / fuel |  | SE-18 |
+| 30101310 | Equipment / fuel |  | SE-18 |
+| 30101320 | Equipment / fuel |  | SE-18 |
+| 30101500 | Subcontractor |  |  |
+| 30101600 | Equipment / fuel |  | SE-19 |
+| 30101700 |  |  | TR-01 |
+| 30101800 | Equipment / fuel |  | SE-17 |
+| 30101900 | Asset depreciation |  | SE-17 |
+| 30102000 | Asset depreciation |  |  |
+| 30103000 | Fleet / transportation |  | TR-01 |
+| 30103100 | Equipment / fuel |  |  |
+| 30103200 | Equipment / fuel |  | SE-18 |
+| 30201100 | Other direct cost |  |  |
+| 30201200 | Other direct cost |  |  |
+| 30201400 | Fleet / transportation |  | TR-02 |
+| 30202000 | Other direct cost |  |  |
+| 30301100 | G&A | Staff payroll | SF-01 |
+| 30301200 | G&A | Staff payroll | SF-01 |
+| 30301300 | G&A | Other labour / payroll | SF-02 |
+| 30301400 |  |  | SF-01 |
+| 30301500 | G&A | Staff payroll | SF-01 |
+| 30302500 | Fleet / transportation |  | TR-01 |
+| 30402000 | Revenue › Client deductions | client deductions |  |
+| 30402100 | Revenue › Client deductions | client deductions |  |
+| 30402200 | Revenue › Client deductions | client deductions |  |
+| 30402300 | Revenue › Client deductions | client deductions |  |
+| 30402400 | Revenue › Client deductions | client deductions |  |
+| 30501100 | Subcontractor |  |  |
+| 30501200 | Subcontractor deductions |  |  |
+| 30501300 | Labor |  |  |
+| 30601200 | G&A | Site running costs | SP-16 |
+| 30601300 | Equipment / fuel |  | SE-19 |
+| 30601400 |  |  | SP-19 |
+| 30601500 | Asset depreciation |  |  |
+| 30601600 | Asset depreciation |  | SP-09 |
+| 30601700 | Asset depreciation |  |  |
+| 30601800 | Asset depreciation |  |  |
+| 30601900 | Asset depreciation |  | SE-13 |
+| 30602000 | Asset depreciation |  | SP-15 |
+| 30602100 | Asset depreciation |  | SP-09 |
+| 30602200 | Asset depreciation |  | SE-17 |
+| 30602300 | Asset depreciation |  | SE-16 |
+| 30602400 | Asset depreciation |  | SP-02 |
+| 30602500 | Asset depreciation |  | SE-17 |
+| 30602600 | Asset depreciation |  | SE-17 |
+| 30602800 | G&A | Site running costs | SP-19 |
+| 30603300 | G&A | Site running costs | SP-14 |
+| 30603500 | G&A | Site running costs | SP-17 |
+| 30603600 | G&A | Site running costs | SS-01 |
+| 30604200 | G&A | CAR insurance | Sponsorship |
+| 30604300 | G&A | Social insurance and levy | SP-28 |
+| 30604400 | G&A | Site running costs | SP-15 |
+| 30604500 | House rent |  | SP-02 |
+| 30604800 | G&A | Site running costs | SP-17 |
+| 30605100 | G&A | Site running costs | SP-28 |
+| 30605200 | G&A | Site running costs | SP-17 |
+| 30605300 | G&A | Site running costs | CO-01 |
+| 30605400 | G&A | Site running costs | SS-01 |
+| 30605500 | G&A | Site running costs | SS-01 |
+| 30605600 | G&A | Site running costs | SP-18 |
+| 30605700 | G&A | Site running costs | SP-28 |
+| 30605800 | G&A | Site running costs | SE-12 |
+| 30605900 | G&A | Site running costs | SF-03 |
+| 30606000 | House rent |  | SP-02 |
+| 30606100 | House rent |  | SP-02 |
+| 30606200 | G&A | Social insurance and levy | Sponsorship |
+| 30701100 | G&A | Finance charges | Sponsorship |
+| 30701200 | G&A | Finance charges |  |
+| 30701300 | G&A | Finance charges |  |
+| 31001200 |  |  | Sponsorship |
+| 31001400 | G&A | Site running costs |  |
+| 31001500 | G&A | Taxes and government fees | Sponsorship |
+| 31001600 | G&A | Site running costs | SP-28 |
+| 31201200 | G&A | Social insurance and levy | Sponsorship |
+| 31301800 | G&A | Taxes and government fees | Sponsorship |
+| 32000002 | Equipment / fuel |  |  |
+| 32000003 | Equipment / fuel |  | SE-18 |
+| 32000004 | Equipment / fuel |  |  |
+| 32000006 |  |  | TR-01 |
+| 32000008 |  |  | SE-17 |
+| 32000013 | G&A | Staff payroll |  |
+| 32000014 | G&A | Staff payroll |  |
+| 32000015 | G&A | Other labour / payroll |  |
+| 32000017 | G&A | Staff payroll |  |
+| 32000019 |  |  | Sponsorship |
+| 32000036 | Asset depreciation |  |  |
+| 32000037 | Asset depreciation |  |  |
+| 32000038 | Asset depreciation |  |  |
+| 32000039 | Asset depreciation |  | SP-09 |
+| 32000041 | Asset depreciation |  |  |
+| 32000042 | Asset depreciation |  |  |
+| 32000045 | G&A | Site running costs | SP-14 |
+| 32000048 |  |  | SP-15 |
+| 32000053 | G&A | CAR insurance |  |
+| 32000054 | G&A | Social insurance and levy |  |
+| 32000055 | G&A | Site running costs | SP-28 |
+| 32000056 |  |  | SP-15 |
+| 32000057 |  |  | SP-15 |
+| 32000069 | G&A | Finance charges | Sponsorship |
+| 32000070 | G&A | Finance charges |  |
+| 32000082 | G&A | Site running costs |  |
+| 32000083 | G&A | Taxes and government fees | Sponsorship |
+| 32000084 | G&A | Site running costs | Sponsorship |
+| 32000085 |  |  | SP-28 |
+| 32000087 | House rent |  |  |
+| 32000089 | G&A | Social insurance and levy |  |
+| 32000092 | G&A | Finance charges | Sponsorship |
+| 40101100 | Revenue |  |  |
+| 40101200 | Revenue |  |  |
+| 40201100 | Revenue |  |  |
+| 40201200 | Revenue |  |  |
+| 40201300 | Revenue |  |  |
+| 40201400 | Revenue |  |  |
+| 40201500 | Revenue |  |  |
+| 40201600 | Revenue |  |  |
+| 40201700 | Revenue |  |  |
 
 ## Indirect cost elements
 
