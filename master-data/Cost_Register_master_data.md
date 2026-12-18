@@ -1,73 +1,75 @@
 # Cost Register Tool – master data and mapping
 
-Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master data** = flat SAP tables, no mapping. **Mapping** = our rules onto the master data.
-
-# Part 1 – Master data
+Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. SAP names as SAP gives them; **Description 2** = the tool's meaning for a document type, SAP's long text for a GL. CJI3 is the single source of truth; the difference to CJI3 must be 0.
 
 ## Document types
 
-| Type | Description |
-|---|---|
-| AA | Asset Posting |
-| AB | Journal Entry |
-| AD | Accruals/Deferrals |
-| AF | Depreciation Pstngs |
-| AP | Periodic asset post |
-| CC | Sec. Cost CrossComp. |
-| CL | CL/OP FY Postings |
-| CO | Secondary Cost |
-| DA | Customer document |
-| DG | Customer credit memo |
-| DR | Customer invoice |
-| DV | Customer interests |
-| DZ | Customer Payment |
-| HR | HR Payroll Posting |
-| HT | Historical data |
-| KA | Vendor Document |
-| KG | Vendor Credit Memo |
-| KR | Vendor Invoice |
-| KZ | Vendor payment |
-| M3 | P&L Lock |
-| M4 | P&L Close |
-| M5 | P&L Transformation |
-| M9 | Reversal |
-| MD | Data Load |
-| ML | ML Settlement |
-| PR | Price Change |
-| RA | Sub.Cred.Memo Stlmt |
-| RB | Reserve for Bad Debt |
-| RE | Invoice - Gross |
-| RV | Billing doc.transfer |
-| SA | G/L Account Document |
-| SB | G/L Account Posting |
-| SC | Transfer P&L to B/S |
-| SE | Inventory Postings |
-| SK | Cash Document |
-| SU | Intercomp./Clearing |
-| UE | Data Transfer |
-| WA | Goods Issue |
-| WE | Goods Receipt |
-| WH | Withholding Tax Doc |
-| WI | Inventory Document |
-| WL | Goods Issue/Delivery |
-| WP | Warranty Credit |
-| WR | Warranty Debit |
-| Z1 | Settlement Document |
-| ZB | Opening Balance DT |
-| ZF | FC Valuation |
-| ZO | Asset Legacy Upload |
-| ZP | Payment Posting |
-| ZR | Bank reconciliation |
-| ZS | Payment by Check |
-| ZV | Payment Clearing |
-| ZY | Reversal Document |
-| ZZ | Billing doc.transfer |
+The 54 SAP document types, with the tool's meaning and the bucket where a type decides it.
+
+| Type | SAP description | Description 2 (tool) | Bucket |
+|---|---|---|---|
+| AA | Asset Posting |  |  |
+| AB | Journal Entry |  |  |
+| AD | Accruals/Deferrals |  |  |
+| AF | Depreciation Pstngs | Depreciation | Asset depreciation |
+| AP | Periodic asset post |  |  |
+| CC | Sec. Cost CrossComp. |  |  |
+| CL | CL/OP FY Postings |  |  |
+| CO | Secondary Cost |  |  |
+| DA | Customer document |  |  |
+| DG | Customer credit memo |  |  |
+| DR | Customer invoice |  |  |
+| DV | Customer interests |  |  |
+| DZ | Customer Payment |  |  |
+| HR | HR Payroll Posting |  |  |
+| HT | Historical data | Opening balance | keeps its bucket · Opening column |
+| KA | Vendor Document |  |  |
+| KG | Vendor Credit Memo |  |  |
+| KR | Vendor Invoice |  |  |
+| KZ | Vendor payment |  |  |
+| M3 | P&L Lock |  |  |
+| M4 | P&L Close |  |  |
+| M5 | P&L Transformation |  |  |
+| M9 | Reversal |  |  |
+| MD | Data Load | Opening balance | keeps its bucket · Opening column |
+| ML | ML Settlement |  |  |
+| PR | Price Change |  |  |
+| RA | Sub.Cred.Memo Stlmt |  |  |
+| RB | Reserve for Bad Debt |  |  |
+| RE | Invoice - Gross |  |  |
+| RV | Billing doc.transfer | Client invoice | a positive amount → Revenue › Client deductions |
+| SA | G/L Account Document |  |  |
+| SB | G/L Account Posting |  |  |
+| SC | Transfer P&L to B/S | Subcontractor invoice | Subcontractor (deductions: Subcontractor deductions) |
+| SE | Inventory Postings |  |  |
+| SK | Cash Document |  |  |
+| SU | Intercomp./Clearing |  |  |
+| UE | Data Transfer | Opening balance | keeps its bucket · Opening column |
+| WA | Goods Issue | Goods issue | Material |
+| WE | Goods Receipt |  |  |
+| WH | Withholding Tax Doc |  |  |
+| WI | Inventory Document |  |  |
+| WL | Goods Issue/Delivery |  |  |
+| WP | Warranty Credit |  |  |
+| WR | Warranty Debit |  |  |
+| Z1 | Settlement Document |  |  |
+| ZB | Opening Balance DT | Opening balance | keeps its bucket · Opening column |
+| ZF | FC Valuation |  |  |
+| ZO | Asset Legacy Upload |  |  |
+| ZP | Payment Posting |  |  |
+| ZR | Bank reconciliation |  |  |
+| ZS | Payment by Check |  |  |
+| ZV | Payment Clearing |  |  |
+| ZY | Reversal Document | Accrual reversal | the bucket of the line it reverses |
+| ZZ | Billing doc.transfer |  |  |
 
 ## GL tree
 
+SAP chart of accounts as a tree: account group, then its GLs. No mapping.
+
 ### 3010 Equipment Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30101100 | Salary driv. & mech. | Salaries for drivers & mechanics |  |
 | 30101200 | Spare Parts | Spare Parts |  |
@@ -87,7 +89,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3020 Material Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30201100 | Main Material | Main Material |  |
 | 30201200 | Consumables Material | Consumables Material |  |
@@ -105,7 +107,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3030 Manpower Related Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30301100 | Salaries | Salaries |  |
 | 30301200 | Wages | Wages |  |
@@ -128,7 +130,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3040 Client cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30401100 | Normal stamp | Normal stamp |  |
 | 30401200 | Extra stamp | Extra stamp |  |
@@ -147,7 +149,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3050 Subcontractor Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30501100 | Subcontractor Cost | Subcontractor Cost |  |
 | 30501200 | Other Deduction | Other Deduction |  |
@@ -155,7 +157,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3060 Site / office Related cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30601100 | Mobilization cost | Mobilization cost |  |
 | 30601200 | Stationary &supplies | Stationary and other office Supplies |  |
@@ -212,7 +214,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3070 Finance Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30701100 | LG Comm charges | LG Commission charges |  |
 | 30701200 | Bank Charges | Bank Charges and commissions |  |
@@ -223,7 +225,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3080 Provisions Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30801100 | Prov- Corporate Tax | Provisions of Corporate Tax |  |
 | 30801200 | Prov- Expected Cost | Provisions of Expected Cost |  |
@@ -234,7 +236,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3090 Cost Related to Tender
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 30901100 | Tender Doc Expenses | Tender Documents Expenses |  |
 | 30901200 | Tender Bond Comm | Tender Bond Commission fees |  |
@@ -244,7 +246,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3100 Cost Related to external Offic
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 31001100 | Legal Fees | Legal Fees |  |
 | 31001200 | Financial Audit Fees | Financial Auditors Fees |  |
@@ -255,7 +257,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3110 Others
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 31101100 | OverheadCont Holding | Overhead Contribution - Mother Company |  |
 | 31101200 | OverheadCont MOffice | Overhead Contribution - Main Office |  |
@@ -264,14 +266,14 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3120 Social insurance expenses
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 31201100 | Social insurance exp | social  insurance expenses |  |
 | 31201200 | Contra insurance exp | Contractors' insurance expenses |  |
 
 ### 3130 Taxes cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 31301100 | income tax | income tax |  |
 | 31301200 | Solidarity contr exp | Solidarity contribution expense |  |
@@ -287,7 +289,7 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 3200 Head Office Cost
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 32000001 | Repair& Spare Parts | Repair And Spare Parts |  |
 | 32000002 | Oil and Lubricant | Oil and Lubricant |  |
@@ -388,14 +390,14 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 
 ### 4010 Revenue from Operation
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 40101100 | Op contracts Income | Operation contracts Income |  |
 | 40101200 | Prod units income | Production units income |  |
 
 ### 4020 Revenue from Non- Operation
 
-| GL | Short text | Long text | Status |
+| GL | SAP short text | SAP long text | Status |
 |---|---|---|---|
 | 40201100 | Gain-Loss diff ExRat | Gain -Loss from diff in Exchange Rate |  |
 | 40201200 | Gain-Loss FA sold | Gain / Loss from Fixed Assets sold |  |
@@ -405,52 +407,213 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 | 40201600 | Bank-Interest Certif | Bank-Interest Certifcates |  |
 | 40201700 | Other Revenue-privat | Other Revenue-private project |  |
 
+## GL mapping
+
+The GLs that have a bucket and/or an indirect cost element. A GL with neither is decided by its document type or material number.
+
+| GL | SAP short text | Description 2 (SAP long text) | Bucket | G&A group | Indirect cost element | Cost element name | Head |
+|---|---|---|---|---|---|---|---|
+| 30101200 | Spare Parts | Spare Parts | Other direct cost |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
+| 30101300 | Oil and Lubricant | Oil and Lubricant | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
+| 30101310 | Fuel | Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
+| 30101320 | Diesel | Diesel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
+| 30101500 | Equip Rent - Outside | Equipment Rent - Outside | Subcontractor |  |  |  |  |
+| 30101600 | Insurance For Equip | Insurance For Equipment | Equipment / fuel |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
+| 30101700 | License- Penal Equip | License Expenses & Penalties For Equip |  |  | TR-01 | Transportation Expenses | Transportation |
+| 30101800 | Other Equip Exp. | Other Equipment Related Expenses | Equipment / fuel |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 30101900 | DC- Machine & Equip | Depr Cost - Machinery & Equip | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 30102000 | DC- Vehicle & Motor | Depreciation Cost - Vehicle & Motor | Asset depreciation |  |  |  |  |
+| 30103000 | Inhouse Charge Fleet | In- house Charge Fleet | Fleet / transportation |  | TR-01 | Transportation Expenses | Transportation |
+| 30103100 | Inhouse Charge EQ | In- house Charge Equipment | Equipment / fuel |  |  |  |  |
+| 30103200 | Inhouse Charge Fuel | In- house Charge Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
+| 30201100 | Main Material | Main Material | Other direct cost |  |  |  |  |
+| 30201200 | Consumables Material | Consumables Material | Other direct cost |  |  |  |  |
+| 30201400 | Transp.of Material | Transp.of Material & Other Charges | Fleet / transportation |  | TR-02 | Material Transportation | Transportation |
+| 30202000 | Material Damages | Material Damages | Other direct cost |  |  |  |  |
+| 30301100 | Salaries | Salaries | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
+| 30301200 | Wages | Wages | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
+| 30301300 | Outside Hire manp. | Outside Hire manpower | G&A | Other labour / payroll | SF-02 | In-Direct Labor | Personnel and Manning |
+| 30301400 | Overtime | Overtime |  |  | SF-01 | Staff Salaries | Personnel and Manning |
+| 30301500 | Bonus | Bonus | G&A | Staff payroll | SF-01 | Staff Salaries | Personnel and Manning |
+| 30302500 | Transp & Car Allow | Transportation and Car Allowance | Fleet / transportation |  | TR-01 | Transportation Expenses | Transportation |
+| 30402000 | Client-Deductions | Client-Deductions | Revenue › Client deductions | client deductions |  |  |  |
+| 30402100 | Liquid Damage LDFD | liquidated damages for delay | Revenue › Client deductions | client deductions |  |  |  |
+| 30402200 | Poor workmanship | Poor workmanship | Revenue › Client deductions | client deductions |  |  |  |
+| 30402300 | Utilites | Utilites | Revenue › Client deductions | client deductions |  |  |  |
+| 30402400 | penalty | penalty | Revenue › Client deductions | client deductions |  |  |  |
+| 30501100 | Subcontractor Cost | Subcontractor Cost | Subcontractor |  |  |  |  |
+| 30501200 | Other Deduction | Other Deduction | Subcontractor deductions |  |  |  |  |
+| 30501300 | Casual Labour | Casual Labour | Labor |  |  |  |  |
+| 30601200 | Stationary &supplies | Stationary and other office Supplies | G&A | Site running costs | SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) | Site preliminaries |
+| 30601300 | Maintenace & repairs | Maintenace and repairs | Equipment / fuel |  | SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
+| 30601400 | Tele. & Inter. Exp | Telephone & Internet Expenses |  |  | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) | Site preliminaries |
+| 30601500 | DC- Building & Cons | Depr Cost - Building & Construction | Asset depreciation |  |  |  |  |
+| 30601600 | DC- Furn & Fixt | Depreciation Cost- Furniture & Fixture | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
+| 30601700 | DC- Tools | Depreciation Cost - Tools | Asset depreciation |  |  |  |  |
+| 30601800 | DC- Intangible Asset | Depreciation Cost - Intangible Assets | Asset depreciation |  |  |  |  |
+| 30601900 | DC- Scaffolding | Depreciation Cost - Scaffolding | Asset depreciation |  | SE-13 | Light Scaffolding | Equipment, vehicles, tools |
+| 30602000 | DC- IT Equip & Comm | Depr Cost - IT Equip & Comm. devices | Asset depreciation |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
+| 30602100 | DC- Acs & Elec | Depr Cost - Acs & Elec Appliances | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
+| 30602200 | DC- Small equipment | Depreciation Cost - Small equipment | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 30602300 | DC- Woods | Depreciation Cost - Woods | Asset depreciation |  | SE-16 | FW/Steel workshop Equipment's | Equipment, vehicles, tools |
+| 30602400 | DC- Caravans & cont | Depr Cost - Caravans and containers | Asset depreciation |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
+| 30602500 | DC- Generators | Depreciation Cost - Generators | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 30602600 | DC- Heavy equipment | Depreciation Cost - Heavy equipment | Asset depreciation |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 30602800 | Utilities Wat & Elec | Utilities - Water & Electricity | G&A | Site running costs | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) | Site preliminaries |
+| 30603300 | Advertising | Advertising | G&A | Site running costs | SP-14 | Project Sign Boards/Temporary Fences / Marketing | Site preliminaries |
+| 30603500 | Buffet & Cleaning | Buffet And Cleaning Expenses | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
+| 30603600 | Tech Consul & Insp | Technical Consultant & Inspection | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
+| 30604200 | Insurance Charges | Insurance Charges | G&A | CAR insurance | Sponsorship | Sponsorship | Owner / consultant |
+| 30604300 | General Expenses | General Expenses | G&A | Social insurance and levy | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 30604400 | Other Expenses | Other Expenses | G&A | Site running costs | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
+| 30604500 | Housing expenses | Housing expenses | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
+| 30604800 | Meals Night Staff | Meals Nightlife Staff | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
+| 30605100 | Miscel. allowances | Miscellaneous allowances | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 30605200 | Buffet & hosp allow | Buffet and hospitality allowances | G&A | Site running costs | SP-17 | Hospitality & Walfare | Site preliminaries |
+| 30605300 | Consultant fees | Consultant fees and hospitality | G&A | Site running costs | CO-01 | Client & Engineer Expenses | Owner / consultant |
+| 30605400 | Cash consultancy | Cash consultancy | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
+| 30605500 | Miscel consultancy | Miscellaneous consultancy | G&A | Site running costs | SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
+| 30605600 | Location treatment | Location treatment | G&A | Site running costs | SP-18 | Medical Expenses -First Aid | Site preliminaries |
+| 30605700 | Donations | Donations & Charitable contributions | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 30605800 | Location service | Location service | G&A | Site running costs | SE-12 | Surveying Equipment | Equipment, vehicles, tools |
+| 30605900 | Security expenses | Security expenses | G&A | Site running costs | SF-03 | Arab Fees & Site Guarding | Personnel and Manning |
+| 30606000 | Housing Rent | Housing Rent | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
+| 30606100 | Housing Commission | Housing Commission | House rent |  | SP-02 | Staff / Labor Accomodation | Site preliminaries |
+| 30606200 | Manpower cost | Manpower cost | G&A | Social insurance and levy | Sponsorship | Sponsorship | Owner / consultant |
+| 30701100 | LG Comm charges | LG Commission charges | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
+| 30701200 | Bank Charges | Bank Charges and commissions | G&A | Finance charges |  |  |  |
+| 30701300 | Debit interes | Debit  interest | G&A | Finance charges |  |  |  |
+| 31001200 | Financial Audit Fees | Financial Auditors Fees |  |  | Sponsorship | Sponsorship | Owner / consultant |
+| 31001400 | Consultant Fees | Consultant Fees | G&A | Site running costs |  |  |  |
+| 31001500 | Governmental Charges | Governmental Charges | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
+| 31001600 | Others | Others | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 31201200 | Contra insurance exp | Contractors' insurance expenses | G&A | Social insurance and levy | Sponsorship | Sponsorship | Owner / consultant |
+| 31301800 | Stamp Taxes | Stamp Taxes | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
+| 32000002 | Oil and Lubricant | Oil and Lubricant | Equipment / fuel |  |  |  |  |
+| 32000003 | Fuel | Fuel | Equipment / fuel |  | SE-18 | Fuel & Oils | Equipment, vehicles, tools |
+| 32000004 | Diesel | Diesel | Equipment / fuel |  |  |  |  |
+| 32000006 | Equipment Insurance | Insurance For Equipment |  |  | TR-01 | Transportation Expenses | Transportation |
+| 32000008 | Equip Other Exp. | Other Equipment Related Expenses |  |  | SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
+| 32000013 | Salaries | Salaries | G&A | Staff payroll |  |  |  |
+| 32000014 | Wages | Wages | G&A | Staff payroll |  |  |  |
+| 32000015 | Outside Hire manp. | Outside Hire manpower | G&A | Other labour / payroll |  |  |  |
+| 32000017 | Bonus | Bonus | G&A | Staff payroll |  |  |  |
+| 32000019 | Medical Insurance | Medical Insurance |  |  | Sponsorship | Sponsorship | Owner / consultant |
+| 32000036 | DC-Machinery & Equip | Depreciation Cost - Machinery & Equip | Asset depreciation |  |  |  |  |
+| 32000037 | DC-Vehicle & Motor | Depreciation Cost - Vehicle & Motor | Asset depreciation |  |  |  |  |
+| 32000038 | DC- Building & Cons. | Depreciation Cost-Building &Construction | Asset depreciation |  |  |  |  |
+| 32000039 | DC-Furn. & Fixture | Depreciation Cost- Furniture & Fixture | Asset depreciation |  | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
+| 32000041 | DC-Intangible Assets | Depreciation Cost - Intangible Assets | Asset depreciation |  |  |  |  |
+| 32000042 | DC-Scaffolding | Depreciation Cost - Scaffolding | Asset depreciation |  |  |  |  |
+| 32000045 | Advertising | Advertising | G&A | Site running costs | SP-14 | Project Sign Boards/Temporary Fences / Marketing | Site preliminaries |
+| 32000048 | Technical Cons&Insp | Technical Consultant & Inspection |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
+| 32000053 | Insurance Charges | Insurance Charges | G&A | CAR insurance |  |  |  |
+| 32000054 | General Expenses | General Expenses | G&A | Social insurance and levy |  |  |  |
+| 32000055 | Other Expenses | Other Expenses | G&A | Site running costs | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 32000056 | IT Equip&Telec. Dev. | IT Equipement & Telecommuncation Devices |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
+| 32000057 | ACs & Computers | ACs & Computers |  |  | SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
+| 32000069 | Bank Charges&comm. | Bank Charges and commissions | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
+| 32000070 | Debit interes | Debit interest | G&A | Finance charges |  |  |  |
+| 32000082 | Consultant Fees | Consultant Fees | G&A | Site running costs |  |  |  |
+| 32000083 | Governmental Charges | Governmental Charges | G&A | Taxes and government fees | Sponsorship | Sponsorship | Owner / consultant |
+| 32000084 | Others | Others | G&A | Site running costs | Sponsorship | Sponsorship | Owner / consultant |
+| 32000085 | Zakat & Donations | Zakat & Donations |  |  | SP-28 | Tips & Other Expenses | Site preliminaries |
+| 32000087 | HO-Housing Rent | HO-Housing Rent | House rent |  |  |  |  |
+| 32000089 | Contra insurance exp | Contra insurance exp | G&A | Social insurance and levy |  |  |  |
+| 32000092 | LG Comm charges | LG Comm charges | G&A | Finance charges | Sponsorship | Sponsorship | Owner / consultant |
+| 40101100 | Op contracts Income | Operation contracts Income | Revenue |  |  |  |  |
+| 40101200 | Prod units income | Production units income | Revenue |  |  |  |  |
+| 40201100 | Gain-Loss diff ExRat | Gain -Loss from diff in Exchange Rate | Revenue |  |  |  |  |
+| 40201200 | Gain-Loss FA sold | Gain / Loss from Fixed Assets sold | Revenue |  |  |  |  |
+| 40201300 | Gain-Loss Mat sold | Gain / Loss from Material sold | Revenue |  |  |  |  |
+| 40201400 | Gain-Loss Interest | Gain / Loss from Interest | Revenue |  |  |  |  |
+| 40201500 | Other Revenue | Other Revenue | Revenue |  |  |  |  |
+| 40201600 | Bank-Interest Certif | Bank-Interest Certifcates | Revenue |  |  |  |  |
+| 40201700 | Other Revenue-privat | Other Revenue-private project | Revenue |  |  |  |  |
+
 ## Indirect cost elements
 
-| Code | Name |
-|---|---|
-| SF-01 | Staff Salaries |
-| SF-01-01 | Company Labor |
-| SF-02 | In-Direct Labor |
-| SF-03 | Arab Fees & Site Guarding |
-| SP-01 | Moblization /De-Mob |
-| SP-02 | Staff / Labor Accomodation |
-| SP-03 | Temporary Roads & Leveling |
-| SP-09 | Offices Furniture (Inc. Air Conditions) -DEP |
-| SP-10 | Water & Wastewater Networks (Pipes, Fittings, Plumbing Tanks, etc..) |
-| SP-11 | Power & Lighting Networks (Cables, Wires, Panel Boards, etc..) |
-| SP-14 | Project Sign Boards/Temporary Fences / Marketing |
-| SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) |
-| SP-17 | Hospitality & Walfare |
-| SP-18 | Medical Expenses -First Aid |
-| SP-20 | Safety Gear & Tools |
-| SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) |
-| SP-28 | Tips & Other Expenses |
-| SP-29 | Printing/Papers/Maintenances of printers /Toners/ink |
-| TR-01 | Transportation Expenses |
-| TR-02 | Material Transportation |
-| SE-01 | Tower Cranes /Mobile Cranes |
-| SE-03 | Loaders /Forklift |
-| SE-05 | Buckets /Bobcat |
-| SE-07 | Trucks /Trailer |
-| SE-08 | Vibrators /Welding machine /Air Compressors |
-| SE-11 | Generators |
-| SE-12 | Surveying Equipment |
-| SE-13 | Light Scaffolding |
-| SE-17 | Other Equipment/ Tools & Consumables |
-| SE-18 | Fuel & Oils |
-| SE-19 | Spare Parts & Maintenance Costs |
-| SE-16 | FW/Steel workshop Equipment's |
-| SS-01 | Design fees / Shop Drawings / Consultancy |
-| SS-02 | Laboratory |
-| SS-03 | Geotechnical Reports / Soil Investigation / Tests |
-| CO-01 | Client & Engineer Expenses |
-| CO-02 | Owner / Consultant Deductions ( Overtime - Absenses .. Etc ) |
-| CO-03 | Client Mobilization |
-| Sponsorship | Sponsorship |
+The indirect cost elements of the template, by head, with the equipment name words.
+
+| Head | Cost element | Name | Equipment name words (Inhouse Charge EQ, GL 30103100) |
+|---|---|---|---|
+| Personnel and Manning | SF-01 | Staff Salaries |  |
+| Personnel and Manning | SF-01-01 | Company Labor |  |
+| Personnel and Manning | SF-02 | In-Direct Labor |  |
+| Personnel and Manning | SF-03 | Arab Fees & Site Guarding |  |
+| Site preliminaries | SP-01 | Moblization /De-Mob |  |
+| Site preliminaries | SP-02 | Staff / Labor Accomodation |  |
+| Site preliminaries | SP-03 | Temporary Roads & Leveling |  |
+| Site preliminaries | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP |  |
+| Site preliminaries | SP-10 | Water & Wastewater Networks (Pipes, Fittings, Plumbing Tanks, etc..) |  |
+| Site preliminaries | SP-11 | Power & Lighting Networks (Cables, Wires, Panel Boards, etc..) |  |
+| Site preliminaries | SP-14 | Project Sign Boards/Temporary Fences / Marketing |  |
+| Site preliminaries | SP-15 | IT Expense (Laptops-Maintenance-Etc) |  |
+| Site preliminaries | SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) |  |
+| Site preliminaries | SP-17 | Hospitality & Walfare |  |
+| Site preliminaries | SP-18 | Medical Expenses -First Aid |  |
+| Site preliminaries | SP-20 | Safety Gear & Tools |  |
+| Site preliminaries | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) |  |
+| Site preliminaries | SP-28 | Tips & Other Expenses |  |
+| Site preliminaries | SP-29 | Printing/Papers/Maintenances of printers /Toners/ink |  |
+| Transportation | TR-01 | Transportation Expenses |  |
+| Transportation | TR-02 | Material Transportation |  |
+| Equipment, vehicles, tools | SE-01 | Tower Cranes /Mobile Cranes | crane · ونش · كرين |
+| Equipment, vehicles, tools | SE-03 | Loaders /Forklift | loader · forklift · لودر · كلارك |
+| Equipment, vehicles, tools | SE-05 | Buckets /Bobcat | bobcat · بوبكات |
+| Equipment, vehicles, tools | SE-07 | Trucks /Trailer | truck · trailer · تريلا · قلاب |
+| Equipment, vehicles, tools | SE-08 | Vibrators /Welding machine /Air Compressors | compressor · vibrator · welding |
+| Equipment, vehicles, tools | SE-11 | Generators | generator · مولد |
+| Equipment, vehicles, tools | SE-12 | Surveying Equipment |  |
+| Equipment, vehicles, tools | SE-13 | Light Scaffolding |  |
+| Equipment, vehicles, tools | SE-17 | Other Equipment/ Tools & Consumables | any other equipment |
+| Equipment, vehicles, tools | SE-18 | Fuel & Oils |  |
+| Equipment, vehicles, tools | SE-19 | Spare Parts & Maintenance Costs |  |
+| Equipment, vehicles, tools | SE-16 | FW/Steel workshop Equipment's |  |
+| Engineering / site support | SS-01 | Design fees / Shop Drawings / Consultancy |  |
+| Engineering / site support | SS-02 | Laboratory |  |
+| Engineering / site support | SS-03 | Geotechnical Reports / Soil Investigation / Tests |  |
+| Owner / consultant | CO-01 | Client & Engineer Expenses |  |
+| Owner / consultant | CO-02 | Owner / Consultant Deductions ( Overtime - Absenses .. Etc ) |  |
+| Owner / consultant | CO-03 | Client Mobilization |  |
+| Owner / consultant | Sponsorship | Sponsorship |  |
+
+## Bucket rules
+
+Every rule in order – the first rule that fits a line decides its bucket – with the bucket colour.
+
+| Rule | Bucket | Bucket order | Colour | G&A group | A line goes there when… (first match wins) |
+|---|---|---|---|---|---|
+| 1 | Revenue | 11 | #14254A |  | GL number starts with 4 |
+| 2 | Revenue | 11 | #14254A | client deductions | GL number starts with 30402 Client-Deductions, Liquid Damage LDFD, Poor workmanship, Utilites, penalty · or GL name starts with Client-Deduction · or Document type is RV with a positive amount (GL not starting with 4) |
+| 3 | Subcontractor deductions | 3 | #2A9D8F |  | Document type is SC and GL name is Other Deduction, Main Material |
+| 4 | Subcontractor | 2 | #E07B39 |  | Document type is SC (subcontract) – any GL not listed in # 3 |
+| 5 | Subcontractor deductions | 3 | #2A9D8F |  | GL name is Other Deduction |
+| 6 | Material | 1 | #1F4E9A |  | Document type is WA (goods issue) |
+| 7 | Asset depreciation | 9 | #6D7B8D |  | Document type is AF · or GL name starts with DC- |
+| 8 | Equipment / fuel | 6 | #E9B949 |  | GL name is Inhouse Charge EQ, Inhouse Charge Fuel |
+| 9 | Fleet / transportation | 7 | #C0504D |  | GL name is Inhouse Charge Fleet |
+| 10 | House rent | 8 | #8E5EA2 |  | GL name is Housing Rent, Housing expenses, Housing Commission, HO-Housing Rent |
+| 11 | Labor | 5 | #7CB342 |  | GL name is Casual Labour |
+| 12 | Subcontractor | 2 | #E07B39 |  | GL name is Subcontractor Cost, Equip Rent - Outside |
+| 13 | Material | 1 | #1F4E9A |  | The line has a material number (any document type) |
+| 14 | Equipment / fuel | 6 | #E9B949 |  | GL name is Fuel, Diesel, Oil and Lubricant, Other Equip Exp., Maintenace & repairs, Insurance For Equip |
+| 15 | Other direct cost | 4 | #7D8F3A |  | GL name is Spare Parts – and the line has no material number |
+| 16 | Fleet / transportation | 7 | #C0504D |  | GL name is Transp & Car Allow, Transp.of Material |
+| 17 | Other direct cost | 4 | #7D8F3A |  | GL name is Main Material, Consumables Material, Material Damages – and the line has no material number |
+| 18 | G&A | 10 | #3BA3C7 | Other labour / payroll | GL name is Outside Hire manp. · or GL name is Salaries, Wages, Bonus and the WBS ends with .IN-02-1 |
+| 19 | G&A | 10 | #3BA3C7 | Staff payroll | GL name is Salaries, Wages, Bonus |
+| 20 | G&A | 10 | #3BA3C7 | Social insurance and levy | GL name is Contra insurance exp, Manpower cost, General Expenses |
+| 21 | G&A | 10 | #3BA3C7 | Finance charges | GL name is LG Comm charges, Debit interes, Debit interest, Bank Charges, Bank Charges&comm. · or GL name starts with Debit inter |
+| 22 | G&A | 10 | #3BA3C7 | CAR insurance | GL name is Insurance Charges |
+| 23 | G&A | 10 | #3BA3C7 | Taxes and government fees | GL name is Stamp Taxes, Governmental Charges |
+| 24 | G&A | 10 | #3BA3C7 | Site running costs | GL name is Meals Night Staff, Miscel. allowances, Buffet & hosp allow, Buffet & Cleaning, Consultant fees, Consultant Fees, Tech Consul & Insp, Utilities Wat & Elec, Location service, Location treatment, Donations, Stationary &supplies, Others, Other Expenses, Miscel consultancy, Miscel. consultancy, Cash consultancy, Security expenses, Utilities, Advertising |
+| 25 | G&A | 10 | #3BA3C7 | Equipment, fleet, housing – not an order | A line the rules put in Equipment, Fleet or House rent – and it has no internal order (not an order settlement) |
+| 26 | Unclassified | 12 | #B42318 |  | None of the conditions above |
 
 ## Material groups
+
+Material group names (families M, P, SP, SM, SH, CS, OS, IT, G, SR, SC, S, SBAY).
 
 | Code | Name |
 |---|---|
@@ -547,313 +710,3 @@ Exported 2026-12-18. Same content as `Cost_Register_master_data.xlsx`. **Master 
 | S08 | Openings |
 | S0802 | ACP & Curtain Wall |
 | SBAY | EGP (MB51 value) |
-
-# Part 2 – Mapping
-
-A line gets its bucket from the **first rule that fits** in *Bucket rules*: document type first, then GL name, then WBS. CJI3 is the single source of truth; the difference to CJI3 must be 0.
-
-## Doc type to bucket
-
-| Type | Description | Bucket |
-|---|---|---|
-| SC | Transfer P&L to B/S | Subcontractor (deductions: Subcontractor deductions) |
-| WA | Goods Issue | Material |
-| AF | Depreciation Pstngs | Asset depreciation |
-| RV | Billing doc.transfer | a positive amount → Revenue › Client deductions |
-| ZY | Reversal Document | the bucket of the line it reverses |
-| UE | Data Transfer | keeps its bucket · Opening column |
-| ZB | Opening Balance DT | keeps its bucket · Opening column |
-| MD | Data Load | keeps its bucket · Opening column |
-| HT | Historical data | keeps its bucket · Opening column |
-
-## GL to bucket
-
-| GL | Short text | Bucket | G&A group |
-|---|---|---|---|
-| 30101200 | Spare Parts | Other direct cost |  |
-| 30101300 | Oil and Lubricant | Equipment / fuel |  |
-| 30101310 | Fuel | Equipment / fuel |  |
-| 30101320 | Diesel | Equipment / fuel |  |
-| 30101500 | Equip Rent - Outside | Subcontractor |  |
-| 30101600 | Insurance For Equip | Equipment / fuel |  |
-| 30101800 | Other Equip Exp. | Equipment / fuel |  |
-| 30101900 | DC- Machine & Equip | Asset depreciation |  |
-| 30102000 | DC- Vehicle & Motor | Asset depreciation |  |
-| 30103000 | Inhouse Charge Fleet | Fleet / transportation |  |
-| 30103100 | Inhouse Charge EQ | Equipment / fuel |  |
-| 30103200 | Inhouse Charge Fuel | Equipment / fuel |  |
-| 30201100 | Main Material | Other direct cost |  |
-| 30201200 | Consumables Material | Other direct cost |  |
-| 30201400 | Transp.of Material | Fleet / transportation |  |
-| 30202000 | Material Damages | Other direct cost |  |
-| 30301100 | Salaries | G&A | Staff payroll |
-| 30301200 | Wages | G&A | Staff payroll |
-| 30301300 | Outside Hire manp. | G&A | Other labour / payroll |
-| 30301500 | Bonus | G&A | Staff payroll |
-| 30302500 | Transp & Car Allow | Fleet / transportation |  |
-| 30402000 | Client-Deductions | Revenue › Client deductions | client deductions |
-| 30402100 | Liquid Damage LDFD | Revenue › Client deductions | client deductions |
-| 30402200 | Poor workmanship | Revenue › Client deductions | client deductions |
-| 30402300 | Utilites | Revenue › Client deductions | client deductions |
-| 30402400 | penalty | Revenue › Client deductions | client deductions |
-| 30501100 | Subcontractor Cost | Subcontractor |  |
-| 30501200 | Other Deduction | Subcontractor deductions |  |
-| 30501300 | Casual Labour | Labor |  |
-| 30601200 | Stationary &supplies | G&A | Site running costs |
-| 30601300 | Maintenace & repairs | Equipment / fuel |  |
-| 30601500 | DC- Building & Cons | Asset depreciation |  |
-| 30601600 | DC- Furn & Fixt | Asset depreciation |  |
-| 30601700 | DC- Tools | Asset depreciation |  |
-| 30601800 | DC- Intangible Asset | Asset depreciation |  |
-| 30601900 | DC- Scaffolding | Asset depreciation |  |
-| 30602000 | DC- IT Equip & Comm | Asset depreciation |  |
-| 30602100 | DC- Acs & Elec | Asset depreciation |  |
-| 30602200 | DC- Small equipment | Asset depreciation |  |
-| 30602300 | DC- Woods | Asset depreciation |  |
-| 30602400 | DC- Caravans & cont | Asset depreciation |  |
-| 30602500 | DC- Generators | Asset depreciation |  |
-| 30602600 | DC- Heavy equipment | Asset depreciation |  |
-| 30602800 | Utilities Wat & Elec | G&A | Site running costs |
-| 30603300 | Advertising | G&A | Site running costs |
-| 30603500 | Buffet & Cleaning | G&A | Site running costs |
-| 30603600 | Tech Consul & Insp | G&A | Site running costs |
-| 30604200 | Insurance Charges | G&A | CAR insurance |
-| 30604300 | General Expenses | G&A | Social insurance and levy |
-| 30604400 | Other Expenses | G&A | Site running costs |
-| 30604500 | Housing expenses | House rent |  |
-| 30604800 | Meals Night Staff | G&A | Site running costs |
-| 30605100 | Miscel. allowances | G&A | Site running costs |
-| 30605200 | Buffet & hosp allow | G&A | Site running costs |
-| 30605300 | Consultant fees | G&A | Site running costs |
-| 30605400 | Cash consultancy | G&A | Site running costs |
-| 30605500 | Miscel consultancy | G&A | Site running costs |
-| 30605600 | Location treatment | G&A | Site running costs |
-| 30605700 | Donations | G&A | Site running costs |
-| 30605800 | Location service | G&A | Site running costs |
-| 30605900 | Security expenses | G&A | Site running costs |
-| 30606000 | Housing Rent | House rent |  |
-| 30606100 | Housing Commission | House rent |  |
-| 30606200 | Manpower cost | G&A | Social insurance and levy |
-| 30701100 | LG Comm charges | G&A | Finance charges |
-| 30701200 | Bank Charges | G&A | Finance charges |
-| 30701300 | Debit interes | G&A | Finance charges |
-| 31001400 | Consultant Fees | G&A | Site running costs |
-| 31001500 | Governmental Charges | G&A | Taxes and government fees |
-| 31001600 | Others | G&A | Site running costs |
-| 31201200 | Contra insurance exp | G&A | Social insurance and levy |
-| 31301800 | Stamp Taxes | G&A | Taxes and government fees |
-| 32000002 | Oil and Lubricant | Equipment / fuel |  |
-| 32000003 | Fuel | Equipment / fuel |  |
-| 32000004 | Diesel | Equipment / fuel |  |
-| 32000013 | Salaries | G&A | Staff payroll |
-| 32000014 | Wages | G&A | Staff payroll |
-| 32000015 | Outside Hire manp. | G&A | Other labour / payroll |
-| 32000017 | Bonus | G&A | Staff payroll |
-| 32000036 | DC-Machinery & Equip | Asset depreciation |  |
-| 32000037 | DC-Vehicle & Motor | Asset depreciation |  |
-| 32000038 | DC- Building & Cons. | Asset depreciation |  |
-| 32000039 | DC-Furn. & Fixture | Asset depreciation |  |
-| 32000041 | DC-Intangible Assets | Asset depreciation |  |
-| 32000042 | DC-Scaffolding | Asset depreciation |  |
-| 32000045 | Advertising | G&A | Site running costs |
-| 32000053 | Insurance Charges | G&A | CAR insurance |
-| 32000054 | General Expenses | G&A | Social insurance and levy |
-| 32000055 | Other Expenses | G&A | Site running costs |
-| 32000069 | Bank Charges&comm. | G&A | Finance charges |
-| 32000070 | Debit interes | G&A | Finance charges |
-| 32000082 | Consultant Fees | G&A | Site running costs |
-| 32000083 | Governmental Charges | G&A | Taxes and government fees |
-| 32000084 | Others | G&A | Site running costs |
-| 32000087 | HO-Housing Rent | House rent |  |
-| 32000089 | Contra insurance exp | G&A | Social insurance and levy |
-| 32000092 | LG Comm charges | G&A | Finance charges |
-| 40101100 | Op contracts Income | Revenue |  |
-| 40101200 | Prod units income | Revenue |  |
-| 40201100 | Gain-Loss diff ExRat | Revenue |  |
-| 40201200 | Gain-Loss FA sold | Revenue |  |
-| 40201300 | Gain-Loss Mat sold | Revenue |  |
-| 40201400 | Gain-Loss Interest | Revenue |  |
-| 40201500 | Other Revenue | Revenue |  |
-| 40201600 | Bank-Interest Certif | Revenue |  |
-| 40201700 | Other Revenue-privat | Revenue |  |
-
-## GL to indirect CE
-
-| GL | Short text | Cost element | Cost element name |
-|---|---|---|---|
-| 30301100 | Salaries | SF-01 | Staff Salaries |
-| 30301200 | Wages | SF-01 | Staff Salaries |
-| 30301500 | Bonus | SF-01 | Staff Salaries |
-| 30301400 | Overtime | SF-01 | Staff Salaries |
-| 30301300 | Outside Hire manp. | SF-02 | In-Direct Labor |
-| 30605900 | Security expenses | SF-03 | Arab Fees & Site Guarding |
-| 30606000 | Housing Rent | SP-02 | Staff / Labor Accomodation |
-| 30604500 | Housing expenses | SP-02 | Staff / Labor Accomodation |
-| 30606100 | Housing Commission | SP-02 | Staff / Labor Accomodation |
-| 30602400 | DC- Caravans & cont | SP-02 | Staff / Labor Accomodation |
-| 30601600 | DC- Furn & Fixt | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP |
-| 30602100 | DC- Acs & Elec | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP |
-| 32000039 | DC-Furn. & Fixture | SP-09 | Offices Furniture (Inc. Air Conditions) -DEP |
-| 30603300 | Advertising | SP-14 | Project Sign Boards/Temporary Fences / Marketing |
-| 32000045 | Advertising | SP-14 | Project Sign Boards/Temporary Fences / Marketing |
-| 30602000 | DC- IT Equip & Comm | SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| 30604400 | Other Expenses | SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| 32000048 | Technical Cons&Insp | SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| 32000057 | ACs & Computers | SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| 32000056 | IT Equip&Telec. Dev. | SP-15 | IT Expense (Laptops-Maintenance-Etc) |
-| 30601200 | Stationary &supplies | SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) |
-| 30603500 | Buffet & Cleaning | SP-17 | Hospitality & Walfare |
-| 30605200 | Buffet & hosp allow | SP-17 | Hospitality & Walfare |
-| 30604800 | Meals Night Staff | SP-17 | Hospitality & Walfare |
-| 30605600 | Location treatment | SP-18 | Medical Expenses -First Aid |
-| 30602800 | Utilities Wat & Elec | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) |
-| 30601400 | Tele. & Inter. Exp | SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) |
-| 30605100 | Miscel. allowances | SP-28 | Tips & Other Expenses |
-| 31001600 | Others | SP-28 | Tips & Other Expenses |
-| 32000055 | Other Expenses | SP-28 | Tips & Other Expenses |
-| 30604300 | General Expenses | SP-28 | Tips & Other Expenses |
-| 30605700 | Donations | SP-28 | Tips & Other Expenses |
-| 32000085 | Zakat & Donations | SP-28 | Tips & Other Expenses |
-| 30103000 | Inhouse Charge Fleet | TR-01 | Transportation Expenses |
-| 30302500 | Transp & Car Allow | TR-01 | Transportation Expenses |
-| 30101700 | License- Penal Equip | TR-01 | Transportation Expenses |
-| 32000006 | Equipment Insurance | TR-01 | Transportation Expenses |
-| 30201400 | Transp.of Material | TR-02 | Material Transportation |
-| 30605800 | Location service | SE-12 | Surveying Equipment |
-| 30601900 | DC- Scaffolding | SE-13 | Light Scaffolding |
-| 30602300 | DC- Woods | SE-16 | FW/Steel workshop Equipment's |
-| 30101900 | DC- Machine & Equip | SE-17 | Other Equipment/ Tools & Consumables |
-| 30602600 | DC- Heavy equipment | SE-17 | Other Equipment/ Tools & Consumables |
-| 30602200 | DC- Small equipment | SE-17 | Other Equipment/ Tools & Consumables |
-| 30602500 | DC- Generators | SE-17 | Other Equipment/ Tools & Consumables |
-| 30101800 | Other Equip Exp. | SE-17 | Other Equipment/ Tools & Consumables |
-| 32000008 | Equip Other Exp. | SE-17 | Other Equipment/ Tools & Consumables |
-| 30101310 | Fuel | SE-18 | Fuel & Oils |
-| 30101320 | Diesel | SE-18 | Fuel & Oils |
-| 30103200 | Inhouse Charge Fuel | SE-18 | Fuel & Oils |
-| 30101300 | Oil and Lubricant | SE-18 | Fuel & Oils |
-| 32000003 | Fuel | SE-18 | Fuel & Oils |
-| 30101200 | Spare Parts | SE-19 | Spare Parts & Maintenance Costs |
-| 30601300 | Maintenace & repairs | SE-19 | Spare Parts & Maintenance Costs |
-| 30101600 | Insurance For Equip | SE-19 | Spare Parts & Maintenance Costs |
-| 30603600 | Tech Consul & Insp | SS-01 | Design fees / Shop Drawings / Consultancy |
-| 30605500 | Miscel consultancy | SS-01 | Design fees / Shop Drawings / Consultancy |
-| 30605400 | Cash consultancy | SS-01 | Design fees / Shop Drawings / Consultancy |
-| 30605300 | Consultant fees | CO-01 | Client & Engineer Expenses |
-| 30701100 | LG Comm charges | Sponsorship | Sponsorship |
-| 32000092 | LG Comm charges | Sponsorship | Sponsorship |
-| 32000069 | Bank Charges&comm. | Sponsorship | Sponsorship |
-| 30604200 | Insurance Charges | Sponsorship | Sponsorship |
-| 31201200 | Contra insurance exp | Sponsorship | Sponsorship |
-| 31301800 | Stamp Taxes | Sponsorship | Sponsorship |
-| 31001500 | Governmental Charges | Sponsorship | Sponsorship |
-| 32000083 | Governmental Charges | Sponsorship | Sponsorship |
-| 30606200 | Manpower cost | Sponsorship | Sponsorship |
-| 32000084 | Others | Sponsorship | Sponsorship |
-| 31001200 | Financial Audit Fees | Sponsorship | Sponsorship |
-| 32000019 | Medical Insurance | Sponsorship | Sponsorship |
-
-## Indirect CE to head
-
-| Cost element | Name | Head |
-|---|---|---|
-| SF-01 | Staff Salaries | Personnel and Manning |
-| SF-01-01 | Company Labor | Personnel and Manning |
-| SF-02 | In-Direct Labor | Personnel and Manning |
-| SF-03 | Arab Fees & Site Guarding | Personnel and Manning |
-| SP-01 | Moblization /De-Mob | Site preliminaries |
-| SP-02 | Staff / Labor Accomodation | Site preliminaries |
-| SP-03 | Temporary Roads & Leveling | Site preliminaries |
-| SP-09 | Offices Furniture (Inc. Air Conditions) -DEP | Site preliminaries |
-| SP-10 | Water & Wastewater Networks (Pipes, Fittings, Plumbing Tanks, etc..) | Site preliminaries |
-| SP-11 | Power & Lighting Networks (Cables, Wires, Panel Boards, etc..) | Site preliminaries |
-| SP-14 | Project Sign Boards/Temporary Fences / Marketing | Site preliminaries |
-| SP-15 | IT Expense (Laptops-Maintenance-Etc) | Site preliminaries |
-| SP-16 | Office Consumables & Stationary (Inc. Computers Consumables) | Site preliminaries |
-| SP-17 | Hospitality & Walfare | Site preliminaries |
-| SP-18 | Medical Expenses -First Aid | Site preliminaries |
-| SP-20 | Safety Gear & Tools | Site preliminaries |
-| SP-19 | Monthly Consumption (Water, Power, Telephone, Internet, etc..) | Site preliminaries |
-| SP-28 | Tips & Other Expenses | Site preliminaries |
-| SP-29 | Printing/Papers/Maintenances of printers /Toners/ink | Site preliminaries |
-| TR-01 | Transportation Expenses | Transportation |
-| TR-02 | Material Transportation | Transportation |
-| SE-01 | Tower Cranes /Mobile Cranes | Equipment, vehicles, tools |
-| SE-03 | Loaders /Forklift | Equipment, vehicles, tools |
-| SE-05 | Buckets /Bobcat | Equipment, vehicles, tools |
-| SE-07 | Trucks /Trailer | Equipment, vehicles, tools |
-| SE-08 | Vibrators /Welding machine /Air Compressors | Equipment, vehicles, tools |
-| SE-11 | Generators | Equipment, vehicles, tools |
-| SE-12 | Surveying Equipment | Equipment, vehicles, tools |
-| SE-13 | Light Scaffolding | Equipment, vehicles, tools |
-| SE-17 | Other Equipment/ Tools & Consumables | Equipment, vehicles, tools |
-| SE-18 | Fuel & Oils | Equipment, vehicles, tools |
-| SE-19 | Spare Parts & Maintenance Costs | Equipment, vehicles, tools |
-| SE-16 | FW/Steel workshop Equipment's | Equipment, vehicles, tools |
-| SS-01 | Design fees / Shop Drawings / Consultancy | Engineering / site support |
-| SS-02 | Laboratory | Engineering / site support |
-| SS-03 | Geotechnical Reports / Soil Investigation / Tests | Engineering / site support |
-| CO-01 | Client & Engineer Expenses | Owner / consultant |
-| CO-02 | Owner / Consultant Deductions ( Overtime - Absenses .. Etc ) | Owner / consultant |
-| CO-03 | Client Mobilization | Owner / consultant |
-| Sponsorship | Sponsorship | Owner / consultant |
-
-## Bucket rules
-
-| Order | Bucket | G&A group | A line goes there when… (first match wins) |
-|---|---|---|---|
-| 1 | Revenue |  | GL number starts with 4 |
-| 2 | Revenue | client deductions | GL number starts with 30402 Client-Deductions, Liquid Damage LDFD, Poor workmanship, Utilites, penalty · or GL name starts with Client-Deduction · or Document type is RV with a positive amount (GL not starting with 4) |
-| 3 | Subcontractor deductions |  | Document type is SC and GL name is Other Deduction, Main Material |
-| 4 | Subcontractor |  | Document type is SC (subcontract) – any GL not listed in # 3 |
-| 5 | Subcontractor deductions |  | GL name is Other Deduction |
-| 6 | Material |  | Document type is WA (goods issue) |
-| 7 | Asset depreciation |  | Document type is AF · or GL name starts with DC- |
-| 8 | Equipment / fuel |  | GL name is Inhouse Charge EQ, Inhouse Charge Fuel |
-| 9 | Fleet / transportation |  | GL name is Inhouse Charge Fleet |
-| 10 | House rent |  | GL name is Housing Rent, Housing expenses, Housing Commission, HO-Housing Rent |
-| 11 | Labor |  | GL name is Casual Labour |
-| 12 | Subcontractor |  | GL name is Subcontractor Cost, Equip Rent - Outside |
-| 13 | Material |  | The line has a material number (any document type) |
-| 14 | Equipment / fuel |  | GL name is Fuel, Diesel, Oil and Lubricant, Other Equip Exp., Maintenace & repairs, Insurance For Equip |
-| 15 | Other direct cost |  | GL name is Spare Parts – and the line has no material number |
-| 16 | Fleet / transportation |  | GL name is Transp & Car Allow, Transp.of Material |
-| 17 | Other direct cost |  | GL name is Main Material, Consumables Material, Material Damages – and the line has no material number |
-| 18 | G&A | Other labour / payroll | GL name is Outside Hire manp. · or GL name is Salaries, Wages, Bonus and the WBS ends with .IN-02-1 |
-| 19 | G&A | Staff payroll | GL name is Salaries, Wages, Bonus |
-| 20 | G&A | Social insurance and levy | GL name is Contra insurance exp, Manpower cost, General Expenses |
-| 21 | G&A | Finance charges | GL name is LG Comm charges, Debit interes, Debit interest, Bank Charges, Bank Charges&comm. · or GL name starts with Debit inter |
-| 22 | G&A | CAR insurance | GL name is Insurance Charges |
-| 23 | G&A | Taxes and government fees | GL name is Stamp Taxes, Governmental Charges |
-| 24 | G&A | Site running costs | GL name is Meals Night Staff, Miscel. allowances, Buffet & hosp allow, Buffet & Cleaning, Consultant fees, Consultant Fees, Tech Consul & Insp, Utilities Wat & Elec, Location service, Location treatment, Donations, Stationary &supplies, Others, Other Expenses, Miscel consultancy, Miscel. consultancy, Cash consultancy, Security expenses, Utilities, Advertising |
-| 25 | G&A | Equipment, fleet, housing – not an order | A line the rules put in Equipment, Fleet or House rent – and it has no internal order (not an order settlement) |
-| 26 | Unclassified |  | None of the conditions above |
-
-## Equipment by name
-
-| Cost element | Name words (GL 30103100 Inhouse Charge EQ) |
-|---|---|
-| SE-01 | crane · ونش · كرين |
-| SE-03 | loader · forklift · لودر · كلارك |
-| SE-05 | bobcat · بوبكات |
-| SE-07 | truck · trailer · تريلا · قلاب |
-| SE-08 | compressor · vibrator · welding |
-| SE-11 | generator · مولد |
-| SE-17 | any other equipment |
-
-## Buckets
-
-| Order | Bucket | Colour |
-|---|---|---|
-| 1 | Material | #1F4E9A |
-| 2 | Subcontractor | #E07B39 |
-| 3 | Subcontractor deductions | #2A9D8F |
-| 4 | Other direct cost | #7D8F3A |
-| 5 | Labor | #7CB342 |
-| 6 | Equipment / fuel | #E9B949 |
-| 7 | Fleet / transportation | #C0504D |
-| 8 | House rent | #8E5EA2 |
-| 9 | Asset depreciation | #6D7B8D |
-| 10 | G&A | #3BA3C7 |
-| 11 | Revenue | #14254A |
-| 12 | Unclassified | #B42318 |
