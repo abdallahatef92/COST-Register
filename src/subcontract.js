@@ -37,6 +37,23 @@ const PROG = {
   mgd: 'Material Group Desc.',
 };
 const PROG_OPT = ['gl', 'wbs', 'certText', 'docNo', 'uom', 'scType', 'desc', 'mgd'];
+// the same columns under the titles of the new ZSCPRG01 layout (2026-12): tried after the titles above, so an old file reads as before.
+// A column that is empty in a file (the new layout leaves Date empty and fills Doc. Date) hands over to the next title, row by row.
+const PROG_ALT = {
+  plant: ['Plant'],
+  serial: ['Invoice Serial'],
+  date: ['Doc. Date'],
+  supName: ['Supplier Name'],
+  appr: ['Simulated'],
+  flag: ['Initial Flag'],
+  docNo: ['Document No'],
+  text: ['Service Text'],
+  tax: ['Tax Code'],
+  ctype: ['Contract Type'],
+  certText: ['Entry Sheet Text'],
+  gl: ['G/L Account'],
+  uom: ['Unit'],
+};
 const SERV = {
   po: 'Purchase Order',
   svc: 'PO Service Code',
@@ -148,10 +165,15 @@ function progRows(file) {
   const ix = indexHeader(sh[h]),
     C = {};
   for (const [k, n] of Object.entries(PROG)) {
-    if (ix.has(n)) C[k] = ix.get(n);
+    const at = [n, ...(PROG_ALT[k] || [])].filter((t) => ix.has(t)).map((t) => ix.get(t));
+    if (at.length) C[k] = at;
     else if (!PROG_OPT.includes(k)) throw new Error('ZSCPRG01: column "' + n + '" is missing.');
   }
-  const g = (r, k) => (C[k] === undefined ? null : r[C[k]]),
+  const g = (r, k) => {
+      const at = C[k] || [];
+      for (const i of at) if (r[i] !== null && r[i] !== undefined && r[i] !== '') return r[i];
+      return null;
+    },
     rows = [];
   for (const r of sh.slice(h + 1)) {
     if (!r) continue;
