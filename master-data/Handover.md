@@ -67,7 +67,7 @@ node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zin
 
 **Agreed by the owner:** when a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
 
-**Also agreed (mock-up review):** Status reads `Not in SAP` for a row that left SAP · drop-down lists on MNL (MAT, SUB, LAB, EQU, OTHER) and Include only · a subcontractor service's Description starts with its certificate number. The look on the mock-up is approved and built (Detail folded, frozen to Amount, filtered to the new month, hover notes on the blue headings).
+**Also agreed (mock-up review):** Status reads `Not in SAP` for a row that left SAP · drop-down lists on MNL (MAT, SUB, LAB, EQU, OTHER) and Include only · a subcontractor service's Description starts with its certificate number. A changed amount or a possible reversal gets a note on its Amount cell (was → now); the next update replaces those notes. A row with Include = No reads `Excluded` and is not counted as uncoded. The look on the mock-up is approved and built (Detail folded, frozen to Amount, filtered to the new month, hover notes on the blue headings).
 
 Other choices made while building, **for the owner to confirm**:
 

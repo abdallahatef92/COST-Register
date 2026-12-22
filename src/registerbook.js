@@ -70,6 +70,11 @@ const HEAD_NOTE = {
 };
 const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
 const divider = { right: { style: 'medium', color: { argb: 'FF555555' } } };
+const MARK = 'Changed by the last update'; // notes the tool writes start with this; people's own notes are never touched
+const noteText = (cell) => {
+  const n = cell.note;
+  return !n ? '' : typeof n === 'string' ? n : (n.texts || []).map((t) => t.text).join('');
+};
 const LAST_ROW = 100000; // how far down the colour rules reach
 
 const PART = {
@@ -229,11 +234,12 @@ function newBook() {
       equals('Coded', 'FF137333', 'FFE6F4EA', 1),
       equals('Not coded', 'FF8A5300', 'FFFEF7E0', 2),
       equals('Not in SAP', 'FFA50E0E', 'FFFCE8E6', 3),
+      equals('Excluded', 'FF5F6368', 'FFE8EAED', 4),
     ],
   });
   ws.addConditionalFormatting({
     ref: `A2:${letter('Include')}${LAST_ROW}`,
-    rules: [{ type: 'expression', formulae: [`$${status}2="Not in SAP"`], priority: 4, style: { font: { color: { argb: 'FF8A8F98' } } } }],
+    rules: [{ type: 'expression', formulae: [`$${status}2="Not in SAP"`], priority: 5, style: { font: { color: { argb: 'FF8A8F98' } } } }],
   });
   return wb;
 }
@@ -276,12 +282,13 @@ function headerOf(ws) {
 function statusCell(row, at) {
   const ref = (c) => row.getCell(at[c]).address,
     coded = ['PKG', 'MNL', 'Cost element code'].every((c) => text(row.getCell(at[c]).value) !== ''),
-    gone = text(row.getCell(at.Source).value) === GONE;
+    gone = text(row.getCell(at.Source).value) === GONE,
+    excluded = text(row.getCell(at.Include).value).toLowerCase() === 'no';
   row.getCell(at.Status).value = {
-    formula: `IF(${ref('Source')}="${GONE}","Not in SAP",IF(AND(${ref('PKG')}<>"",${ref('MNL')}<>"",${ref('Cost element code')}<>""),"Coded","Not coded"))`,
-    result: gone ? 'Not in SAP' : coded ? 'Coded' : 'Not coded',
+    formula: `IF(${ref('Source')}="${GONE}","Not in SAP",IF(${ref('Include')}="No","Excluded",IF(AND(${ref('PKG')}<>"",${ref('MNL')}<>"",${ref('Cost element code')}<>""),"Coded","Not coded")))`,
+    result: gone ? 'Not in SAP' : excluded ? 'Excluded' : coded ? 'Coded' : 'Not coded',
   };
-  return coded;
+  return coded || excluded; // nothing left to do on this row
 }
 
 // drop-down lists on the columns with a fixed set of values
@@ -365,6 +372,26 @@ function carryCodes(gone, fresh, at, warnings) {
         warnings.push({ type: 'Codes carried over', id: f.r['Row ID'], month: f.r.Month, note: 'from ' + gs.map((g) => g.id).join(', ') });
       }
     }
+  }
+}
+
+// Changes must be seen on the one sheet, not only in the hidden Warnings: a note on the Amount of each such row.
+// A run that brings nothing new keeps the last notes, so importing the same files twice loses nothing.
+function markChanges(ws, at, warnings) {
+  const rows = new Map();
+  ws.eachRow((row, n) => {
+    if (n === 1) return;
+    rows.set(text(row.getCell(at['Row ID']).value), row);
+    const cell = row.getCell(at.Amount);
+    if (noteText(cell).startsWith(MARK)) delete cell._comment; // ExcelJS has no call to remove a note
+  });
+  const said = new Map();
+  for (const w of warnings)
+    if (['Changed', 'Possible reversal', GONE].includes(w.type))
+      (said.get(w.id) || said.set(w.id, []).get(w.id)).push(`${w.type}: ${w.note}`);
+  for (const [id, lines] of said) {
+    const cell = rows.get(id).getCell(at.Amount);
+    if (!noteText(cell)) cell.note = [MARK, ...lines].join('\n'); // a person's own note stays
   }
 }
 
@@ -471,6 +498,7 @@ function updateRegister(wb, rows) {
   carryCodes(lostRows, fresh, at, warnings);
   const left = [...new Set([...old.values()].map((o) => o.Month).filter((m) => !inSpan(m)))].sort();
   if (left.length) warnings.push({ type: 'Months not in these files', id: '', note: left.join(', ') + ' – left as they were' });
+  if (added || changed || gone) markChanges(ws, at, warnings);
 
   const uncoded = {};
   let total = 0,

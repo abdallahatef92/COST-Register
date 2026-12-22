@@ -318,6 +318,36 @@ function shuffled(src, dest) {
     check(`look (${when}): hover note on PKG`, /package/.test(JSON.stringify(book.ws.getCell(1, book.at.PKG).note || '')));
   }
 
+  // changes are marked on the sheet itself, and Include = No is not left "Not coded"
+  const note = (book, id) => JSON.stringify(book.ws.getRow(book.rows.get(id).n).getCell(book.at.Amount).note || '');
+  check('a changed amount has a note with was and now', /Changed by the last update.*Amount [\d.-]+ → [\d.-]+/.test(note(b3, chg.id)));
+  check('a reversal and a row not in SAP have notes', /reversal/.test(note(b3, reversal.id)) && /Not in SAP/.test(note(b3, gone.id)));
+  await R.writeRegister({ prepared: changedP, prev: out('m3.xlsx'), out: out('m3b.xlsx') });
+  check('the same files again keep the notes', /Changed by/.test(note(await open(out('m3b.xlsx')), chg.id)));
+  // next update: the old notes go, a note a person wrote stays
+  const own = await open(out('m3.xlsx')),
+    mine = [...own.rows].find(([id]) => ![chg.id, gone.id, reversal.id].includes(id));
+  own.ws.getRow(mine[1].n).getCell(own.at.Amount).note = 'my own note';
+  own.ws.getRow(own.rows.get(rev.id).n).getCell(own.at.Include).value = 'No';
+  await own.wb.xlsx.writeFile(out('own.xlsx'));
+  const r8 = await R.writeRegister({ prepared: P, prev: out('own.xlsx'), out: out('m5.xlsx') }),
+    b5 = await open(out('m5.xlsx'));
+  check("a person's own note stays", /my own note/.test(note(b5, mine[0])));
+  check(
+    'the next update replaces the old notes',
+    r8.changed > 0 &&
+      /Amount [\d.-]+ → [\d.-]+/.test(note(b5, chg.id)) &&
+      !/reversal/.test(note(b5, chg.id)) &&
+      !/Not in SAP:/.test(note(b5, gone.id).split('\\n').slice(2).join())
+  );
+  const exc = b5.rows.get(rev.id),
+    stillOpen = [...b5.rows.values()].filter((r) => r.Month === exc.Month && r.Status === 'Not coded').length;
+  check(
+    'Include = No reads Excluded and is not counted as uncoded',
+    exc.Status === 'Excluded' && r8.uncoded[exc.Month] === stillOpen,
+    `${exc.Status}, ${r8.uncoded[exc.Month]} of ${stillOpen}`
+  );
+
   // guards
   check(
     'guard: a forgotten ZSCPRG01 is refused, not shown as lost rows',
