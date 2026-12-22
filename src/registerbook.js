@@ -1,7 +1,9 @@
 'use strict';
 // The one-workbook Register (master-data/Handover.md): one row per coding unit, found again next month by its Row ID.
 // People's coding cells are never written for a row that is already there; nothing is deleted from their sheet.
+const fs = require('fs');
 const ExcelJS = require('exceljs');
+const JSZip = require('jszip');
 const { r2, str } = require('./util');
 
 const COLUMNS = [
@@ -41,7 +43,34 @@ const DATA = COLUMNS.filter((c) => !CODING.includes(c) && c !== 'Status' && c !=
 const WATCHED = ['Amount', 'WBS element', 'GL', 'Bucket', 'Month']; // a change here is told to the user
 const GONE = 'Not in SAP any more';
 const PICK = { MNL: '"MAT,SUB,LAB,EQU,OTHER"', Include: '"Yes,No"' };
-const WIDE = { Description: 40, 'Line text': 30, 'Header text': 30, 'GL description': 26, 'Row ID': 34, 'WBS element': 20 };
+// the look agreed on the mock-up: Work and Coding fit one screen, Detail (Source … Business partner) folded
+const WIDE = {
+  Month: 9,
+  Bucket: 14,
+  Part: 14,
+  'WBS element': 17,
+  GL: 10,
+  'GL description': 19,
+  Description: 33,
+  Amount: 14,
+  PKG: 12,
+  MNL: 8,
+  'Cost element code': 12,
+  Include: 9,
+  Status: 12,
+  'Line text': 30,
+  'Header text': 30,
+  'Row ID': 34,
+};
+const HEAD_NOTE = {
+  PKG: 'Type the package. Indirect for site overheads.',
+  MNL: 'Pick from the list: MAT, SUB, LAB, EQU or OTHER.',
+  'Cost element code': 'Type the cost element code. Status turns Coded when PKG, MNL and this are filled.',
+  Include: 'No = leave this row out of the cost.',
+};
+const fill = (argb) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
+const divider = { right: { style: 'medium', color: { argb: 'FF555555' } } };
+const LAST_ROW = 100000; // how far down the colour rules reach
 
 const PART = {
   Material: 'Materials',
@@ -162,17 +191,75 @@ function cellValue(col, v) {
 
 function newBook() {
   const wb = new ExcelJS.Workbook(),
-    ws = wb.addWorksheet('Register', { views: [{ state: 'frozen', ySplit: 1, xSplit: 8 }] });
+    ws = wb.addWorksheet('Register', { views: [{ state: 'frozen', ySplit: 1, xSplit: 8 }], properties: { outlineLevelCol: 1 } });
   ws.addRow(COLUMNS);
-  ws.getRow(1).font = { bold: true };
+  ws.getRow(1).height = 32;
+  const first = COLUMNS.indexOf('Source'),
+    lastDetail = COLUMNS.indexOf('Business partner');
   COLUMNS.forEach((c, i) => {
-    const col = ws.getColumn(i + 1);
+    const col = ws.getColumn(i + 1),
+      head = ws.getCell(1, i + 1);
     col.width = WIDE[c] || 14;
     if (c === 'Amount') col.numFmt = '#,##0.00';
     if (c === 'Posting date') col.numFmt = 'yyyy-mm-dd';
-    if (CODING.includes(c)) ws.getCell(1, i + 1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFBDD7EE' } };
+    if (i >= first && i <= lastDetail) {
+      col.outlineLevel = 1;
+      col.hidden = true;
+    }
+    head.style = {
+      font: { bold: true },
+      alignment: { wrapText: true, vertical: 'bottom' },
+      fill: fill(CODING.includes(c) ? 'FFBDD7EE' : 'FFE8EAED'),
+      ...(c === 'Amount' ? { border: divider } : {}),
+    };
+    if (HEAD_NOTE[c]) head.note = HEAD_NOTE[c];
+  });
+  const letter = (c) => ws.getColumn(COLUMNS.indexOf(c) + 1).letter,
+    status = letter('Status'),
+    equals = (value, color, back, priority) => ({
+      type: 'expression',
+      formulae: [`$${status}2="${value}"`],
+      priority,
+      style: { font: { color: { argb: color } }, fill: { type: 'pattern', pattern: 'solid', bgColor: { argb: back } } },
+    });
+  // rules, not fixed colours: they follow the Status while people type
+  ws.addConditionalFormatting({
+    ref: `${status}2:${status}${LAST_ROW}`,
+    rules: [
+      equals('Coded', 'FF137333', 'FFE6F4EA', 1),
+      equals('Not coded', 'FF8A5300', 'FFFEF7E0', 2),
+      equals('Not in SAP', 'FFA50E0E', 'FFFCE8E6', 3),
+    ],
+  });
+  ws.addConditionalFormatting({
+    ref: `A2:${letter('Include')}${LAST_ROW}`,
+    rules: [{ type: 'expression', formulae: [`$${status}2="Not in SAP"`], priority: 4, style: { font: { color: { argb: 'FF8A8F98' } } } }],
   });
   return wb;
+}
+
+// the fixed look of one new data row (what people changed on their own rows stays)
+function styleRow(row, at) {
+  for (const c of CODING) row.getCell(at[c]).style = { fill: fill('FFF3F8FD') };
+  row.getCell(at.Amount).style = { numFmt: '#,##0.00', border: divider };
+}
+
+// ExcelJS cannot write what a filter is set to: add "Month = …" to the saved file, the way Excel stores it
+async function setFilter(file, colId, month) {
+  const zip = await JSZip.loadAsync(fs.readFileSync(file)),
+    book = await zip.file('xl/workbook.xml').async('string'),
+    rels = await zip.file('xl/_rels/workbook.xml.rels').async('string');
+  const rid = book.match(/<sheet [^>]*name="Register"[^>]*r:id="([^"]+)"/)[1],
+    target = rels.match(/<Relationship [^>]*>/g).find((r) => r.includes(`Id="${rid}"`));
+  const part = 'xl/' + target.match(/Target="([^"]+)"/)[1].replace(/^\/?(xl\/)?/, ''),
+    xml = await zip.file(part).async('string');
+  const done = xml.replace(
+    /<autoFilter ref="([^"]+)"\s*\/>/,
+    `<autoFilter ref="$1"><filterColumn colId="${colId}"><filters><filter val="${month}"/></filters></filterColumn></autoFilter>`
+  );
+  if (done === xml) throw new Error('Register: could not set the month filter');
+  zip.file(part, done);
+  fs.writeFileSync(file, await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }));
 }
 
 function headerOf(ws) {
@@ -358,6 +445,7 @@ function updateRegister(wb, rows) {
       row.getCell(at['Row ID']).value = r['Row ID'];
       row.getCell(at.Include).value = 'Yes';
       fresh.push({ r, row });
+      styleRow(row, at);
       row.getCell(at.Amount).numFmt = '#,##0.00';
       row.getCell(at['Posting date']).numFmt = 'yyyy-mm-dd';
       added++;
@@ -387,6 +475,7 @@ function updateRegister(wb, rows) {
   const uncoded = {};
   let total = 0,
     covered = 0;
+  const newest = span[span.length - 1];
   ws.eachRow((row, n) => {
     if (n === 1 || !text(row.getCell(at['Row ID']).value)) return;
     const month = text(row.getCell(at.Month).value),
@@ -394,6 +483,7 @@ function updateRegister(wb, rows) {
     total += c;
     if (inSpan(month)) covered += c;
     pickLists(row, at);
+    row.hidden = month !== newest; // the sheet opens on the new month
     if (!statusCell(row, at) && text(row.getCell(at.Source).value) !== GONE) uncoded[month] = (uncoded[month] || 0) + 1;
   });
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: ws.columnCount } };
@@ -405,7 +495,18 @@ function updateRegister(wb, rows) {
   for (const w of warnings) wsW.addRow([w.type, w.id, w.month || '', w.note]);
   [22, 36, 10, 70].forEach((w, i) => (wsW.getColumn(i + 1).width = w));
 
-  return { before, added, changed, gone, warnings, uncoded, total: total / 100, covered: covered / 100, left };
+  return {
+    before,
+    added,
+    changed,
+    gone,
+    warnings,
+    uncoded,
+    total: total / 100,
+    covered: covered / 100,
+    left,
+    filter: { colId: at.Month - 1, month: newest },
+  };
 }
 
 // The whole step: last month's workbook (optional) + this month's prepared SAP data → the workbook, checked against CJI3.
@@ -440,6 +541,7 @@ async function writeRegister({ prepared, prev, out }) {
     diff = r2(res.covered - cji);
   if (cents(diff) !== 0) throw new Error(`Register does not tie to CJI3: difference ${diff} – nothing written`);
   await wb.xlsx.writeFile(out);
+  await setFilter(out, res.filter.colId, res.filter.month);
   return { ...res, rows: rows.length, diff };
 }
 

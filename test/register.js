@@ -293,6 +293,31 @@ function shuffled(src, dest) {
     services.length > 0 && services.every((r) => /^Cert \S+ · /.test(r.Description))
   );
 
+  // the look: folded detail, filtered to the new month, header notes, colour rules – and all of it survives next month
+  const raw = async (f) => {
+    const zip = await require('jszip').loadAsync(fs.readFileSync(f));
+    return zip.file('xl/worksheets/sheet1.xml').async('string');
+  };
+  for (const [when, file, book] of [
+    ['first month', 'm1.xlsx', b1],
+    ['next month', 'm2.xlsx', b2],
+  ]) {
+    const xml = await raw(out(file)),
+      col = (c) => book.ws.getColumn(book.at[c]),
+      shown = [...book.rows.values()].filter((r) => !book.ws.getRow(r.n).hidden);
+    check(
+      `look (${when}): detail folded, Work, Coding and Row ID open`,
+      col('Source').hidden && col('Business partner').hidden && !col('PKG').hidden && !col('Row ID').hidden
+    );
+    check(
+      `look (${when}): filtered to the new month`,
+      xml.includes(`<filter val="${lastM}"/>`) && shown.length > 0 && shown.every((r) => r.Month === lastM),
+      `${shown.length} rows shown`
+    );
+    check(`look (${when}): colour rules and frozen A–H`, xml.includes('Not in SAP') && xml.includes('xSplit="8"'));
+    check(`look (${when}): hover note on PKG`, /package/.test(JSON.stringify(book.ws.getCell(1, book.at.PKG).note || '')));
+  }
+
   // guards
   check(
     'guard: a forgotten ZSCPRG01 is refused, not shown as lost rows',

@@ -67,7 +67,7 @@ node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zin
 
 **Agreed by the owner:** when a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
 
-**Also agreed (mock-up review):** Status reads `Not in SAP` for a row that left SAP · drop-down lists on MNL (MAT, SUB, LAB, EQU, OTHER) and Include only · a subcontractor service's Description starts with its certificate number. **The look of the sheet is not approved yet.**
+**Also agreed (mock-up review):** Status reads `Not in SAP` for a row that left SAP · drop-down lists on MNL (MAT, SUB, LAB, EQU, OTHER) and Include only · a subcontractor service's Description starts with its certificate number. The look on the mock-up is approved and built (Detail folded, frozen to Amount, filtered to the new month, hover notes on the blue headings).
 
 Other choices made while building, **for the owner to confirm**:
 
@@ -104,7 +104,7 @@ Master data and mapping (document types, GL tree, GL mapping, indirect cost elem
 1. **Confirm** that `Doc. Date` is the certificate date in the new ZSCPRG01 layout (it replaces the empty `Date`).
 2. **ZINTC1 layout** – send the export; trim it like CJI3 and check what the tool reads.
 3. **Mock-up (PNG)** of the Register sheet for approval, before building.
-4. **Build:** the round-trip is done (part 4). Still to do: the look (after the mock-up), cost element codes pre-filled for Indirect, the button in the tool, then Expenses and Indirect from the Register.
+4. **Build:** the round-trip is done (part 4). Still to do: cost element codes pre-filled for Indirect, the button in the tool, then Expenses and Indirect from the Register.
 5. **Decide:** are Expenses and Indirect extra sheets in the same workbook, or reports in the tool? (Both are needed.)
 6. **Cost element name** is read by the bucket rules; to drop it from the CJI3 layout the tool must take the name from the GL tree.
 7. **Release:** version bump, What's new notes, `npm test`, build the site.
