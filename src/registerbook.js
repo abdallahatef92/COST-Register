@@ -40,6 +40,7 @@ const CODING = ['PKG', 'MNL', 'Cost element code', 'Include'];
 const DATA = COLUMNS.filter((c) => !CODING.includes(c) && c !== 'Status' && c !== 'Row ID');
 const WATCHED = ['Amount', 'WBS element', 'GL', 'Bucket', 'Month']; // a change here is told to the user
 const GONE = 'Not in SAP any more';
+const PICK = { MNL: '"MAT,SUB,LAB,EQU,OTHER"', Include: '"Yes,No"' };
 const WIDE = { Description: 40, 'Line text': 30, 'Header text': 30, 'GL description': 26, 'Row ID': 34, 'WBS element': 20 };
 
 const PART = {
@@ -75,7 +76,9 @@ function rowOf(l, id) {
     'WBS element': l.wbs || '',
     GL: l.ce || '',
     'GL description': l.cen || '',
-    Description: l.matDesc || l.desc || l.poText || l.name || l.header || l.cen || '',
+    // two certificates of the same service look alike: the certificate number goes first (owner)
+    Description:
+      (service && l.cert ? 'Cert ' + l.cert + ' · ' : '') + (l.matDesc || l.desc || l.poText || l.name || l.header || l.cen || ''),
     Amount: l.amt,
     Source: source,
     'Posting date': l.date || '',
@@ -185,12 +188,26 @@ function headerOf(ws) {
 
 function statusCell(row, at) {
   const ref = (c) => row.getCell(at[c]).address,
-    coded = ['PKG', 'MNL', 'Cost element code'].every((c) => text(row.getCell(at[c]).value) !== '');
+    coded = ['PKG', 'MNL', 'Cost element code'].every((c) => text(row.getCell(at[c]).value) !== ''),
+    gone = text(row.getCell(at.Source).value) === GONE;
   row.getCell(at.Status).value = {
-    formula: `IF(AND(${ref('PKG')}<>"",${ref('MNL')}<>"",${ref('Cost element code')}<>""),"Coded","Not coded")`,
-    result: coded ? 'Coded' : 'Not coded',
+    formula: `IF(${ref('Source')}="${GONE}","Not in SAP",IF(AND(${ref('PKG')}<>"",${ref('MNL')}<>"",${ref('Cost element code')}<>""),"Coded","Not coded"))`,
+    result: gone ? 'Not in SAP' : coded ? 'Coded' : 'Not coded',
   };
   return coded;
+}
+
+// drop-down lists on the columns with a fixed set of values
+function pickLists(row, at) {
+  for (const [c, list] of Object.entries(PICK))
+    row.getCell(at[c]).dataValidation = {
+      type: 'list',
+      allowBlank: true,
+      formulae: [list],
+      showErrorMessage: true,
+      errorTitle: c,
+      error: 'Pick a value from the list.',
+    };
 }
 
 const DETAIL = { 'Subcontractor service': 'ZSCPRG01', 'Order breakdown': 'ZINTC1' };
@@ -376,6 +393,7 @@ function updateRegister(wb, rows) {
       c = cents(amountOf(row.getCell(at.Amount).value));
     total += c;
     if (inSpan(month)) covered += c;
+    pickLists(row, at);
     if (!statusCell(row, at) && text(row.getCell(at.Source).value) !== GONE) uncoded[month] = (uncoded[month] || 0) + 1;
   });
   ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: last, column: ws.columnCount } };

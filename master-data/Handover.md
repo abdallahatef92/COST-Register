@@ -67,6 +67,8 @@ node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zin
 
 **Agreed by the owner:** when a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
 
+**Also agreed (mock-up review):** Status reads `Not in SAP` for a row that left SAP · drop-down lists on MNL (MAT, SUB, LAB, EQU, OTHER) and Include only · a subcontractor service's Description starts with its certificate number. **The look of the sheet is not approved yet.**
+
 Other choices made while building, **for the owner to confirm**:
 
 - A row that is no longer in SAP stays, with its codes, at Amount 0 and Source "Not in SAP any more".

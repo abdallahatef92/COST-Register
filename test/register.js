@@ -278,6 +278,21 @@ function shuffled(src, dest) {
     r7.left.join()
   );
 
+  // owner's choices on the sheet: status of a row that left SAP, pick lists, certificate number in Description
+  const wsCell = (n, col) => b3.ws.getRow(n).getCell(b3.at[col]);
+  check('a row not in SAP says so in Status', b3.rows.get(gone.id).Status === 'Not in SAP');
+  check(
+    'MNL and Include have pick lists, PKG has none',
+    wsCell(2, 'MNL').dataValidation.formulae[0].includes('OTHER') &&
+      wsCell(2, 'Include').dataValidation.formulae[0] === '"Yes,No"' &&
+      !wsCell(2, 'PKG').dataValidation
+  );
+  const services = [...b1.rows.values()].filter((r) => r.Source === 'Subcontractor service');
+  check(
+    'a service row starts with its certificate number',
+    services.length > 0 && services.every((r) => /^Cert \S+ · /.test(r.Description))
+  );
+
   // guards
   check(
     'guard: a forgotten ZSCPRG01 is refused, not shown as lost rows',
