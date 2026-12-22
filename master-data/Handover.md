@@ -65,10 +65,11 @@ The Part is one of Materials · Subcontractors · G&A / Finance · Assets · Int
 node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zintc1 Z.xlsx --prev last.xlsx --out new.xlsx
 ```
 
-Choices made while building, **for the owner to confirm**:
+**Agreed by the owner:** when a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
+
+Other choices made while building, **for the owner to confirm**:
 
 - A row that is no longer in SAP stays, with its codes, at Amount 0 and Source "Not in SAP any more".
-- When a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
 - Refused, nothing written: an order or certificate download with nothing for a month the register already has; a copied row; a CJI3 file that misses its own grand total.
 - Warnings are in a hidden sheet `Warnings`. "Possible reversal" is a guess from WBS, GL and opposite amount (17 on a normal SBAY month).
 - Limits: a chart or picture added to the workbook can stop it from opening; charges not yet settled are not in the Register.
