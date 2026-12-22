@@ -49,6 +49,16 @@ The Part is one of Materials · Subcontractors · G&A / Finance · Assets · Int
 4. Warnings: a Row ID whose **amount changed**; a Row ID that **disappeared**; the number of rows **without a code** by month (closed months must show 0).
 5. Difference to CJI3 = 0.
 
+**Automatic rule checks** – written as tests together with the Register build; all must pass before it is released:
+
+| # | Rule |
+|---|---|
+| 1 | The Register total equals CJI3, difference 0. |
+| 2 | Every Row ID is unique. |
+| 3 | Importing the same month twice changes nothing. |
+| 4 | Codes people typed are still there after next month's import, also when the SAP rows come in a different order. |
+| 5 | A reversed or changed line is flagged, never silently dropped. |
+
 **Reports.** *Expenses* (items with the same codes added together, by month) and *Indirect* (PKG = Indirect, by head › cost element) are summaries of the Register; both are needed. The Register itself is never grouped, so the stable key is never lost.
 
 ## 5. Inputs – the SAP layouts
