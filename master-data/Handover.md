@@ -59,6 +59,20 @@ The Part is one of Materials · Subcontractors · G&A / Finance · Assets · Int
 | 4 | Codes people typed are still there after next month's import, also when the SAP rows come in a different order. |
 | 5 | A reversed or changed line is flagged, never silently dropped. |
 
+**Built (engine only, not in the tool's screens yet):** `src/registerbook.js`, checked by `npm run test:register` on the masked SBAY files.
+
+```
+node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zintc1 Z.xlsx --prev last.xlsx --out new.xlsx
+```
+
+Choices made while building, **for the owner to confirm**:
+
+- A row that is no longer in SAP stays, with its codes, at Amount 0 and Source "Not in SAP any more".
+- When a coded CJI3 line is later explained by order or certificate detail, the detail rows take its codes (only when they add up to it); each is listed as "Codes carried over".
+- Refused, nothing written: an order or certificate download with nothing for a month the register already has; a copied row; a CJI3 file that misses its own grand total.
+- Warnings are in a hidden sheet `Warnings`. "Possible reversal" is a guess from WBS, GL and opposite amount (17 on a normal SBAY month).
+- Limits: a chart or picture added to the workbook can stop it from opening; charges not yet settled are not in the Register.
+
 **Reports.** *Expenses* (items with the same codes added together, by month) and *Indirect* (PKG = Indirect, by head › cost element) are summaries of the Register; both are needed. The Register itself is never grouped, so the stable key is never lost.
 
 ## 5. Inputs – the SAP layouts
@@ -87,7 +101,7 @@ Master data and mapping (document types, GL tree, GL mapping, indirect cost elem
 1. **Confirm** that `Doc. Date` is the certificate date in the new ZSCPRG01 layout (it replaces the empty `Date`).
 2. **ZINTC1 layout** – send the export; trim it like CJI3 and check what the tool reads.
 3. **Mock-up (PNG)** of the Register sheet for approval, before building.
-4. **Build:** write the Register, read the codes back by Row ID, test two months in a row (codes stay, new rows empty, changed and missing rows flagged, difference 0). Then Expenses and Indirect from it.
+4. **Build:** the round-trip is done (part 4). Still to do: the look (after the mock-up), cost element codes pre-filled for Indirect, the button in the tool, then Expenses and Indirect from the Register.
 5. **Decide:** are Expenses and Indirect extra sheets in the same workbook, or reports in the tool? (Both are needed.)
 6. **Cost element name** is read by the bucket rules; to drop it from the CJI3 layout the tool must take the name from the GL tree.
 7. **Release:** version bump, What's new notes, `npm test`, build the site.
