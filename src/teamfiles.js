@@ -4,7 +4,7 @@
 // on its own only when it differs. An untouched Data code cell is a formula to its item on Coding; a typed value has no formula,
 // turns orange and wins. Hidden columns (item no., line id, period key, item key, defaults) are what the Tool reads back.
 //   teamData(P)                  P = prepare() → the five files as plain rows (what the tests check)
-//   teamBooks(ExcelJS, P, opt)   → [{ id, name, fileName, wb }]
+//   teamBooks(ExcelJS, P, opt)   → [{ id, name, fileName, wb }]  (opt.ids: only these files)
 const { r2, colL, ymLabel, MON } = require('./util');
 const { applyCodes } = require('./codes');
 const { grpLabel, divLabel, famLabel } = require('./groups');
@@ -1329,17 +1329,19 @@ function build(wb, T, file, made) {
 function teamBooks(ExcelJS, P, opt = {}) {
   const T = teamData(P);
   const made = opt.made || new Date().toISOString().slice(0, 10);
-  return T.files.map((file) => {
-    const wb = new ExcelJS.Workbook();
-    wb.creator = 'Cost Register Tool';
-    return {
-      id: file.id,
-      name: file.name,
-      fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`,
-      data: file,
-      wb: build(wb, T, file, made),
-    };
-  });
+  return T.files
+    .filter((file) => !opt.ids || opt.ids.includes(file.id))
+    .map((file) => {
+      const wb = new ExcelJS.Workbook();
+      wb.creator = 'Cost Register Tool';
+      return {
+        id: file.id,
+        name: file.name,
+        fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`,
+        data: file,
+        wb: build(wb, T, file, made),
+      };
+    });
 }
 
 // the same look for the combined report (src/report.js)

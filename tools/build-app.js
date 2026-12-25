@@ -65,7 +65,11 @@ function page(dataJs, opt = {}) {
     .replace('/*__XLSX__*/', () => lib)
     .replace('/*__EXCELJS__*/', () => xl)
     .replace('/*__ENGINE__*/', () => engine)
-    .replace('/*__DATA__*/', () => (dataJs || 'const DATA0 = null;') + (opt.steps ? '\nconst STEPS_UI = true;' : ''));
+    .replace(
+      '/*__DATA__*/',
+      () =>
+        (dataJs || 'const DATA0 = null;') + (opt.steps ? '\nconst STEPS_UI = true;' : '') + (opt.month ? '\nconst MONTH_UI = true;' : '')
+    );
 }
 if (require.main === module) {
   const VER =
@@ -75,10 +79,11 @@ if (require.main === module) {
         .trim()
         .padStart(2, '0'),
     STP = process.argv.includes('--steps'), // the steps preview (test link /steps/): the month as 6 steps
+    MON1 = process.argv.includes('--month'), // the month preview: Month · Split · Mapping · Coding · Reports
     out =
       process.argv.filter((a) => !a.startsWith('--'))[2] ||
-      (STP ? 'out/Cost_Register_Steps_preview.html' : `out/Cost_Register_Tool_${VER}.html`),
-    html = page(null, { steps: STP });
+      (STP ? 'out/Cost_Register_Steps_preview.html' : MON1 ? 'out/Cost_Register_Month_preview.html' : `out/Cost_Register_Tool_${VER}.html`),
+    html = page(null, { steps: STP, month: MON1 });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
   console.log(`${out}: ${(html.length / 1e6).toFixed(2)} MB (no data inside – drop the SAP files)`);

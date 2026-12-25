@@ -132,6 +132,7 @@ const MODI = ((d) =>
   map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
 });
 stepsMods(); // the steps preview: the 6 steps in place of the modules (05-zz-steps.js; nothing in the live Tool)
+monthMods(); // the month preview: Month · Split · Mapping · Coding · Reports (05-zz-month.js; nothing in the live Tool)
 const MODS_SHORT = { inv: 'Client Invoices' }; // short names for a narrower screen
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
@@ -331,7 +332,7 @@ function renderMods() {
   if (on) LASTM[m.k] = on[0];
   $('mods').innerHTML = MODS.map((x) => {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
-    return `<button class="mod${x.k === m.k && ST.tab !== 'more' ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${SUI ? `<span class="mnum">${MODS.indexOf(x) + 1}</span>` : MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : ''}</button>`;
+    return `<button class="mod${x.k === m.k && ST.tab !== 'more' ? ' on' : ''}${x.k === 'map' && !MUI ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${SUI ? `<span class="mnum">${MODS.indexOf(x) + 1}</span>` : MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
   {
     const hs = $('hSet'),
@@ -357,6 +358,7 @@ function renderMods() {
       .join('');
   // Data (owner, 5.43): its pages are sheet tabs on the page, like Excel – no left menu
   document.body.classList.toggle('moddata', (m.k === 'data' || SUI) && ST.tab !== 'more'); // steps preview: Split and Export have no left menu
+  document.body.classList.toggle('modmx', MUI && (ST.tab === 'tmonth' || ST.tab === 'tsplit')); // month preview: cards, no left menu
   document.body.classList.toggle('modmore', ST.tab === 'more'); // Settings (⚙) is its own page: no step menu, no Back / Next (deep test 5.45)
   $('dtabs').innerHTML =
     m.k === 'data' && ST.tab !== 'more'

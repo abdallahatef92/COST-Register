@@ -11,6 +11,7 @@ const KINDS = {
   me2n: 'ME2N – purchase orders (material groups)',
   zsdps: 'ZSDPS – selling BOQ with cost estimates (resource budget)',
   prev: 'Last report (codes)',
+  team: 'Coded team file',
   ignore: 'Ignore',
 };
 // the project a download belongs to: the most frequent WBS project code (I-SUTH.01 → SUTH), else the most frequent Plant – '' when the file has neither
@@ -43,6 +44,11 @@ function sniffInfo(src) {
   if (/\.json$/i.test(baseName(src))) return { kind: 'prev', proj: '' };
   const wb = readBook(src, { sheetRows: 400 }),
     names = wb.SheetNames;
+  // one of the five coding files (src/teamfiles.js) – before the old reports, which also have a Coding sheet
+  if (names.includes('_tool') && names.includes('Coding') && names.includes('Data')) {
+    const info = new Map(XLSX.utils.sheet_to_json(wb.Sheets._tool, { header: 1, raw: true }).map((r) => [r[0], r[1]]));
+    if (info.get('kind') === 'team-file') return { kind: 'team', proj: String(info.get('project') || '') };
+  }
   if (names.some((n) => / Coding$/.test(n) || n === 'Coding') && (names.includes('Summary') || names.includes('Lines')))
     return { kind: 'prev', proj: '' };
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header: 1, raw: true, defval: null }),

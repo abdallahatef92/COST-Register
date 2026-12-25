@@ -20,7 +20,7 @@ const idb = (mode, fn) =>
 const idbGet = (k) => idb('readonly', (st) => st.get(k)),
   idbSet = (k, v) => idb('readwrite', (st) => st.put(v, k));
 // files are recognised by their content (column headers), not by their names; several CJI3 / ZSCPRG01 / ZSCSRV1 / MB52 files are merged
-const KIND_ORDER = ['cji3', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n', 'prev', 'ignore'],
+const KIND_ORDER = ['cji3', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n', 'team', 'prev', 'ignore'],
   picked = [];
 const esc = (s) =>
   String(s ?? '')
@@ -42,6 +42,7 @@ function showStart(canCancel) {
     zintc1: ['ZINTC1', 'internal orders'],
     mb52: ['MB52', 'material groups'],
     prev: ['Last codes', 'a codes file or an export · optional'],
+    team: ['Last month’s team files', 'the five coded Excel files · optional'],
   };
   const mb = (n) => (n / 1048576).toFixed(n > 1048576 ? 1 : 2) + ' MB',
     cjPk = () => (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '';
@@ -55,7 +56,7 @@ function showStart(canCancel) {
     const n = (k) => picked.filter((f) => f.kind === k).length,
       bad = picked.map((f, i) => ({ f, i })).filter((x) => x.f.kind === 'ignore');
     const cjP = (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '',
-      other = picked.filter((f) => cjP && f.proj && f.proj !== cjP && f.kind !== 'ignore' && f.kind !== 'prev');
+      other = picked.filter((f) => cjP && f.proj && f.proj !== cjP && f.kind !== 'ignore' && f.kind !== 'prev' && f.kind !== 'team');
     const chk = [
       n('cji3')
         ? `<span class="ok">✓ CJI3 loaded${n('cji3') > 1 ? ` – ${n('cji3')} files joined` : ''}</span>`
@@ -67,7 +68,9 @@ function showStart(canCancel) {
       ),
       n('prev')
         ? `<span class="ok">✓ Last month's codes come back${n('prev') > 1 ? ' – from ' + n('prev') + ' reports' : ''}</span>`
-        : '<span class="w">• No last codes – fine for the first month</span>',
+        : n('team')
+          ? `<span class="ok">✓ Last month's codes come back – from ${n('team')} team file${n('team') > 1 ? 's' : ''}</span>`
+          : '<span class="w">• No last codes – fine for the first month</span>',
       ...(bad.length ? [`<span class="e">• ${bad.length} file${bad.length > 1 ? 's' : ''} not recognised</span>`] : []),
     ];
     const step = (n, t, d, done) =>
@@ -77,7 +80,7 @@ function showStart(canCancel) {
     <div class="stw"><div class="stc"><div class="ch">Open your register</div><div class="bd">${dbCard()}
       <div class="stor">or start a new project</div>
       <label id="drop" class="drop"><b>Drop the SAP files here, or click</b>All at once – any file names.<input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.json,.db" hidden></label>
-      ${slot('cji3')}${slot('zscprg01')}${slot('zscd04')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}
+      ${slot('cji3')}${slot('zscprg01')}${slot('zscd04')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}${picked.some((f) => f.kind === 'team') ? slot('team') : ''}
       ${bad.map((x) => `<div class="slot bad"><div class="ic">?</div><div style="min-width:0"><b>Not recognised</b><div class="f" style="color:#C00000">${esc(x.f.name)}<button data-x="${x.i}">✕</button></div><div class="s">It is: <select data-i="${x.i}">${KIND_ORDER.map((k) => `<option value="${k}" ${x.f.kind === k ? 'selected' : ''}>${K[k]}</option>`).join('')}</select></div></div></div>`).join('')}
       <div class="help" style="margin-top:6px">Cost report (the budget) – optional: read it later in Budget.<br>Report month: from the last CJI3 posting – you can change it later.</div>
       <div class="stchk">${chk.join('<br>')}</div>
@@ -206,8 +209,9 @@ function showStart(canCancel) {
             mb52: by('mb52'),
             me2n: by('me2n'),
             prev: by('prev')[0],
+            team: by('team'),
           };
-        for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n']) if (!files[k].length) delete files[k];
+        for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n', 'team']) if (!files[k].length) delete files[k];
         if (!files.prev) delete files.prev;
         if (!files.prev && DBF.db) {
           const c = dbCodes();
@@ -240,7 +244,7 @@ function showStart(canCancel) {
           await dbStoreFiles(
             nid,
             picked
-              .filter((f) => f.kind !== 'prev' && f.kind !== 'ignore')
+              .filter((f) => f.kind !== 'prev' && f.kind !== 'team' && f.kind !== 'ignore')
               .map((f) => ({ ...f, role: 'new', first: (cov.get(f.name) || {}).first, last: (cov.get(f.name) || {}).last }))
           );
           dbTidy();
@@ -272,7 +276,7 @@ function showStart(canCancel) {
         try {
           await idbSet(
             'lastFiles',
-            picked.filter((f) => f.kind !== 'prev' && f.kind !== 'ignore')
+            picked.filter((f) => f.kind !== 'prev' && f.kind !== 'team' && f.kind !== 'ignore')
           );
         } catch (e) {
           /* the build itself is saved */

@@ -1348,7 +1348,9 @@ function render() {
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
           (p === 'last' &&
-            ['last', 'dguide', 'dcov', 'files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab)) ||
+            ['last', 'dguide', 'dcov', 'files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', 'tmonth', 'tsplit', ...TEAM_PG].includes(
+              ST.tab
+            )) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1366,6 +1368,8 @@ function render() {
               'split',
               'uml',
               'cmp',
+              'tmonth',
+              'tsplit',
               ...TEAM_PG,
               'xport',
               'adjo',
@@ -1405,6 +1409,8 @@ function render() {
   else if (ST.tab === 'dcov') renderCov();
   else if (['files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab))
     renderStepPage(); // the steps preview (05-zz-steps.js)
+  else if (ST.tab === 'tmonth' || ST.tab === 'tsplit')
+    renderMonthPage(); // the month preview (05-zz-month.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();

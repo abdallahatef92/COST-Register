@@ -12304,3 +12304,282 @@ body:has(#drawer.open) .asm.asbar {
 .civbar .sp {
   flex: 1;
 }
+/* month preview (MUI, 05-zz-month.js): Month and Split as cards, from the approved mock-up; no left menu there */
+body.modmx #nav,
+body.modmx #side,
+body.modmx #phrow,
+body.mui #mcs {
+  display: none;
+}
+body.modmx {
+  --nw: 0px;
+}
+body.modmx #mainrow,
+body.modmx #sbar {
+  margin-left: 0 !important;
+}
+body.modmx #pg-last {
+  overflow: auto;
+}
+.mx {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 14px 16px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.mxc {
+  background: #fff;
+  border: 1px solid #cdd6e6;
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.mxc h2 {
+  margin: 0;
+  font-size: 17px;
+  color: var(--navy);
+}
+.mxh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.mxh .r {
+  margin-left: auto;
+}
+.mxn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--navy);
+  color: #fff;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mxb {
+  border: 1.5px solid var(--navy);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-weight: 600;
+  padding: 9px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.mxb.pri {
+  background: var(--navy);
+  color: #fff;
+}
+.mxb:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.mxchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mxchip {
+  border: 1px solid #d1d5db;
+  border-radius: 16px;
+  padding: 5px 12px;
+  color: #6b7280;
+  font-size: 13px;
+}
+.mxchip.on {
+  background: #e8f4ee;
+  border-color: #9cc5b3;
+  color: #1e6b4a;
+}
+.mxfoot {
+  border-top: 1px solid #e5e9f2;
+  margin-top: 14px;
+  padding-top: 12px;
+  color: var(--navy);
+}
+.mxtb {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mxtb th {
+  text-align: left;
+  color: #6b7280;
+  font-size: 13px;
+  padding: 6px 0;
+  border-bottom: 2px solid #d6deec;
+}
+.mxtb td {
+  padding: 9px 0;
+  border-bottom: 1px solid #e5e9f2;
+  vertical-align: middle;
+}
+.mxtb td + td,
+.mxtb th + th {
+  padding-left: 10px;
+}
+.mxtb .n {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mxtb .act {
+  text-align: right;
+  width: 170px;
+}
+.mxtb tr.tot td {
+  font-weight: 700;
+}
+.mxtb small {
+  display: block;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 400;
+}
+.mxtb select {
+  min-height: 38px;
+  border: 1.5px solid var(--navy);
+  border-radius: 8px;
+  color: var(--navy);
+  font-weight: 600;
+  padding: 4px 8px;
+  background: #fff;
+}
+.mxtb.mxsub td {
+  padding: 6px 0 6px 14px;
+  font-size: 13px;
+}
+.mxtb tr.sub > td {
+  background: #f6f8fc;
+}
+.mxact {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+.mxok {
+  color: #1e6b4a;
+  font-weight: 700;
+}
+.mxwarn {
+  color: #9a3f00;
+  font-weight: 700;
+}
+.mxbad {
+  color: #c00000;
+}
+.mxmut {
+  color: #6b7280;
+}
+.mxdrop {
+  display: block;
+  margin-top: 14px;
+  border: 2px dashed #a9b7d4;
+  border-radius: 12px;
+  padding: 22px;
+  text-align: center;
+  color: #4b5563;
+  cursor: pointer;
+}
+.mxdrop.over,
+.mxdrop:hover {
+  background: #eef2fa;
+}
+.mxmsg {
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.mxmsg.ok {
+  color: #1e6b4a;
+}
+.mxmsg.bad {
+  color: #c00000;
+}
+.mxts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.mxt {
+  border: 1px solid #c5cfe3;
+  border-radius: 8px;
+  background: #eef2fa;
+  color: var(--navy);
+  font-weight: 600;
+  padding: 9px 16px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.mxt.on {
+  background: var(--navy);
+  color: #fff;
+}
+.mxnote,
+.mxfootnote {
+  color: #4b5563;
+  font-size: 13px;
+  margin: 10px 0 0;
+}
+.mxfootnote {
+  text-align: center;
+}
+.mxlk {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.mxc > .mxlk {
+  margin-top: 10px;
+  color: var(--navy2);
+}
+.mxscroll {
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.mxind th,
+.mxind td {
+  padding-right: 4px;
+}
+.mxbusy {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: #fff4cc;
+  border: 1px solid #e7b45a;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 600;
+}
+/* the preview's five tabs are short words: always shown; on a narrow window the logo gives them room */
+body.mui header.top .mods .mod span.ml {
+  display: inline !important;
+}
+body.mui header.top .mods .mod span.ms {
+  display: none !important;
+}
+body.mui header.top .mods .mod svg {
+  display: none;
+}
+body.mui header.top .mods .mod {
+  padding: 6px 10px;
+}
+@media (max-width: 1000px) {
+  body.mui header.top .brand {
+    display: none;
+  }
+  body.mui header.top .mods .mod {
+    padding: 6px 7px;
+  }
+  body.mui header.top .hhelp {
+    display: none;
+  }
+}

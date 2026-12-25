@@ -283,6 +283,7 @@ function updShow() {
 
 async function updStart(fileList) {
   let list = [...fileList];
+  if (globalThis.__tfTake) list = await globalThis.__tfTake(list); // month preview: coded team files are read back, not built
   if (!list.length) return;
   // a ZSDPS (selling BOQ + cost estimates) is the resource budget: read it here, not into the build
   updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');

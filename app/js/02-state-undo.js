@@ -7,6 +7,7 @@ const ST = {
   ownSet: {},
   ownGl: [],
   indgl: null, // your indirect list (GL → cost element); null = the built-in one
+  tfiles: META.tfState ? JSON.parse(JSON.stringify(META.tfState)) : null, // team files sent and read back (05-zz-month.js)
   indOff: !!META.indOffState,
   log: (META.logState || []).slice(-3000),
   crules: { ...(META.cruleState || {}) },
@@ -316,6 +317,7 @@ function snapshot() {
     ...(ST.xlBack ? { xlBack: ST.xlBack } : {}), // steps preview: the last live register read back – what changed where (22-topbar-live-export.js)
     ...(ST.team ? { team: ST.team } : {}), // steps preview: each part's Done for the cut (05-zz-steps-team.js)
     bx: ST.bx || null,
+    ...(ST.tfiles ? { tfiles: ST.tfiles } : {}),
     budMaps: ST.budMaps || null, // Budget: the columns you matched, per cost report layout
   };
 }

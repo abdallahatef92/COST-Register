@@ -5,6 +5,10 @@ const { toAppData } = require('../src/appdata');
 const { BUCKETS } = require('../src/model');
 const { sniff, sniffInfo, KINDS } = require('../src/sniff');
 const { liveBook } = require('../src/liveexport');
+const { FILES, teamData, teamBooks } = require('../src/teamfiles');
+const { readTeamFile, toPrev } = require('../src/teamread');
+const { reportBook } = require('../src/report');
+const { divOfService } = require('../src/codes');
 // a saved codes file (JSON from the app) as "last report": same shape as readPrev()
 function prevFromJson(s) {
   const coding = new Map(),
@@ -18,8 +22,21 @@ function prevFromJson(s) {
     }
     coding.set(b, mm);
   }
+  const names = { pkg: {}, ce: {} },
+    psg = s.psg || {},
+    nm = (o, c, n) => n && (o[c] = n);
+  Object.entries(psg.names || {}).forEach(([c, n]) => nm(names.pkg, c, n));
+  (s.pk || []).forEach((x) => nm(names.pkg, x.c, x.n));
+  Object.entries(psg.pkgs || {}).forEach(([c, x]) => nm(names.pkg, c, x && x.n));
+  Object.entries(psg.ces || {}).forEach(([k, x]) => nm(names.ce, k.slice(k.indexOf('|') + 1), x && x.n));
+  const tf = s.tfiles || {};
+  Object.assign(names.pkg, (tf.names || {}).pkg);
+  Object.assign(names.ce, (tf.names || {}).ce);
   return {
     coding,
+    names,
+    indgl: s.indgl || null,
+    tfiles: s.tfiles || null,
     over: new Map(BUCKETS.map((b) => [b.id, lines])),
     items,
     typed: lines.size,
@@ -32,6 +49,50 @@ function prevFromJson(s) {
     crules: s.crules || null,
     log: s.log || null,
   };
+}
+// last month's five team files added to the codes already there: what the codes have wins, the files fill the gaps
+function mergePrev(base, team) {
+  if (!base) return team;
+  for (const [b, m] of team.coding) {
+    const x = base.coding.get(b) || base.coding.set(b, new Map()).get(b);
+    for (const [k, c] of m) {
+      const y = x.get(k);
+      if (!y) x.set(k, c);
+      else for (const f of ['pkg', 'mnl', 'ce']) y[f] = y[f] || c[f];
+    }
+  }
+  const lines = base.over.get(BUCKETS[0].id);
+  for (const [id, c] of team.over.get(BUCKETS[0].id)) if (!lines.has(id)) lines.set(id, c);
+  base.indgl = base.indgl || team.indgl;
+  base.names = { pkg: { ...team.names.pkg, ...base.names.pkg }, ce: { ...team.names.ce, ...base.names.ce } };
+  base.typed = lines.size;
+  return base;
+}
+// the codes on screen onto a register already prepared (the same rule as src/model.js)
+function setCodes(P, prev) {
+  P.prev = prev;
+  for (const b of P.model.buckets)
+    for (const it of b.items) {
+      const c = prev.coding.get(b.def.id) && prev.coding.get(b.def.id).get(it.key);
+      it.pkg = c ? c.pkg : '';
+      it.mnl = c && c.mnl ? c.mnl : b.def.mnl;
+      it.ce = c ? c.ce : '';
+      it.inc = c && c.inc ? c.inc : 'Yes';
+      if (b.def.id === 'Subcontractor') it.div = c && c.div !== undefined ? c.div : divOfService(it.vals[1]);
+    }
+}
+// the SAP files of the register read once for the team files and the report (about 30 s), then kept while files, cut and rules stay
+let kept = null;
+function teamP(files, codes, cut) {
+  const key = JSON.stringify([
+    cut,
+    codes.rules || [],
+    Object.entries(files).map(([k, v]) => [k, [].concat(v).map((f) => f.name + ':' + f.data.length)]),
+  ]);
+  const prev = prevFromJson(codes);
+  if (!kept || kept.key !== key) kept = { key, P: prepare({ ...files, project: '', cut, prevObj: prev }) };
+  setCodes(kept.P, prev);
+  return kept.P;
 }
 // the months a CJI3 / ZINTC1 / ZSCPRG01 file covers (to tell which old file a new one replaces)
 function peek(f, kind) {
@@ -93,12 +154,30 @@ globalThis.Engine = {
     }
   },
   build(files, opts = {}) {
-    // files: { cji3, mb52, zscprg01, zscsrv1, prev } each { name, data }
+    // files: { cji3, mb52, zscprg01, zscsrv1, prev } each { name, data }; team = last month's team files
     const o = { project: opts.project || '', ...files, step: opts.step, log: opts.log, ...(opts.rules ? { rules: opts.rules } : {}) };
     if (files.prev && /\.json$/i.test(files.prev.name)) {
       o.prevObj = prevFromJson(JSON.parse(new TextDecoder().decode(files.prev.data)));
       delete o.prev;
     }
-    return toAppData(prepare(o), o);
+    const tfiles = o.prevObj && o.prevObj.tfiles;
+    if (files.team && files.team.length) {
+      o.prevObj = mergePrev(o.prevObj, toPrev(files.team.map(readTeamFile)));
+      delete o.team;
+    }
+    const data = toAppData(prepare(o), o);
+    if (tfiles) data.META.tfState = tfiles;
+    if (files.team && files.team.length) data.META.teamIn = files.team.length;
+    return data;
+  },
+  // the five team files and the combined report, from the SAP files of the register and the codes on screen
+  FILES: FILES.map(({ id, name, buckets }) => ({ id, name, buckets })),
+  readTeam: (f) => readTeamFile(f),
+  teamBooks(ExcelJS, files, codes, cut, ids) {
+    return teamBooks(ExcelJS, teamP(files, codes, cut), { ids });
+  },
+  report(ExcelJS, files, codes, cut, reads) {
+    const P = teamP(files, codes, cut);
+    return reportBook(ExcelJS, teamData(P), P, { reads });
   },
 };

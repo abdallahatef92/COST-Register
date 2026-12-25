@@ -2,7 +2,7 @@
 $('hsub').textContent = META.project;
 $('hsub').parentNode.title = `CJI3 ${META.cji3} · ${N.toLocaleString('en-US')} lines · built ${META.built}`;
 restore();
-ST.tab = 'sum';
+ST.tab = MUI ? 'tmonth' : 'sum';
 ST.next = true;
 if (ST.bk < 0) ST.bk = 0;
 const NRULE = applyCRules(true);
@@ -76,7 +76,7 @@ asStart();
 })();
 if (sessionStorage.getItem('crJob')) {
   sessionStorage.removeItem('crJob');
-  setTimeout(() => jobOpen(true), 400);
+  if (!MUI) setTimeout(() => jobOpen(true), 400); // the month preview opens on its Month page instead
 }
 $('bNew').onclick = () => {
   DBF.db = null;
