@@ -64,7 +64,11 @@ function stepsMods() {
         ['Rules', (by.map.g.find(([g]) => g === 'Mapping rules') || [, []])[1]],
       ],
     },
-    xport = { k: 'xport', n: 'Export', g: [['Export', [['xport', 'Export to Excel', '⇩', 'the register as one Excel file']]]] };
+    xport = {
+      k: 'xport',
+      n: 'Download register',
+      g: [['Download register', [['xport', 'Download register', '⇩', 'the Register – one sheet to code in']]]],
+    };
   MODS.splice(0, MODS.length, by.data, split, by.adj, by.cod, by.act, xport);
   Object.assign(PGNAME, {
     files: 'Files',
@@ -72,7 +76,7 @@ function stepsMods() {
     split: 'Split',
     uml: 'Unmapped lines',
     cmp: 'Excel vs tool',
-    xport: 'Export',
+    xport: 'Download register',
     adjo: 'Adjust',
   });
   Object.assign(PGLINE, {
@@ -105,6 +109,7 @@ function stepsMods() {
 .stpd .ex{font-size:12px;color:var(--c)}.stpd .row{display:flex;gap:10px;align-items:center}.stpd .sp{flex:1}
 .stpbar{height:6px;background:#EEF2F7;border-radius:3px}.stpbar i{display:block;height:6px;border-radius:3px;background:var(--c)}
 .stpst{font-size:12px;font-weight:700;border-radius:10px;padding:1px 8px}.stpst.g{background:#E7F6EA;color:#1B7A34}.stpst.a{background:#FFF4D6;color:#8A5A00}.stpst.r{background:#FDE7E7;color:#B42318}.stpst.n{background:#EEF2F7;color:#4B5563}
+.sregc{border-width:1px;margin-bottom:14px}.sregc .stpic{background:#107C41}.sregnone{border:1px dashed #C9D1DE;border-radius:8px;padding:8px 12px;margin-bottom:14px}.sregch{display:flex;flex-wrap:wrap;gap:6px;margin:5px 0}.sregbad{color:#B42318;font-weight:700}.sregrep{margin-top:18px;border-top:1px solid #e2e6ee;padding-top:10px}
 .stpstack{display:flex;height:58px;border-radius:8px;overflow:hidden;color:#fff;margin:6px 0}
 .stpstack div{display:flex;flex-direction:column;justify-content:center;padding:0 10px;font-size:12px;min-width:110px;white-space:nowrap;overflow:hidden;cursor:pointer}.stpstack b{font-size:13.5px}
 .stpt{width:100%;border-collapse:collapse;margin-top:14px;font-variant-numeric:tabular-nums}.stpt th{text-align:left;font-size:12px;color:#6b7280;border-bottom:2px solid #E5E7EB;padding:7px 10px}
@@ -315,7 +320,7 @@ function stpFiles() {
     V = cjCov(),
     cs = stOf('cji3', cj),
     nm = cj.length ? cj[cj.length - 1].name : '–';
-  let h = `<div class="stp"><div class="stpmain"><div class="stpic">CJI3</div><div style="min-width:0;flex:1"><div class="stpk">MAIN FILE · ACTUAL COST LINE ITEMS (CJI3N · FICO2)</div><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">${esc(nm)}${cj.length > 1 ? ` <span class="help">+ ${cj.length - 1} earlier</span>` : ''}</div><div class="help">${fmt(rows(cj))} lines · ${esc(dLong(V.first) || '–')} to ${esc(dLong(V.last) || '–')} · uploaded ${esc(dLong(upd(cj)) || '–')} <span class="stpst ${cs[0]}">${esc(cs[1])}</span></div></div><div style="text-align:right"><div class="help">CJI3 cost (revenue kept out)</div><div class="big">${fmt(META.cost)}</div></div><button class="pri" data-lgo="upload" title="Upload the new SAP files – only what is new">⇪ Upload files…</button></div><div class="stpline"></div><div class="stpgrid">`;
+  let h = `<div class="stp">${teamPart() ? '' : sregCard()}<div class="stpmain"><div class="stpic">CJI3</div><div style="min-width:0;flex:1"><div class="stpk">MAIN FILE · ACTUAL COST LINE ITEMS (CJI3N · FICO2)</div><div style="font-size:18px;font-weight:800;overflow-wrap:anywhere">${esc(nm)}${cj.length > 1 ? ` <span class="help">+ ${cj.length - 1} earlier</span>` : ''}</div><div class="help">${fmt(rows(cj))} lines · ${esc(dLong(V.first) || '–')} to ${esc(dLong(V.last) || '–')} · uploaded ${esc(dLong(upd(cj)) || '–')} <span class="stpst ${cs[0]}">${esc(cs[1])}</span></div></div><div style="text-align:right"><div class="help">CJI3 cost (revenue kept out)</div><div class="big">${fmt(META.cost)}</div></div><button class="pri" data-lgo="upload" title="Upload the new SAP files – only what is new">⇪ Upload files…</button></div><div class="stpline"></div><div class="stpgrid">`;
   const tp = teamPart(), // team: a part sees CJI3 and its own files only
     dets = STP_DET.filter((d) => !tp || d.p === tp.n);
   if (tp && !dets.length) h += `<p class="help">${esc(tp.n)} has no SAP file of its own – CJI3 has all its lines.</p>`;
@@ -380,17 +385,18 @@ function stpSplit() {
   return h;
 }
 function stpExport() {
+  if (sregOn()) return sregPage(); // the one-sheet Register
   return `<div class="stp"><div class="stpx"><h3>Export to Excel</h3><p class="help">One Excel file with every sheet of the register – Summary, Expenses, PKG summary, the PO register, the lines with their codes, the adjustments and the checks – as at the cut date ${esc(dLong(String(ST.cut)))}. The layout is the same as today.</p><p class="help">Total in the file = To date <b>${fmt(R.toDate)}</b> · difference to CJI3 <b>${Math.abs(R.diff) < 0.01 ? '0.00 ✓' : fmt2(R.diff)}</b></p>${stpXCheck()}<button class="pri" data-stpx="1">⇩ Export to Excel</button></div></div>`;
 }
 // before the file goes out: what is still open in steps 2–4 (the file is fine to send, but say so – new user, wf6)
-function stpXCheck() {
+function stpXCheck(blank) {
   const um = mapUnmapped(),
     ad = stepTasks('adj').filter((x) => !x.ok && !x.info).length,
     ls = leftStats(),
     row = (ok, t, go, l) =>
       `<li class="${ok ? 'stpok' : 'stpwait'}">${ok ? '✓' : '⚠'} ${t}${ok ? '' : ` <a class="lk" data-mgo="${go}">${l} ›</a>`}</li>`;
-  const open = (um ? 1 : 0) + (ad ? 1 : 0) + (ls.n ? 1 : 0);
-  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `Split: ${plural(um, 'CJI3 line')} without a bucket` : 'Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `The parts · Adjust: ${plural(ad, 'decision')} to make` : 'The parts · Adjust: every decision made', 'adjo', 'Decisions')}${row(!ls.n, ls.n ? `The parts · Code: ${ls.n.toLocaleString('en-US')} items to code · ${fmt(ls.l)} – they go out as “To code”` : 'The parts · Code: every item coded', 'sec:cod', 'Code')}</ul></div>`;
+  const open = (um ? 1 : 0) + (ad ? 1 : 0) + (blank ? 1 : 0);
+  return `<div class="stpxc"><b>${open ? 'Still open – the file shows these as they are now' : '✓ Nothing open – ready to send'}</b><ul>${row(!um, um ? `Split: ${plural(um, 'CJI3 line')} without a bucket` : 'Split: every CJI3 line has a bucket', 'uml', 'Unmapped lines')}${row(!ad, ad ? `Adjust: ${plural(ad, 'decision')} to make – only what is added so far is in the Register` : 'Adjust: every decision made', 'adjo', 'Decisions')}${row(!blank, blank ? `Code: ${plural(blank, 'row')} ${blank === 1 ? 'goes' : 'go'} out without codes (${plural(ls.n, 'item')} to code in step 5)` : 'Code: every row has its codes', 'sec:cod', 'Code')}</ul></div>`;
 }
 // ---- Adjust (R2): one list of decisions (owner, 12 Dec 2026). Each row: what waits, what is in the cost, your decision, its status.
 // The pending invoices / orders open month › type of works (bucket) › invoice (order) with a tick on each – the Tool's own ticks
@@ -1005,6 +1011,8 @@ document.addEventListener(
       return;
     }
     if (e.target.closest('[data-stpx]')) $('bExport').click();
+    const sb = e.target.closest('[data-sreg]');
+    if (sb) sregClick(sb.dataset.sreg);
   },
   true
 );

@@ -355,7 +355,7 @@ function renderGuide() {
     const y = 60 + i * 92;
     s += `${box(560, y, 320, 70, x[3], `data-gmod="${x[0]}" aria-label="${esc(x[1])}: ${esc(x[2])}"`)}<circle cx="588" cy="${y + 35}" r="14" fill="${x[3] ? '#2E7D32' : '#E7B45A'}"/><text x="588" y="${y + 40}" text-anchor="middle" fill="#fff" font-weight="700">${x[3] ? '✓' : i + 1}</text><text x="614" y="${y + 30}" class="gb" font-size="15">${esc(x[1])}</text><text x="614" y="${y + 50}" class="${x[3] ? 'gok' : 'gto'}" font-weight="400">${esc(x[2])}</text></g>${i < 3 ? `<path d="M720 ${y + 70} L720 ${y + 90}" stroke="#9ca3af" marker-end="url(#ga)"/>` : ''}`;
   });
-  s += `<path d="M880 375 C 905 375 905 230 928 230" fill="none" stroke="#9ca3af" marker-end="url(#ga)"/>${box(930, 150, 230, 160, null, 'data-gx="1" aria-label="Export to Excel"')}<text x="946" y="178" class="gb" font-size="15">Export to Excel</text><text x="946" y="204" class="gs">• the register with your codes</text><text x="946" y="226" class="gs">• cost report per PKG</text><text x="946" y="248" class="gs">• Client invoices</text></g>
+  s += `<path d="M880 375 C 905 375 905 230 928 230" fill="none" stroke="#9ca3af" marker-end="url(#ga)"/>${box(930, 150, 230, 160, null, `data-gx="1" aria-label="${SUI ? 'Download register' : 'Export to Excel'}"`)}<text x="946" y="178" class="gb" font-size="15">${SUI ? 'Download register' : 'Export to Excel'}</text><text x="946" y="204" class="gs">• the register with your codes</text><text x="946" y="226" class="gs">• cost report per PKG</text><text x="946" y="248" class="gs">• Client invoices</text></g>
   <path d="M1045 310 C 1045 450 145 460 145 448" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#ga)"/><text x="560" y="458" class="gs" fill="#2F5597">${(() => {
     const x = cjiNext();
     return x
@@ -372,6 +372,7 @@ $('last').addEventListener('click', (e) => {
     if (gb.dataset.ggo)
       document.querySelector(`#dtabs [data-mgo="${gb.dataset.ggo}"]`).click(); // a normal tab change, not a pop-up
     else if (gb.dataset.gmod) document.querySelector(`#mods [data-mod="${gb.dataset.gmod}"]`).click();
+    else if (SUI) modGo('xport');
     else $('bExport').click();
     $('wrap').scrollTop = 0;
     return;

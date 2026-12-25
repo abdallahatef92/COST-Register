@@ -99,6 +99,9 @@ globalThis.Engine = {
       o.prevObj = prevFromJson(JSON.parse(new TextDecoder().decode(files.prev.data)));
       delete o.prev;
     }
-    return toAppData(prepare(o), o);
+    const P = prepare(o),
+      data = toAppData(P, o);
+    if (globalThis.RegisterBook) data.REG = globalThis.RegisterBook.pack(P); // steps preview: the one-sheet Register
+    return data;
   },
 };

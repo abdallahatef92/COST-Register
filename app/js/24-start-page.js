@@ -42,6 +42,7 @@ function showStart(canCancel) {
     zintc1: ['ZINTC1', 'internal orders'],
     mb52: ['MB52', 'material groups'],
     prev: ['Last codes', 'a codes file or an export · optional'],
+    register: ['Register', 'your coded Register – its codes are read'],
   };
   const mb = (n) => (n / 1048576).toFixed(n > 1048576 ? 1 : 2) + ' MB',
     cjPk = () => (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '';
@@ -67,7 +68,9 @@ function showStart(canCancel) {
       ),
       n('prev')
         ? `<span class="ok">✓ Last month's codes come back${n('prev') > 1 ? ' – from ' + n('prev') + ' reports' : ''}</span>`
-        : '<span class="w">• No last codes – fine for the first month</span>',
+        : n('register')
+          ? `<span class="ok">✓ Your coded Register – its codes are read</span>`
+          : '<span class="w">• No last codes – fine for the first month</span>',
       ...(bad.length ? [`<span class="e">• ${bad.length} file${bad.length > 1 ? 's' : ''} not recognised</span>`] : []),
     ];
     const step = (n, t, d, done) =>
@@ -77,7 +80,7 @@ function showStart(canCancel) {
     <div class="stw"><div class="stc"><div class="ch">Open your register</div><div class="bd">${dbCard()}
       <div class="stor">or start a new project</div>
       <label id="drop" class="drop"><b>Drop the SAP files here, or click</b>All at once – any file names.<input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.json,.db" hidden></label>
-      ${slot('cji3')}${slot('zscprg01')}${slot('zscd04')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}
+      ${slot('cji3')}${slot('zscprg01')}${slot('zscd04')}${picked.some((f) => f.kind === 'zscsrv1') ? slot('zscsrv1') : ''}${slot('zintc1')}${slot('mb52')}${slot('prev')}${n('register') ? slot('register') : ''}
       ${bad.map((x) => `<div class="slot bad"><div class="ic">?</div><div style="min-width:0"><b>Not recognised</b><div class="f" style="color:#C00000">${esc(x.f.name)}<button data-x="${x.i}">✕</button></div><div class="s">It is: <select data-i="${x.i}">${KIND_ORDER.map((k) => `<option value="${k}" ${x.f.kind === k ? 'selected' : ''}>${K[k]}</option>`).join('')}</select></div></div></div>`).join('')}
       <div class="help" style="margin-top:6px">Cost report (the budget) – optional: read it later in Budget.<br>Report month: from the last CJI3 posting – you can change it later.</div>
       <div class="stchk">${chk.join('<br>')}</div>
@@ -85,7 +88,7 @@ function showStart(canCancel) {
       <div class="help">It is kept as a data file on your computer: every month you only drop the new files.</div></div></div>
     <div class="stc"><div class="ch">Every month: the steps of the top bar</div><div class="bd">
       <div class="ssts">${step(1, 'Data', 'Upload the new SAP reports. Only new or changed files are read.', 'Difference to CJI3 = 0.00')}${step(2, 'Data adjustment', 'What is not in CJI3 yet: orders, pending subcontractor invoices, owner-supplied material, depreciation.', 'each question answered')}${step(3, 'Coding', 'Give the new items their PKG, MNL and cost element – the largest cost first.', 'everything coded, every PKG has a name')}${step(4, 'Actual', 'Look at the month: Summary, Expenses, PO register.', 'Cost summary ties to CJI3')}${step(5, 'Budget', 'Read the cost report, type the progress per BOQ item.', 'Cost report read')}${step(6, 'Forecast', 'Check ETC and EAC per PKG.', 'every PKG within its budget or its ETC checked')}${step(7, 'Client Invoices', 'The client invoices in CJI3 and their deductions.', 'Invoices to the cut entered')}</div>
-      <div class="sout"><div><b>Reports</b>Summary, Expenses, PKG summary, PO register (Actual), Budget, Forecast, Client Invoices – each with ⇩ Export this table.</div><div><b>Export to Excel</b>The whole register with your codes, every sheet in one file. Your codes stay in the data file – next month nothing to drop back.</div></div>
+      <div class="sout"><div><b>Reports</b>Summary, Expenses, PKG summary, PO register (Actual), Budget, Forecast, Client Invoices – each with ⇩ Export this table.</div><div>${typeof STEPS_UI !== 'undefined' && STEPS_UI === true ? '<b>Download register</b>One Excel sheet to code in. Next month, drop it back with the new SAP files.' : '<b>Export to Excel</b>The whole register with your codes, every sheet in one file. Your codes stay in the data file – next month nothing to drop back.'}</div></div>
       <div class="stie">✓ CJI3 is the single source of truth – the footer shows the difference to CJI3 on every page and it must be 0.00.</div>
       <div class="ch2">How the files flow</div><div class="svgw">${LOOP_SVG}</div>
       <div class="stcols"><div><h3>How the numbers work</h3><ul><li>CJI3 is the total. Everything ties to it.</li><li>Each cost line goes to one bucket (see Mapping rules).</li><li>Subcontractor invoices and ZINTC1 show the detail behind CJI3.</li></ul></div><div><h3>&nbsp;</h3><ul><li>The month is the CJI3 posting month.</li><li>Cost not in CJI3 counts only if you add it (Data adjustment).</li><li>Revenue and client deductions are kept apart from the cost.</li></ul></div></div></div></div></div></div>`;
@@ -240,7 +243,7 @@ function showStart(canCancel) {
           await dbStoreFiles(
             nid,
             picked
-              .filter((f) => f.kind !== 'prev' && f.kind !== 'ignore')
+              .filter((f) => !['prev', 'ignore', 'register'].includes(f.kind))
               .map((f) => ({ ...f, role: 'new', first: (cov.get(f.name) || {}).first, last: (cov.get(f.name) || {}).last }))
           );
           dbTidy();
@@ -257,6 +260,7 @@ function showStart(canCancel) {
           }
         } else await idbSet('lastBuild', data);
         sessionStorage.setItem('crJob', '1');
+        if (by('register').length) await idbSet('stpRegPending', by('register')[0]); // steps preview: read once the register is open
         // every last report is also read like Import codes once the register is open: a second (third …) report,
         // and the reports of the earlier tools (Material / Subcontractor report: a 'Coding' sheet). The first one went to the build.
         try {
@@ -272,7 +276,7 @@ function showStart(canCancel) {
         try {
           await idbSet(
             'lastFiles',
-            picked.filter((f) => f.kind !== 'prev' && f.kind !== 'ignore')
+            picked.filter((f) => !['prev', 'ignore', 'register'].includes(f.kind))
           );
         } catch (e) {
           /* the build itself is saved */

@@ -333,11 +333,15 @@ function teamAllHome() {
     const ok = !f.lastDate || f.lastDate >= String(ST.cut);
     return `<span class="hmf ${ok ? 'ok' : 'bad'}" title="CJI3 covers ${esc(dLong(f.first + '-01'))} – ${esc(dLong(f.lastDate || ''))}">CJI3 to ${ok ? `<b class="gold">${esc(cutT)}</b> ✓` : esc(dLong(f.lastDate)) + ' ⚠'}</span>`;
   };
+  if (sregOn() && SREG.file === undefined) sregLoad().then(() => render());
+  const rb = sregOn() && SREG.file; // the coded Register uploaded in step 1
   const reg = `<div class="tmcard hmreg">
-<div class="hmc hmbase${pv ? '' : ' none'}"><span class="xl" aria-hidden="true">XLSX</span><div><small>LAST MONTH’S REGISTER – THE BASE</small>${
-    pv
-      ? `<b title="${esc(pv.name)}">${esc(pv.name)}</b><span>${pcut ? 'Cut ' + esc(dLong(pcut)) + ' · ' : ''}codes of ${pv.used.toLocaleString('en-US')} items</span>`
-      : `<b>No register read in this update</b><span>the codes come from the data file – Upload reads last month’s register</span>`
+<div class="hmc hmbase${rb || pv ? '' : ' none'}"><span class="xl" aria-hidden="true">XLSX</span><div><small>LAST MONTH’S REGISTER – THE BASE</small>${
+    rb
+      ? `<b title="${esc(rb.name)}">${esc(rb.name)}</b><span>read ${esc(dLong(String(rb.at).slice(0, 10)))} · its codes are kept</span>`
+      : pv
+        ? `<b title="${esc(pv.name)}">${esc(pv.name)}</b><span>${pcut ? 'Cut ' + esc(dLong(pcut)) + ' · ' : ''}codes of ${pv.used.toLocaleString('en-US')} items</span>`
+        : `<b>No register read in this update</b><span>the codes come from the data file – Upload reads last month’s register</span>`
   }</div></div>
 <div class="hmc"><small>THIS MONTH’S FILES</small><div class="hmfs">${fl
     .filter((f) => f.src !== 'prev')

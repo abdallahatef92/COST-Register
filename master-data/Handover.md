@@ -59,7 +59,15 @@ The Part is one of Materials · Subcontractors · G&A / Finance · Assets · Int
 | 4 | Codes people typed are still there after next month's import, also when the SAP rows come in a different order. |
 | 5 | A reversed or changed line is flagged, never silently dropped. |
 
-**Built (engine only, not in the tool's screens yet):** `src/registerbook.js`, checked by `npm run test:register` on the masked SBAY files.
+**Built:** the rules are in `src/registercore.js` (the command line adds the files: `src/registerbook.js`), checked by `npm run test:register` on the masked SBAY files.
+
+**In the screens – Steps only** (the live tool is unchanged), agreed by the owner on the mock-up:
+
+- Step 7 **Download register** gives the Register (main button); the many-sheet report workbook stays as a second link.
+- Step 1 **Upload** takes last month's coded Register (alone or together with the new SAP files) and keeps it in the data file.
+- **A code typed in Excel wins**; step 5 fills blank rows only. Codes read from Excel also count in the tool's own reports.
+- **Adjustments go in as their own rows** (Source `Adjustment · …`: pending subcontractor invoice, order not yet settled, VAT, owner material, depreciation out, client deduction), so the sheet totals *To date*. The CJI3 rows alone still tie to CJI3.
+- Revenue and client-deduction rows go out with Include = No (`Excluded`).
 
 ```
 node tools/register.js --cji3 CJI3.xlsx --zscprg01 P.xlsx --zscsrv1 S.xlsx --zintc1 Z.xlsx --prev last.xlsx --out new.xlsx
@@ -76,7 +84,7 @@ Other choices made while building, **for the owner to confirm**:
 - A row that is no longer in SAP stays, with its codes, at Amount 0 and Source "Not in SAP any more".
 - Refused, nothing written: an order or certificate download with nothing for a month the register already has; a copied row; a CJI3 file that misses its own grand total.
 - Warnings are in a hidden sheet `Warnings`. "Possible reversal" is a guess from WBS, GL and opposite amount (17 on a normal SBAY month).
-- Limits: a chart or picture added to the workbook can stop it from opening; charges not yet settled are not in the Register.
+- Limits: a chart or picture added to the workbook can stop it from opening. From the command line, adjustments are not in the Register (they are decisions made in the tool).
 
 **Reports.** *Expenses* (items with the same codes added together, by month) and *Indirect* (PKG = Indirect, by head › cost element) are summaries of the Register; both are needed. The Register itself is never grouped, so the stable key is never lost.
 
@@ -106,7 +114,7 @@ Master data and mapping (document types, GL tree, GL mapping, indirect cost elem
 1. **Confirm** that `Doc. Date` is the certificate date in the new ZSCPRG01 layout (it replaces the empty `Date`).
 2. **ZINTC1 layout** – send the export; trim it like CJI3 and check what the tool reads.
 3. **Mock-up (PNG)** of the Register sheet for approval, before building.
-4. **Build:** the round-trip is done (part 4). Still to do: cost element codes pre-filled for Indirect, the button in the tool, then Expenses and Indirect from the Register.
+4. **Build:** the round-trip and the Steps buttons are done (part 4). Still to do: cost element codes pre-filled for Indirect, then Expenses and Indirect from the Register.
 5. **Decide:** are Expenses and Indirect extra sheets in the same workbook, or reports in the tool? (Both are needed.)
 6. **Cost element name** is read by the bucket rules; to drop it from the CJI3 layout the tool must take the name from the GL tree.
 7. **Release:** version bump, What's new notes, `npm test`, build the site.

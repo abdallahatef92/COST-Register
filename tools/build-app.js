@@ -25,15 +25,18 @@ function assemble() {
   );
 }
 function page(dataJs, opt = {}) {
-  const engine = esbuild.buildSync({
-    entryPoints: [path.join(__dirname, '..', 'app', 'engine-entry.js')],
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    external: ['xlsx'],
-    minify: true,
-    write: false,
-  }).outputFiles[0].text;
+  const bundle = (entry) =>
+    esbuild.buildSync({
+      entryPoints: [path.join(__dirname, '..', 'app', entry)],
+      bundle: true,
+      format: 'iife',
+      platform: 'browser',
+      external: ['xlsx'],
+      minify: true,
+      write: false,
+    }).outputFiles[0].text;
+  const engine = bundle('engine-entry.js'),
+    steps = opt.steps ? '\nconst STEPS_UI = true;\n' + bundle('register-entry.js') : ''; // the one-sheet Register: steps only
   const VER =
     'v' +
     fs
@@ -65,7 +68,7 @@ function page(dataJs, opt = {}) {
     .replace('/*__XLSX__*/', () => lib)
     .replace('/*__EXCELJS__*/', () => xl)
     .replace('/*__ENGINE__*/', () => engine)
-    .replace('/*__DATA__*/', () => (dataJs || 'const DATA0 = null;') + (opt.steps ? '\nconst STEPS_UI = true;' : ''));
+    .replace('/*__DATA__*/', () => (dataJs || 'const DATA0 = null;') + steps);
 }
 if (require.main === module) {
   const VER =
