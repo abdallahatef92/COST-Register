@@ -6,7 +6,7 @@
 const { r2, colL, ymLabel } = require('./util');
 const { kit } = require('./teamfiles');
 const { checkTeamFiles } = require('./teamread');
-const { CE_NAMES } = require('./indirect');
+const { CE_NAMES, IND_HEADS } = require('./indirect');
 
 const { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIGHT, CUR, MUTED, MNL } = kit;
 
@@ -271,7 +271,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   // ---------------------------------------------------------------- Indirect, month by month
   {
     const ws = sheet(wb, 'Indirect', 'month', 4);
-    title(ws, 'Indirect cost – month by month', sub);
+    title(ws, 'Indirect cost – head › cost element, month by month', `${sub} · + / − folds the heads`);
     const list = rows.filter((x) => x.type === 'Indirect'),
       months = [...new Set(rows.map((x) => x.pk))].sort((a, b) => a - b),
       label = (pk) => (rows.find((x) => x.pk === pk) || {}).l.period,
@@ -280,37 +280,69 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       ces = groups(list, (x) => x.ce).sort((a, b) => rank(a.code) - rank(b.code) || natural(a.code, b.code));
     head(ws, 4, 1, ['Cost element', 'Name', ...months.map(label), 'To date']);
     ws.getRow(4).height = 28;
+    // each cost element under its head, in the head's own order; the rest under "Not in a group"
+    const left = new Map(ces.map((c) => [String(c.code).toLowerCase(), c])),
+      blocks = [];
+    for (const h of (P.prev && P.prev.heads) || IND_HEADS) {
+      const items = [];
+      for (const code of h.c) {
+        const k = String(code).toLowerCase();
+        if (left.has(k)) items.push(left.get(k));
+        left.delete(k);
+      }
+      if (items.length) blocks.push({ name: h.n, items });
+    }
+    if (left.size) blocks.push({ name: 'Not in a group', items: [...left.values()] });
     let r = 5;
     const last = 2 + months.length;
-    for (const c of ces) {
-      put(ws, r, 1, c.code);
-      put(ws, r, 2, ceName(c.code));
-      months.forEach((pk, i) =>
-        put(
-          ws,
-          r,
-          3 + i,
-          f(
-            sumifs([
-              ['D_Type', is('Indirect')],
-              ['D_CE', is(c.code)],
-              ['D_PK', pk],
-            ]),
-            sum(c.rows, (x) => x.pk === pk)
-          ),
-          { fmt: NUM.amt, fill: pk === rep ? CUR : undefined }
-        )
+    const cols = [...months.map((pk) => (x) => x.pk === pk), () => true];
+    const spanned = (row, from, to_, l, o) =>
+      cols.forEach((has, i) => {
+        const L = colL(3 + i);
+        put(ws, row, 3 + i, f(`SUBTOTAL(9,${L}${from}:${L}${to_})`, sum(l, has)), { ...o, fmt: NUM.amt });
+      });
+    for (const b of blocks) {
+      const hr = r++,
+        style = { fill: SHADE, font: bold };
+      put(ws, hr, 1, b.name, style);
+      put(ws, hr, 2, '', style);
+      for (const c of b.items) {
+        put(ws, r, 1, '   ' + c.code);
+        put(ws, r, 2, ceName(c.code));
+        months.forEach((pk, i) =>
+          put(
+            ws,
+            r,
+            3 + i,
+            f(
+              sumifs([
+                ['D_Type', is('Indirect')],
+                ['D_CE', is(c.code)],
+                ['D_PK', pk],
+              ]),
+              sum(c.rows, (x) => x.pk === pk)
+            ),
+            { fmt: NUM.amt, fill: pk === rep ? CUR : undefined }
+          )
+        );
+        put(ws, r, last + 1, f(`SUM(C${r}:${colL(last)}${r})`, sum(c.rows)), { fmt: NUM.amt, font: bold });
+        ws.getRow(r).outlineLevel = 1;
+        r++;
+      }
+      spanned(
+        hr,
+        hr + 1,
+        r - 1,
+        b.items.flatMap((c) => c.rows),
+        style
       );
-      put(ws, r, last + 1, f(`SUM(C${r}:${colL(last)}${r})`, sum(c.rows)), { fmt: NUM.amt, font: bold });
-      r++;
     }
     put(ws, r, 1, 'Total', { fill: LIGHT, font: bold });
     put(ws, r, 2, '', { fill: LIGHT });
-    for (let i = 0; i <= months.length; i++) {
-      const L = colL(3 + i),
-        v = i < months.length ? sum(list, (x) => x.pk === months[i]) : sum(list);
-      put(ws, r, 3 + i, ces.length ? f(`SUM(${L}5:${L}${r - 1})`, v) : 0, { fmt: NUM.amt, fill: LIGHT, font: bold });
-    }
+    if (r > 5) spanned(r, 5, r - 1, list, { fill: LIGHT, font: bold });
+    else cols.forEach((_, i) => put(ws, r, 3 + i, 0, { fmt: NUM.amt, fill: LIGHT, font: bold }));
+    ws.properties.outlineProperties = { summaryBelow: false };
+    ws.properties.outlineLevelRow = 1;
     widths(ws, [14, 52, ...months.map(() => 13), 15]);
   }
 

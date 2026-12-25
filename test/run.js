@@ -293,6 +293,14 @@ const settle = async (pg, ms) => {
       appEq = new Function(app.slice(eqFrom, app.indexOf('// the indirect code an item gets')) + 'return eqCode;')(),
       names = ['Wheel loader', 'مولد', 'قلاب', 'ونش', 'bobcat', 'هزاز', 'Pick up'];
     eq('indirect mapping: the engine and the app carry the same list', ind.IND_GL, appGl);
+    const app8h = fs.readFileSync(path.join(ROOT, 'app', 'js', '08-pkg-summary.js'), 'utf8'),
+      h0 = app8h.indexOf('  indirect: [', app8h.indexOf('const PS_DEF')) + '  indirect: '.length,
+      h1 = app8h.indexOf('].map(([n, c]) => ({ n, c })),', h0) + 1;
+    eq(
+      'indirect heads: the engine and the app carry the same list',
+      ind.IND_HEADS.map((x) => [x.n, x.c]),
+      new Function('return ' + app8h.slice(h0, h1))()
+    );
     eq('equipment names get the same codes in the engine and the app', names.map(ind.eqCode), names.map(appEq));
     const app8 = fs.readFileSync(path.join(ROOT, 'app', 'js', '08-pkg-summary.js'), 'utf8'),
       at = app8.indexOf('const PS_NAMES = {') + 'const PS_NAMES = '.length;
@@ -406,6 +414,28 @@ const settle = async (pg, ms) => {
     eq('report: PKG Summary total = the five files', lastRow('PKG Summary', 5), TEAM_TD);
     eq('report: GL total = the five files', lastRow('GL', 10), TEAM_TD);
     eq('report: WBS total = the five files', lastRow('WBS', 5), TEAM_TD);
+    {
+      const wi = rb.getWorksheet('Indirect'),
+        ps = rb.getWorksheet('PKG Summary'),
+        col = wi.getRow(4).actualCellCount,
+        heads = [];
+      let items = 0,
+        want = 0;
+      wi.eachRow((row, k) => {
+        const a = String(row.getCell(1).value);
+        if (k < 5 || a === 'Total') return;
+        if (a.startsWith('   ')) items += res(row.getCell(col));
+        else heads.push([a, res(row.getCell(col))]);
+      });
+      ps.eachRow((row) => String(row.getCell(1).value) === 'Indirect cost' && (want = res(row.getCell(5))));
+      const byHead = heads.reduce((t, h) => t + h[1], 0),
+        total = lastRow('Indirect', col);
+      ok(
+        `report: Indirect by head (${heads.length}) – heads, items and total agree with PKG Summary`,
+        heads.length > 0 && [byHead, items, total].every((v) => Math.abs(v - want) < 1),
+        JSON.stringify([want, byHead, items, total, heads.map((h) => h[0])])
+      );
+    }
     const chk = rb.getWorksheet('Checks');
     ok(
       'report: every file ties to CJI3 on the Checks sheet',

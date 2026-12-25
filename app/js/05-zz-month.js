@@ -172,18 +172,36 @@ function mcIndirect() {
     else x.m[m - from] += L.amt[i];
     x.td += L.amt[i];
   }
-  const list = [...rows].sort((a, b) => b[1].td - a[1].td),
-    tot = { before: 0, m: cols.map(() => 0), td: 0 };
-  list.forEach(([, x]) => {
-    tot.before += x.before;
-    x.m.forEach((v, j) => (tot.m[j] += v));
-    tot.td += x.td;
-  });
+  const zero = () => ({ before: 0, m: cols.map(() => 0), td: 0 }),
+    plus = (t, x) => {
+      t.before += x.before;
+      x.m.forEach((v, j) => (t.m[j] += v));
+      t.td += x.td;
+    };
+  // each cost element under its head, in the head's own order (the heads of the PKG summary)
+  const left = new Map(rows),
+    tot = zero(),
+    heads = [];
+  for (const g of psCfg().indirect) {
+    const items = g.c.filter((c) => left.has(c)).map((c) => [c, left.get(c)]);
+    g.c.forEach((c) => left.delete(c));
+    if (items.length) heads.push({ n: g.n, items });
+  }
+  if (left.size) heads.push({ n: 'Not in a group', items: [...left] });
   const tr = (name, x, cls) =>
     `<tr${cls ? ` class="${cls}"` : ''}><td>${name}</td><td class="n">${money(x.before)}</td>${x.m.map((v) => `<td class="n">${money(v)}</td>`).join('')}<td class="n"><b>${money(x.td)}</b></td></tr>`;
-  return `<div class="mxscroll"><table class="mxtb mxind"><thead><tr><th>Cost element</th><th class="n">Before</th>${cols.map((m) => `<th class="n">${esc(PER[m])}</th>`).join('')}<th class="n">To date</th></tr></thead><tbody>${list
-    .map(([ce, x]) => tr(`<b>${esc(ce)}</b><small>${esc(ceLabel(IND_PKG, ce) || PS_NAMES[ce] || '')}</small>`, x))
-    .join('')}${tr('Total indirect', tot, 'tot')}</tbody></table></div>`;
+  const body = heads
+    .map((h) => {
+      const sumH = zero();
+      h.items.forEach(([, x]) => plus(sumH, x));
+      plus(tot, sumH);
+      return (
+        tr(esc(h.n), sumH, 'hd') +
+        h.items.map(([ce, x]) => tr(`<b>${esc(ce)}</b><small>${esc(ceLabel(IND_PKG, ce) || PS_NAMES[ce] || '')}</small>`, x, 'it')).join('')
+      );
+    })
+    .join('');
+  return `<div class="mxscroll"><table class="mxtb mxind"><thead><tr><th>Head › cost element</th><th class="n">Before</th>${cols.map((m) => `<th class="n">${esc(PER[m])}</th>`).join('')}<th class="n">To date</th></tr></thead><tbody>${body}${tr('Total indirect', tot, 'tot')}</tbody></table></div>`;
 }
 
 // ---------------------------------------------------------------- Split

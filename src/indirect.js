@@ -97,4 +97,20 @@ const CE_NAMES = {
   'CO-03': 'Client Mobilization',
   Sponsorship: 'Sponsorship',
 };
-module.exports = { IND_GL, EQ_GL, eqCode, glMap, CE_NAMES };
+// the indirect heads and their cost elements, as the PKG summary starts with them (yours replace them)
+const IND_HEADS = [
+  ['Personnel and Manning', ['SF-01', 'SF-01-01', 'SF-02', 'SF-03']],
+  [
+    'SITE PRELIMIARIES',
+    ['SP-01', 'SP-02', 'SP-03', 'SP-09', 'SP-10', 'SP-11', 'SP-14', 'SP-15', 'SP-16', 'SP-17', 'SP-18', 'SP-20', 'SP-19', 'SP-28', 'SP-29'],
+  ],
+  ['TRANSPORTATION', ['TR-01', 'TR-02']],
+  [
+    'Equipment, Vehicles, Tools, & Transportation',
+    ['SE-01', 'SE-03', 'SE-05', 'SE-07', 'SE-08', 'SE-11', 'SE-12', 'SE-13', 'SE-17', 'SE-18', 'SE-19', 'SE-16'],
+  ],
+  ['Engineering /Site Support Services', ['SS-01', 'SS-02', 'SS-03']],
+  ['Owner / Consultant Expenses', ['CO-01', 'CO-02', 'CO-03']],
+  ['Sponsorship', ['Sponsorship']],
+].map(([n, c]) => ({ n, c }));
+module.exports = { IND_GL, EQ_GL, eqCode, glMap, CE_NAMES, IND_HEADS };

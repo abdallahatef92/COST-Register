@@ -35,6 +35,7 @@ function prevFromJson(s) {
   return {
     coding,
     names,
+    heads: (psg.indirect || []).length ? psg.indirect : null,
     indgl: s.indgl || null,
     tfiles: s.tfiles || null,
     over: new Map(BUCKETS.map((b) => [b.id, lines])),
