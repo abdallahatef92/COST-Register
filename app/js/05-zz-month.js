@@ -49,7 +49,7 @@ const MC_KINDS = [
   ['zintc1', 'ZINTC1'],
 ];
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const MCS = { busy: '', msg: [], ind: false, all: false, open: '' };
+const MCS = { busy: '', msg: [], all: false, open: '', view: '', book: null, key: '', shut: new Set() };
 const tfState = () => ST.tfiles || (ST.tfiles = { sent: {}, back: {}, names: { pkg: {}, ce: {} } });
 const money = (v) => Math.round(v || 0).toLocaleString('en-US');
 // a line counted in the team files: settled and up to the cut date (the same rule as src/teamfiles.js)
@@ -109,19 +109,8 @@ function mcMonth() {
       return `<tr><td>${esc(x.name)}</td><td>${st}</td><td class="act">${got && x.toCode ? `<button class="mxb" data-mc="dl" data-f="${x.id}">Download again</button>` : ''}</td></tr>`;
     })
     .join('');
-  const views = [
-    ['sum', 'Summary'],
-    ['psum', 'PKG Summary'],
-    ['ind', 'Indirect'],
-    ['xpm', 'Expenses'],
-    ['gl', 'GL'],
-    ['wbs', 'WBS'],
-    ['data', 'Data'],
-  ]
-    .map(
-      ([g, l]) =>
-        `<button class="mxt${g === 'ind' && MCS.ind ? ' on' : ''}" data-mc="view" data-v="${g}"${g === 'ind' ? ` aria-expanded="${MCS.ind}"` : ''}>${l}</button>`
-    )
+  const views = ['Summary', 'PKG Summary', 'Indirect', 'Expenses', 'GL', 'WBS', 'Data']
+    .map((l) => `<button class="mxt${mcOn(l) ? ' on' : ''}" data-mc="view" data-v="${l}" aria-expanded="${mcOn(l)}">${l}</button>`)
     .join('');
   const dis = MCS.busy ? ' disabled' : '';
   return `<div class="mx">
@@ -145,11 +134,114 @@ function mcMonth() {
   <section class="mxc">
     <div class="mxh"><span class="mxn">4</span><h2>Report</h2><button class="mxb pri r" data-mc="report"${dis}>Download report</button></div>
     <div class="mxts">${views}</div>
-    ${MCS.ind ? mcIndirect() : ''}
-    <p class="mxnote">Open a report at any time: Indirect opens here, the others open their page under Reports.</p>
+    ${MCS.view === 'Indirect' ? mcIndirect() : mcSheet()}
+    <p class="mxnote">Open a report at any time: what has no code shows as “Not coded”.</p>
   </section>
   <p class="mxfootnote">Your month is kept on this computer: close it while the teams code.</p>
 </div>`;
+}
+
+const mcOn = (name) => MCS.view === name;
+// what the views are made from: when any of it changes, the report is made again
+const mcKey = () => {
+  const s = snapshot();
+  return JSON.stringify([ST.cut, s.rules, s.codes, s.lines, s.psg, s.pk, s.tfiles && s.tfiles.back]);
+};
+async function mcView(name) {
+  MCS.view = MCS.view === name ? '' : name;
+  MCS.shut = new Set();
+  if (!MCS.view || MCS.view === 'Indirect' || (MCS.book && MCS.key === mcKey())) return mcDraw();
+  const files = await mcFiles();
+  if (!files) {
+    MCS.view = '';
+    return mcDraw();
+  }
+  await mcBusy('Opening the report… about half a minute the first time', async () => {
+    MCS.book = mcMake(files);
+    MCS.key = mcKey();
+  });
+}
+// the report workbook with the codes on screen and what the teams sent back
+function mcMake(files) {
+  const reads = Object.entries(tfState().back)
+    .filter(([, b]) => b.cut === ST.cut)
+    .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) }));
+  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads);
+}
+// one sheet of the report on screen: the same cells and figures as the Excel file; a row opens what is under it
+const MC_ROWS = 300;
+function mcCell(c) {
+  let v = c.value;
+  if (v && typeof v === 'object' && !(v instanceof Date)) v = v.result;
+  // a formula with no cached figure is a zero
+  if (v === null || v === undefined) return c.formula && c.numFmt ? { t: '–', num: true } : { t: '', num: false };
+  if (v instanceof Date) return { t: dLong(v.toISOString().slice(0, 10)), num: false };
+  if (typeof v !== 'number') return { t: String(v), num: false };
+  const fm = c.numFmt || '';
+  if (fm.includes('%')) return { t: v ? (v * 100).toFixed(1) + '%' : '–', num: true };
+  if (fm.includes('✔')) return { t: Math.abs(v) < 0.005 ? '✔ 0' : fmt2(v), num: true };
+  if (fm.includes('0.00')) return { t: v ? fmt2(v) : '', num: true };
+  return { t: fm && Math.abs(v) < 0.5 ? '–' : money(v), num: true };
+}
+function mcSheet() {
+  if (!MCS.view || !MCS.book || MCS.busy) return '';
+  const ws = MCS.book.wb.getWorksheet(MCS.view);
+  if (!ws) return '';
+  const cols = [];
+  for (let c = 1; c <= ws.columnCount; c++) if (!ws.getColumn(c).hidden) cols.push(c);
+  const rows = [];
+  ws.eachRow({ includeEmpty: true }, (row, k) => k > 2 && rows.push(row));
+  let h = '',
+    shown = 0,
+    cut = false,
+    hideFrom = 9; // rows deeper than this level are under a closed row
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i],
+      level = row.outlineLevel || 0;
+    if (level >= hideFrom) continue;
+    hideFrom = 9;
+    const last = i === rows.length - 1 || /^Total$/.test(String(row.getCell(1).value));
+    if (MCS.view === 'Data' && shown > MC_ROWS && !last) {
+      cut = true;
+      continue;
+    }
+    const kids = rows[i + 1] && (rows[i + 1].outlineLevel || 0) > level,
+      // closed at first: everything under level 1 (so Indirect shows head then cost element)
+      open = kids && level < 1 !== MCS.shut.has(row.number);
+    if (kids && !open) hideFrom = level + 1;
+    const cells = cols.map((c) => row.getCell(c)),
+      first = cells[0],
+      argb = first.fill && first.fill.fgColor ? first.fill.fgColor.argb.slice(2) : '',
+      isHead = first.font && first.font.color && first.font.color.argb === 'FFFFFFFF',
+      texts = cells.map(mcCell),
+      // a heading sits over its figures
+      under = isHead && rows[i + 1] ? cols.map((c) => mcCell(rows[i + 1].getCell(c)).num) : [];
+    if (texts.every((x) => !x.t)) {
+      h += `<tr class="gap"><td colspan="${cols.length}"></td></tr>`;
+      continue;
+    }
+    shown++;
+    // a line of words alone (a section name, a note) runs across the table
+    if (!argb && texts.slice(1).every((x) => !x.t)) {
+      h += `<tr class="say${first.font && first.font.size > 10 ? ' b' : ''}"><td colspan="${cols.length}">${esc(texts[0].t)}</td></tr>`;
+      continue;
+    }
+    const cls = [isHead ? 'hd' : argb === 'BDD7EE' ? 'l0' : argb === 'DDEBF7' ? 'l1' : '', first.font && first.font.bold ? 'b' : '']
+      .filter(Boolean)
+      .join(' ');
+    h += `<tr${cls ? ` class="${cls}"` : ''}>${texts
+      .map((x, j) => {
+        const tag = isHead ? 'th' : 'td';
+        if (j) return `<${tag}${x.num || under[j] ? ' class="n"' : ''}>${esc(x.t)}</${tag}>`;
+        const pad = (x.t.match(/^ */)[0].length / 3) * 14,
+          t = esc(x.t.trim());
+        return `<${tag}${pad ? ` style="padding-left:${pad + 6}px"` : ''}>${
+          kids ? `<button class="mxlk" data-mc="fold" data-r="${row.number}" aria-expanded="${open}">${open ? '▾' : '▸'} ${t}</button>` : t
+        }</${tag}>`;
+      })
+      .join('')}</tr>`;
+  }
+  return `<div class="mxscroll"><table class="mxtb mxsheet"><tbody>${h}</tbody></table></div>${cut ? `<p class="mxnote">The first ${MC_ROWS} lines and the total – every line is in the downloaded report.</p>` : ''}`;
 }
 
 // Indirect: cost element × month (the last three months, and before them), by the code of each line
@@ -268,6 +360,8 @@ function mcLines(x) {
 
 function renderMonthPage() {
   if (!MUI) return;
+  // the codes changed since the view was made: close it rather than show old figures
+  if (MCS.view && MCS.view !== 'Indirect' && MCS.book && !MCS.busy && MCS.key !== mcKey()) MCS.view = '';
   $('last').innerHTML = ST.tab === 'tsplit' ? mcSplit() : mcMonth();
 }
 const mcDraw = () => {
@@ -328,10 +422,9 @@ async function mcReport() {
   const files = await mcFiles();
   if (!files) return;
   await mcBusy('Making the report… about half a minute', async () => {
-    const reads = Object.entries(tfState().back)
-      .filter(([, b]) => b.cut === ST.cut)
-      .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) }));
-    const r = Engine.report(ExcelJS, files, snapshot(), ST.cut, reads);
+    const r = mcMake(files);
+    MCS.book = r;
+    MCS.key = mcKey();
     await mcSave(r.wb, r.fileName);
   });
 }
@@ -505,11 +598,12 @@ document.addEventListener('click', (e) => {
     const i = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: '.xlsx,.xlsm,.json,.db' });
     i.onchange = () => updStart(i.files);
     i.click();
-  } else if (a === 'view') {
-    if (b.dataset.v === 'ind') {
-      MCS.ind = !MCS.ind;
-      mcDraw();
-    } else modGo(b.dataset.v);
+  } else if (a === 'view') mcView(b.dataset.v);
+  else if (a === 'fold') {
+    const r = +b.dataset.r;
+    if (MCS.shut.has(r)) MCS.shut.delete(r);
+    else MCS.shut.add(r);
+    mcDraw();
   } else if (a === 'all') {
     MCS.all = !MCS.all;
     mcDraw();

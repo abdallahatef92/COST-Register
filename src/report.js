@@ -206,10 +206,27 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     widths(ws, [30, 16, 16, 16, 18, 16, 16, 16]);
   }
 
+  // the heads that have a cost, each with its cost elements in the head's own order; the rest under "Not in a group"
+  const headsOf = (ces) => {
+    const left = new Map(ces.map((c) => [String(c.code).toLowerCase(), c])),
+      out = [];
+    for (const h of (P.prev && P.prev.heads) || IND_HEADS) {
+      const items = [];
+      for (const code of h.c) {
+        const k = String(code).toLowerCase();
+        if (left.has(k)) items.push(left.get(k));
+        left.delete(k);
+      }
+      if (items.length) out.push({ name: h.n, items });
+    }
+    if (left.size) out.push({ name: 'Not in a group', items: [...left.values()].sort((a, b) => natural(a.code, b.code)) });
+    return out;
+  };
+
   // ---------------------------------------------------------------- PKG Summary
   {
     const ws = sheet(wb, 'PKG Summary', 'sum', 4);
-    title(ws, 'PKG Summary – Direct: PKG › MNL › cost element · Indirect: cost element › MNL', `${sub} · + / − folds the groups`);
+    title(ws, 'PKG Summary – Direct: PKG › MNL › cost element · Indirect: head › cost element › MNL', `${sub} · + / − folds the groups`);
     head(ws, 4, 1, ['Code', 'Name', ...HEAD3, '% of to date']);
     ws.getRow(4).height = 28;
     // the rows are listed first, so that the total row is known for the shares
@@ -233,14 +250,21 @@ function reportBook(ExcelJS, T, P, opt = {}) {
         }
       }
     });
-    const template = Object.keys(CE_NAMES).map((c) => c.toLowerCase()),
-      rank = (c) => template.indexOf(String(c).toLowerCase()) + 1 || template.length + 1;
     block('Indirect', (list, base) => {
-      for (const c of groups(list, (x) => x.ce).sort((a, b) => rank(a.code) - rank(b.code) || natural(a.code, b.code))) {
-        const c1 = [...base, ['D_CE', is(c.code)]];
-        add(1, c.code, ceName(c.code), c.rows, c1);
-        for (const m of groups(c.rows, (x) => x.mnl).sort((a, b) => natural(a.code, b.code)))
-          add(2, m.code, mnlName(m.code), m.rows, [...c1, ['D_MNL', is(m.code)]]);
+      for (const h of headsOf(groups(list, (x) => x.ce))) {
+        add(
+          1,
+          h.name,
+          '',
+          h.items.flatMap((c) => c.rows),
+          null
+        );
+        for (const c of h.items) {
+          const c1 = [...base, ['D_CE', is(c.code)]];
+          add(2, c.code, ceName(c.code), c.rows, c1);
+          for (const m of groups(c.rows, (x) => x.mnl).sort((a, b) => natural(a.code, b.code)))
+            add(3, m.code, mnlName(m.code), m.rows, [...c1, ['D_MNL', is(m.code)]]);
+        }
       }
     });
     block('Not coded', (list, base) => {
@@ -255,7 +279,19 @@ function reportBook(ExcelJS, T, P, opt = {}) {
         style = o.level === 0 ? { fill: SHADE, font: bold } : o.level === 1 ? { fill: LIGHT, font: bold } : {};
       put(ws, r, 1, '   '.repeat(o.level) + o.code, style);
       put(ws, r, 2, o.name, style);
-      three(ws, r, 3, o.list, o.conds, style);
+      if (o.conds) three(ws, r, 3, o.list, o.conds, style);
+      else {
+        // a head: the sum of its cost element rows (the level below it, up to the next head or block)
+        const kids = [];
+        for (let j = i + 1; j < out.length && out[j].level > o.level; j++) if (out[j].level === o.level + 1) kids.push(5 + j);
+        WHEN.forEach((w, k) =>
+          put(ws, r, 3 + k, f(`SUM(${kids.map((n) => colL(3 + k) + n).join(',')})`, sum(o.list, w.has)), {
+            ...style,
+            fmt: NUM.amt,
+            fill: style.fill,
+          })
+        );
+      }
       share(ws, r, 6, totalRow, sum(o.list, WHEN[2].has));
       if (o.level) ws.getRow(r).outlineLevel = o.level;
     });
@@ -275,24 +311,10 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     const list = rows.filter((x) => x.type === 'Indirect'),
       months = [...new Set(rows.map((x) => x.pk))].sort((a, b) => a - b),
       label = (pk) => (rows.find((x) => x.pk === pk) || {}).l.period,
-      template = Object.keys(CE_NAMES).map((c) => c.toLowerCase()),
-      rank = (c) => template.indexOf(String(c).toLowerCase()) + 1 || template.length + 1,
-      ces = groups(list, (x) => x.ce).sort((a, b) => rank(a.code) - rank(b.code) || natural(a.code, b.code));
+      ces = groups(list, (x) => x.ce);
     head(ws, 4, 1, ['Cost element', 'Name', ...months.map(label), 'To date']);
     ws.getRow(4).height = 28;
-    // each cost element under its head, in the head's own order; the rest under "Not in a group"
-    const left = new Map(ces.map((c) => [String(c.code).toLowerCase(), c])),
-      blocks = [];
-    for (const h of (P.prev && P.prev.heads) || IND_HEADS) {
-      const items = [];
-      for (const code of h.c) {
-        const k = String(code).toLowerCase();
-        if (left.has(k)) items.push(left.get(k));
-        left.delete(k);
-      }
-      if (items.length) blocks.push({ name: h.n, items });
-    }
-    if (left.size) blocks.push({ name: 'Not in a group', items: [...left.values()] });
+    const blocks = headsOf(ces);
     let r = 5;
     const last = 2 + months.length;
     const cols = [...months.map((pk) => (x) => x.pk === pk), () => true];

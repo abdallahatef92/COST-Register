@@ -12764,3 +12764,33 @@ body.mui header.top .mods .mod {
 .mxind tr.it td:first-child {
   padding-left: 18px;
 }
+.mxsheet th {
+  background: #1f3864;
+  color: #fff;
+}
+.mxsheet td,
+.mxsheet th {
+  white-space: nowrap;
+}
+.mxsheet tr.l0 td {
+  background: #bdd7ee;
+}
+.mxsheet tr.l1 td {
+  background: #eef2f7;
+}
+.mxsheet tr.b td {
+  font-weight: 700;
+}
+.mxsheet tr.gap td {
+  border: 0;
+  height: 10px;
+}
+.mxsheet .mxlk {
+  font: inherit;
+}
+.mxsheet tr.say td {
+  white-space: normal;
+}
+.mxsheet th.n {
+  text-align: right;
+}
