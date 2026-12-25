@@ -10,6 +10,7 @@ node test/run.js --update   # only after the owner agrees a changed figure is ri
 1. Every SAP file is recognised by its content, with its project (the MB52 here is another project on purpose).
 2. Engine: CJI3 total, lines, items per bucket – nothing unclassified, no duplicate keys.
 3. The Tool builds with its version number.
+   3b. The five team files tie to CJI3; codes typed in them (item, line, DIV, mapping) are read back and survive a second round.
 4. The register opens on the Dashboard; difference to CJI3 = 0; to date, client deductions and to date per bucket as expected; nothing "unsaved" on opening.
 5. Indirect presets: the same items get the same codes; opening-balance lines (UE / OB).
 6. Every page and every side-list entry opens with no JavaScript error; Check shows no line to look at.

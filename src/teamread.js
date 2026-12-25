@@ -1,0 +1,160 @@
+'use strict';
+// Reads the team files back (the other half of src/teamfiles.js). Taken from each file: the codes on the Coding rows, the codes
+// typed over on Data lines, the Mapping (G&A file) and the code names (Lists). Amounts are never read – CJI3 stays the truth.
+// A code is the team's own when its cell has no formula and differs from the default the Tool wrote; a default keeps following
+// the mapping. The result has the shape of a "last report", so prepare({ …, prevObj }) applies it.
+const { XLSX, readBook } = require('./io');
+const { str } = require('./util');
+const { BUCKETS } = require('./model');
+
+const CODES = { PKG: 'pkg', MNL: 'mnl', 'Cost element': 'ce', DIV: 'div' };
+const DEF = { pkg: 'Default PKG', mnl: 'Default MNL', ce: 'Default CE', div: 'Default DIV' };
+
+// the sheet as rows of cells, with the header row found by one of its headers → { rows, col: header → column, from: first data row }
+function grid(ws, mustHave) {
+  if (!ws || !ws['!ref']) return null;
+  const rng = XLSX.utils.decode_range(ws['!ref']);
+  const cell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+  for (let r = 0; r <= Math.min(rng.e.r, 20); r++) {
+    const col = {};
+    for (let c = 0; c <= rng.e.c; c++) {
+      const v = cell(r, c);
+      if (v && v.v !== undefined && col[str(v.v)] === undefined) col[str(v.v)] = c;
+    }
+    if (mustHave.every((h) => col[h] !== undefined)) return { col, from: r + 1, to: rng.e.r, cell };
+  }
+  return null;
+}
+const val = (g, r, h) => {
+  const c = g.col[h] === undefined ? null : g.cell(r, g.col[h]);
+  return c ? str(c.v) : '';
+};
+const isFormula = (g, r, h) => {
+  const c = g.col[h] === undefined ? null : g.cell(r, g.col[h]);
+  return !!(c && c.f !== undefined);
+};
+const norm = (c, v) => (c === 'mnl' ? v.toUpperCase() : v);
+
+function readTeamFile(file) {
+  const wb = readBook(file, { cellFormula: true });
+  const info = {};
+  const tool = wb.Sheets._tool;
+  if (tool) for (const [k, v] of XLSX.utils.sheet_to_json(tool, { header: 1, raw: true })) info[str(k)] = str(v);
+  const coding = grid(wb.Sheets.Coding, ['No.', 'Key', 'Default PKG']),
+    data = grid(wb.Sheets.Data, ['No.', 'Line id']);
+  if (info.kind !== 'team-file' || !coding || !data)
+    throw new Error('This is not a team file of the Tool (its Coding and Data sheets or its mark are missing).');
+  const out = {
+    id: info.file,
+    project: info.project,
+    cut: info.cut,
+    codes: {}, // bucket → item key → { pkg, mnl, ce, div } (only the team's own)
+    lines: {}, // line id → the codes typed over on that line
+    items: new Set(), // every item key still on the Coding sheet
+    map: null,
+    names: { pkg: {}, ce: {} },
+  };
+  const itemNo = new Map(); // item no. → the codes the row shows (to tell a real line override)
+  for (let r = coding.from; r <= coding.to; r++) {
+    const key = val(coding, r, 'Key');
+    if (!key) continue;
+    out.items.add(key);
+    const at = key.indexOf('¦'),
+      bucket = key.slice(0, at),
+      item = key.slice(at + 1),
+      own = {},
+      shown = {};
+    for (const [h, c] of Object.entries(CODES)) {
+      if (coding.col[h] === undefined) continue;
+      const v = norm(c, val(coding, r, h));
+      shown[c] = v;
+      if (v && !isFormula(coding, r, h) && v !== val(coding, r, DEF[c])) own[c] = v;
+    }
+    itemNo.set(val(coding, r, 'No.'), shown);
+    if (Object.keys(own).length) (out.codes[bucket] = out.codes[bucket] || {})[item] = own;
+  }
+  for (let r = data.from; r <= data.to; r++) {
+    const id = val(data, r, 'Line id');
+    if (!id) continue;
+    const shown = itemNo.get(val(data, r, 'No.')) || {},
+      own = {};
+    for (const [h, c] of Object.entries(CODES)) {
+      if (c === 'div' || data.col[h] === undefined || isFormula(data, r, h)) continue;
+      const v = norm(c, val(data, r, h));
+      if (v && v !== shown[c]) own[c] = v;
+    }
+    if (Object.keys(own).length) out.lines[id] = own;
+  }
+  const map = grid(wb.Sheets.Mapping, ['SAP cost element', 'Cost element']);
+  if (map) {
+    const m = {};
+    for (let r = map.from; r <= map.to; r++) {
+      const gl = val(map, r, 'SAP cost element'),
+        ce = val(map, r, 'Cost element');
+      if (gl && ce) (m[ce] = m[ce] || []).push(gl);
+    }
+    out.map = Object.fromEntries(Object.entries(m).map(([ce, gls]) => [ce, gls.join(' ')]));
+  }
+  const lists = wb.Sheets.Lists;
+  if (lists) {
+    const rows = XLSX.utils.sheet_to_json(lists, { header: 1, raw: true, defval: '' });
+    for (const r of rows.slice(4)) {
+      if (str(r[0]) && str(r[1])) out.names.pkg[str(r[0])] = str(r[1]);
+      if (str(r[6]) && str(r[7])) out.names.ce[str(r[6])] = str(r[7]);
+    }
+  }
+  return out;
+}
+
+// the files read → one "last report" for prepare()
+function toPrev(reads) {
+  const coding = new Map(),
+    lines = new Map(),
+    names = { pkg: {}, ce: {} };
+  let items = 0,
+    indgl = null;
+  for (const f of reads) {
+    for (const [bucket, m] of Object.entries(f.codes)) {
+      const x = coding.get(bucket) || coding.set(bucket, new Map()).get(bucket);
+      for (const [k, c] of Object.entries(m)) {
+        x.set(k, { pkg: c.pkg || '', mnl: c.mnl || '', ce: c.ce || '', inc: '', ...(c.div ? { div: c.div } : {}) });
+        items++;
+      }
+    }
+    for (const [id, c] of Object.entries(f.lines)) lines.set(id, c);
+    if (f.map) indgl = f.map;
+    Object.assign(names.pkg, f.names.pkg);
+    Object.assign(names.ce, f.names.ce);
+  }
+  return {
+    coding,
+    over: new Map(BUCKETS.map((b) => [b.id, lines])),
+    items,
+    typed: lines.size,
+    file: 'team files',
+    rules: [],
+    indgl,
+    names,
+  };
+}
+
+// what came back, file by file, against what the Tool made (T = teamData of the merged build)
+function checkTeamFiles(T, reads) {
+  return T.files.map((f) => {
+    const r = reads.filter((x) => x.id === f.id).pop();
+    const toCode = f.items.filter((o) => !(o.pkg && o.mnl && o.ce)).length;
+    return {
+      id: f.id,
+      name: f.name,
+      received: !!r,
+      rows: f.items.length,
+      toCode,
+      lineCodes: r ? Object.keys(r.lines).length : 0,
+      missingRows: r ? f.items.filter((o) => !r.items.has(o.key)).length : 0,
+      wrongMonth: !!r && (r.project !== T.project || r.cut !== T.cut),
+      td: f.td,
+      diff: Math.round((f.td - f.cji) * 100) / 100,
+    };
+  });
+}
+module.exports = { readTeamFile, toPrev, checkTeamFiles };

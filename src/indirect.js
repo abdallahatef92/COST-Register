@@ -54,4 +54,47 @@ const glMap = (map = IND_GL) => {
       .forEach((g) => m.set(g, c));
   return m;
 };
-module.exports = { IND_GL, EQ_GL, eqCode, glMap };
+// the template's cost element names (app/js/08-pkg-summary.js carries the same list; the test checks they stay equal)
+const CE_NAMES = {
+  'SF-01': 'Staff Salaries',
+  'SF-01-01': 'Company Labor',
+  'SF-02': 'In-Direct Labor',
+  'SF-03': 'Arab Fees & Site Guarding',
+  'SP-01': 'Moblization /De-Mob',
+  'SP-02': 'Staff / Labor Accomodation',
+  'SP-03': 'Temporary Roads & Leveling',
+  'SP-09': 'Offices Furniture (Inc. Air Conditions) -DEP',
+  'SP-10': 'Water & Wastewater Networks (Pipes, Fittings, Plumbing Tanks, etc..)',
+  'SP-11': 'Power & Lighting Networks (Cables, Wires, Panel Boards, etc..)',
+  'SP-14': 'Project Sign Boards/Temporary Fences / Marketing',
+  'SP-15': 'IT Expense (Laptops-Maintenance-Etc)',
+  'SP-16': 'Office Consumables & Stationary (Inc. Computers Consumables)',
+  'SP-17': 'Hospitality & Walfare',
+  'SP-18': 'Medical Expenses -First Aid',
+  'SP-20': 'Safety Gear & Tools',
+  'SP-19': 'Monthly Consumption (Water, Power, Telephone, Internet, etc..)',
+  'SP-28': 'Tips & Other Expenses',
+  'SP-29': 'Printing/Papers/Maintenances of printers /Toners/ink',
+  'TR-01': 'Transportation Expenses',
+  'TR-02': 'Material Transportation',
+  'SE-01': 'Tower Cranes /Mobile Cranes',
+  'SE-03': 'Loaders /Forklift',
+  'SE-05': 'Buckets /Bobcat',
+  'SE-07': 'Trucks /Trailer',
+  'SE-08': 'Vibrators /Welding machine /Air Compressors',
+  'SE-11': 'Generators',
+  'SE-12': 'Surveying Equipment',
+  'SE-13': 'Light Scaffolding',
+  'SE-17': 'Other Equipment/ Tools & Consumables',
+  'SE-18': 'Fuel & Oils',
+  'SE-19': 'Spare Parts & Maintenance Costs',
+  'SE-16': "FW/Steel workshop Equipment's",
+  'SS-01': 'Design fees / Shop Drawings / Consultancy',
+  'SS-02': 'Laboratory',
+  'SS-03': 'Geotechnical Reports / Soil Investigation / Tests',
+  'CO-01': 'Client & Engineer Expenses',
+  'CO-02': 'Owner / Consultant Deductions ( Overtime - Absenses .. Etc )',
+  'CO-03': 'Client Mobilization',
+  Sponsorship: 'Sponsorship',
+};
+module.exports = { IND_GL, EQ_GL, eqCode, glMap, CE_NAMES };

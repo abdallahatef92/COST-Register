@@ -277,6 +277,150 @@ const settle = async (pg, ms) => {
   fs.writeFileSync(APP, require('../tools/build-app').page('const DATA0=' + JSON.stringify(D) + ';'));
   ok('test app built', fs.existsSync(APP));
 
+  // ---------------------------------------------------------------------------- 3b. the five team files: made, tied, coded, read back
+  let TEAM_TD = null;
+  if (RUN('3b')) {
+    head('3b. Team files');
+    const ExcelJS = require('exceljs'),
+      { teamData, teamBooks } = require('../src/teamfiles'),
+      { readTeamFile, toPrev, checkTeamFiles } = require('../src/teamread'),
+      { reportBook } = require('../src/report'),
+      ind = require('../src/indirect');
+    const app = fs.readFileSync(path.join(ROOT, 'app', 'js', '12-indirect-presets.js'), 'utf8'),
+      from = app.indexOf('const IND_GL = {') + 'const IND_GL = '.length,
+      appGl = new Function('return ' + app.slice(from, app.indexOf('};', from) + 1))(),
+      eqFrom = app.indexOf('const eqCode'),
+      appEq = new Function(app.slice(eqFrom, app.indexOf('// the indirect code an item gets')) + 'return eqCode;')(),
+      names = ['Wheel loader', 'مولد', 'قلاب', 'ونش', 'bobcat', 'هزاز', 'Pick up'];
+    eq('indirect mapping: the engine and the app carry the same list', ind.IND_GL, appGl);
+    eq('equipment names get the same codes in the engine and the app', names.map(ind.eqCode), names.map(appEq));
+    const app8 = fs.readFileSync(path.join(ROOT, 'app', 'js', '08-pkg-summary.js'), 'utf8'),
+      at = app8.indexOf('const PS_NAMES = {') + 'const PS_NAMES = '.length;
+    eq(
+      'cost element names: the same in the engine and the app',
+      ind.CE_NAMES,
+      new Function('return ' + app8.slice(at, app8.indexOf('};', at) + 1))()
+    );
+
+    const books = teamBooks(ExcelJS, prepare(o));
+    eq(
+      'five files',
+      books.map((b) => b.id),
+      ['material', 'subs', 'ga', 'orders', 'assets']
+    );
+    for (const b of books) eq(`${b.id}: total in the file = its CJI3`, b.data.td, b.data.cji);
+    TEAM_TD = r2(books.reduce((s, b) => s + b.data.td, 0));
+
+    // a team types: item codes on Coding, one Data line of its own, a DIV, a mapping row
+    const bytes = async (wb) => Buffer.from(await wb.xlsx.writeBuffer()),
+      col = (ws, r, h) => {
+        let n = 0;
+        ws.getRow(r).eachCell((c, i) => {
+          if (!n && c.value === h) n = i;
+        });
+        if (!n) throw new Error(`${ws.name}: no column ${h}`);
+        return n;
+      },
+      typed = {},
+      sent = [];
+    for (const b of books) {
+      const wb = new ExcelJS.Workbook();
+      await wb.xlsx.load(await bytes(b.wb));
+      const c = wb.getWorksheet('Coding'),
+        d = wb.getWorksheet('Data'),
+        v = (r, h) => c.getCell(r, col(c, 5, h)).value,
+        type = (r, h, x) => (c.getCell(r, col(c, 5, h)).value = x),
+        n = b.data.items.length;
+      if (n && (b.id === 'material' || b.id === 'subs')) {
+        const many = b.data.items.find((x) => x.lines.filter((l) => l.counted).length > 1);
+        let row = 6;
+        while (row < 5 + n && v(row, 'No.') !== many.no) row++;
+        type(row, 'PKG', '05');
+        type(row, 'Cost element', 'MC-01');
+        if (b.id === 'subs') type(row, 'DIV', 'DIV 99');
+        let line = 5;
+        while (d.getCell(line, col(d, 4, 'No.')).value !== v(row, 'No.')) line++;
+        d.getCell(line, col(d, 4, 'PKG')).value = '09';
+        typed[b.id] = { key: v(row, 'Key'), id: d.getCell(line, col(d, 4, 'Line id')).value };
+      }
+      if (n && b.id === 'ga') {
+        const m = wb.getWorksheet('Mapping'),
+          gl = String(m.getCell(6, 1).value);
+        m.getCell(6, 4).value = 'ZZ-01';
+        let row = 6;
+        while (row < 5 + n && String(v(row, 'SAP cost element')) === gl) row++;
+        type(row, 'Cost element', 'SF-09');
+        type(row, 'PKG', 'Indirect');
+        typed.ga = { key: v(row, 'Key'), gl };
+      }
+      if (n && b.id === 'orders') {
+        type(6, 'PKG', 'P-01');
+        typed.orders = { key: v(6, 'Key') };
+      }
+      sent.push({ name: b.fileName, data: await bytes(wb) });
+    }
+    const reads = sent.map(readTeamFile),
+      P2 = prepare({ ...o, prevObj: toPrev(reads) }),
+      T2 = teamData(P2),
+      file = (id) => T2.files.find((x) => x.id === id),
+      item = (id) => file(id).items.find((x) => x.key === typed[id].key);
+    for (const id of ['material', 'subs']) {
+      if (!typed[id]) continue;
+      const it = item(id),
+        lines = file(id).lines.filter((l) => l.no === it.no);
+      ok(`${id}: the item code is read back`, it.pkg === '05' && it.ce === 'MC-01');
+      ok(`${id}: a line coded on Data wins`, lines.find((l) => l.id === typed[id].id).eff.pkg === '09');
+      ok(
+        `${id}: the other lines follow the item`,
+        lines.every((l) => l.id === typed[id].id || l.eff.pkg === '05')
+      );
+    }
+    if (typed.subs) eq('subs: DIV read back', item('subs').div, 'DIV 99');
+    if (typed.ga) {
+      const hit = T2.files.flatMap((x) => (x.id === 'ga' || x.id === 'orders' ? x.items : [])).filter((x) => x.gl === typed.ga.gl);
+      ok(
+        `a mapping changed in the G&A file is applied (${hit.length} rows)`,
+        hit.length > 0 && hit.every((x) => x.ce === 'ZZ-01' || x.key === typed.ga.key)
+      );
+      eq('G&A: a typed code wins over the mapping', item('ga').ce, 'SF-09');
+    }
+    if (typed.orders) eq('orders: the code is read back', item('orders').pkg, 'P-01');
+    const checks = checkTeamFiles(T2, reads);
+    ok(
+      'every file that came back ties, nothing missing',
+      checks.every((x) => x.diff === 0 && !x.missingRows && !x.wrongMonth),
+      JSON.stringify(checks)
+    );
+    // the combined report from what came back
+    const rb = reportBook(ExcelJS, T2, P2, { reads }).wb,
+      res = (c) => (c && c.value && typeof c.value === 'object' ? c.value.result : c && c.value),
+      lastRow = (name, col) => {
+        const ws = rb.getWorksheet(name);
+        for (let k = ws.rowCount; k > 0; k--) if (/^ *Total$/.test(String(ws.getCell(k, 1).value))) return res(ws.getCell(k, col));
+      };
+    eq(
+      'report: its sheets',
+      rb.worksheets.map((w) => w.name),
+      ['Summary', 'PKG Summary', 'Indirect', 'Expenses', 'GL', 'WBS', 'Data', 'Checks']
+    );
+    eq('report: PKG Summary total = the five files', lastRow('PKG Summary', 5), TEAM_TD);
+    eq('report: GL total = the five files', lastRow('GL', 10), TEAM_TD);
+    eq('report: WBS total = the five files', lastRow('WBS', 5), TEAM_TD);
+    const chk = rb.getWorksheet('Checks');
+    ok(
+      'report: every file ties to CJI3 on the Checks sheet',
+      [5, 6, 7, 8, 9].every((k) => chk.getCell(k, 10).result === 0)
+    );
+    // the files made again carry the codes: send them round once more
+    const again = [];
+    for (const b of teamBooks(ExcelJS, P2)) again.push(readTeamFile({ name: b.fileName, data: await bytes(b.wb) }));
+    const T3 = teamData(prepare({ ...o, prevObj: toPrev(again) })),
+      codes = (T) => T.files.map((x) => [x.td, x.items.map((y) => [y.pkg, y.mnl, y.ce, y.div])]);
+    ok('after a second round the codes and totals are the same', JSON.stringify(codes(T3)) === JSON.stringify(codes(T2)));
+    if (typed.material)
+      ok('after a second round the line code is still there', T3.files[0].lines.find((l) => l.id === typed.material.id).eff.pkg === '09');
+  }
+
   // ---------------------------------------------------------------------------- 4. the app in a browser
   let chromium;
   try {
@@ -340,6 +484,7 @@ const settle = async (pg, ms) => {
   const R0 = await p.evaluate(() => ({ diff: R.diff, toDate: R.toDate, cd: R.cdAll, pend: R.pend, excl: R.excl }));
   eq('difference to CJI3 = 0', R0.diff, 0);
   eq('to date', r2(R0.toDate), want('toDate', r2(R0.toDate)));
+  if (TEAM_TD !== null) eq('the five team files add up to the register to date', TEAM_TD, r2(R0.toDate));
   eq('client deductions', r2(R0.cd), want('clientDeductions', r2(R0.cd)));
   ok(
     'footer: "No data file", no change counted (the automatic indirect fill is not a change of yours)',
