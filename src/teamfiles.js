@@ -7,8 +7,11 @@
 //   teamBooks(ExcelJS, P, opt)   → [{ id, name, fileName, wb }]  (opt.ids: only these files)
 const { r2, colL, ymLabel, MON } = require('./util');
 const { applyCodes } = require('./codes');
-const { grpLabel, divLabel, famLabel } = require('./groups');
-const { IND_GL, EQ_GL, eqCode, glMap, CE_NAMES } = require('./indirect');
+const { IND_GL, EQ_GL, isCharge, CHARGE_NAMES, eqCode, glMap, CE_NAMES } = require('./indirect');
+const { materialBook, subsBook } = require('./theirfiles');
+const E = require('./theirs/material-engine');
+const { periodColours } = require('./theirs/common');
+const { table: theirTable, C: THEIR } = require('./theirs/material-writer').createWriter(E).kit;
 
 const FILES = [
   { id: 'material', name: 'Material', title: 'Material Cost', buckets: ['Material'] },
@@ -69,17 +72,25 @@ function teamData(P) {
   const progBy = new Map((P.prog ? P.prog.lines : []).map((x) => [x.lid, x]));
   const poSup = (po) => (P.serv && P.serv.poSup && P.serv.poSup.get(po)) || '';
 
-  const line = (l, bucket) => {
+  // what was added or taken out on Adjust before making the files (from the Tool's screen); without it: CJI3 lines only
+  const A = P.adj || null;
+  const line = (l0, bucket) => {
+    const set = A ? A.set.get(l0.id) : undefined,
+      l = set === undefined ? l0 : { ...l0, amt: set },
+      inc = !A ? !l.uns : l.uns ? A.add.has(l.id) : !A.out.has(l.id),
+      taken = !inc && !l.uns;
     const z = String(l.source || '').startsWith('ZINTC1'),
       cert = bucket === 'Subcontractor' && progBy.has(l.id),
       prog = cert ? progBy.get(l.id) : null,
       cji = cert && l.doc ? biggest(byRef.get(l.doc)) : z && !l.uns ? biggest(byOrder.get(l.order + '|' + l.ym)) : null,
-      counted = !l.uns && l.per !== 'Pending';
+      counted = inc && l.per !== 'Pending';
     return {
       ...l,
       bucket,
       counted,
-      why: l.uns ? l.source : counted ? '' : 'After cut date',
+      why: counted ? '' : l.uns ? l.source : taken ? 'Taken out on Adjust' : 'After cut date',
+      taken,
+      amt0: l0.amt,
       pk: !counted ? 999999 : l.per === 'Opening' ? 0 : +l.ym.replace('-', ''),
       period: l.per,
       wbsText: l.wbsName || (prog && prog.wbsDesc) || wbsName(l.wbs),
@@ -94,7 +105,10 @@ function teamData(P) {
       vendor: prog ? prog.supCode : '',
       progress: prog ? prog.progress : '',
       // order charges
-      item: z ? l.name : l.cen,
+      item: z ? l.zcen : l.cen,
+      zce: l.zce || '',
+      zcen: z ? l.zcen || '' : '',
+      bpn: z ? l.bpn || '' : '',
       place: z ? l.offset : '',
     };
   };
@@ -136,12 +150,18 @@ function teamData(P) {
       if (bucket === 'Subcontractor') o.def.div = require('./codes').divOfService(it.vals[1]);
       if (INDIRECT.includes(bucket)) {
         const gl = most(ref, (l) => l.ce).v,
-          ce = gl === EQ_GL ? eqCode(big.item + ' ' + (big.actDesc || '') + ' ' + (big.orderName || '')) : gl2ce.get(gl) || '';
+          charge = most(ref, (l) => l.zce).v,
+          byCharge = isCharge(charge) ? gl2ce.get(charge) || '' : '',
+          ce =
+            byCharge || (gl === EQ_GL ? eqCode(big.item + ' ' + (big.actDesc || '') + ' ' + (big.orderName || '')) : gl2ce.get(gl) || '');
         o.gl = gl;
+        o.charge = isCharge(charge) ? charge : '';
         if (ce) {
           o.def.pkg = 'Indirect';
           o.def.ce = ce;
-          o.mapped = bucket === 'G&A' && gl !== EQ_GL && !o.pkg && !o.ce;
+          // follows the Mapping sheet of its file: G&A by SAP cost element, Orders by charge type
+          const listed = f.id === 'ga' ? bucket === 'G&A' && gl !== EQ_GL : f.id === 'orders' && !!byCharge;
+          o.mapped = listed && !o.pkg && !o.ce;
           o.pkg = o.pkg || 'Indirect';
           o.ce = o.ce || ce;
         }
@@ -170,6 +190,9 @@ function teamData(P) {
     f.td = total(f.lines);
     f.mo = total(f.lines.filter((l) => l.pk === repKey));
     f.cji = total(P.cji.lines.filter((l) => f.buckets.includes(l.bucket) && l.date <= cut));
+    // Adjust: added to CJI3 (not in it yet, or valued by you) and taken out of it
+    f.added = r2(f.lines.reduce((s, l) => s + (l.uns ? l.amt : l.amt - l.amt0), 0));
+    f.taken = r2(all.reduce((s, l) => s + (l.taken && l.per !== 'Pending' ? l.amt0 : 0), 0));
   }
 
   // the code lists: everything in use (they grow month by month from what the teams type)
@@ -187,10 +210,21 @@ function teamData(P) {
   for (const f of files)
     for (const o of f.items)
       if (INDIRECT.includes(o.bucket)) for (const l of o.lines) if (l.counted && l.ce) gls.set(l.ce, r2((gls.get(l.ce) || 0) + l.amt));
+  const charges = new Map();
+  for (const o of files.flatMap((x) => (x.id === 'orders' ? x.items : [])))
+    for (const l of o.lines) {
+      if (!isCharge(l.zce)) continue;
+      const c = charges.get(l.zce) || charges.set(l.zce, { gl: l.zce, name: l.zcen, amt: 0 }).get(l.zce);
+      if (l.counted) c.amt = r2(c.amt + l.amt);
+    }
+  for (const [gl, name] of Object.entries(CHARGE_NAMES)) if (!charges.has(gl)) charges.set(gl, { gl, name, amt: 0 });
+  const chargeMap = [...charges.values()]
+    .sort((a, b) => Math.abs(b.amt) - Math.abs(a.amt))
+    .map((c) => ({ ...c, ce: gl2ce.get(c.gl) || '' }));
   const map = [...gls]
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .map(([gl, amt]) => ({ gl, name: glName.get(gl) || '', amt, ce: gl2ce.get(gl) || '' }));
-  for (const [gl, ce] of gl2ce) if (!gls.has(gl)) map.push({ gl, name: glName.get(gl) || '', amt: 0, ce });
+  for (const [gl, ce] of gl2ce) if (!gls.has(gl) && !isCharge(gl)) map.push({ gl, name: glName.get(gl) || '', amt: 0, ce });
 
   return {
     project: (P.project || '').toString(),
@@ -202,6 +236,7 @@ function teamData(P) {
     lists: { pkg: used('pkg'), ce: used('ce') },
     names,
     map,
+    chargeMap,
     poSup,
     prog: P.prog,
     serv: P.serv,
@@ -216,11 +251,9 @@ const NAVY = '1F3864',
   CUR = 'FFF2CC',
   EDIT = 'FFFFCC',
   EMPTY = 'F8CBAD',
-  TOCODE = 'FCE4D6',
   MUTED = '595959',
   GRID = 'BFBFBF';
-const TAB = { sum: NAVY, work: 'FFC000', month: '2E7D6B', check: 'BFBFBF' };
-const PERIOD = ['FFF2CC', 'DDEBF7', 'E2EFDA', 'FCE4D6', 'E4DFEC', 'D9F2F2', 'F8D7E3', 'EAF0D6'];
+const TAB = { sum: NAVY, work: 'BF8F00', check: 'C55A11' };
 const NUM = {
   amt: '#,##0;[Red]-#,##0;"-"',
   qty: '#,##0.00;[Red]-#,##0.00;"-"',
@@ -318,7 +351,7 @@ function codingCols(T, file) {
     id('PKG', 11, null, { code: 'pkg' }),
     id('MNL', 8, null, { code: 'mnl' }),
     id('Cost element', 11, null, { code: 'ce' }),
-    id('Status', 10, null, { status: true }),
+    id('Status', 13, null, { status: true }),
   ];
   const qty = [id('Qty to date', 12, null, { sum: 'qty' }), id('Rate', 11, null, { rate: true })];
   const money = [
@@ -328,54 +361,16 @@ function codingCols(T, file) {
   ];
   const texts = (a, b) => [id('Header text', 18, (o) => o.big[a]), id('Name', 22, (o) => o.big[b])];
   const count = id('Lines count', 7, (o) => o.lines.length, { fmt: NUM.int });
-  if (file.id === 'material')
-    return [
-      id('Family', 15, (o) => famLabel(o.group)),
-      id('Division', 18, (o) => divLabel(o.group)),
-      id('Material group', 29, (o) => grpLabel(o.group)),
-      id('Material', 11, (o) => o.k),
-      id('Description', 36, (o) => o.vals[4]),
-      id('Unit', 6, (o) => o.vals[5]),
-      ...wbs,
-      ...texts('headerText', 'lineName'),
-      count,
-      ...codes,
-      ...qty,
-      ...money,
-    ];
-  if (file.id === 'subs') {
-    const ded = (o) => o.bucket === 'Subcontractor deductions';
-    const sup = (o) => most(o.ref, (l) => l.subName);
-    const dates = (o) =>
-      o.ref
-        .map((l) => l.cdate)
-        .filter(Boolean)
-        .sort();
-    return [
-      id('Type of works', 26, (o) => (ded(o) ? 'Sub. deductions' : String(o.vals[0]).replace(/^~ /, ''))),
-      id('Service', 10, (o) => (ded(o) ? '' : o.vals[1])),
-      id('Description', 38, (o) => (ded(o) ? o.vals[0] : o.vals[2])),
-      id('Unit', 6, (o) => (ded(o) ? '' : o.vals[3])),
-      id('Main subcontractor', 24, (o) => sup(o).v),
-      id('Sub. count', 7, (o) => sup(o).n, { fmt: NUM.int }),
-      ...wbs,
-      id('PO count', 7, (o) => most(o.ref, (l) => l.po).n, { fmt: NUM.int }),
-      id('Certificate text', 22, (o) => o.big.certText),
-      id('DIV', 10, null, { code: 'div' }),
-      ...codes,
-      ...qty,
-      ...money,
-      id('First certified', 10, (o) => day(dates(o)[0]), { fmt: NUM.date }),
-      id('Last certified', 10, (o) => day(dates(o).slice(-1)[0]), { fmt: NUM.date }),
-    ];
-  }
   if (file.id === 'orders')
     return [
       id('Order type', 22, (o) => o.headLabel),
       id('Order', 11, (o) => o.big.order),
       id('Order name', 30, (o) => o.big.orderName),
-      id('Main item', 22, (o) => most(o.ref, (l) => l.item).v),
-      id('Item count', 7, (o) => most(o.ref, (l) => l.item).n, { fmt: NUM.int }),
+      id('Charge code', 8, (o) => o.charge || most(o.ref, (l) => l.zce).v, { gl: true }),
+      id('Charge type (ZINTC1)', 26, (o) => most(o.ref, (l) => l.zcen).v),
+      id('Type count', 7, (o) => most(o.ref, (l) => l.zcen).n, { fmt: NUM.int }),
+      id('Equipment / activity', 28, (o) => most(o.ref, (l) => l.actDesc).v),
+      id('Business partner', 22, (o) => most(o.ref, (l) => l.bpn).v),
       id('Functional location', 22, (o) => most(o.ref, (l) => l.place).v),
       ...wbs,
       id('Name', 22, (o) => o.big.lineName),
@@ -397,12 +392,55 @@ function codingCols(T, file) {
     ...money,
   ];
 }
+// the groups of a file (G&A head, order type …), largest first, each with its colour
+function groupsOf(file) {
+  const name = (o) =>
+    String((file.id === 'orders' ? o.headLabel : o.bucket === 'G&A' ? o.vals[0] : GROUP[o.bucket]) || GROUP[o.bucket] || o.bucket);
+  const sum = new Map();
+  for (const o of file.items) sum.set(name(o), (sum.get(name(o)) || 0) + Math.abs(o.td));
+  const list = [...sum].sort((a, b) => b[1] - a[1]).map(([k]) => k);
+  const colour = (k, strong) => E.hslHex(E.towHue(list.indexOf(k)), strong ? 62 : 70, strong ? 78 : 88);
+  const items = file.items.slice().sort((a, b) => list.indexOf(name(a)) - list.indexOf(name(b)) || Math.abs(b.td) - Math.abs(a.td));
+  return { name, list, colour, items };
+}
+const medium = { style: 'medium', color: { argb: 'FF' + NAVY } };
+const statusOf = (o) => (o.pkg && o.mnl && o.ce ? 'Coded' : o.pkg || o.mnl || o.ce ? 'Partly coded' : 'Not coded');
+// the band above the Coding sheet: what is still to code, each figure above the column it counts
+function band(ws, at, label, formula, result, fmt, warn, span = 1) {
+  const a = ws.getCell(1, at),
+    b = ws.getCell(2, at);
+  if (span > 1) {
+    ws.mergeCells(1, at, 1, at + span - 1);
+    ws.mergeCells(2, at, 2, at + span - 1);
+  }
+  a.value = label;
+  a.font = font({ size: 9, bold: true, color: { argb: 'FFFFFFFF' } });
+  a.fill = fill(warn ? GOLD : NAVY);
+  b.value = f(formula, result);
+  if (fmt) b.numFmt = fmt;
+  b.font = font({ size: 13, bold: true, color: { argb: 'FF' + NAVY } });
+  for (const c of [a, b]) {
+    c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    c.border = box;
+  }
+  if (warn) {
+    const ref = `${colL(at)}2`;
+    ws.addConditionalFormatting({
+      ref,
+      rules: [
+        { type: 'expression', priority: 20, formulae: [`ROUND(${ref},0)=0`], style: { fill: cfFill(THEIR.ok) } },
+        { type: 'expression', priority: 21, formulae: [`ROUND(${ref},0)<>0`], style: { fill: cfFill(THEIR.warn) } },
+      ],
+    });
+  }
+}
 function codingSheet(wb, T, file, lists) {
-  const ws = sheet(wb, 'Coding', 'work', 5),
-    cols = codingCols(T, file),
-    items = file.items,
+  const ws = sheet(wb, 'Coding', 'work', 4),
+    cols = codingCols(T, file).filter((c) => c.h !== 'Lines count'),
+    g = groupsOf(file),
+    items = g.items,
     N = items.length,
-    R1 = 6,
+    R1 = 5,
     RZ = R1 + Math.max(N, 1) - 1;
   const at = (pred) => cols.findIndex(pred) + 1;
   const C = {};
@@ -411,34 +449,24 @@ function codingSheet(wb, T, file, lists) {
   C.gl = at((x) => x.gl);
   const hidden = ['No.', 'Key', 'Default PKG', 'Default MNL', 'Default CE', 'Default DIV', 'PKG seq'],
     H1 = cols.length + 1;
-  title(
-    ws,
-    `${file.title} – Coding`,
-    `One row per item: type the codes in the yellow cells. Orange = still empty. Every line of the item follows on Data.`
-  );
   const rng = (col) => `$${colL(col)}$${R1}:$${colL(col)}$${RZ}`;
-  const toCode = items.filter((o) => !(o.pkg && o.mnl && o.ce)).length;
-  put(ws, 3, 1, 'To code', { fill: GOLD, font: { bold: true, color: { argb: 'FFFFFFFF' } } });
-  put(ws, 3, 2, f(`COUNTIF(${rng(C.status)},"To code")`, toCode), {
-    fmt: '#,##0',
-    fill: TOCODE,
-    font: { bold: true, size: 12, color: { argb: 'FF' + NAVY } },
-  });
-  put(ws, 3, 3, `of ${N.toLocaleString('en-US')} rows`, { font: { color: { argb: 'FF' + MUTED } } });
   head(
     ws,
-    5,
+    4,
     1,
     cols.map((c) => c.h),
     (t, i) => (cols[i].code ? GOLD : NAVY)
   );
-  head(ws, 5, H1, hidden);
-  ws.getRow(5).height = 30;
+  head(ws, 4, H1, hidden);
+  ws.getRow(4).height = 30;
   const seen = new Map();
   const tdCol = at((x) => x.sum === 'td'),
+    moCol = at((x) => x.sum === 'mo'),
     qtyCol = at((x) => x.sum === 'qty');
+  let last = null;
   items.forEach((o, i) => {
-    const r = R1 + i;
+    const r = R1 + i,
+      group = g.name(o);
     cols.forEach((c, j) => {
       let v,
         o2 = { fmt: c.fmt };
@@ -447,14 +475,12 @@ function codingSheet(wb, T, file, lists) {
         o2.fmt = '@';
         v = o[c.code];
         if (o.mapped && c.code === 'ce')
-          v = f(`IFERROR(VLOOKUP($${colL(C.gl)}${r},Mapping!$A$6:$D$${5 + T.map.length + 20},4,FALSE)&"","")`, o.ce);
+          v = f(`IFERROR(VLOOKUP($${colL(C.gl)}${r},Mapping!$A$6:$D$${5 + mapOf(T, file).length + 20},4,FALSE)&"","")`, o.ce);
         if (o.mapped && c.code === 'pkg') v = f(`IF(${colL(C.ce)}${r}="","","Indirect")`, o.pkg);
-      } else if (c.status)
-        v = f(
-          `IF(AND(${colL(C.pkg)}${r}<>"",${colL(C.mnl)}${r}<>"",${colL(C.ce)}${r}<>""),"Coded","To code")`,
-          o.pkg && o.mnl && o.ce ? 'Coded' : 'To code'
-        );
-      else if (c.sum) {
+      } else if (c.status) {
+        const [p, m, e] = [C.pkg, C.mnl, C.ce].map((x) => colL(x) + r);
+        v = f(`IF(AND(${p}<>"",${m}<>"",${e}<>""),"Coded",IF(AND(${p}="",${m}="",${e}=""),"Not coded","Partly coded"))`, statusOf(o));
+      } else if (c.sum) {
         const src = c.sum === 'qty' ? 'D_Qty' : 'D_Amt',
           crit = c.sum === 'mo' ? T.repKey : `"<="&${T.repKey}`;
         const sum = `SUMIFS(${src},D_No,${o.no},D_PK,${crit})`;
@@ -466,8 +492,12 @@ function codingSheet(wb, T, file, lists) {
         v = f(`IF(${colL(qtyCol)}${r}=0,"",${colL(tdCol)}${r}/${colL(qtyCol)}${r})`, o.qty ? o.td / o.qty : '');
         o2.fmt = NUM.rate;
       } else v = c.v(o);
-      put(ws, r, j + 1, v, o2);
+      if (j === 0) o2.fill = g.colour(group, true);
+      else if (j <= 2 && !c.code) o2.fill = g.colour(group);
+      const cell = put(ws, r, j + 1, v, o2);
+      if (group !== last && i) cell.border = { ...box, top: medium };
     });
+    last = group;
     [o.no, o.key, o.def.pkg, o.def.mnl, o.def.ce, o.def.div].forEach((v, j) => put(ws, r, H1 + j, v));
     const P = colL(C.pkg),
       Q = colL(H1 + 6),
@@ -478,7 +508,7 @@ function codingSheet(wb, T, file, lists) {
       ws,
       r,
       H1 + 6,
-      f(`IF(OR(${P}${r}="",COUNTIF(${P}$${R1}:${P}${r},${P}${r})>1),"",MAX(${Q}$5:${Q}${r - 1})+1)`, first ? seen.size : '')
+      f(`IF(OR(${P}${r}="",COUNTIF(${P}$${R1}:${P}${r},${P}${r})>1),"",MAX(${Q}$4:${Q}${r - 1})+1)`, first ? seen.size : '')
     );
   });
   widths(
@@ -486,24 +516,61 @@ function codingSheet(wb, T, file, lists) {
     cols.map((c) => c.w)
   );
   hidden.forEach((h, j) => (ws.getColumn(H1 + j).hidden = true));
-  ws.autoFilter = { from: { row: 5, column: 1 }, to: { row: RZ, column: cols.length } };
+  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: RZ, column: cols.length } };
+
+  // the band (rows 1–2) and the note (row 3)
+  const st = rng(C.status),
+    td = rng(tdCol),
+    mo = rng(moCol),
+    count = (s) => items.filter((o) => statusOf(o) === s).length,
+    openOf = (k) => total(items.filter((o) => statusOf(o) !== 'Coded').map((o) => ({ amt: o[k] })));
+  const open = (col) => `SUMIFS(${col},${st},"Partly coded")+SUMIFS(${col},${st},"Not coded")`;
+  band(ws, 1, 'Rows still to code', `COUNTIF(${st},"Not coded")+COUNTIF(${st},"Partly coded")`, N - count('Coded'), NUM.int, true);
+  band(ws, 2, 'Fully coded', `COUNTIF(${st},"Coded")&" of ${N} rows"`, `${count('Coded')} of ${N} rows`, null, false, 2);
+  for (const [c, label] of [
+    ['pkg', 'PKG missing'],
+    ['mnl', 'MNL missing'],
+    ['ce', 'Cost element missing'],
+  ])
+    band(ws, C[c], label, `COUNTIFS(${rng(C[c])},"",${st},"?*")`, items.filter((o) => !o[c]).length, NUM.int, true);
+  band(
+    ws,
+    C.status,
+    'Coded – share of To date',
+    `IFERROR(SUMIFS(${td},${st},"Coded")/SUM(${td}),0)`,
+    file.td ? 1 - openOf('td') / file.td : 0,
+    NUM.pct
+  );
+  band(ws, tdCol, 'To date not fully coded', open(td), openOf('td'), NUM.amt, true);
+  band(ws, moCol, 'This month not fully coded', open(mo), openOf('mo'), NUM.amt, true);
+  ws.getRow(1).height = 30;
+  ws.getRow(2).height = 24;
+  ws.getCell('A3').value =
+    'One row per item, grouped by colour, largest first. Type PKG, MNL and Cost element in the yellow cells; an orange cell is still empty.';
+  ws.getCell('A3').font = font({ size: 9, italic: true, color: { argb: 'FF' + MUTED } });
+
   // pick lists (a new code can still be typed) and the colours of an empty code
   const dv = (ref) => ({ type: 'list', allowBlank: true, formulae: [ref], showErrorMessage: false });
   if (N) {
-    ws.dataValidations.add(`${colL(C.pkg)}${R1}:${colL(C.pkg)}${RZ}`, dv(lists.pkg));
-    ws.dataValidations.add(`${colL(C.mnl)}${R1}:${colL(C.mnl)}${RZ}`, dv(lists.mnl));
-    ws.dataValidations.add(`${colL(C.ce)}${R1}:${colL(C.ce)}${RZ}`, dv(lists.ce));
-    for (const col of [C.pkg, C.mnl, C.ce])
+    for (const c of ['pkg', 'mnl', 'ce']) {
+      const L = colL(C[c]);
+      ws.dataValidations.add(`${L}${R1}:${L}${RZ}`, dv(lists[c]));
       ws.addConditionalFormatting({
-        ref: `${colL(col)}${R1}:${colL(col)}${RZ}`,
-        rules: [{ type: 'expression', priority: 1, formulae: [`LEN(${colL(col)}${R1})=0`], style: { fill: cfFill(EMPTY) } }],
+        ref: `${L}${R1}:${L}${RZ}`,
+        rules: [{ type: 'expression', priority: 1, formulae: [`LEN(${L}${R1})=0`], style: { fill: cfFill(EMPTY) } }],
       });
+    }
+    const L = colL(C.status);
     ws.addConditionalFormatting({
-      ref: `${colL(C.status)}${R1}:${colL(C.status)}${RZ}`,
-      rules: [{ type: 'expression', priority: 2, formulae: [`${colL(C.status)}${R1}="To code"`], style: { fill: cfFill(TOCODE) } }],
+      ref: `${L}${R1}:${L}${RZ}`,
+      rules: [
+        ['Coded', THEIR.ok],
+        ['Partly coded', THEIR.cur],
+        ['Not coded', THEIR.warn],
+      ].map(([s, c], i) => ({ type: 'expression', priority: 2 + i, formulae: [`${L}${R1}="${s}"`], style: { fill: cfFill(c) } })),
     });
   }
-  return { ws, C, R1, RZ, H1, N, pkgs: [...seen.values()] };
+  return { ws, C, R1, RZ, H1, N, pkgs: [...seen.values()], groups: g };
 }
 
 // ------------------------------------------------------------------ Data: every line, by period; a typed code wins
@@ -524,54 +591,6 @@ function dataCols(T, file) {
     { h: 'Amount', w: 13, v: (l) => l.amt, fmt: NUM.amt, amt: true, font: { bold: true } },
   ];
   const sapCe = [t('SAP cost element', 10, 'ce'), t('SAP cost element name', 22, 'cen')];
-  if (file.id === 'material')
-    return [
-      period,
-      date,
-      t('Material', 11, 'mat'),
-      t('Material description', 34, 'matDesc'),
-      ...wbs,
-      t('Header text', 16, 'headerText'),
-      t('Name', 20, 'lineName'),
-      t('Order', 11, 'order'),
-      t('Order name', 22, 'orderName'),
-      ...codes,
-      ...nums,
-      ...sapCe,
-      t('Offsetting account', 22, 'offset'),
-      t('Document', 13, 'docNo'),
-      t('Document type', 8, 'docType'),
-      t('Purchasing document', 13, 'po'),
-    ];
-  if (file.id === 'subs')
-    return [
-      period,
-      date,
-      { h: 'Certificate date', w: 11, v: (l) => day(l.cdate), fmt: NUM.date },
-      t('Subcontractor', 24, 'subName'),
-      t('PO', 11, 'po'),
-      t('Certificate', 8, 'cert'),
-      { h: 'Type of works', w: 24, v: (l) => (l.bucket === 'Subcontractor' ? l.tow : 'Sub. deductions') },
-      { h: 'Service', w: 9, v: (l) => (String(l.svc || '').startsWith('(') ? '' : l.svc) },
-      { h: 'Description', w: 34, v: (l) => (l.bucket === 'Subcontractor' ? l.desc : l.dedDesc || l.cen) },
-      ...wbs,
-      t('Certificate text', 20, 'certText'),
-      t('Header text', 16, 'headerText'),
-      t('Name', 20, 'lineName'),
-      { h: 'Source', w: 15, v: (l) => l.source || (l.bucket === 'Subcontractor' ? 'CJI3' : 'Sub. deduction') },
-      { h: 'DIV', w: 10, code: 'div' },
-      ...codes,
-      ...nums,
-      ...sapCe,
-      t('Document', 13, 'docNo'),
-      t('Document type', 8, 'docType'),
-      t('Entry sheet', 12, 'entry'),
-      t('Contract type', 8, 'ctype'),
-      t('Tax code', 7, 'tax'),
-      { h: 'VAT', w: 11, v: (l) => l.vat || null, fmt: NUM.amt },
-      t('Progress %', 9, 'progress'),
-      t('Vendor code', 11, 'vendor'),
-    ];
   if (file.id === 'orders')
     return [
       period,
@@ -580,7 +599,9 @@ function dataCols(T, file) {
       t('Order', 11, 'order'),
       t('Order name', 28, 'orderName'),
       { h: 'Order type', w: 20, v: (l) => l.zgrp || '' },
-      t('Item', 20, 'item'),
+      t('Charge code', 8, 'zce'),
+      t('Charge type (ZINTC1)', 26, 'zcen'),
+      t('Business partner', 22, 'bpn'),
       t('Activity type', 9, 'act'),
       t('Activity name', 24, 'actDesc'),
       t('Functional location', 20, 'place'),
@@ -602,7 +623,7 @@ function dataCols(T, file) {
     t('Offsetting account', 22, 'offset'),
     ...sapCe,
     ...codes,
-    nums[3],
+    ...nums,
     t('Document', 13, 'docNo'),
     t('Document type', 8, 'docType'),
     t('Reference document', 13, 'refDoc'),
@@ -610,84 +631,61 @@ function dataCols(T, file) {
   ];
 }
 function dataSheet(wb, T, file, coding, lists) {
-  const ws = sheet(wb, 'Data', 'work', 4),
-    cols = dataCols(T, file),
+  const ws = sheet(wb, 'Data', 'work', 1),
+    cols = [...dataCols(T, file), { h: 'Pending reason', w: 18, v: (l) => l.why || null }],
     H1 = cols.length + 1,
     hidden = ['No.', 'Line id', 'Period key'],
-    R1 = 5,
-    N = file.lines.length,
+    R1 = 2,
+    all = [...file.lines, ...file.out],
+    N = all.length,
     RZ = R1 + Math.max(N, 1) - 1;
-  title(
-    ws,
-    `${file.title} – Data`,
-    'Every line, by period. Codes come from the Coding sheet; type over a cell only for a line that differs (it turns orange and wins).'
-  );
   head(
     ws,
-    4,
+    1,
     1,
     cols.map((c) => c.h),
     (x, i) => (cols[i].code ? GOLD : NAVY)
   );
-  head(ws, 4, H1, hidden);
-  ws.getRow(4).height = 30;
+  head(ws, 1, H1, hidden);
+  ws.getRow(1).height = 30;
   const colOf = (pred) => cols.findIndex(pred) + 1;
-  const pks = [...new Set(file.lines.map((l) => l.pk))];
-  const colour = (l) => (l.counted ? (l.pk ? PERIOD[pks.indexOf(l.pk) % PERIOD.length] : 'EDEDED') : 'EDEDED');
-  const codeOf = (l, c) => (c === 'div' ? coding.items[l.no - 1].div : l.eff[c]);
-  const lineRow = (l, r) => {
+  const periodFill = periodColours(all.map((l) => (l.counted ? l.period : 'Pending')));
+  all.forEach((l, i) => {
+    const r = R1 + i,
+      pf = periodFill(l.counted ? l.period : 'Pending');
     cols.forEach((c, j) => {
       let v,
-        o = { fmt: c.fmt, font: c.font };
+        o = { fmt: c.fmt, font: c.font, fill: pf };
       if (c.code) {
         o.fill = EDIT;
         o.fmt = '@';
-        const typed = c.code !== 'div' && l.typed && l.typed[c.code === 'ce' ? 'cec' : c.code];
+        const typed = l.typed && l.typed[c.code === 'ce' ? 'cec' : c.code];
         if (typed) v = l.eff[c.code];
         else {
           const L = colL(coding.C[c.code]);
           v = f(
             `IFERROR(INDEX(Coding!$${L}$${coding.R1}:$${L}$${coding.RZ},MATCH($${colL(H1)}${r},Coding!$${colL(coding.H1)}$${coding.R1}:$${colL(coding.H1)}$${coding.RZ},0))&"","")`,
-            codeOf(l, c.code)
+            l.eff[c.code]
           );
         }
-      } else v = c.v(l);
-      if (c.period) o.fill = colour(l);
+      } else v = c.period && c.h === 'Period' && !l.counted ? 'Pending' : c.v(l);
       put(ws, r, j + 1, v, o);
     });
     [l.no, l.id, l.pk].forEach((v, j) => put(ws, r, H1 + j, v));
-  };
-  file.lines.forEach((l, i) => lineRow(l, R1 + i));
-  let r = RZ + 1;
-  const amt = colOf((c) => c.amt);
-  cols.forEach((c, j) => {
-    const L = colL(j + 1),
-      v = j === 0 ? 'Total' : j + 1 === amt ? f(`SUM(${L}${R1}:${L}${RZ})`, file.td) : '';
-    put(ws, r, j + 1, v, { fill: LIGHT, font: { bold: true }, fmt: j + 1 === amt ? NUM.amt : undefined });
   });
-  const totalRow = r;
-  if (file.out.length) {
-    r += 2;
-    ws.getCell(r, 1).value = 'Not in CJI3 yet – shown for follow-up, not counted in the total above';
-    ws.getCell(r, 1).font = font({ bold: true, color: { argb: 'FF9C3D00' } });
-    r++;
-    const srcAt = colOf((c) => c.h === 'Source');
-    file.out.forEach((l) => {
-      r++;
-      lineRow(l, r);
-      ws.getCell(r, 1).value = l.why;
-      if (srcAt) ws.getCell(r, srcAt).value = l.why;
-    });
-  }
   widths(
     ws,
     cols.map((c) => c.w)
   );
   hidden.forEach((h, j) => (ws.getColumn(H1 + j).hidden = true));
-  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: RZ, column: cols.length } };
-  // the ranges every formula uses (the counted lines only)
-  const name = (col, n) => wb.definedNames.add(`Data!$${colL(col)}$${R1}:$${colL(col)}$${RZ}`, n);
-  name(amt, 'D_Amt');
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: RZ, column: cols.length } };
+  ws.getCell(1, 1).note = 'Sorted by period, one colour per period. Pending = not in CJI3 yet or after the cut date (never in To date).';
+  // the ranges every formula uses
+  const name = (col, n) => col && wb.definedNames.add(`Data!$${colL(col)}$${R1}:$${colL(col)}$${RZ}`, n);
+  name(
+    colOf((c) => c.amt),
+    'D_Amt'
+  );
   name(
     colOf((c) => c.code === 'pkg'),
     'D_PKG'
@@ -702,17 +700,16 @@ function dataSheet(wb, T, file, coding, lists) {
   );
   name(H1, 'D_No');
   name(H1 + 2, 'D_PK');
-  if (colOf((c) => c.qty))
-    name(
-      colOf((c) => c.qty),
-      'D_Qty'
-    );
+  name(
+    colOf((c) => c.qty),
+    'D_Qty'
+  );
   // typed over = orange
-  const last = r;
   for (const c of cols.map((x, j) => [x, j + 1]).filter(([x]) => x.code)) {
     const L = colL(c[1]);
+    ws.getCell(1, c[1]).note = 'Comes from the Coding sheet. Type over a cell only for a line that differs: it turns orange and wins.';
     ws.addConditionalFormatting({
-      ref: `${L}${R1}:${L}${last}`,
+      ref: `${L}${R1}:${L}${RZ}`,
       rules: [
         {
           type: 'expression',
@@ -723,10 +720,9 @@ function dataSheet(wb, T, file, coding, lists) {
       ],
     });
     const list = lists[c[0].code];
-    if (list)
-      ws.dataValidations.add(`${L}${R1}:${L}${last}`, { type: 'list', allowBlank: true, formulae: [list], showErrorMessage: false });
+    if (list) ws.dataValidations.add(`${L}${R1}:${L}${RZ}`, { type: 'list', allowBlank: true, formulae: [list], showErrorMessage: false });
   }
-  return { ws, totalRow };
+  return { ws };
 }
 
 // ------------------------------------------------------------------ Lists, Mapping
@@ -763,26 +759,35 @@ function listsSheet(wb, T) {
   widths(ws, [14, 30, 3, 9, 20, 3, 14, 40]);
   return out;
 }
-function mappingSheet(wb, T) {
-  const ws = sheet(wb, 'Mapping', 'work', 5);
+const mapOf = (T, file) => (file.id === 'orders' ? T.chargeMap : T.map);
+function mappingSheet(wb, T, file) {
+  const ws = sheet(wb, 'Mapping', 'work', 5),
+    orders = file.id === 'orders',
+    list = mapOf(T, file);
   title(
     ws,
-    'Mapping: SAP cost element → cost element code',
-    'Indirect cost is pre-coded from this list. Change a code here: the G&A rows follow at once; Orders and Assets follow when the Tool reads this file.'
+    orders ? 'Mapping: ZINTC1 charge type → cost element code' : 'Mapping: SAP cost element → cost element code',
+    orders
+      ? 'Generator, loader … orders are pre-coded from this list. Change a code here: the Coding rows follow at once. Empty = by the SAP cost element.'
+      : 'Indirect cost is pre-coded from this list. Change a code here: the G&A rows follow at once; Orders and Assets follow when the Tool reads this file.'
   );
-  head(ws, 5, 1, ['SAP cost element', 'SAP cost element name', 'To date (G&A, Orders, Assets)', 'Cost element'], (t, i) =>
-    i === 3 ? GOLD : NAVY
+  head(
+    ws,
+    5,
+    1,
+    [orders ? 'Charge code' : 'SAP cost element', orders ? 'Charge type (ZINTC1)' : 'SAP cost element name', 'To date', 'Cost element'],
+    (t, i) => (i === 3 ? GOLD : NAVY)
   );
   ws.getRow(5).height = 28;
-  T.map.forEach((m, i) => {
+  list.forEach((m, i) => {
     put(ws, 6 + i, 1, m.gl);
     put(ws, 6 + i, 2, m.name);
     put(ws, 6 + i, 3, m.amt || null, { fmt: NUM.amt });
     put(ws, 6 + i, 4, m.ce, { fill: EDIT });
   });
-  for (let i = T.map.length; i < T.map.length + 20; i++)
+  for (let i = list.length; i < list.length + 20; i++)
     [1, 2, 3, 4].forEach((c) => put(ws, 6 + i, c, '', { fill: c === 3 ? undefined : EDIT }));
-  widths(ws, [14, 36, 18, 14]);
+  widths(ws, [16, 40, 18, 14]);
 }
 
 // ------------------------------------------------------------------ Summary
@@ -797,12 +802,12 @@ function summarySheet(wb, T, file, coding, made) {
     ['Previous (last month)', f(`SUMIFS(D_Amt,D_PK,"<"&${rep})`, prev), NUM.amt],
     [`This month · ${T.repLabel}`, f(`SUMIFS(D_Amt,D_PK,${rep})`, file.mo), NUM.amt],
     ['To date', f(`SUMIFS(D_Amt,D_PK,"<="&${rep})`, file.td), NUM.amt],
-    ['Not counted (not in CJI3 yet)', total(file.out), NUM.amt],
+    ['Pending – not counted', f(`SUMIFS(D_Amt,D_PK,999999)`, total(file.out)), NUM.amt],
     [
       'Rows to code',
       f(
-        `COUNTIF(Coding!$${colL(coding.C.status)}$${coding.R1}:$${colL(coding.C.status)}$${coding.RZ},"To code")`,
-        file.items.filter((o) => !(o.pkg && o.mnl && o.ce)).length
+        `COUNTIF(Coding!$${colL(coding.C.status)}$${coding.R1}:$${colL(coding.C.status)}$${coding.RZ},"* coded")`,
+        file.items.filter((o) => statusOf(o) !== 'Coded').length
       ),
       NUM.int,
     ],
@@ -925,30 +930,20 @@ function summarySheet(wb, T, file, coding, made) {
     c.value = f(`IFERROR(IF(D${k}="","",D${k}/$D$${r}),"")`, td && typeof td.result === 'number' && file.td ? td.result / file.td : '');
   }
   r += 2;
-  // 3. by the file's own grouping
-  const [label, group] =
-    file.id === 'material'
-      ? ['Division', (o) => divLabel(o.group)]
-      : file.id === 'subs'
-        ? ['Type of works', (o) => (o.bucket === 'Subcontractor' ? String(o.vals[0]).replace(/^~ /, '') : 'Sub. deductions')]
-        : file.id === 'orders'
-          ? ['Order type', (o) => o.headLabel]
-          : ['Group', (o) => (o.bucket === 'G&A' ? o.vals[0] : GROUP[o.bucket])];
+  // 3. by the file's own grouping, in the colours of the Coding sheet
+  const label = file.id === 'orders' ? 'Order type' : 'Group',
+    g = coding.groups;
   section(`3. Cost by ${label.toLowerCase()}`);
-  const g = new Map();
-  for (const o of file.items) {
-    const k = group(o) || '–',
-      x = g.get(k) || g.set(k, { k, prev: 0, mo: 0, td: 0 }).get(k);
-    x.prev = r2(x.prev + o.td - o.mo);
-    x.mo = r2(x.mo + o.mo);
-    x.td = r2(x.td + o.td);
-  }
-  const rows = [...g.values()].filter((x) => x.td || x.mo).sort((a, b) => Math.abs(b.td) - Math.abs(a.td));
+  const rows = g.list.map((k) => {
+    const ls = file.items.filter((o) => g.name(o) === k),
+      sum = (key) => total(ls.map((o) => ({ amt: o[key] })));
+    return { k, td: sum('td'), mo: sum('mo'), prev: r2(sum('td') - sum('mo')) };
+  });
   table(
     ws,
     r,
     [
-      { h: label, v: (x) => x.k },
+      { h: label, v: (x) => x.k, fill: (x) => g.colour(x.k, true) },
       { h: 'Previous', v: (x) => x.prev, fmt: NUM.amt, total: true },
       { h: 'This month', v: (x) => x.mo, fmt: NUM.amt, total: true, fill: () => CUR },
       { h: 'To date', v: (x) => x.td, fmt: NUM.amt, total: true },
@@ -956,241 +951,109 @@ function summarySheet(wb, T, file, coding, made) {
     rows,
     { total: true }
   );
-  widths(ws, [34, 18, 18, 18, 14, 16]);
+  widths(ws, [34, 18, 18, 18, 18, 16]);
 }
 
-// ------------------------------------------------------------------ grouped summaries, month by month, registers
-// outline table: groups › sub-groups › items with Previous / This month / To date (opens folded to the items)
-function groupedSheet(wb, T, name, file, title1, levels, itemCols, items) {
-  const ws = sheet(wb, name, 'sum', 4);
-  title(ws, `${title1}`, `${T.project} · cut date ${dmy(T.cut)} · + / − on the left folds the groups`);
-  const cols = [...itemCols, 'Previous', `This month ${T.repLabel}`, 'To date'];
-  head(ws, 4, 1, cols);
-  ws.getRow(4).height = 28;
-  let r = 4;
-  const n = itemCols.length;
-  const amounts = (list) => [total(list, (o) => o.td - o.mo), total(list, (o) => o.mo), total(list, (o) => o.td)];
-  const walk = (list, depth) => {
-    if (depth === levels.length) {
-      for (const o of list.slice().sort((a, b) => Math.abs(b.td) - Math.abs(a.td))) {
-        r++;
-        itemCols.forEach((h, i) => put(ws, r, i + 1, o.cells[i]));
-        [r2(o.td - o.mo), o.mo, o.td].forEach((v, i) => put(ws, r, n + 1 + i, v, { fmt: NUM.amt, fill: i === 1 ? CUR : undefined }));
-        ws.getRow(r).outlineLevel = depth;
-      }
-      return;
-    }
-    const g = new Map();
-    for (const o of list) push(g, levels[depth](o), o);
-    for (const [k, members] of [...g].sort((a, b) => Math.abs(amounts(b[1])[2]) - Math.abs(amounts(a[1])[2]))) {
-      r++;
-      const shade = depth === 0 ? 'BDD7EE' : LIGHT;
-      for (let i = 0; i < n; i++) put(ws, r, i + 1, i === 0 ? '   '.repeat(depth) + k : '', { fill: shade, font: { bold: true } });
-      amounts(members).forEach((v, i) => put(ws, r, n + 1 + i, v, { fmt: NUM.amt, fill: shade, font: { bold: true } }));
-      if (depth) ws.getRow(r).outlineLevel = depth;
-      walk(members, depth + 1);
-    }
-  };
-  walk(items, 0);
-  r++;
-  for (let i = 0; i < n; i++) put(ws, r, i + 1, i ? '' : 'Total', { fill: LIGHT, font: { bold: true } });
-  amounts(items).forEach((v, i) => put(ws, r, n + 1 + i, v, { fmt: NUM.amt, fill: LIGHT, font: { bold: true } }));
-  ws.properties.outlineProperties = { summaryBelow: false };
-  ws.properties.outlineLevelRow = levels.length;
-  widths(ws, [...itemCols.map((c, i) => (i === 0 ? 34 : i === 1 ? 38 : 12)), 15, 15, 15]);
-}
-function monthSheet(wb, T, name, file, idCols, rows) {
-  const ws = sheet(wb, name, 'month', 4);
-  title(ws, name, `${T.project} · amount per month · cut date ${dmy(T.cut)}`);
-  const periods = [...new Set(file.lines.map((l) => l.pk))].sort((a, b) => a - b);
-  const label = new Map(file.lines.map((l) => [l.pk, l.period]));
-  const per = new Map(rows.map((x) => [x, new Map()]));
-  for (const x of rows) for (const l of x.lines) if (l.counted) per.get(x).set(l.pk, (per.get(x).get(l.pk) || 0) + l.amt);
-  const cols = [
-    ...idCols,
-    ...periods.map((pk) => ({
-      h: label.get(pk),
-      w: 13,
-      v: (x) => r2(per.get(x).get(pk) || 0),
-      fmt: NUM.amt,
-      total: true,
-      fill: pk === T.repKey ? () => CUR : null,
-    })),
-    { h: 'To date', w: 14, v: (x) => x.td, fmt: NUM.amt, total: true, font: { bold: true } },
-  ];
-  table(
-    ws,
-    4,
-    cols,
-    rows.filter((x) => x.lines.some((l) => l.counted)),
-    { total: true }
+// ------------------------------------------------------------------ Summary by group and per Month: Qty · Rate · Amount blocks
+function blockSheet(wb, T, file, coding, name, title1, blocks) {
+  const ws = wb.addWorksheet(name, { properties: { tabColor: { argb: 'FF' + TAB.sum } }, views: [{ showGridLines: false }] });
+  title(ws, title1, `${T.project} · cut date ${dmy(T.cut)} · EGP · CJI3 · + / − on the left folds a group`);
+  const g = coding.groups;
+  const ids = codingCols(T, file).filter((c) =>
+    ['Group', 'Order type', 'SAP cost element', 'SAP cost element name', 'Order', 'Order name', 'Charge type (ZINTC1)', 'Name'].includes(
+      c.h
+    )
   );
-  widths(
-    ws,
-    cols.map((c) => c.w)
-  );
-  ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: cols.length } };
-}
-function perMonth(wb, T, file) {
-  const c = (h, w, v) => ({ h, w, v });
-  if (file.id === 'material')
-    monthSheet(
-      wb,
-      T,
-      'Material per Month',
-      file,
-      [c('Material', 11, (o) => o.k), c('Description', 38, (o) => o.vals[4]), c('Unit', 6, (o) => o.vals[5])],
-      file.items
-    );
-  else if (file.id === 'subs') {
-    const subs = file.items.filter((o) => o.bucket === 'Subcontractor');
-    monthSheet(
-      wb,
-      T,
-      'Service per Month',
-      file,
-      [c('Service', 10, (o) => o.vals[1]), c('Description', 40, (o) => o.vals[2]), c('Unit', 6, (o) => o.vals[3])],
-      subs
-    );
-    monthSheet(
-      wb,
-      T,
-      'PO per Month',
-      file,
-      [c('PO', 11, (x) => x.po), c('Subcontractor', 28, (x) => x.sup), c('Type of works', 26, (x) => x.tow)],
-      posOf(T, file)
-    );
-  } else if (file.id === 'orders')
-    monthSheet(
-      wb,
-      T,
-      'per Month',
-      file,
-      [c('Order', 11, (o) => o.big.order), c('Order name', 34, (o) => o.big.orderName), c('Order type', 22, (o) => o.headLabel)],
-      file.items
-    );
-  else
-    monthSheet(
-      wb,
-      T,
-      'per Month',
-      file,
-      [c('Group', 26, (o) => (o.bucket === 'G&A' ? o.vals[0] : GROUP[o.bucket])), c('SAP cost element name', 30, (o) => o.big.cen)],
-      file.items
-    );
-}
-function posOf(T, file) {
-  const m = new Map();
-  for (const o of file.items)
-    for (const l of o.lines) {
-      if (!l.po || l.po === '(no PO)') continue;
-      const x = m.get(l.po) || m.set(l.po, { po: l.po, sup: '', tow: '', lines: [] }).get(l.po);
-      x.lines.push(l);
-      x.sup = x.sup || l.subName;
-      x.tow = x.tow || l.tow || '';
-    }
-  return [...m.values()]
-    .map((x) => ({ ...x, td: total(x.lines.filter((l) => l.counted)), mo: total(x.lines.filter((l) => l.counted && l.pk === T.repKey)) }))
-    .sort((a, b) => Math.abs(b.td) - Math.abs(a.td));
-}
-function registers(wb, T, file) {
-  const dedBy = (T.ded && T.ded.byPo) || null;
-  const pos = posOf(T, file);
-  const certs = (ls) => new Set(ls.filter((l) => l.bucket === 'Subcontractor' && l.cert).map((l) => l.cert));
-  const dates = (ls) =>
-    ls
-      .map((l) => l.cdate)
-      .filter(Boolean)
-      .sort();
-  const contract = new Map(T.prog ? T.prog.lines.map((x) => [x.po, x.ctype]) : []);
-  // ZSCD04 per PO up to the cut month – byPo[po][yyyy-mm] = [retention, withholding tax, VAT, additional, other]
-  const cutYm = String(T.cut).slice(0, 7);
-  const dedTot = (po) => {
-    const d = dedBy && dedBy[po];
-    if (!d) return null;
-    return r2(
-      total(
-        Object.entries(d).filter(([ym]) => !ym || ym <= cutYm),
-        ([, v]) => v.reduce((t, x) => t + x, 0)
-      )
-    );
-  };
-  {
-    const ws = sheet(wb, 'PO Register', 'month', 4);
-    title(ws, 'PO Register', `${T.project} · cut date ${dmy(T.cut)}`);
-    const cols = [
-      { h: 'PO', w: 11, v: (x) => x.po },
-      { h: 'Subcontractor', w: 28, v: (x) => x.sup },
-      { h: 'Type of works', w: 26, v: (x) => x.tow },
-      { h: 'Contract type', w: 9, v: (x) => contract.get(x.po) || '' },
-      { h: 'Certificates', w: 11, v: (x) => certs(x.lines).size, fmt: NUM.int, total: true },
-      { h: 'First certificate', w: 11, v: (x) => day(dates(x.lines)[0]), fmt: NUM.date },
-      { h: 'Last certificate', w: 11, v: (x) => day(dates(x.lines).slice(-1)[0]), fmt: NUM.date },
-      { h: 'Cost to date (CJI3)', w: 15, v: (x) => x.td, fmt: NUM.amt, total: true },
-      { h: 'This month', w: 13, v: (x) => x.mo, fmt: NUM.amt, total: true },
-      { h: 'Not in CJI3 yet', w: 14, v: (x) => total(x.lines.filter((l) => !l.counted)), fmt: NUM.amt, total: true },
-      { h: 'Deductions (ZSCD04, information)', w: 16, v: (x) => dedTot(x.po), fmt: NUM.amt, total: true },
-    ];
-    table(ws, 4, cols, pos, { total: true });
-    widths(
-      ws,
-      cols.map((c) => c.w)
-    );
-    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: cols.length } };
+  const rowOf = new Map(g.items.map((o, i) => [o.key, coding.R1 + i]));
+  const cols = ids.map((c, i) => ({
+    h: c.h,
+    w: c.w,
+    v: (o) => (i ? c.v(o) : g.name(o)),
+    hv: i ? null : (d) => d.group,
+    fill: i < 2 ? (o) => g.colour(g.name(o), i === 0) : null,
+  }));
+  for (const c of ['pkg', 'mnl', 'ce']) {
+    const L = colL(coding.C[c]);
+    cols.push({
+      h: c === 'pkg' ? 'PKG' : c === 'mnl' ? 'MNL' : 'Cost element',
+      w: c === 'ce' ? 12 : 9,
+      hl: 'code',
+      v: (o, n) => (n ? f(`Coding!$${L}$${rowOf.get(o.key)}&""`, o[c]) : o[c]),
+    });
   }
-  {
-    const inv = new Map();
-    for (const o of file.items)
-      for (const l of o.lines) {
-        if (l.bucket !== 'Subcontractor' || !l.cert) continue;
-        const k = l.po + '|' + l.cert + '|' + (l.counted ? '' : l.why) + '|' + l.docNo,
-          x =
-            inv.get(k) ||
-            inv
-              .set(k, {
-                po: l.po,
-                cert: l.cert,
-                sup: l.subName,
-                cdate: l.cdate,
-                date: l.counted ? l.date : '',
-                doc: l.docNo,
-                status: l.counted ? 'In CJI3' : l.why,
-                amt: 0,
-                vat: 0,
-                n: 0,
-              })
-              .get(k);
-        x.amt = r2(x.amt + l.amt);
-        x.vat = r2(x.vat + (l.vat || 0));
-        x.n++;
+  // the column letters are needed by the rate formulas
+  let at = cols.length;
+  const counted = new Map(file.items.map((o) => [o.key, o.lines.filter((l) => l.counted)]));
+  for (const b of blocks) {
+    const [q, rt, a] = [at + 1, at + 2, at + 3].map(colL);
+    at += 3;
+    const sum = (o, key) => r2(counted.get(o.key).reduce((s, l) => s + (b.has(l) ? l[key] || 0 : 0), 0));
+    const live = (o, range) => `SUMIFS(${range},D_No,${o.no},D_PK,${b.crit})`;
+    const hl = b.current ? 'cur' : null;
+    cols.push(
+      {
+        group: b.label,
+        h: 'Qty',
+        w: 11,
+        hl,
+        bl: true,
+        fmt: NUM.qty,
+        v: (o, n) => (n ? f(live(o, 'D_Qty'), sum(o, 'qty')) : sum(o, 'qty')),
+      },
+      {
+        group: b.label,
+        h: 'Rate',
+        w: 10,
+        hl,
+        fmt: NUM.rate,
+        v: (o, n) => {
+          const qty = sum(o, 'qty'),
+            x = Math.abs(qty) > 1e-9 ? sum(o, 'amt') / qty : '';
+          return n ? f(`IF(ABS(N(${q}${n}))<0.000001,"",${a}${n}/${q}${n})`, x) : x;
+        },
+      },
+      {
+        group: b.label,
+        h: 'Amount',
+        w: 14,
+        hl,
+        fmt: NUM.amt,
+        sum: true,
+        v: (o, n) => (n ? f(live(o, 'D_Amt'), sum(o, 'amt')) : sum(o, 'amt')),
       }
-    const ws = sheet(wb, 'Invoices Register', 'month', 4);
-    title(ws, 'Invoices Register', `${T.project} · one row per certificate`);
-    const cols = [
-      { h: 'Subcontractor', w: 28, v: (x) => x.sup },
-      { h: 'PO', w: 11, v: (x) => x.po },
-      { h: 'Certificate', w: 10, v: (x) => x.cert },
-      { h: 'Certificate date', w: 11, v: (x) => day(x.cdate), fmt: NUM.date },
-      { h: 'Posting date', w: 11, v: (x) => day(x.date), fmt: NUM.date },
-      { h: 'Document', w: 13, v: (x) => x.doc },
-      { h: 'Status', w: 22, v: (x) => x.status },
-      { h: 'Amount', w: 14, v: (x) => x.amt, fmt: NUM.amt, total: true },
-      { h: 'VAT', w: 12, v: (x) => x.vat, fmt: NUM.amt, total: true },
-      { h: 'Lines', w: 7, v: (x) => x.n, fmt: NUM.int, total: true },
-    ];
-    table(
-      ws,
-      4,
-      cols,
-      [...inv.values()].sort((a, b) => (a.cdate < b.cdate ? -1 : a.cdate > b.cdate ? 1 : a.po < b.po ? -1 : 1)),
-      { total: true }
     );
-    widths(
-      ws,
-      cols.map((c) => c.w)
-    );
-    ws.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4, column: cols.length } };
   }
+  const entries = [];
+  for (const k of g.list) {
+    const ls = g.items.filter((o) => g.name(o) === k);
+    entries.push({ hdr: true, lvl: 0, d: { group: k } });
+    for (const o of ls) entries.push({ lvl: 1, d: o });
+  }
+  theirTable(ws, cols, entries, {
+    top: 3,
+    freezeCol: 2,
+    totalLabelCol: 2,
+    totalLabel: `TOTAL · ${g.items.length.toLocaleString('en-US')} rows · follows the filter`,
+    hdrStyle: (e) => ({ fill: g.colour(e.d.group, true) }),
+  });
+}
+function summaryAndMonths(wb, T, file, coding) {
+  const k = T.repKey,
+    block = (label, crit, has, current) => ({ label, crit, has, current });
+  const name = file.id === 'ga' ? 'G&A Summary' : file.id === 'orders' ? 'Order Summary' : 'Asset Summary';
+  blockSheet(wb, T, file, coding, name, `${name} – cost by ${file.id === 'orders' ? 'order type' : 'group'}: qty · rate · amount`, [
+    block('Previous (last month)', `"<"&${k}`, (l) => l.pk < k),
+    block(`This month · ${T.repLabel}`, k, (l) => l.pk === k, true),
+    block('To date', `"<="&${k}`, (l) => l.pk <= k),
+  ]);
+  const periods = [...new Set(file.lines.map((l) => l.pk))].sort((a, b) => a - b),
+    label = new Map(file.lines.map((l) => [l.pk, l.period]));
+  blockSheet(wb, T, file, coding, 'per Month', 'Per Month – qty · rate · amount', [
+    ...periods.map((pk) =>
+      block(pk ? `${MON[(pk % 100) - 1]}-${String(Math.floor(pk / 100)).slice(2)}` : label.get(pk), pk, (l) => l.pk === pk, pk === k)
+    ),
+    block('To date', `"<="&${k}`, (l) => l.pk <= k),
+  ]);
 }
 
 // ------------------------------------------------------------------ Checks, Changes, Notes
@@ -1198,17 +1061,22 @@ function checksSheet(wb, T, file, coding) {
   const ws = sheet(wb, 'Checks', 'check');
   title(ws, 'Checks', `${T.project} · cut date ${dmy(T.cut)}`);
   head(ws, 4, 1, ['Check', 'Value']);
-  const toCode = file.items.filter((o) => !(o.pkg && o.mnl && o.ce)).length;
   const L = colL(coding.C.status);
+  const adj = r2(file.added - file.taken);
   const rows = [
-    ['Lines on the Data sheet', f('COUNT(D_Amt)', file.lines.length), NUM.int],
-    ['Amount on the Data sheet', f('SUM(D_Amt)', file.td), NUM.amt],
+    ['Lines counted (up to the report month)', f(`COUNTIF(D_PK,"<="&${T.repKey})`, file.lines.length), NUM.int],
+    ['Their amount', f(`SUMIFS(D_Amt,D_PK,"<="&${T.repKey})`, file.td), NUM.amt],
     ['The same lines in CJI3', file.cji, NUM.amt],
-    ['Difference to CJI3 (must be 0)', f('ROUND(SUM(D_Amt)-B7,2)', r2(file.td - file.cji)), NUM.chk],
+    ...(adj ? [['Added (+) / taken out (−) on Adjust', adj, NUM.amt]] : []),
+    ['Difference to CJI3 (must be 0)', f(adj ? 'ROUND(B6-B7-B8,2)' : 'ROUND(B6-B7,2)', r2(file.td - file.cji - adj)), NUM.chk],
     ['Rows on the Coding sheet', file.items.length, NUM.int],
-    ['Rows still to code', f(`COUNTIF(Coding!$${L}$${coding.R1}:$${L}$${coding.RZ},"To code")`, toCode), NUM.int],
-    ['Lines shown but not counted (not in CJI3 yet)', file.out.length, NUM.int],
-    ['Their amount', total(file.out), NUM.amt],
+    [
+      'Rows still to code',
+      f(`COUNTIF(Coding!$${L}$${coding.R1}:$${L}$${coding.RZ},"* coded")`, file.items.filter((o) => statusOf(o) !== 'Coded').length),
+      NUM.int,
+    ],
+    ['Lines shown but not counted (pending)', file.out.length, NUM.int],
+    ['Their amount', f('SUMIFS(D_Amt,D_PK,999999)', total(file.out)), NUM.amt],
   ];
   rows.forEach(([label, v, fmt], i) => {
     put(ws, 5 + i, 1, label);
@@ -1216,80 +1084,16 @@ function checksSheet(wb, T, file, coding) {
   });
   widths(ws, [46, 18]);
 }
-function textSheet(wb, name, lines) {
-  const ws = sheet(wb, name, 'check');
-  title(ws, name);
-  lines.forEach((t, i) => {
-    const c = ws.getCell(3 + i, 1);
-    c.value = t;
-    c.font = font();
-    c.alignment = { wrapText: true, vertical: 'top' };
-  });
-  ws.getColumn(1).width = 100;
-}
-const NOTES = [
-  '1. Code on the Coding sheet: one row per item. Yellow cells: PKG, MNL, Cost element. Orange = still empty.',
-  '2. Only when one line of an item is different, type over its code on the Data sheet. The cell turns orange and wins.',
-  '3. To undo a typed line code, copy the cell above or below it that was not typed, and paste.',
-  '4. A code that is not in the pick list can be typed; it joins the list next month.',
-  '5. Do not rename or delete sheets or columns, and do not delete rows: the Tool reads this file back.',
-  '6. When the Status column shows no more "To code", send the file back.',
-];
 
 // Summary and Data need the Lists and Coding layout first, so the sheets are written in that order and the tabs sorted after
 function build(wb, T, file, made) {
   const lists = listsSheet(wb, T);
   const coding = codingSheet(wb, T, file, lists);
-  coding.items = file.items;
   dataSheet(wb, T, file, coding, lists);
   summarySheet(wb, T, file, coding, made);
-  if (file.id === 'material') {
-    const items = file.items.map((o) => ({ ...o, cells: [o.vals[3], o.vals[4], o.vals[5]] }));
-    groupedSheet(
-      wb,
-      T,
-      'Material Summary',
-      file,
-      'Material Summary – division › material group › material',
-      [(o) => divLabel(o.group), (o) => grpLabel(o.group)],
-      ['Material', 'Description', 'Unit'],
-      items
-    );
-  }
-  if (file.id === 'subs') {
-    const svc = file.items.filter((o) => o.bucket === 'Subcontractor').map((o) => ({ ...o, cells: [o.vals[1], o.vals[2], o.vals[3]] }));
-    groupedSheet(
-      wb,
-      T,
-      'Service Summary',
-      file,
-      'Service Summary – type of works › service',
-      [(o) => String(o.vals[0]).replace(/^~ /, '')],
-      ['Service', 'Description', 'Unit'],
-      svc
-    );
-    const pos = posOf(T, file).map((x) => ({ ...x, cells: [x.po, x.tow] }));
-    groupedSheet(
-      wb,
-      T,
-      'Subcontractor Summary',
-      file,
-      'Subcontractor Summary – subcontractor › PO',
-      [(x) => x.sup || '(no name)'],
-      ['PO', 'Type of works'],
-      pos
-    );
-  }
-  if (file.id === 'ga') mappingSheet(wb, T);
-  perMonth(wb, T, file);
-  if (file.id === 'subs') registers(wb, T, file);
+  summaryAndMonths(wb, T, file, coding);
+  if (file.id === 'ga' || file.id === 'orders') mappingSheet(wb, T, file);
   checksSheet(wb, T, file, coding);
-  if (file.id === 'material' || file.id === 'subs') {
-    textSheet(wb, 'Changes', [
-      'First month of this file: nothing to compare yet. From next month this sheet lists what changed since last month.',
-    ]);
-    textSheet(wb, 'Notes', NOTES);
-  }
   const info = wb.addWorksheet('_tool', { state: 'veryHidden' });
   [
     ['kind', 'team-file'],
@@ -1297,26 +1101,19 @@ function build(wb, T, file, made) {
     ['project', T.project],
     ['cut', T.cut],
     ['made', made],
-    ['format', 1],
+    ['format', 2],
   ].forEach(([k, v]) => info.addRow([k, v]));
   const ORDER = [
     'Summary',
-    'Material Summary',
-    'Service Summary',
-    'Subcontractor Summary',
     'Coding',
-    'Data',
     'Lists',
     'Mapping',
-    'Material per Month',
-    'Service per Month',
-    'PO per Month',
+    'G&A Summary',
+    'Order Summary',
+    'Asset Summary',
     'per Month',
-    'PO Register',
-    'Invoices Register',
     'Checks',
-    'Changes',
-    'Notes',
+    'Data',
     '_tool',
   ];
   wb.worksheets
@@ -1332,15 +1129,13 @@ function teamBooks(ExcelJS, P, opt = {}) {
   return T.files
     .filter((file) => !opt.ids || opt.ids.includes(file.id))
     .map((file) => {
-      const wb = new ExcelJS.Workbook();
+      // Material and Subcontractors: the owner's own report workbooks; the other three share their look
+      let wb;
+      if (file.id === 'material') wb = materialBook(ExcelJS, T, file, made);
+      else if (file.id === 'subs') wb = subsBook(ExcelJS, T, file, made);
+      else wb = build(new ExcelJS.Workbook(), T, file, made);
       wb.creator = 'Cost Register Tool';
-      return {
-        id: file.id,
-        name: file.name,
-        fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`,
-        data: file,
-        wb: build(wb, T, file, made),
-      };
+      return { id: file.id, name: file.name, fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`, data: file, wb };
     });
 }
 

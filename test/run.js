@@ -336,34 +336,34 @@ const settle = async (pg, ms) => {
       await wb.xlsx.load(await bytes(b.wb));
       const c = wb.getWorksheet('Coding'),
         d = wb.getWorksheet('Data'),
-        v = (r, h) => c.getCell(r, col(c, 5, h)).value,
-        type = (r, h, x) => (c.getCell(r, col(c, 5, h)).value = x),
+        v = (r, h) => c.getCell(r, col(c, 4, h)).value,
+        type = (r, h, x) => (c.getCell(r, col(c, 4, h)).value = x),
         n = b.data.items.length;
       if (n && (b.id === 'material' || b.id === 'subs')) {
         const many = b.data.items.find((x) => x.lines.filter((l) => l.counted).length > 1);
-        let row = 6;
-        while (row < 5 + n && v(row, 'No.') !== many.no) row++;
+        let row = 5;
+        while (row < 4 + n && v(row, 'No.') !== many.no) row++;
         type(row, 'PKG', '05');
         type(row, 'Cost element', 'MC-01');
         if (b.id === 'subs') type(row, 'DIV', 'DIV 99');
-        let line = 5;
-        while (d.getCell(line, col(d, 4, 'No.')).value !== v(row, 'No.')) line++;
-        d.getCell(line, col(d, 4, 'PKG')).value = '09';
-        typed[b.id] = { key: v(row, 'Key'), id: d.getCell(line, col(d, 4, 'Line id')).value };
+        let line = 2;
+        while (d.getCell(line, col(d, 1, 'No.')).value !== v(row, 'No.')) line++;
+        d.getCell(line, col(d, 1, 'PKG')).value = '09';
+        typed[b.id] = { key: v(row, 'Key'), id: d.getCell(line, col(d, 1, 'Line id')).value };
       }
       if (n && b.id === 'ga') {
         const m = wb.getWorksheet('Mapping'),
           gl = String(m.getCell(6, 1).value);
         m.getCell(6, 4).value = 'ZZ-01';
-        let row = 6;
-        while (row < 5 + n && String(v(row, 'SAP cost element')) === gl) row++;
+        let row = 5;
+        while (row < 4 + n && String(v(row, 'SAP cost element')) === gl) row++;
         type(row, 'Cost element', 'SF-09');
         type(row, 'PKG', 'Indirect');
         typed.ga = { key: v(row, 'Key'), gl };
       }
       if (n && b.id === 'orders') {
-        type(6, 'PKG', 'P-01');
-        typed.orders = { key: v(6, 'Key') };
+        type(5, 'PKG', 'P-01');
+        typed.orders = { key: v(5, 'Key') };
       }
       sent.push({ name: b.fileName, data: await bytes(wb) });
     }

@@ -12570,6 +12570,83 @@ body.modmx #pg-last {
   border-color: #9cc5b3;
   color: #1e6b4a;
 }
+.mxadj {
+  overflow-x: auto;
+  margin: 0 0 8px;
+}
+.stp.mxadj {
+  padding: 0;
+}
+.mxadj .stpo > thead > tr > th:nth-child(3),
+.mxadj .stpo > tbody > tr.pt > td:nth-child(3) {
+  display: none;
+}
+.mxadj .stpo > tbody > tr.pt > td:nth-child(2) {
+  min-width: 150px;
+}
+.mxadj .stpt .stpfb {
+  text-align: left;
+}
+.mxadj .stpseg {
+  flex-wrap: wrap;
+}
+.mxadj .stpseg button {
+  flex: 1 1 auto;
+}
+.mxadj .mxst {
+  margin-top: 6px;
+}
+.mxadj .stpdet table td,
+.mxadj .stpdet table th {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+/* a phone: each part is a block – name, the two amounts, the buttons */
+@media (max-width: 700px) {
+  .mxadj .stpo > thead {
+    display: none;
+  }
+  .mxadj .stpo,
+  .mxadj .stpo > tbody,
+  .mxadj .stpo > tbody > tr.stpdet,
+  .mxadj .stpo > tbody > tr.stpdet > td {
+    display: block;
+    width: auto;
+  }
+  .mxadj .stpo > tbody > tr.pt {
+    display: flex;
+    flex-wrap: wrap;
+    border-left: 5px solid var(--k);
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .mxadj .stpo > tbody > tr.pt > td {
+    border: 0;
+    text-align: left;
+    padding: 4px 10px;
+    flex: 1 1 100%;
+  }
+  .mxadj .stpo > tbody > tr.pt > td:first-child,
+  .mxadj .stpo > tbody > tr.stpdet > td:first-child {
+    display: none;
+  }
+  .mxadj .stpo > tbody > tr.pt > td:nth-child(4),
+  .mxadj .stpo > tbody > tr.pt > td:nth-child(5) {
+    flex: 1 1 40%;
+  }
+  .mxadj .stpo > tbody > tr.pt > td:nth-child(4)::before {
+    content: 'Waiting ';
+    color: #6b7280;
+  }
+  .mxadj .stpo > tbody > tr.pt > td:nth-child(5)::before {
+    content: 'In the cost ';
+    color: #6b7280;
+  }
+  .mxadj .stpo > tbody > tr.stpdet > td {
+    overflow-x: auto;
+    max-width: 100%;
+    padding: 0;
+  }
+}
 .mxfoot {
   border-top: 1px solid #e5e9f2;
   margin-top: 14px;

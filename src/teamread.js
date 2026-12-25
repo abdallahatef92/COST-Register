@@ -6,6 +6,7 @@
 const { XLSX, readBook } = require('./io');
 const { str } = require('./util');
 const { BUCKETS } = require('./model');
+const { IND_GL, isCharge, glMap } = require('./indirect');
 
 const CODES = { PKG: 'pkg', MNL: 'mnl', 'Cost element': 'ce', DIV: 'div' };
 const DEF = { pkg: 'Default PKG', mnl: 'Default MNL', ce: 'Default CE', div: 'Default DIV' };
@@ -85,23 +86,29 @@ function readTeamFile(file) {
     }
     if (Object.keys(own).length) out.lines[id] = own;
   }
-  const map = grid(wb.Sheets.Mapping, ['SAP cost element', 'Cost element']);
+  const map = grid(wb.Sheets.Mapping, ['SAP cost element', 'Cost element']) || grid(wb.Sheets.Mapping, ['Charge code', 'Cost element']);
   if (map) {
-    const m = {};
+    const code = map.col['Charge code'] !== undefined ? 'Charge code' : 'SAP cost element';
+    out.map = []; // [SAP cost element or charge code, cost element code]
     for (let r = map.from; r <= map.to; r++) {
-      const gl = val(map, r, 'SAP cost element'),
+      const gl = val(map, r, code),
         ce = val(map, r, 'Cost element');
-      if (gl && ce) (m[ce] = m[ce] || []).push(gl);
+      if (gl && ce) out.map.push([gl, ce]);
     }
-    out.map = Object.fromEntries(Object.entries(m).map(([ce, gls]) => [ce, gls.join(' ')]));
   }
   const lists = wb.Sheets.Lists;
   if (lists) {
-    const rows = XLSX.utils.sheet_to_json(lists, { header: 1, raw: true, defval: '' });
-    for (const r of rows.slice(4)) {
-      if (str(r[0]) && str(r[1])) out.names.pkg[str(r[0])] = str(r[1]);
-      if (str(r[6]) && str(r[7])) out.names.ce[str(r[6])] = str(r[7]);
-    }
+    // the code names: "PKG code | PKG name" (Material, Subcontractors) or "PKG | Name" (the other files)
+    const rows = XLSX.utils.sheet_to_json(lists, { header: 1, raw: true, defval: '' }),
+      h = rows.findIndex((r) => r.some((v) => str(v) === 'PKG' || str(v) === 'PKG code'));
+    if (h >= 0)
+      for (const [list, ...heads] of [
+        ['pkg', 'PKG', 'PKG code'],
+        ['ce', 'Cost element', 'Cost element code'],
+      ]) {
+        const c = rows[h].findIndex((v) => heads.includes(str(v)));
+        if (c >= 0) for (const r of rows.slice(h + 1)) if (str(r[c]) && str(r[c + 1])) out.names[list][str(r[c])] = str(r[c + 1]);
+      }
   }
   return out;
 }
@@ -112,7 +119,8 @@ function toPrev(reads) {
     lines = new Map(),
     names = { pkg: {}, ce: {} };
   let items = 0,
-    indgl = null;
+    gls = null, // the G&A file's list: SAP cost elements
+    charges = null; // the Orders file's list: ZINTC1 charge types
   for (const f of reads) {
     for (const [bucket, m] of Object.entries(f.codes)) {
       const x = coding.get(bucket) || coding.set(bucket, new Map()).get(bucket);
@@ -122,9 +130,19 @@ function toPrev(reads) {
       }
     }
     for (const [id, c] of Object.entries(f.lines)) lines.set(id, c);
-    if (f.map) indgl = f.map;
+    if (f.map && f.id === 'orders') charges = f.map;
+    else if (f.map) gls = f.map;
     Object.assign(names.pkg, f.names.pkg);
     Object.assign(names.ce, f.names.ce);
+  }
+  // one list again: a half that did not come back stays the built-in one
+  let indgl = null;
+  if (gls || charges) {
+    const builtIn = [...glMap(IND_GL)],
+      all = [...(gls || builtIn).filter(([g]) => !isCharge(g)), ...(charges || builtIn).filter(([g]) => isCharge(g))],
+      m = {};
+    for (const [g, ce] of all) (m[ce] = m[ce] || []).push(g);
+    indgl = Object.fromEntries(Object.entries(m).map(([ce, list]) => [ce, list.join(' ')]));
   }
   return {
     coding,

@@ -90,7 +90,13 @@ function stepsMods() {
     tn.title = 'Steps preview of the Cost Register – a test link; the live Tool is unchanged';
     tn.querySelector('b').insertAdjacentHTML('afterend', '<em class="stpprev">STEPS PREVIEW</em>');
   }
+  stpCss();
+}
+// the styles of the steps pages; the Month page uses them for its Adjust table
+function stpCss() {
+  if ($('stpcss')) return;
   const st = document.createElement('style');
+  st.id = 'stpcss';
   st.textContent = `.stpprev{display:block;font-style:normal;font-size:9.5px;font-weight:800;letter-spacing:.06em;color:#14254A;background:#9BD3FF;border-radius:3px;padding:0 5px;width:max-content;line-height:14px}
 #mods .mod .mnum{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(255,255,255,.18);font-size:11px;font-weight:800;margin-right:2px}
 #mods .mod.on .mnum{background:#14254A;color:#fff}
@@ -428,7 +434,9 @@ function stpUnsRows(V) {
   });
   return { T, html: rows.join('') };
 }
-function stpAdj() {
+// inMonth: only the table, for the Month page (what changes the team files: invoices, orders, owner material, depreciation)
+function stpAdj(inMonth) {
+  if (inMonth) stpCss();
   const T = stepTasks('adj').filter((x) => !x.info),
     done = T.filter((x) => x.ok).length,
     rep = esc(R.repLab || ''),
@@ -489,7 +497,7 @@ function stpAdj() {
     );
     if (op) rows.push(stpMonths('dep'));
   }
-  if (HASCD) {
+  if (HASCD && !inMonth) {
     const op = STPA.open.has('cd');
     rows.push(
       `<tr class="pt k-cd"><td aria-hidden="true" class="out">−</td><td><button class="stpfb" data-stpa="cd" aria-expanded="${op}">Client deductions</button><div class="help">in CJI3, kept with the revenue unless you count them · ${plural(R.cdM.size, 'month')} · ▸ open it</div></td><td>Split › own row</td><td class="n">${fmt(R.cdAll || 0)}</td><td class="n ${R.cdIn ? 'add' : ''}">${R.cdIn ? fmt(R.cdIn) : '0'}</td><td>${seg(
@@ -500,6 +508,17 @@ function stpAdj() {
       )}</td><td>${st(true, ST.cdx.mode === 'none' ? 'left with the revenue' : ST.cdx.mode === 'all' ? 'counted as cost' : 'some months counted')}<br>${full('cdx')}</td></tr>`
     );
     if (op) rows.push(stpMonths('cd'));
+  }
+  if (inMonth) {
+    // one card width: the status sits under the buttons, the part's name is not needed
+    const tight = rows.map((r) =>
+      r.startsWith('<tr class="pt')
+        ? r.replace(/<\/td><td>(<span class="stpst[\s\S]*?)<\/td><\/tr>/, '<div class="mxst">$1</div></td></tr>')
+        : r
+    );
+    return rows.length
+      ? `<div class="stp mxadj"><table class="stpt stpo"><thead><tr><th></th><th>What</th><th>Part</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th></tr></thead><tbody>${tight.join('')}</tbody></table></div>`
+      : '';
   }
   rows.push(
     `<tr class="pt k-ex"><td aria-hidden="true">±</td><td><b>Your own lines</b><div class="help">anything else – typed by hand, with a reason</div></td><td>–</td><td class="n">–</td><td class="n">${R.excl ? '−' + fmt(R.excl) : '0'}</td><td><button class="stpgo" data-stpgo="adjl">Adjustment lines ›</button></td><td class="help">optional</td></tr>`
@@ -911,7 +930,8 @@ function renderStepPage() {
 document.addEventListener(
   'click',
   (e) => {
-    if (!SUI) return;
+    // on the Month page only its Adjust table is theirs
+    if (!SUI && !(MUI && ST.tab === 'tmonth' && e.target.closest('.mxadj'))) return;
     const f = e.target.closest('[data-stpf]');
     if (f) {
       e.stopPropagation();
@@ -1002,6 +1022,7 @@ document.addEventListener(
       else if (d.stpd) stpDecide(d.stpd);
       else if (d.stpgo) return modGo(d.stpgo);
       if (ST.tab === 'adjo') renderStepPage();
+      else if (MUI && ST.tab === 'tmonth') mcDraw();
       return;
     }
     if (e.target.closest('[data-stpx]')) $('bExport').click();

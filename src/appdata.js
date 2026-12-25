@@ -66,6 +66,7 @@ function toAppData(P, o) {
     ty: [],
     ce: [],
     cen: [],
+    zce: [], // ZINTC1 cost element of an order charge
     desc: [],
     wbs: [],
     po: [],
@@ -94,6 +95,7 @@ function toAppData(P, o) {
         L.ty.push(s(l.type));
         L.ce.push(s(l.ce));
         L.cen.push(s(l.cen));
+        L.zce.push(s(l.zce || ''));
         L.desc.push(s(b.def.id === 'Material' ? l.matDesc : l.desc || l.poText || l.name || l.header));
         L.wbs.push(s(l.wbs));
         L.po.push(s(l.po));

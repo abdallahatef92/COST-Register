@@ -95,6 +95,8 @@ function teamP(files, codes, cut) {
   setCodes(kept.P, prev);
   return kept.P;
 }
+// Adjust as the screen has it: lines added that are not in CJI3 yet, lines taken out, amounts changed (your rate, VAT)
+const adjSets = (a) => (a ? { add: new Set(a.add), out: new Set(a.out), set: new Map(a.set) } : null);
 // the months a CJI3 / ZINTC1 / ZSCPRG01 file covers (to tell which old file a new one replaces)
 function peek(f, kind) {
   const ym = (d) => String(d || '').slice(0, 7);
@@ -174,11 +176,11 @@ globalThis.Engine = {
   // the five team files and the combined report, from the SAP files of the register and the codes on screen
   FILES: FILES.map(({ id, name, buckets }) => ({ id, name, buckets })),
   readTeam: (f) => readTeamFile(f),
-  teamBooks(ExcelJS, files, codes, cut, ids) {
-    return teamBooks(ExcelJS, teamP(files, codes, cut), { ids });
+  teamBooks(ExcelJS, files, codes, cut, ids, adj) {
+    return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids });
   },
-  report(ExcelJS, files, codes, cut, reads) {
-    const P = teamP(files, codes, cut);
+  report(ExcelJS, files, codes, cut, reads, adj) {
+    const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
     return reportBook(ExcelJS, teamData(P), P, { reads });
   },
 };

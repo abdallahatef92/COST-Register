@@ -12,6 +12,9 @@ const { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIG
 
 const DASH = '–'; // an empty code, so that a formula can ask for it
 const SHADE = 'BDD7EE';
+const { towHue, hslHex } = require('./theirs/material-engine');
+// one colour per package or head, as on the team files
+const hue = (i, strong) => hslHex(towHue(i), strong ? 62 : 70, strong ? 78 : 90);
 const bold = { bold: true };
 const sum = (rows, pred = () => true) => r2(rows.reduce((s, x) => (pred(x) ? s + x.amt : s), 0));
 // a SUMIFS criterion that means "exactly this text"
@@ -274,11 +277,14 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       });
     });
     const totalRow = 5 + out.length;
+    let n = -1;
     out.forEach((o, i) => {
+      if (o.level === 1) n++;
       const r = 5 + i,
-        style = o.level === 0 ? { fill: SHADE, font: bold } : o.level === 1 ? { fill: LIGHT, font: bold } : {};
-      put(ws, r, 1, '   '.repeat(o.level) + o.code, style);
-      put(ws, r, 2, o.name, style);
+        style = o.level === 0 ? { fill: SHADE, font: bold } : o.level === 1 ? { fill: hue(n, true), font: bold } : {},
+        tint = o.level > 1 ? { fill: hue(n), font: o.level === 2 ? bold : undefined } : style;
+      put(ws, r, 1, '   '.repeat(o.level) + o.code, tint);
+      put(ws, r, 2, o.name, tint);
       if (o.conds) three(ws, r, 3, o.list, o.conds, style);
       else {
         // a head: the sum of its cost element rows (the level below it, up to the next head or block)
@@ -323,14 +329,14 @@ function reportBook(ExcelJS, T, P, opt = {}) {
         const L = colL(3 + i);
         put(ws, row, 3 + i, f(`SUBTOTAL(9,${L}${from}:${L}${to_})`, sum(l, has)), { ...o, fmt: NUM.amt });
       });
-    for (const b of blocks) {
+    for (const [bi, b] of blocks.entries()) {
       const hr = r++,
-        style = { fill: SHADE, font: bold };
+        style = { fill: hue(bi, true), font: bold };
       put(ws, hr, 1, b.name, style);
       put(ws, hr, 2, '', style);
       for (const c of b.items) {
-        put(ws, r, 1, '   ' + c.code);
-        put(ws, r, 2, ceName(c.code));
+        put(ws, r, 1, '   ' + c.code, { fill: hue(bi) });
+        put(ws, r, 2, ceName(c.code), { fill: hue(bi) });
         months.forEach((pk, i) =>
           put(
             ws,
@@ -381,15 +387,17 @@ function reportBook(ExcelJS, T, P, opt = {}) {
         put(ws, row, 8 + i, f(`SUBTOTAL(9,${L}${from}:${L}${to_})`, sum(list, w.has)), { ...o, fmt: NUM.amt });
       });
     const rankPkg = (p) => (p.code === DASH ? 2 : String(p.code).toLowerCase() === 'indirect' ? 1 : 0);
-    for (const p of groups(rows, (x) => x.pkg).sort((a, b) => rankPkg(a) - rankPkg(b) || natural(a.code, b.code))) {
+    for (const [pi, p] of groups(rows, (x) => x.pkg)
+      .sort((a, b) => rankPkg(a) - rankPkg(b) || natural(a.code, b.code))
+      .entries()) {
       const pr = r++,
-        style = { fill: SHADE, font: bold };
+        style = { fill: hue(pi, true), font: bold };
       put(ws, pr, 1, p.code === DASH ? 'Not coded' : p.code, style);
       put(ws, pr, 2, pkgName(p.code), style);
       for (let c = 3; c <= 7; c++) put(ws, pr, c, '', style);
       for (const fileRows of groups(p.rows, (x) => x.file).sort((a, b) => a.rows[0].fi - b.rows[0].fi)) {
         const fr = r++,
-          fs = { fill: LIGHT, font: bold };
+          fs = { fill: hue(pi), font: bold };
         put(ws, fr, 1, '   ' + fileRows.code, fs);
         for (let c = 2; c <= 7; c++) put(ws, fr, c, '', fs);
         ws.getRow(fr).outlineLevel = 1;
@@ -587,8 +595,10 @@ function reportBook(ExcelJS, T, P, opt = {}) {
         ),
         { fmt: NUM.amt }
       );
-      put(ws, r, 9, file.cji, { fmt: NUM.amt });
-      put(ws, r, 10, f(`ROUND(H${r}-I${r},2)`, r2(sum(rows, (x) => x.fi === i) - file.cji)), { fmt: NUM.chk });
+      // CJI3, with what was added to it or taken out on Adjust
+      const basis = r2(file.cji + file.added - file.taken);
+      put(ws, r, 9, basis, { fmt: NUM.amt });
+      put(ws, r, 10, f(`ROUND(H${r}-I${r},2)`, r2(sum(rows, (x) => x.fi === i) - basis)), { fmt: NUM.chk });
       r++;
     });
     r += 2;
@@ -597,11 +607,13 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       cost = sum(cut.filter((l) => l.bucket !== 'Revenue' || l.ce[0] !== '4')),
       out = T.files.flatMap((x) => x.out),
       b = r;
+    const adj = r2(T.files.reduce((s, x) => s + x.added - x.taken, 0));
     const lines = [
       ['CJI3 up to the cut date (every cost line)', cost, NUM.amt],
       ['of which client deductions – shown apart, not in cost', cd, NUM.amt],
       ['Cost in this report', f('SUM(D_Amt)', to), NUM.amt],
-      ['Difference (must be 0)', f(`ROUND(B${b}-B${b + 1}-B${b + 2},2)`, r2(cost - cd - to)), NUM.chk],
+      ...(adj ? [['Added (+) / taken out (−) on Adjust', adj, NUM.amt]] : []),
+      ['Difference (must be 0)', f(`ROUND(B${b}-B${b + 1}${adj ? `+B${b + 3}` : ''}-B${b + 2},2)`, r2(cost - cd + adj - to)), NUM.chk],
       ['Shown in the team files, not counted (not in CJI3 yet, after the cut) – lines', out.length, NUM.int],
       ['Their amount', sum(out), NUM.amt],
     ];

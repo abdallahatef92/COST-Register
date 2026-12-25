@@ -3,3 +3,4 @@ app/js/23-boot-start.js
 node_modules
 out
 addon/builder/gltree.js
+src/theirs

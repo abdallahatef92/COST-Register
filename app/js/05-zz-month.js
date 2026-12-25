@@ -53,7 +53,35 @@ const MCS = { busy: '', msg: [], all: false, open: '', view: '', book: null, key
 const tfState = () => ST.tfiles || (ST.tfiles = { sent: {}, back: {}, names: { pkg: {}, ce: {} } });
 const money = (v) => Math.round(v || 0).toLocaleString('en-US');
 // a line counted in the team files: settled and up to the cut date (the same rule as src/teamfiles.js)
-const mcCounted = (i) => !L.uns[i] && R.per[i] !== NP - 1;
+const mcCounted = (i) => R.inc[i] && R.per[i] !== NP - 1;
+// Adjust on screen, for the files: added lines (not in CJI3 yet), lines taken out, amounts changed (your rate, VAT)
+function mcAdj() {
+  const add = [],
+    out = [],
+    set = [];
+  for (let i = 0; i < N; i++) {
+    if (!R.inc[i]) L.uns[i] ? null : out.push(L.id[i]);
+    else {
+      if (L.uns[i]) add.push(L.id[i]);
+      if (Math.abs(R.amt[i] - L.amt[i]) > 0.004) set.push([L.id[i], R.amt[i]]);
+    }
+  }
+  return { add, out, set };
+}
+function mcAdjCard() {
+  const add = (R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0),
+    out = (R.excl || 0) + (R.depExc || 0),
+    rest = [
+      ['client deductions (with the revenue)', R.cdOut || 0],
+      ['after the cut date', R.pend || 0],
+    ].filter(([, v]) => Math.abs(v) >= 0.5),
+    html = stpAdj(true);
+  return `<section class="mxc">
+    <div class="mxh"><span class="mxn">2</span><h2>Add or take out before sending</h2></div>
+    ${html || '<p class="mxnote">Nothing to add or take out in these files.</p>'}
+    <div class="mxfoot">CJI3 <b>${money(META.cost)}</b> · added <b>${add ? '+' + money(add) : '0'}</b> · taken out <b>${out ? '−' + money(out) : '0'}</b>${rest.map(([n, v]) => ` · ${n} <b>−${money(v)}</b>`).join('')} · = <b>${money(R.toDate)}</b></div>
+  </section>`;
+}
 const mcFileOf = () => new Map(Engine.FILES.flatMap((f) => f.buckets.map((b) => [b, f])));
 
 function mcTotals() {
@@ -63,7 +91,7 @@ function mcTotals() {
     if (!mcCounted(i)) continue;
     const x = by.get(BK[L.b[i]].id);
     if (!x) continue;
-    x.td += L.amt[i];
+    x.td += R.amt[i];
     x.n++;
   }
   BK.forEach((b) => {
@@ -120,19 +148,20 @@ function mcMonth() {
     <div class="mxchips">${chips}</div>
     <div class="mxfoot">Cost to date <b>${money(total)}</b> · difference to CJI3: ${mcDiff()}</div>
   </section>
+  ${mcAdjCard()}
   <section class="mxc">
-    <div class="mxh"><span class="mxn">2</span><h2>Send the files to the teams</h2><span class="mxmut r">to date</span></div>
+    <div class="mxh"><span class="mxn">3</span><h2>Send the files to the teams</h2><span class="mxmut r">to date</span></div>
     <table class="mxtb"><tbody>${send}</tbody></table>
     <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all</button></div>
   </section>
   <section class="mxc">
-    <div class="mxh"><span class="mxn">3</span><h2>Add the coded files back</h2></div>
+    <div class="mxh"><span class="mxn">4</span><h2>Add the coded files back</h2></div>
     <table class="mxtb"><tbody>${back}</tbody></table>
     <label class="mxdrop" data-mc="drop">Drop the coded Excel files here, or tap to choose them<input type="file" id="mxin" accept=".xlsx" multiple hidden></label>
     ${MCS.msg.map(([k, t]) => `<p class="mxmsg ${k}">${esc(t)}</p>`).join('')}
   </section>
   <section class="mxc">
-    <div class="mxh"><span class="mxn">4</span><h2>Report</h2><button class="mxb pri r" data-mc="report"${dis}>Download report</button></div>
+    <div class="mxh"><span class="mxn">5</span><h2>Report</h2><button class="mxb pri r" data-mc="report"${dis}>Download report</button></div>
     <div class="mxts">${views}</div>
     ${MCS.view === 'Indirect' ? mcIndirect() : mcSheet()}
     <p class="mxnote">Open a report at any time: what has no code shows as “Not coded”.</p>
@@ -145,7 +174,7 @@ const mcOn = (name) => MCS.view === name;
 // what the views are made from: when any of it changes, the report is made again
 const mcKey = () => {
   const s = snapshot();
-  return JSON.stringify([ST.cut, s.rules, s.codes, s.lines, s.psg, s.pk, s.tfiles && s.tfiles.back]);
+  return JSON.stringify([ST.cut, s.rules, s.codes, s.lines, s.psg, s.pk, s.tfiles && s.tfiles.back, s.uns, s.unsc, s.depx, s.own, s.vat]);
 };
 async function mcView(name) {
   MCS.view = MCS.view === name ? '' : name;
@@ -166,7 +195,7 @@ function mcMake(files) {
   const reads = Object.entries(tfState().back)
     .filter(([, b]) => b.cut === ST.cut)
     .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) }));
-  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads);
+  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads, mcAdj());
 }
 // one sheet of the report on screen: the same cells and figures as the Excel file; a row opens what is under it
 const MC_ROWS = 300;
@@ -260,9 +289,9 @@ function mcIndirect() {
     const ce = (o.ce !== undefined ? o.ce : it.ce) || '–';
     const x = rows.get(ce) || rows.set(ce, { before: 0, m: cols.map(() => 0), td: 0 }).get(ce);
     const m = R.per[i];
-    if (m < from) x.before += L.amt[i];
-    else x.m[m - from] += L.amt[i];
-    x.td += L.amt[i];
+    if (m < from) x.before += R.amt[i];
+    else x.m[m - from] += R.amt[i];
+    x.td += R.amt[i];
   }
   const zero = () => ({ before: 0, m: cols.map(() => 0), td: 0 }),
     plus = (t, x) => {
@@ -308,9 +337,9 @@ function mcGls() {
     let x = g.get(gl);
     if (!x) g.set(gl, (x = { gl, name: '', td: 0, n: 0, files: new Map(), lines: [] }));
     x.name = x.name || S[L.cen[i]] || '';
-    x.td += L.amt[i];
+    x.td += R.amt[i];
     x.n++;
-    x.files.set(f.id, (x.files.get(f.id) || 0) + L.amt[i]);
+    x.files.set(f.id, (x.files.get(f.id) || 0) + R.amt[i]);
     x.lines.push(i);
   }
   for (const x of g.values()) x.main = [...x.files].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0][0];
@@ -410,7 +439,7 @@ async function mcDownload(ids) {
   const files = await mcFiles();
   if (!files) return;
   await mcBusy(ids.length > 1 ? 'Making the five files… about half a minute' : 'Making the file… about half a minute', async () => {
-    const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids);
+    const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj());
     for (const b of books) {
       await mcSave(b.wb, b.fileName);
       await pause(500);

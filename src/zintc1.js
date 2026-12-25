@@ -257,6 +257,7 @@ function applyZint(lines, Z, { lastYm } = {}) {
         order,
         orderName: r.odesc,
         zce: r.zce,
+        zcen: r.zcen,
         bpn: r.bpn,
         otype: t,
         name: [r.zcen, r.bpn].filter(Boolean).join(' · '),

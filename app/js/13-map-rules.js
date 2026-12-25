@@ -384,7 +384,7 @@ function mrIndData() {
     eq = new Map(); // SE code → {n, a} for Inhouse Charge EQ
   for (let i = 0; i < N; i++) {
     if (C.r[i] === -3 || !MR_IND.includes(BK[L.b[i]].id)) continue;
-    const g = S[L.ce[i]],
+    const g = indKey(i),
       e = per.get(g) || per.set(g, { n: 0, a: 0 }).get(g);
     e.n++;
     e.a += L.amt[i];
@@ -404,7 +404,12 @@ function mrIndData() {
       const gls = String(indGl()[k] || '')
         .split(' ')
         .filter(Boolean)
-        .map((x) => ({ g: x, n: C.nm.get(x) || (GL_TREE[x] || [])[1] || '', c: (per.get(x) || {}).n || 0, a: (per.get(x) || {}).a || 0 }));
+        .map((x) => ({
+          g: x,
+          n: C.nm.get(x) || CHARGE_NAMES[x] || (GL_TREE[x] || [])[1] || '',
+          c: (per.get(x) || {}).n || 0,
+          a: (per.get(x) || {}).a || 0,
+        }));
       const q = MR_EQW[k] ? eq.get(k) || { n: 0, a: 0 } : null;
       return {
         k,
@@ -1005,8 +1010,8 @@ $('rul').addEventListener('click', (e) => {
     const g = gl.dataset.mrg,
       C = mrCalc(),
       idx = [];
-    for (let i = 0; i < N; i++) if (C.r[i] !== -3 && S[L.ce[i]] === g && MR_IND.includes(BK[L.b[i]].id)) idx.push(i);
-    mrShow('Indirect · ' + (C.nm.get(g) || '') + ' ' + g, idx);
+    for (let i = 0; i < N; i++) if (C.r[i] !== -3 && indKey(i) === g && MR_IND.includes(BK[L.b[i]].id)) idx.push(i);
+    mrShow('Indirect · ' + (C.nm.get(g) || CHARGE_NAMES[g] || '') + ' ' + g, idx);
     return;
   }
   const eqb = e.target.closest('[data-mre]');
@@ -1015,7 +1020,7 @@ $('rul').addEventListener('click', (e) => {
       C = mrCalc(),
       idx = [];
     for (let i = 0; i < N; i++) {
-      if (C.r[i] === -3 || S[L.ce[i]] !== '30103100' || !MR_IND.includes(BK[L.b[i]].id)) continue;
+      if (C.r[i] === -3 || indKey(i) !== '30103100' || !MR_IND.includes(BK[L.b[i]].id)) continue;
       const it = BK[L.b[i]].items[L.it[i]];
       if (eqCode(itemDesc(it) + ' ' + itemCode(it)) === k) idx.push(i);
     }
