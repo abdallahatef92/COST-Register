@@ -146,7 +146,7 @@ function mcMonth() {
     <div class="mxh"><span class="mxn">4</span><h2>Report</h2><button class="mxb pri r" data-mc="report"${dis}>Download report</button></div>
     <div class="mxts">${views}</div>
     ${MCS.ind ? mcIndirect() : ''}
-    <p class="mxnote">The sheets of the Excel report, on screen. Open them at any time: what has no code shows as “Not coded”.</p>
+    <p class="mxnote">Open a report at any time: Indirect opens here, the others open their page under Reports.</p>
   </section>
   <p class="mxfootnote">Your month is kept on this computer: close it while the teams code.</p>
 </div>`;
