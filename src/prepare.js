@@ -141,6 +141,7 @@ function prepare(opts) {
   return {
     t0,
     log,
+    project: opts.project,
     cji,
     dupes,
     zyPaired,

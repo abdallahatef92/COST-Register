@@ -35,8 +35,11 @@ const PROG = {
   scType: 'SC Type',
   desc: 'Description',
   mgd: 'Material Group Desc.',
+  es: 'Entry Sh.',
+  progress: 'Progress %',
+  wbsDesc: 'WBS Description',
 };
-const PROG_OPT = ['gl', 'wbs', 'certText', 'docNo', 'uom', 'scType', 'desc', 'mgd'];
+const PROG_OPT = ['gl', 'wbs', 'certText', 'docNo', 'uom', 'scType', 'desc', 'mgd', 'es', 'progress', 'wbsDesc'];
 // the same columns under the titles of the new ZSCPRG01 layout (2026-12): tried after the titles above, so an old file reads as before.
 // A column that is empty in a file (the new layout leaves Date empty and fills Doc. Date) hands over to the next title, row by row.
 const PROG_ALT = {
@@ -53,6 +56,7 @@ const PROG_ALT = {
   certText: ['Entry Sheet Text'],
   gl: ['G/L Account'],
   uom: ['Unit'],
+  es: ['Entry Sheet'],
 };
 const SERV = {
   po: 'Purchase Order',
@@ -206,6 +210,9 @@ function progRows(file) {
       scType: str(g(r, 'scType')),
       desc: str(g(r, 'desc')),
       mgd: str(g(r, 'mgd')),
+      es: str(g(r, 'es')),
+      progress: str(g(r, 'progress')),
+      wbsDesc: str(g(r, 'wbsDesc')),
     });
   }
   return rows;
