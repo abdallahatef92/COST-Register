@@ -28,6 +28,9 @@ function groups(rows, get) {
   return [...m.values()];
 }
 
+// the engine's own lines that square a certificate with CJI3 to the piastre have no SAP cost element and no WBS
+const nameless = (rows) => (rows.every((x) => x.l.source === 'Rounding') ? 'Rounding differences' : '');
+
 function itemOf(fileId, o) {
   if (fileId === 'material') return { code: o.k, desc: o.vals[4], unit: o.vals[5] };
   if (fileId === 'subs')
@@ -376,7 +379,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     const gls = groups(rows, (x) => x.l.ce || DASH).sort((a, b) => natural(a.code, b.code));
     for (const g of gls) {
       put(ws, r, 1, g.code);
-      put(ws, r, 2, (g.rows.find((x) => x.l.cen) || { l: {} }).l.cen);
+      put(ws, r, 2, (g.rows.find((x) => x.l.cen) || { l: {} }).l.cen || nameless(g.rows));
       T.files.forEach((file, i) =>
         put(
           ws,
@@ -414,7 +417,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     const list = groups(rows, (x) => x.l.wbs || DASH).sort((a, b) => natural(a.code, b.code));
     for (const g of list) {
       put(ws, r, 1, g.code);
-      put(ws, r, 2, (g.rows.find((x) => x.l.wbsText) || { l: {} }).l.wbsText);
+      put(ws, r, 2, (g.rows.find((x) => x.l.wbsText) || { l: {} }).l.wbsText || nameless(g.rows));
       three(ws, r, 3, g.rows, [['D_WBS', is(g.code)]]);
       r++;
     }
