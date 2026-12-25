@@ -12496,7 +12496,7 @@ body.modmx #pg-last {
   overflow: auto;
 }
 .mx {
-  max-width: 760px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 14px 16px 40px;
   display: flex;
@@ -12588,10 +12588,14 @@ body.modmx #pg-last {
   text-align: left;
 }
 .mxadj .stpseg {
-  flex-wrap: wrap;
+  flex-direction: column;
 }
 .mxadj .stpseg button {
-  flex: 1 1 auto;
+  border-right: 0;
+  border-bottom: 1px solid #e5e7eb;
+}
+.mxadj .stpseg button:last-child {
+  border-bottom: 0;
 }
 .mxadj .mxst {
   margin-top: 6px;
@@ -12848,6 +12852,13 @@ body.mui header.top .mods .mod {
 .mxsheet td,
 .mxsheet th {
   white-space: nowrap;
+}
+.mxsheet {
+  font-size: 13.5px;
+}
+/* long names wrap, so that To date stays on the screen */
+.mxsheet td:first-child {
+  white-space: normal;
 }
 .mxsheet tr.l0 td {
   background: #bdd7ee;
