@@ -414,7 +414,7 @@ async function tfRead(list) {
   for (const r of reads) tf.back[r.id] = { at, cut: r.cut, name: r.name, lines: r.lines, items: [...r.items] };
   msg.push([
     'ok',
-    `Read ${names.join(', ')}: ${money(ch.length)} code${ch.length === 1 ? '' : 's'} came in${kept ? ` · ${money(kept)} you typed on screen were kept` : ''}`,
+    `Read ${names.join(', ')}: ${money(ch.length)} code${ch.length === 1 ? '' : 's'} came in${kept ? ` · kept ${money(kept)} code${kept === 1 ? '' : 's'} you typed on screen` : ''}`,
   ]);
   if (ch.length) change(ch, 'Team files read: ' + names.join(', '));
   persist();
