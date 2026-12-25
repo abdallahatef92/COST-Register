@@ -448,7 +448,7 @@ async function mcMove(gl, id) {
   const nm = x.name || gl;
   if (
     !confirm(
-      `Send every line of ${nm} (${gl}) to the ${f.name} file?\n\n${money(x.n)} lines, ${money(x.td)}. The register is rebuilt (about half a minute).`
+      `Send every line of ${nm} (${gl}) to the ${f.name} file?\n\n${money(x.td)} moves. The register is rebuilt (about half a minute).`
     )
   )
     return mcDraw();

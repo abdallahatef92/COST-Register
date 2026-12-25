@@ -1,6 +1,6 @@
 'use strict';
 const { buildModel } = require('./model');
-const { classify } = require('./rules');
+const { classify, classifyOne } = require('./rules');
 const { readCji3 } = require('./cji3');
 // most frequent project code in the WBS elements: I-SUTH.IN-05-2 → SUTH (falls back to the part before the first dot)
 const projectOf = (lines) => {
@@ -74,7 +74,9 @@ function prepare(opts) {
       prog,
       serv,
       ceNames,
-      vatOpt
+      vatOpt,
+      // subcontractor lines your rules moved to another bucket: their invoices go with them
+      cji.lines.filter((l) => l.rule === 'yours' && l.bucket !== 'Subcontractor' && classifyOne(l)[0] === 'Subcontractor')
     );
     lines = cji.lines.filter((l) => l.bucket !== 'Subcontractor').concat(subRes.lines);
     const st = subRes.stats;

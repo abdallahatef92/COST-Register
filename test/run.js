@@ -419,6 +419,24 @@ const settle = async (pg, ms) => {
     ok('after a second round the codes and totals are the same', JSON.stringify(codes(T3)) === JSON.stringify(codes(T2)));
     if (typed.material)
       ok('after a second round the line code is still there', T3.files[0].lines.find((l) => l.id === typed.material.id).eff.pkg === '09');
+    // a rule of yours moves a subcontractor cost element to G&A: its invoices go with it (no difference line, nothing left 'not in CJI3')
+    const P0 = prepare(o),
+      cjiSubs = P0.cji.lines.filter((l) => l.bucket === 'Subcontractor' && !l.open && l.date <= P0.model.cut),
+      byGl = new Map();
+    cjiSubs.forEach((l) => byGl.set(l.ce, (byGl.get(l.ce) || 0) + l.amt));
+    const gl = [...byGl].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).find(([, a], i) => i > 0 && a > 0);
+    if (gl) {
+      const T0 = teamData(P0),
+        T4 = teamData(prepare({ ...o, rules: [{ ce: gl[0], bucket: 'G&A' }] })),
+        diffs = (T) => T.files[1].lines.filter((l) => l.source === 'Document difference').length;
+      ok(
+        `cost element ${gl[0]} moved to G&A: Subcontractors − ${r2(gl[1])}, G&A + the same, no new difference line`,
+        Math.abs(T0.files[1].td - T4.files[1].td - gl[1]) < 1 &&
+          Math.abs(T4.files[2].td - T0.files[2].td - gl[1]) < 1 &&
+          diffs(T4) <= diffs(T0),
+        JSON.stringify([r2(T0.files[1].td - T4.files[1].td), r2(T4.files[2].td - T0.files[2].td), diffs(T0), diffs(T4)])
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------- 4. the app in a browser

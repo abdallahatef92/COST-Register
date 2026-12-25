@@ -164,4 +164,4 @@ const RULES = [
   ],
   ['18', 'Anything else', 'Unclassified', 'Shows on Checks – add a rule.'],
 ];
-module.exports = { classify, RULES, GA, OPENING_TYPES, BUCKET_IDS };
+module.exports = { classify, classifyOne, RULES, GA, OPENING_TYPES, BUCKET_IDS };

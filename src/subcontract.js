@@ -350,7 +350,7 @@ const unitFromCode = (svc) => {
   return m ? m[1].toUpperCase() : '';
 };
 
-function buildSubcontractor(cjiSub, prog, serv, ceNames, vatOpt) {
+function buildSubcontractor(cjiSub, prog, serv, ceNames, vatOpt, moved = []) {
   const vmode = (vatOpt && vatOpt.mode) || 'Exclude VAT',
     vfrom = vatOpt && vatOpt.from ? vatOpt.from : '';
   // the VAT a line carries into its amount: none, all, or only certificates dated before the VAT date (no date: opening invoices count as before)
@@ -366,7 +366,15 @@ function buildSubcontractor(cjiSub, prog, serv, ceNames, vatOpt) {
     cjiRest = cjiSub.filter((l) => !l.open);
   const scDocs = new Map();
   for (const l of cjiRest) if (l.type === 'SC' && l.refDoc) (scDocs.get(l.refDoc) || scDocs.set(l.refDoc, []).get(l.refDoc)).push(l);
-  const approved = prog.lines.filter((l) => l.appr === 'X'),
+  // an invoice whose CJI3 line your rules moved out is in that bucket now: left out here (it is not 'not in CJI3')
+  const movedDoc = new Map(),
+    movedOpen = new Set();
+  for (const l of moved)
+    if (l.open) movedOpen.add(l.ce);
+    else if (l.type === 'SC' && l.refDoc) (movedDoc.get(l.refDoc) || movedDoc.set(l.refDoc, new Set()).get(l.refDoc)).add(l.ce);
+  const gone = (l) =>
+    l.flag === 'X' ? movedOpen.has(l.gl) : movedDoc.has(l.docNo) && (!scDocs.has(l.docNo) || movedDoc.get(l.docNo).has(l.gl));
+  const approved = prog.lines.filter((l) => l.appr === 'X' && !gone(l)),
     opening = approved.filter((l) => l.flag === 'X'),
     rest = approved.filter((l) => l.flag !== 'X');
   const posted = rest.filter((l) => l.docNo && scDocs.has(l.docNo)),
