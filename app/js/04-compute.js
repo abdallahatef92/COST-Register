@@ -176,14 +176,8 @@ function compute() {
       const [mn, yy] = PER[+k].split('-');
       return (2000 + +yy) * 10000 + (MON.indexOf(mn) + 1) * 100 + 1;
     },
-    cutM = Math.floor(cutI / 100) * 100 + 1, // the first day of the cut month
-    // 'Add all': orders up to the month before the cut month (ZINTC1 settles the cut month itself at month end), certificates up to the cut date
-    keyOnK = (v, k) =>
-      stK[v].mode === 'cut'
-        ? k !== 'a' && (v === 'o' ? mStart(k) < cutM : mStart(k) <= cutI)
-        : stK[v].mode === 'pick'
-          ? pkK[v].has(String(k))
-          : false;
+    // 'Add all': every month up to the cut month, the cut month included – orders and certificates alike (owner, 26 Dec 2026)
+    keyOnK = (v, k) => (stK[v].mode === 'cut' ? k !== 'a' && mStart(k) <= cutI : stK[v].mode === 'pick' ? pkK[v].has(String(k)) : false);
   R.keyOnK = keyOnK;
   // the pivot on Data adjustment: a line's keys from the top – month › bucket › order (orders) or month › type of works ›
   // subcontractor › certificate › service (certificates). A tick at any level is one key; a line counts when any of its keys is ticked.

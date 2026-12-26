@@ -8658,6 +8658,15 @@ body.navfold #nav .secs button.on {
 .mrglg .oth {
   font-size: 12px;
 }
+.mrglg .mrto span,
+.mrglg .mrto.none {
+  color: #6b7280;
+  font-weight: 400;
+  font-size: 12px;
+}
+.mrglg .mrto.none b {
+  font-weight: 400;
+}
 /* bucket shown as a colour square + name; the box border shows on hover */
 .mrbk {
   display: inline-flex;
@@ -12679,6 +12688,9 @@ body.cr #pg-more {
 }
 .mx.wide {
   max-width: 1150px;
+}
+.mxtb tr.cr-sum > td {
+  background: #fff6d8;
 }
 .cr-title h2 {
   margin: 0;

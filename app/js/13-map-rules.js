@@ -599,6 +599,17 @@ function mrGlData() {
   return rows;
 }
 const mrIndB = (b) => MR_IND.includes(b);
+// Cost Register: the Excel file a GL goes to, as Split shows it (the lines counted), beside its bucket (owner, 26 Dec 2026)
+function mrGoes() {
+  const by = mcFileOf(),
+    gls = mcGls(),
+    name = new Map(Engine.FILES.map((f) => [f.id, f.name]));
+  return (r) => {
+    const x = gls.get(r.g);
+    if (!x) return { main: (by.get(r.bucket) || {}).name || '', also: [], lines: false };
+    return { main: name.get(x.main), also: [...x.files.keys()].filter((id) => id !== x.main).map((id) => name.get(id)), lines: true };
+  };
+}
 function mrTabGl() {
   const rows = mrGlData(),
     BKS = META.bucketIds || BK.map((b) => b.id),
@@ -621,6 +632,12 @@ function mrTabGl() {
         (!fc || (fc === '(none)' ? mrIndB(r.bucket) && !r.ce : r.ce === fc))
     ),
     mine = rows.filter((r) => r.own).length,
+    goes = REG ? mrGoes() : null,
+    fOpt = (r) => {
+      const x = goes(r),
+        all = [x.main, ...x.also].filter(Boolean).join(' + ');
+      return `<td class="mrto${x.lines ? '' : ' none'}" title="${esc(x.lines ? 'the Excel file its lines go to: ' + all : x.main ? 'no line yet – it would go to ' + x.main : 'not in the Excel files')}">${x.main ? `<b>${esc(x.main)}</b>` : '–'}${x.also.length ? ` <span>+ ${esc(x.also.join(', '))}</span>` : ''}</td>`;
+    },
     bOpt = (r) =>
       r.bucket.startsWith('Revenue')
         ? `<span class="mrbk" style="--bc:${mrBkCol('Revenue')}"><i></i><span class="mrfix">${esc(r.bucket)}</span></span>`
@@ -643,7 +660,7 @@ function mrTabGl() {
       `<select data-mrfl="${k}" aria-label="${esc(all)}"><option value="">${all}</option>${list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
   return `<div class="mrlv"><b>GL list</b><span>every GL in this CJI3 and the built-in ones · its bucket, G&amp;A group and indirect cost element · change them here – a bucket you change is kept as your rule</span></div>
   <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${sel('fb', fb, [...new Set(rows.map((r) => r.bucket))].filter(Boolean).sort(), 'Every bucket')}${sel('fc', fc, ['(none)', ...ces.filter((c) => rows.some((r) => r.ce === c))], 'Every indirect code')}${sel('fa', fa, [...[...new Set(rows.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(rows.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${shown.length} of ${rows.length} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
-  <table class="mrtb mrgl mrglg"><colgroup><col style="width:96px"><col><col style="width:190px"><col style="width:150px"><col style="width:88px"><col style="width:110px"><col style="width:56px"><col style="width:100px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Bucket</th><th>G&amp;A group</th><th>Indirect</th><th>Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${[
+  <table class="mrtb mrgl mrglg"><colgroup><col style="width:96px"><col>${REG ? '<col style="width:150px">' : ''}<col style="width:190px"><col style="width:150px"><col style="width:88px"><col style="width:110px"><col style="width:56px"><col style="width:100px"></colgroup><thead><tr><th>GL</th><th>GL name</th>${REG ? '<th>Goes to</th>' : ''}<th>Bucket</th><th>G&amp;A group</th><th>Indirect</th><th>Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${[
     ...new Set(shown.map((r) => r.ag || '~')),
   ]
     .sort()
@@ -654,12 +671,12 @@ function mrTabGl() {
         a = rs.reduce((t, r) => t + r.a, 0),
         used = rs.filter((r) => r.n).length;
       return (
-        `<tr class="gh" data-mrgf="${esc(ag)}" style="--hc:${ag === '~' ? '#6B7280' : MR_HCOL[gi % MR_HCOL.length]}"><td colspan="6"><span class="tg">${op ? '−' : '+'}</span><b>${ag === '~' ? 'Not in the SAP chart' : esc(ag) + ' · ' + esc(GL_GRP[ag] || '')}</b> <span>${rs.length} GL · ${used} with lines</span></td><td class="n">${n ? n.toLocaleString('en-US') : '-'}</td><td class="n">${f(a)}</td></tr>` +
+        `<tr class="gh" data-mrgf="${esc(ag)}" style="--hc:${ag === '~' ? '#6B7280' : MR_HCOL[gi % MR_HCOL.length]}"><td colspan="${REG ? 7 : 6}"><span class="tg">${op ? '−' : '+'}</span><b>${ag === '~' ? 'Not in the SAP chart' : esc(ag) + ' · ' + esc(GL_GRP[ag] || '')}</b> <span>${rs.length} GL · ${used} with lines</span></td><td class="n">${n ? n.toLocaleString('en-US') : '-'}</td><td class="n">${f(a)}</td></tr>` +
         (op
           ? rs
               .map(
                 (r) =>
-                  `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, r.other.length ? 'other buckets: ' + r.other.map(([b, k]) => b + ' ' + k).join(', ') + ' (document type / special rule)' : ''].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.other.length ? ` <span class="oth">→ ${r.other.map(([b, k]) => esc(b) + ' ' + k.toLocaleString('en-US')).join(' · ')}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td><td>${bOpt(r)}</td><td>${gOpt(r)}</td><td>${cOpt(r)}</td><td class="help" title="${esc(r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? PS_NAMES[r.ce] || '' : '')}">${r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`
+                  `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, r.other.length ? 'other buckets: ' + r.other.map(([b, k]) => b + ' ' + k).join(', ') + ' (document type / special rule)' : ''].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.other.length ? ` <span class="oth">→ ${r.other.map(([b, k]) => esc(b) + ' ' + k.toLocaleString('en-US')).join(' · ')}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td>${REG ? fOpt(r) : ''}<td>${bOpt(r)}</td><td>${gOpt(r)}</td><td>${cOpt(r)}</td><td class="help" title="${esc(r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? PS_NAMES[r.ce] || '' : '')}">${r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`
               )
               .join('')
           : '')
@@ -1181,6 +1198,7 @@ async function mrExport() {
       'Long text',
       'Account group',
       'Blocked',
+      ...(REG ? ['Goes to'] : []),
       'Bucket',
       'Yours',
       'G&A group',
@@ -1191,6 +1209,7 @@ async function mrExport() {
       'Lines in other buckets',
     ]);
     head(wg, 3);
+    const goes = REG ? mrGoes() : null;
     mrGlData().forEach((r) =>
       wg.addRow([
         r.g,
@@ -1198,6 +1217,7 @@ async function mrExport() {
         r.long,
         r.ag ? r.ag + ' ' + (GL_GRP[r.ag] || '') : '',
         r.blk ? 'blocked' : '',
+        ...(REG ? [[goes(r).main, ...goes(r).also].filter(Boolean).join(' + ')] : []),
         r.bucket + (r.byType ? ' (by doc. type)' : ''),
         r.own ? 'yours' : '',
         r.grp,
@@ -1214,6 +1234,7 @@ async function mrExport() {
       { width: 36 },
       { width: 30 },
       { width: 9 },
+      ...(REG ? [{ width: 26 }] : []),
       { width: 30 },
       { width: 7 },
       { width: 26 },
@@ -1223,9 +1244,10 @@ async function mrExport() {
       { width: 16 },
       { width: 40 },
     ];
-    wg.getColumn(11).numFmt = '#,##0';
-    wg.getColumn(12).numFmt = '#,##0;[Red]-#,##0';
-    wg.autoFilter = { from: 'A3', to: 'M3' };
+    const add = REG ? 1 : 0;
+    wg.getColumn(11 + add).numFmt = '#,##0';
+    wg.getColumn(12 + add).numFmt = '#,##0;[Red]-#,##0';
+    wg.autoFilter = { from: 'A3', to: (REG ? 'N' : 'M') + '3' };
   }
   const D = mrBucketData(),
     words = (q) => q.w.map(([t, c]) => [t, c ? c.join(' · ') : ''].filter(Boolean).join(' ')).join(' ');

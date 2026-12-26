@@ -245,6 +245,8 @@ function crAdjust() {
 </div>`;
 }
 const crMonth = () => PER[R.rep] || ST.cut;
+// the sheets of the monthly Cost Register file (src/report.js)
+const CR_SHEETS = 'Summary · PKG summary · Indirect · Expenses · GL · WBS · Data · Checks';
 // 4 Excel files
 function crOut() {
   const T = mcTotals(),
@@ -255,13 +257,15 @@ function crOut() {
     (x) =>
       `<tr><td><b>${esc(META.project)} ${esc(x.name)} ${esc(crMonth())}.xlsx</b></td><td class="n">${money(x.td)}</td><td class="act">${x.items ? `<button class="mxb" data-mc="dl" data-f="${x.id}"${dis}>Download</button>` : '<span class="mxmut">nothing to code</span>'}</td></tr>`
   ).join('');
-  return `<div class="mx wide">${crTitle('Excel files', 'Send them to the teams. The coding is done inside these files.')}
+  // the Summary is the first sheet of the Cost Register file: its own row, so it is in sight (owner, 26 Dec 2026)
+  const sum = `<tr class="cr-sum"><td><b>Summary · ${esc(META.project)} Cost Register ${esc(crMonth())}.xlsx</b><small>${CR_SHEETS}</small></td><td class="n">${money(R.toDate)}</td><td class="act"><button class="mxb pri" data-mc="report"${dis}>Download</button></td></tr>`;
+  return `<div class="mx wide">${crTitle('Excel files', 'The Summary is yours. Send the other files to the teams – the coding is done inside them.')}
   <section class="mxc">
-    <table class="mxtb"><thead><tr><th>File</th><th class="n">To date</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <table class="mxtb"><thead><tr><th>File</th><th class="n">To date</th><th></th></tr></thead><tbody>${sum}${rows}</tbody></table>
     <label class="mxroll"><input type="checkbox" data-mc="roll"${ST.roll && older ? ' checked' : ''}${older && !MCS.busy ? '' : ' disabled'}>
       <span><b>Roll earlier years into one “Previous years” block</b><small>${older ? 'Smaller files.' : `Smaller files. Nothing before 20${year} in this data yet.`}</small></span></label>
     <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button></div>
-    <p class="mxnote">The ZIP also holds the Cost Register as it is now.</p>
+    <p class="mxnote">The ZIP holds all of them. What is not coded yet shows as “Not coded” in the Summary – download it again on Combine when the files come back.</p>
   </section>
 </div>`;
 }
@@ -291,7 +295,7 @@ function crBack() {
     </div>
     <section class="mxc cr-reg">
       <h3>${esc(META.project)} Cost Register ${esc(crMonth())}.xlsx</h3>
-      <p class="mxmut">Summary · PKG summary · Indirect · Expenses · GL · WBS · Data · Checks</p>
+      <p class="mxmut">${CR_SHEETS}</p>
       <p>Cost to date <b>${money(R.toDate)}</b><br>What has no code shows as “Not coded”.</p>
       <button class="mxb pri big" data-mc="report"${dis}>Download Cost Register</button>
       <p class="cr-keep"><b>Keep this file.</b> Next month add it with the new CJI3 – it holds the history and the codes.</p>

@@ -62,12 +62,10 @@ function adlList() {
       )} · ▸ open it to tick one by one</div></td><td>${esc(part)}</td><td class="n">${fmt(all)}</td><td class="n ${inK ? 'add' : ''}">${inK ? fmt(inK) : '0'}</td><td>${seg(
         [
           [
-            V === 'c' ? 'Tick all approved to ' + rep : 'Tick all before ' + rep,
+            V === 'c' ? 'Tick all approved to ' + rep : 'Tick all to ' + rep,
             V + ':cut',
             S0.mode === 'cut',
-            V === 'c'
-              ? 'every approved invoice up to the cut date'
-              : 'every month before the cut month – ZINTC1 settles the cut month itself',
+            V === 'c' ? 'every approved invoice up to the cut date' : 'every month up to the cut month, the cut month included',
           ],
           ["Don't add this month", V + ':out', S0.mode === 'pick' && !inK, 'add none this month – saved as your decision'],
         ]

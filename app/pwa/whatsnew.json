@@ -1,5 +1,13 @@
 [
   {
+    "v": "6.1",
+    "n": [
+      "Excel files: the Summary (Cost Register) has its own row with a Download button",
+      "Mapping: a “Goes to” column shows the Excel file of each GL, the same as Split",
+      "Adjust: “Tick all” on orders not settled now includes the cut month"
+    ]
+  },
+  {
     "v": "6.0",
     "n": [
       "Cost Register: five steps – Files, Split, Adjust, Excel files, Combine",

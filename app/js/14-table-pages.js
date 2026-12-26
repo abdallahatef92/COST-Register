@@ -2088,7 +2088,7 @@ function unsDef() {
   const allT = T.roots.reduce((s, n) => s + n.tot, 0),
     md = (C ? ST.unsc : ST.uns).mode;
   const tools =
-    `<span class="seg"><button class="${md === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${md === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month before the cut month – ZINTC1 settles the cut month at month end'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all before ' + esc(R.repLab)}</button>${md === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
+    `<span class="seg"><button class="${md === 'none' ? 'on' : ''}" id="uNone" title="Add nothing – the cost stays as CJI3">Add none</button><button class="${md === 'cut' ? 'on' : ''}" id="uCut" title="${C ? 'Add every approved invoice up to the cut date – the not-approved ones you tick yourself' : 'Add every month up to the cut month, the cut month included'} – follows the cut date">${C ? 'Add approved to ' + esc(R.repLab) : 'Add all to ' + esc(R.repLab)}</button>${md === 'pick' ? '<button class="on" disabled title="what you ticked">Your ticks</button>' : ''}</span>` +
     ` <span class="help">Added <b style="color:#375623">${R.unsInK[V] ? fmt(R.unsInK[V]) : '0'}</b> / ${fmt(allT)}</span>` +
     xpExport('The rows as filtered and searched on screen, every column and the Added amount, as an Excel file – every group open'); // owner, 5.30
   const chips = () =>
@@ -2255,7 +2255,7 @@ document.addEventListener('click', (e) => {
     unsSet(
       'cut',
       [],
-      unsTitle(ST.unsView) + ': ' + (ST.unsView === 'o' ? 'added before the cut month' : 'approved added up to the cut date')
+      unsTitle(ST.unsView) + ': ' + (ST.unsView === 'o' ? 'added up to the cut month' : 'approved added up to the cut date')
     );
 });
 // ---- Depreciation: the CJI3 depreciation per cost element × month; one click (or month by month) takes it out of the counted cost

@@ -2927,15 +2927,15 @@ const settle = async (pg, ms) => {
               )
             );
           }
-          // Add all before the cut month: every month before it, never the cut month itself
+          // Add all to the cut month: every month up to it, the cut month included (owner, 26 Dec 2026)
           await q.evaluate(() => document.getElementById('uCut').click());
           await settle(q, 500);
           ok(
-            'Orders not settled: "Add all before" adds the months before the cut month, not the cut month',
+            'Orders not settled: "Add all to" adds every month up to the cut month, the cut month included',
             await q.evaluate(() => {
               let want = 0;
               for (let i = 0; i < __D.N; i++)
-                if (__D.L.uns[i] && __BK[__D.L.b[i]].id !== 'Subcontractor' && __D.L.m[i] > 0 && __D.L.m[i] < R.rep) want += R.amt[i];
+                if (__D.L.uns[i] && __BK[__D.L.b[i]].id !== 'Subcontractor' && __D.L.m[i] > 0 && __D.L.m[i] <= R.rep) want += R.amt[i];
               return Math.abs(R.unsInK.o - want) < 0.01;
             })
           );
@@ -5480,6 +5480,11 @@ const settle = async (pg, ms) => {
     await one.q.click('#crTabs [data-to="rules:g"]');
     await settle(one.q, 1500);
     ok('the built-in mapping opens beside Split', /Main Material/.test(await one.q.$eval('#pages', (e) => e.innerText)));
+    const goes = await one.q.$$eval('#pages .mrglg tr', (trs) => {
+      const tr = trs.find((r) => r.cells[0] && r.cells[0].innerText.trim() === '30201100');
+      return tr ? tr.querySelector('.mrto b').innerText : '';
+    });
+    eq('Mapping shows the file a GL goes to, as Split does', goes, 'Material');
     await step(one.q, 'tadj');
     const before = await foot(one.q);
     await one.q.click('#last [data-adla="c"]');
@@ -5497,6 +5502,13 @@ const settle = async (pg, ms) => {
       false,
       true,
     ]);
+    ok(
+      'Excel files: the Summary (Cost Register) has its own row and downloads',
+      /Summary · SBAY Cost Register /.test(await one.q.$eval('#last tr.cr-sum', (e) => e.innerText))
+    );
+    const sumBook = XLSX.readFile(await save(one.q, '#last tr.cr-sum [data-mc="report"]', 'summary.xlsx'));
+    eq('…and its first sheet is the Summary', sumBook.SheetNames[0], 'Summary');
+    await settle(one.q, 1500);
     // codes typed on the Coding sheet of a source file, as the people do
     const blank = await save(one.q, '[data-mc="dl"][data-f="subs"]', 'subs.xlsx'),
       coded = path.join(MDIR, 'subs_coded.xlsx'),
