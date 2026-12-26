@@ -643,6 +643,7 @@ if (MUI) {
   };
   say('bAdd', '⇪ Add SAP files…', 'a new month: the last Cost Report, the new CJI3 and the SAP reports');
   say('bNew', 'New project register…', 'another project');
+  $('hSet').title = 'Settings – add SAP files, data log, codes, VAT, coding guide, new project';
 }
 
 globalThis.__tfTake = MUI
