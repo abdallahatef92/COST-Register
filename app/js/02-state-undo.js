@@ -4,6 +4,7 @@ const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built)
 const ST = {
   cby: { ...(META.cbyState || {}) }, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
   own: { ...((META.typedIn || {}).own || {}) },
+  roll: (META.typedIn || {}).roll !== false, // month preview: earlier years as one Previous years block
   ownSet: { ...((META.typedIn || {}).ownSet || {}) },
   ownGl: [],
   indgl: null, // your indirect list (GL → cost element); null = the built-in one
@@ -308,6 +309,7 @@ function snapshot() {
     psg: ST.psg || null,
     indOff: ST.indOff,
     own: ST.own,
+    roll: ST.roll,
     ownSet: ST.ownSet,
     cby: ST.cby,
     ownGl: ST.ownGl,

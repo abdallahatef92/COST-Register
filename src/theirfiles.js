@@ -170,7 +170,7 @@ function materialBook(ExcelJS, T, file, made) {
     master: { map: master, count: master.size },
     cstate,
     cutDate: utc(T.cut),
-    rollYears: true,
+    rollYears: T.roll !== false,
     files: {},
   });
   const info = new Map(file.items.map((o) => [o.key, o]));
@@ -305,7 +305,7 @@ function subsBook(ExcelJS, T, file, made) {
     vat: {},
     checks: checksOf(file),
     changes: { label: 'first month', none: true, rows: [], monthTable: [], total: 0 },
-    rollYears: true,
+    rollYears: T.roll !== false,
   });
   for (const r of M.crows) r.x = info.get(r.key);
   Object.assign(M, { cjiTd: file.cji, adjTd: r2(file.added - file.taken), howto: howto('service'), tool: toolInfo(T, 'subs', made) });

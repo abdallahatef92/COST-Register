@@ -6,6 +6,7 @@
 const { r2, colL, ymLabel } = require('./util');
 const { kit } = require('./teamfiles');
 const { checkTeamFiles } = require('./teamread');
+const { rollRows } = require('./rollup');
 const { CE_NAMES, IND_HEADS } = require('./indirect');
 
 const { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIGHT, CUR, MUTED, MNL } = kit;
@@ -66,7 +67,9 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   const made = opt.made || new Date().toISOString().slice(0, 10),
     reads = opt.reads || [],
     checks = checkTeamFiles(T, reads),
-    rows = reportRows(T),
+    every = reportRows(T),
+    rows = opt.roll === false ? every : rollRows(every, T.repKey),
+    rolled = rows.length < every.length,
     rep = T.repKey,
     names = (P.prev && P.prev.names) || { pkg: {}, ce: {} },
     pkgName = (c) => names.pkg[c] || '',
@@ -499,7 +502,11 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   // ---------------------------------------------------------------- Data: every line behind the figures
   {
     const ws = sheet(wb, 'Data', 'month', 4);
-    title(ws, 'Data – every line of the five source files', `${sub} · every figure of this report is a sum of these lines`);
+    title(
+      ws,
+      rolled ? 'Data – this year line by line, earlier years as “Previous years”' : 'Data – every line of the five source files',
+      `${sub} · every figure of this report is a sum of these lines`
+    );
     const t = (h, w, v, fmt, name) => ({ h, w, v, fmt, name });
     const cols = [
       t('Source file', 15, (x) => x.file, null, 'D_File'),

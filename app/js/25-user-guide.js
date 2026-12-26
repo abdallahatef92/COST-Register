@@ -114,7 +114,7 @@ ${table(
   ]
 )}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all: five files, one for each cost source'))}
+${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all: five files, one for each cost source'), t(`لتصغير الملفات: خيار ضم السنين السابقة في ${b('Previous years')}`, 'For smaller files: roll earlier years into one Previous years block'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],

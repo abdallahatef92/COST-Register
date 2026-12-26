@@ -577,6 +577,21 @@ const settle = async (pg, ms) => {
     ok('team file over the report: a cell the team did not touch keeps the newer code', m.get('2').pkg === '02');
     ok('team file over the report: a code typed in the Tool wins', m.get('3').pkg === '03');
     ok('team file over the report: line codes come in', base.over.get('Material').get('x').pkg === '05');
+    const { periodsOf, rollRows } = require('../src/rollup'),
+      ls = [0, 202411, 202412, 202503, 202601, 202602].map((pk) => ({ pk })),
+      ps = periodsOf(ls, 202602, true);
+    ok(
+      'previous years: Opening stays apart, earlier years are one period, this year month by month',
+      ps.map((p) => p.pk).join() === '0,202512,202601,202602' &&
+        ls.filter(ps[1].has).length === 3 &&
+        periodsOf(ls, 202602, false).length === 6
+    );
+    const row = (pk, amt, wbs) => ({ pk, amt, fi: 0, xk: 1, pkg: '01', mnl: 'MAT', ce: 'C', desc: 'd', l: { wbs, qty: 1, ce: '3' } }),
+      rr = rollRows([row(202411, 10.1, 'a'), row(202503, 20.2, 'a'), row(202503, 5, 'b'), row(202601, 7, 'a')], 202602);
+    ok(
+      'previous years: report rows add up by item, code and WBS, the total unchanged',
+      rr.length === 3 && rr[0].amt === 30.3 && rr[0].l.qty === 2 && rr.reduce((s, x) => s + x.amt, 0) === 42.3
+    );
   }
 
   // ---------------------------------------------------------------------------- 4. the app in a browser

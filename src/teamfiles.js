@@ -9,6 +9,7 @@ const { r2, colL, ymLabel, MON } = require('./util');
 const { applyCodes } = require('./codes');
 const { IND_GL, EQ_GL, isCharge, CHARGE_NAMES, eqCode, glMap, CE_NAMES } = require('./indirect');
 const { materialBook, subsBook } = require('./theirfiles');
+const { PREVIOUS, periodsOf } = require('./rollup');
 const E = require('./theirs/material-engine');
 const { periodColours } = require('./theirs/common');
 const { table: theirTable, C: THEIR } = require('./theirs/material-writer').createWriter(E).kit;
@@ -230,6 +231,7 @@ function teamData(P) {
     project: (P.project || '').toString(),
     cut,
     repKey,
+    roll: P.roll !== false, // earlier years as one Previous years block
     repLabel: ymLabel(repMonth),
     months,
     files,
@@ -845,17 +847,17 @@ function summarySheet(wb, T, file, coding, made) {
   head(ws, r, 1, ['Month', 'Amount', 'Cumulative', 'Lines']);
   const m0 = r + 1;
   let cum = 0;
-  const periods = [...new Set(file.lines.map((l) => l.pk))].sort((a, b) => a - b);
-  for (const pk of periods) {
+  const periods = periodsOf(file.lines, T.repKey, T.roll);
+  for (const p of periods) {
     r++;
-    const ls = file.lines.filter((l) => l.pk === pk),
+    const ls = file.lines.filter(p.has),
       a = total(ls);
     cum = r2(cum + a);
-    const cur = pk === rep;
-    put(ws, r, 1, ls[0].period, { fill: cur ? CUR : undefined, font: { bold: cur } });
-    put(ws, r, 2, f(`SUMIFS(D_Amt,D_PK,${pk})`, a), { fmt: NUM.amt, fill: cur ? CUR : undefined, font: { bold: cur } });
+    const cur = p.pk === rep;
+    put(ws, r, 1, p.py ? PREVIOUS : ls[0].period, { fill: cur ? CUR : undefined, font: { bold: cur } });
+    put(ws, r, 2, f(`SUMIFS(D_Amt,D_PK,${p.crit})`, a), { fmt: NUM.amt, fill: cur ? CUR : undefined, font: { bold: cur } });
     put(ws, r, 3, f(`SUM($B$${m0}:B${r})`, cum), { fmt: NUM.amt });
-    put(ws, r, 4, f(`COUNTIF(D_PK,${pk})`, ls.length), { fmt: NUM.int });
+    put(ws, r, 4, f(`COUNTIFS(D_PK,${p.crit})`, ls.length), { fmt: NUM.int });
   }
   if (periods.length) {
     r++;
@@ -1046,12 +1048,13 @@ function summaryAndMonths(wb, T, file, coding) {
     block(`This month · ${T.repLabel}`, k, (l) => l.pk === k, true),
     block('To date', `"<="&${k}`, (l) => l.pk <= k),
   ]);
-  const periods = [...new Set(file.lines.map((l) => l.pk))].sort((a, b) => a - b),
+  const periods = periodsOf(file.lines, T.repKey, T.roll),
     label = new Map(file.lines.map((l) => [l.pk, l.period]));
   blockSheet(wb, T, file, coding, 'per Month', 'Per Month – qty · rate · amount', [
-    ...periods.map((pk) =>
-      block(pk ? `${MON[(pk % 100) - 1]}-${String(Math.floor(pk / 100)).slice(2)}` : label.get(pk), pk, (l) => l.pk === pk, pk === k)
-    ),
+    ...periods.map((p) => {
+      const name = p.py ? PREVIOUS : p.pk ? `${MON[(p.pk % 100) - 1]}-${String(Math.floor(p.pk / 100)).slice(2)}` : label.get(p.pk);
+      return block(name, p.crit, p.has, p.pk === k);
+    }),
     block('To date', `"<="&${k}`, (l) => l.pk <= k),
   ]);
 }

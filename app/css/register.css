@@ -13283,3 +13283,20 @@ body.mui #bDb {
   font-size: 12.5px;
   color: #4b5563;
 }
+.mx .mxroll {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0;
+  cursor: pointer;
+}
+.mx .mxroll input {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  flex: none;
+}
+.mx .mxroll small {
+  display: block;
+  color: #5b6472;
+}

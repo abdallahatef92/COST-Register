@@ -144,6 +144,10 @@ function mcMonth() {
     .map((l) => `<button class="mxt${mcOn(l) ? ' on' : ''}" data-mc="view" data-v="${l}" aria-expanded="${mcOn(l)}">${l}</button>`)
     .join('');
   const dis = MCS.busy ? ' disabled' : '';
+  const year = +String(ST.cut).slice(2, 4),
+    older = PER.some((p) => /^[A-Z][a-z]{2}-\d\d$/.test(p) && +p.slice(4) < year);
+  const roll = `<label class="mxroll"><input type="checkbox" data-mc="roll"${ST.roll && older ? ' checked' : ''}${older && !MCS.busy ? '' : ' disabled'}>
+    <span><b>Roll earlier years into one “Previous years” block</b><small>${older ? 'Smaller files: the report and the source files.' : `Smaller files. Nothing before 20${year} in this data yet.`}</small></span></label>`;
   return `<div class="mx">
   ${MCS.busy ? `<div class="mxbusy" role="status">${esc(MCS.busy)}</div>` : ''}
   <section class="mxc">
@@ -155,6 +159,7 @@ function mcMonth() {
   <section class="mxc">
     <div class="mxh"><span class="mxn">3</span><h2>Send the source files</h2><span class="mxmut r">to date</span></div>
     <table class="mxtb"><tbody>${send}</tbody></table>
+    ${roll}
     <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all</button></div>
   </section>
   <section class="mxc">
@@ -178,7 +183,21 @@ const mcOn = (name) => MCS.view === name;
 // what the views are made from: when any of it changes, the report is made again
 const mcKey = () => {
   const s = snapshot();
-  return JSON.stringify([ST.cut, s.rules, s.codes, s.lines, s.psg, s.pk, s.tfiles && s.tfiles.back, s.uns, s.unsc, s.depx, s.own, s.vat]);
+  return JSON.stringify([
+    ST.cut,
+    s.rules,
+    s.codes,
+    s.lines,
+    s.psg,
+    s.pk,
+    s.tfiles && s.tfiles.back,
+    s.uns,
+    s.unsc,
+    s.depx,
+    s.own,
+    s.vat,
+    s.roll,
+  ]);
 };
 async function mcView(name) {
   MCS.view = MCS.view === name ? '' : name;
@@ -649,7 +668,13 @@ document.addEventListener('click', (e) => {
   if (!b || b.dataset.mc === 'drop') return;
   e.stopPropagation();
   const a = b.dataset.mc;
-  if (a === 'dl') mcDownload([b.dataset.f]);
+  if (a === 'roll') {
+    ST.roll = b.checked;
+    MCS.book = null;
+    MCS.view = '';
+    persist();
+    mcDraw();
+  } else if (a === 'dl') mcDownload([b.dataset.f]);
   else if (a === 'dlall') mcDownload(Engine.FILES.map((f) => f.id));
   else if (a === 'report') mcReport();
   else if (a === 'add') {

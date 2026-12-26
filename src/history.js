@@ -10,31 +10,43 @@ const CJI = '_CJI3',
 function addHistory(wb, lines, codes) {
   const keys = Object.keys(lines[0] || {}),
     h = wb.addWorksheet(CJI, { state: 'veryHidden' });
-  h.addRow(keys);
-  for (const l of lines) h.addRow(keys.map((k) => l[k]));
-  const r = wb.addWorksheet(REG, { state: 'veryHidden' }),
-    s = JSON.stringify({ ...codes, log: (codes.log || []).slice(-500) });
+  h.addRow(['history', 2]);
+  addText(h, JSON.stringify([keys, ...keys.map((k) => lines.map((l) => l[k]))])); // column by column: it packs far smaller
+  const r = wb.addWorksheet(REG, { state: 'veryHidden' });
   r.addRow(['register', 1, codes.project || '', codes.cut || '']);
-  for (let i = 0; i < s.length; i += 30000) r.addRow([s.slice(i, i + 30000)]);
+  addText(r, JSON.stringify({ ...codes, log: (codes.log || []).slice(-500) }));
 }
+// a long text over as many cells as it needs (a cell holds 32,767 characters); a two-part character is not cut in half
+function addText(ws, s) {
+  for (let i = 0; i < s.length; ) {
+    let j = Math.min(i + 30000, s.length);
+    const c = s.charCodeAt(j - 1);
+    if (j < s.length && c >= 0xd800 && c <= 0xdbff) j--;
+    ws.addRow([s.slice(i, j)]);
+    i = j;
+  }
+}
+const textOf = (rows) =>
+  rows
+    .slice(1)
+    .map((r) => r[0])
+    .join('');
 const rowsOf = (wb, n) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' });
 // the CJI3 lines of a Cost Report, as readCji3 reads them from SAP; null when the file is not one
 function historyLines(wb) {
   if (!wb.Sheets[CJI]) return null;
-  const [keys, ...rows] = rowsOf(wb, CJI);
-  return rows.map((r) => Object.fromEntries(keys.map((k, i) => [k, NUMS.has(k) ? +r[i] || 0 : String(r[i] ?? '')])));
+  const rows = rowsOf(wb, CJI),
+    val = (k, v) => (NUMS.has(k) ? +v || 0 : String(v ?? ''));
+  // the first preview reports held one line a row
+  if (rows[0][0] !== 'history') return rows.slice(1).map((r) => Object.fromEntries(rows[0].map((k, i) => [k, val(k, r[i])])));
+  const [keys, ...cols] = JSON.parse(textOf(rows));
+  return (cols[0] || []).map((_, n) => Object.fromEntries(keys.map((k, i) => [k, val(k, cols[i][n])])));
 }
 // the codes of a Cost Report (the app's codes file); null when the file is not one
 function historyCodes(src) {
   const wb = readBook(src, { sheets: [REG] });
   if (!wb.Sheets[REG]) return null;
-  const rows = rowsOf(wb, REG);
-  return JSON.parse(
-    rows
-      .slice(1)
-      .map((r) => r[0])
-      .join('')
-  );
+  return JSON.parse(textOf(rowsOf(wb, REG)));
 }
 // last month's Cost Report and coded files together (owner, 26 Dec 2026): a team file is the newer, so its code wins – except
 // an empty cell, a code typed by hand in the Tool, or a cell still as the file was sent (the team did not touch it)

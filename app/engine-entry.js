@@ -46,7 +46,14 @@ function prevFromJson(s) {
     file: 'codes',
     cby: s.cby || null,
     cdx: s.cdx || null,
-    typedIn: { own: s.own || {}, ownSet: s.ownSet || {}, wbsc: s.wbsc || {}, vat: s.vat || '', vatFrom: s.vatFrom || '' },
+    typedIn: {
+      roll: s.roll !== false,
+      own: s.own || {},
+      ownSet: s.ownSet || {},
+      wbsc: s.wbsc || {},
+      vat: s.vat || '',
+      vatFrom: s.vatFrom || '',
+    },
     rules: s.rules || [],
     uns: s.uns || null,
     unsc: s.unsc || null,
@@ -99,6 +106,7 @@ function teamP(files, codes, cut) {
   const prev = prevFromJson(codes);
   if (!kept || kept.key !== key) kept = { key, P: prepare({ ...files, project: '', cut, prevObj: prev }) };
   setCodes(kept.P, prev);
+  kept.P.roll = codes.roll !== false; // earlier years as one Previous years block
   return kept.P;
 }
 // Adjust as the screen has it: lines added that are not in CJI3 yet, lines taken out, amounts changed (your rate, VAT)
@@ -195,7 +203,7 @@ globalThis.Engine = {
   },
   report(ExcelJS, files, codes, cut, reads, adj) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    const out = reportBook(ExcelJS, teamData(P), P, { reads });
+    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll });
     addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },
