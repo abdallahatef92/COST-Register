@@ -149,7 +149,6 @@ function mcMonth() {
   const roll = `<label class="mxroll"><input type="checkbox" data-mc="roll"${ST.roll && older ? ' checked' : ''}${older && !MCS.busy ? '' : ' disabled'}>
     <span><b>Roll earlier years into one “Previous years” block</b><small>${older ? 'Smaller files: the report and the source files.' : `Smaller files. Nothing before 20${year} in this data yet.`}</small></span></label>`;
   return `<div class="mx">
-  ${MCS.busy ? `<div class="mxbusy" role="status">${esc(MCS.busy)}</div>` : ''}
   <section class="mxc">
     <div class="mxh"><span class="mxn">1</span><h2>Add the SAP files</h2><button class="mxb r" data-mc="add"${dis}>Add files</button></div>
     <div class="mxchips">${chips}</div>
@@ -160,7 +159,7 @@ function mcMonth() {
     <div class="mxh"><span class="mxn">3</span><h2>Send the source files</h2><span class="mxmut r">to date</span></div>
     <table class="mxtb"><tbody>${send}</tbody></table>
     ${roll}
-    <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all</button></div>
+    <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button></div>
   </section>
   <section class="mxc">
     <div class="mxh"><span class="mxn">4</span><h2>Add the coded files back</h2></div>
@@ -208,7 +207,8 @@ async function mcView(name) {
     MCS.view = '';
     return mcDraw();
   }
-  await mcBusy('Opening the report… about half a minute the first time', async () => {
+  await mcBusy('Opening the report', async () => {
+    await progress('Opening the report', 'Putting the report together', 0.3);
     MCS.book = mcMake(files);
     MCS.key = mcKey();
   });
@@ -383,7 +383,6 @@ function mcSplit() {
     })
     .join('');
   return `<div class="mx">
-  ${MCS.busy ? `<div class="mxbusy" role="status">${esc(MCS.busy)}</div>` : ''}
   <section class="mxc">
     <h2>Where the cost went</h2>
     <table class="mxtb"><thead><tr><th>File</th><th class="n">Lines</th><th class="n">To date</th></tr></thead><tbody>${files}
@@ -447,7 +446,7 @@ async function mcFiles() {
 async function mcBusy(text, job) {
   MCS.busy = text;
   mcDraw();
-  await pause(80);
+  await progress(text, '', 0.04);
   // out of memory can happen inside the Excel library, where no one is waiting: the job then never ends – catch it here
   let watch;
   const lost = new Promise((_, no) => {
@@ -472,31 +471,54 @@ async function mcBusy(text, job) {
   removeEventListener('unhandledrejection', watch);
   removeEventListener('error', watch);
   MCS.busy = '';
+  progressEnd();
   mcDraw();
 }
 const mcSave = async (wb, name) => dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_MIME }), name);
 async function mcDownload(ids) {
   const files = await mcFiles();
   if (!files) return;
-  await mcBusy(ids.length > 1 ? 'Making the five files… about half a minute' : 'Making the file… about half a minute', async () => {
-    const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj());
+  const many = ids.length > 1,
+    title = many ? 'Making the source files' : 'Making the file';
+  await mcBusy(title, async () => {
+    await progress(title, 'Reading the CJI3 and splitting it', 0.05);
+    const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj()),
+      made = [];
     if (!MCS.view) MCS.book = null; // the report kept for the screen is rebuilt when a sheet is opened
-    for (const b of books) {
-      await mcSave(b.wb, b.fileName);
+    // one file at a time: made, written, let go – then the next
+    for (const [i, b] of books.entries()) {
+      const at = (x) => 0.12 + (0.83 * (i + x)) / books.length,
+        which = many ? `File ${i + 1} of ${books.length}: ${b.fileName}` : b.fileName;
+      await progress(title, `${which} – filling the sheets`, at(0));
+      const wb = b.wb;
+      await progress(title, `${which} – writing the Excel file`, at(0.5));
+      made.push({ name: b.fileName, data: new Uint8Array(await wb.xlsx.writeBuffer()) });
       b.free();
-      await pause(500);
     }
+    if (many) {
+      const month = (made[0].name.match(/ (\S+)\.xlsx$/) || [])[1] || ST.cut;
+      await progress(title, 'Packing them into one ZIP', 0.96);
+      dl(new Blob(Engine.zip(made), { type: 'application/zip' }), `${META.project} Source files ${month}.zip`);
+    } else dl(new Blob([made[0].data], { type: XLSX_MIME }), made[0].name);
+    await progress(title, 'Done – look in your Downloads folder', 1);
+    await pause(900);
     tfSent(ids);
   });
 }
 async function mcReport() {
   const files = await mcFiles();
   if (!files) return;
-  await mcBusy('Making the report… about half a minute', async () => {
+  const title = 'Making the report';
+  await mcBusy(title, async () => {
     // a sheet open on screen already holds the report; otherwise it is made for the file only, and not kept
     if (!MCS.view) MCS.book = null;
-    const r = MCS.book && MCS.key === mcKey() ? MCS.book : mcMake(files, true);
+    const kept = MCS.book && MCS.key === mcKey() ? MCS.book : null;
+    await progress(title, 'Filling the sheets', 0.15);
+    const r = kept || mcMake(files, true);
+    await progress(title, 'Writing the Excel file', 0.6);
     await mcSave(r.wb, r.fileName);
+    await progress(title, 'Done – look in your Downloads folder', 1);
+    await pause(900);
   });
 }
 // what each file was made with – to tell, when it comes back, what the team changed
@@ -524,7 +546,8 @@ async function tfRead(list) {
   const tf = tfState(),
     msg = [],
     reads = [];
-  for (const f of list) {
+  for (const [i, f] of list.entries()) {
+    await progress('Reading the coded files', `File ${i + 1} of ${list.length}: ${f.name}`, i / list.length);
     let r;
     try {
       r = Engine.readTeam(f);
@@ -641,7 +664,7 @@ globalThis.__tfTake = MUI
       if (team.length) {
         ST.tab = 'tmonth';
         render();
-        await mcBusy(`Reading ${team.length} coded file${team.length > 1 ? 's' : ''}…`, () => tfRead(team));
+        await mcBusy('Reading the coded files', () => tfRead(team));
       }
       return rest;
     }
@@ -673,7 +696,8 @@ async function mcMove(gl, id) {
   if (DBF.db) return updRebuild();
   const files = await mcFiles();
   if (!files) return mcDraw();
-  await mcBusy('Rebuilding the register… about half a minute', async () => {
+  await mcBusy('Rebuilding the register', async () => {
+    await progress('Rebuilding the register', 'Splitting the CJI3 again – the page reloads after it', 0.3);
     files.prev = { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snapshot())) };
     const data = Engine.build(files, {});
     await idbSet('lastBuild', data);

@@ -5,6 +5,7 @@ const { toAppData } = require('../src/appdata');
 const { BUCKETS } = require('../src/model');
 const { sniff, sniffInfo, KINDS } = require('../src/sniff');
 const { liveBook } = require('../src/liveexport');
+const { zipFiles } = require('../src/lean');
 const { FILES, teamData, teamBooks } = require('../src/teamfiles');
 const { readTeamFile, toPrev } = require('../src/teamread');
 const { reportBook } = require('../src/report');
@@ -208,6 +209,8 @@ globalThis.Engine = {
     addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },
+  // several files as one ZIP: the pieces of it, for a Blob
+  zip: (files) => zipFiles(files),
   // the codes a Cost Report carries, as a codes file; null when the file is not one
   reportCodes(f) {
     const c = historyCodes(f);

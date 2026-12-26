@@ -90,7 +90,8 @@ function unzip(buf) {
   }
   return out;
 }
-function zip(entries) {
+// the pieces of a zip file, in order – the entries' bytes are not copied
+function zipParts(entries) {
   const parts = [],
     dir = [];
   let at = 0;
@@ -139,14 +140,21 @@ function zip(entries) {
     v.setUint32(12, size, true);
     v.setUint32(16, at, true);
   });
-  const all = new Uint8Array(at + size + 22);
+  return [...parts, ...dir, end];
+}
+function zip(entries) {
+  const parts = zipParts(entries),
+    all = new Uint8Array(parts.reduce((s, b) => s + b.length, 0));
   let o = 0;
-  for (const b of [...parts, ...dir, end]) {
+  for (const b of parts) {
     all.set(b, o);
     o += b.length;
   }
   return all;
 }
+// files [{name, data}] into one download: stored as they are (an Excel file is already packed)
+const zipFiles = (files) =>
+  zipParts(files.map((f) => ({ name: f.name, data: f.data, method: 0, usize: f.data.length, crc: (crcAdd(-1, f.data) ^ -1) >>> 0 })));
 
 // the rows of one sheet, put back where they were: before the first row ExcelJS wrote after them
 async function fill(entry, sheet, styleOf) {
@@ -263,4 +271,4 @@ function lean(wb, ws) {
   wb.__lean.push(s);
   return s;
 }
-module.exports = { lean };
+module.exports = { lean, zipFiles };

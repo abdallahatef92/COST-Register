@@ -162,11 +162,19 @@ function showStart(canCancel) {
     const add = async (list) => {
       const dbf = list.find((f) => /\.db$/i.test(f.name));
       if (dbf) return openDb({ f: dbf, hp: null });
-      document.getElementById('sMsg').textContent = 'Reading…';
-      for (const f of list) {
+      // the bar: reading the files up to 70% (by their size), then the months of each CJI3
+      const title = list.length > 1 ? `Reading ${list.length} files` : 'Reading the file',
+        all = list.reduce((s, f) => s + f.size, 0) || 1,
+        part = (bytes) => (0.7 * bytes) / all;
+      let done = 0;
+      for (const [i, f] of list.entries()) {
+        const which = `File ${i + 1} of ${list.length}: ${f.name} (${mbOf(f.size)})`;
+        await progress(title, which, part(done));
         const data = new Uint8Array(await f.arrayBuffer()),
           o = { name: f.name, data };
+        await progress(title, which, part(done + 0.3 * f.size));
         const si = Engine.sniffInfo(o);
+        done += f.size;
         o.kind = si.kind === 'zsdps' ? 'ignore' : si.kind; // the resource budget is read later: Reports › Resources (or on Update)
         o.proj = si.proj;
         picked.push(o);
@@ -177,11 +185,11 @@ function showStart(canCancel) {
         }
       }
       if (MONTH)
-        for (const f of picked.filter((x) => x.kind === 'cji3' && !x.span)) {
-          document.getElementById('sMsg').textContent = `Reading the months of ${f.name}…`;
-          await new Promise((r) => setTimeout(r, 30));
+        for (const [i, f] of picked.filter((x) => x.kind === 'cji3' && !x.span).entries()) {
+          await progress(title, `Reading the months of ${f.name}`, 0.75 + 0.2 * (i / (i + 1)));
           f.span = Engine.peek(f, 'cji3');
         }
+      progressEnd();
       draw();
     };
     document.getElementById('pick').onchange = (e) => add([...e.target.files]);
@@ -234,8 +242,7 @@ function showStart(canCancel) {
         return document.getElementById('sBuild').click();
       } // ask once for the data file; cancel = build in this browser only
       if (DBF.db && !DBF.h && /^Project_register\.db$/.test(DBF.name || '') && cjPk()) DBF.name = cjPk() + '_register.db'; // a download: name it after the project once the CJI3 shows it
-      m.textContent = 'Creating the register… (about 20–30 seconds)';
-      await new Promise((r) => setTimeout(r, 50));
+      await progress('Creating the register', 'Splitting the CJI3 and tying it out', 0.15);
       try {
         const t0 = Date.now(),
           files = {
@@ -260,7 +267,7 @@ function showStart(canCancel) {
             };
         } // last month's codes come from the data file
         const data = Engine.build(files, {});
-        m.textContent = `Built in ${((Date.now() - t0) / 1000).toFixed(1)} s – saving…`;
+        await progress('Creating the register', `Split in ${((Date.now() - t0) / 1000).toFixed(1)} s – saving it`, 0.75);
         if (DBF.db) {
           if (
             dbBuilds().length &&
@@ -274,7 +281,7 @@ function showStart(canCancel) {
                 '. Put them in it anyway?'
             )
           ) {
-            m.textContent = '';
+            progressEnd();
             return;
           }
           const nid = await dbAddBuild(data, '__VER__'),
@@ -322,6 +329,7 @@ function showStart(canCancel) {
         location.reload();
       } catch (err) {
         console.error(err);
+        progressEnd();
         m.innerHTML =
           '<span style="color:#c00000">Could not create the register: ' + String(err.message || err).replace(/</g, '&lt;') + '</span>';
       }

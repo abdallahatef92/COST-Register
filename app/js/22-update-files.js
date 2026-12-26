@@ -49,7 +49,8 @@ async function updRead(list) {
   const shas = new Set(inUse.map((f) => f.sha)),
     nw = [],
     same = [];
-  for (const f of list) {
+  for (const [i, f] of list.entries()) {
+    await progress('Reading the new files', `File ${i + 1} of ${list.length}: ${f.name} (${mbOf(f.size)})`, (0.8 * i) / list.length);
     const o = { name: f.name, data: new Uint8Array(await f.arrayBuffer()) };
     o.sha = await sha256(o.data);
     if (shas.has(o.sha)) {
@@ -326,6 +327,7 @@ async function updStart(fileList) {
   updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');
   await pause(60);
   R.upd = await updRead(list);
+  progressEnd();
   updShow();
 }
 
