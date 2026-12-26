@@ -598,7 +598,7 @@ function renderTable() {
     S0 = vs();
   R.D = D;
   const CODM = ST.tab === 'cod' || ST.tab === 'lines';
-  VROW = SUI ? 22 : CODM ? 32 : 27; // steps preview: Excel-like rows (owner, 13 Dec 2026)
+  VROW = CODM ? 32 : 27;
   $('pg-tbl').classList.toggle('codm', CODM);
   {
     const h = hidSet();
@@ -661,7 +661,7 @@ function renderTable() {
   if (D.rpt)
     // one toolbar row: fold / open · view · source · period · search · columns · ⓘ (the title is in the page header, Export in the command bar)
     $('tools').innerHTML =
-      `<div class="rr2">${D.groups && !D.noGroupBtns ? (SUI ? '<span class="seg fold ttx"><button id="bOpen" title="Open every group"><i class="tg">+</i>all</button><button id="bFold" title="Close every group"><i class="tg">−</i>all</button></span>' : '<span class="seg fold"><button id="bFold" title="Fold every group">⊟</button><button id="bOpen" title="Open every group">⊞</button></span>') : ''}${D.rpt.lead || ''}${D.status ? '<span class="seg">' + ['All', 'Not coded', 'Coded'].map((s2) => `<button data-st="${s2}" class="${S0.st === s2 ? 'on' : ''}">${s2}</button>`).join('') + '</span>' : ''}${D.rpt.tools || ''}<span class="rgt"><input type="search" id="q" aria-label="Search this table" placeholder="Search…  ( / )" value="${esc(S0.q)}"><button id="bClr" class="clr">✕ Clear filters</button>${D.bands ? '' : '<button id="bCols" title="Show or hide columns">Columns ▾</button>'}<button id="bFit" title="Fit every column to its content">↔</button>${D.rpt.hint ? `<span class="rinfo" title="${esc(String(D.rpt.hint).replace(/<[^>]+>/g, ''))}">ⓘ</span>` : ''}<span class="help" id="cnt"></span></span>${ST.tab === 'adjl' ? '' : xpExport()}</div>`;
+      `<div class="rr2">${D.groups && !D.noGroupBtns ? '<span class="seg fold"><button id="bFold" title="Fold every group">⊟</button><button id="bOpen" title="Open every group">⊞</button></span>' : ''}${D.rpt.lead || ''}${D.status ? '<span class="seg">' + ['All', 'Not coded', 'Coded'].map((s2) => `<button data-st="${s2}" class="${S0.st === s2 ? 'on' : ''}">${s2}</button>`).join('') + '</span>' : ''}${D.rpt.tools || ''}<span class="rgt"><input type="search" id="q" aria-label="Search this table" placeholder="Search…  ( / )" value="${esc(S0.q)}"><button id="bClr" class="clr">✕ Clear filters</button>${D.bands ? '' : '<button id="bCols" title="Show or hide columns">Columns ▾</button>'}<button id="bFit" title="Fit every column to its content">↔</button>${D.rpt.hint ? `<span class="rinfo" title="${esc(String(D.rpt.hint).replace(/<[^>]+>/g, ''))}">ⓘ</span>` : ''}<span class="help" id="cnt"></span></span>${ST.tab === 'adjl' ? '' : xpExport()}</div>`;
   // Data adjustment has its own Export this page (deep test 5.45)
   // a report table: its own Export this table (owner 5.41 – the top bar is the whole register)
   else if (CODM) {
@@ -676,42 +676,36 @@ function renderTable() {
           });
           return { todo: t, coded: D.rows.length - t, all: D.rows.length };
         })();
-    const cur =
-        ln || SUI
-          ? S0.st === 'Not coded'
-            ? 'todo'
-            : S0.st === 'Coded'
-              ? 'coded'
-              : 'all'
-          : ST.next
-            ? 'todo'
-            : S0.st === 'Coded'
-              ? 'coded'
-              : 'all',
+    const cur = ln
+        ? S0.st === 'Not coded'
+          ? 'todo'
+          : S0.st === 'Coded'
+            ? 'coded'
+            : 'all'
+        : ST.next
+          ? 'todo'
+          : S0.st === 'Coded'
+            ? 'coded'
+            : 'all',
       nf = (n) => n.toLocaleString('en-US'),
       nNew = !ln && !ST.next ? D.rows.filter((r) => r.it && r.it.nw).length : 0;
     $('tools').innerHTML =
       `${CODM ? codTabs(ST.tab).replace('class="ctabs"', 'class="ctabs sm"') : ''}<b class="tt">${esc(ST.bk < 0 ? 'All buckets' : BK[ST.bk].id)}</b><span class="help ts">${ST.bk === CDI && CDI >= 0 && ST.tab !== 'xpm' ? 'shown because you count them as cost on Adjust › Client deductions · exclude there and the codes are kept' : ST.tab === 'lines' ? 'every CJI3 line' : ST.tab === 'xpm' ? 'every item, by month' : ST.next ? 'largest cost first' : ''}</span>
-      ${
-        SUI
-          ? stpHide(ln, cur, cm)
-          : `<span class="seg big" title="To code: what is still without codes · Coded: what is done · All: everything">${[
-              ['todo', 'To code'],
-              ['coded', 'Coded'],
-              ['all', 'All'],
-            ]
-              .map(
-                ([k, l]) =>
-                  `<button data-cm="${k}" class="${cur === k && !(ST.outBud && ST.bud) ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`
-              )
-              .join('')}</span>`
-      }
+      ${`<span class="seg big" title="To code: what is still without codes · Coded: what is done · All: everything">${[
+        ['todo', 'To code'],
+        ['coded', 'Coded'],
+        ['all', 'All'],
+      ]
+        .map(
+          ([k, l]) => `<button data-cm="${k}" class="${cur === k && !(ST.outBud && ST.bud) ? 'on' : ''}">${l}<em>${nf(cm[k])}</em></button>`
+        )
+        .join('')}</span>`}
       ${nNew ? `<button class="chip new ${S0.st === 'New' ? 'on' : ''}" data-st="New" title="Items that first appear this month – code them first">New this month · ${nNew}</button>` : ''} ${D.extraTools || ''}<span class="sp"></span>
       <input type="search" id="q" aria-label="Search this table" placeholder="Search…  ( / )" value="${esc(S0.q)}"> <button id="bClr" class="clr">✕ Clear filters</button> <button id="bCols" title="Show or hide columns">Columns ▾</button><button id="bFit" title="Fit every column to its content (drops the widths you dragged)">↔ Fit</button> <span class="help" id="cnt"></span>`;
   } else
     $('tools').innerHTML =
       `${D.noFilter && !D.search ? '' : `<input type="search" id="q" aria-label="Search this table" placeholder="Search…  ( / )" value="${esc(S0.q)}">`} ${D.status ? ['All', 'Not coded', 'Coded'].map((s) => `<button class="chip ${S0.st === s ? 'on' : ''}" data-st="${s}">${s}</button>`).join(' ') + ((n) => (n ? ` <button class="chip new ${S0.st === 'New' ? 'on' : ''}" data-st="New" title="Items that first appear this month – code them first">New this month · ${n}</button>` : ''))(D.rows.filter((r) => r.it && r.it.nw).length) : ''}
-    ${D.extraTools || ''} ${D.groups && !D.noGroupBtns ? (SUI ? '<span class="seg fold ttx"><button id="bOpen" title="Open every group"><i class="tg">+</i>all</button><button id="bFold" title="Close every group"><i class="tg">−</i>all</button></span>' : '<button id="bFold">− Collapse all</button><button id="bOpen">+ Expand all</button>') : ''} ${D.noFilter ? '' : `<button id="bClr" class="clr">✕ Clear filters</button>`} ${D.bands ? '' : '<button id="bCols" title="Show or hide columns">Columns ▾</button>'}<button id="bFit" title="Fit every column to its content (drops the widths you dragged)">↔ Fit</button> <span class="help" id="cnt"></span>`;
+    ${D.extraTools || ''} ${D.groups && !D.noGroupBtns ? '<button id="bFold">− Collapse all</button><button id="bOpen">+ Expand all</button>' : ''} ${D.noFilter ? '' : `<button id="bClr" class="clr">✕ Clear filters</button>`} ${D.bands ? '' : '<button id="bCols" title="Show or hide columns">Columns ▾</button>'}<button id="bFit" title="Fit every column to its content (drops the widths you dragged)">↔ Fit</button> <span class="help" id="cnt"></span>`;
   const cols = D.cols,
     q = S0.q.trim().toLowerCase();
   // a coded row that no longer matches the filter stays until the filter changes (or Refresh)
@@ -1035,7 +1029,6 @@ function renderTable() {
         (CODM && !!S1.sort && !ST.next) ||
         Object.values(S1.f).some((f) => f && (f.set || f.q));
     $('bClr') && $('bClr').classList.toggle('on', on);
-    if (SUI) fStrip(D, rows, S1);
   }
   $('bulk').classList.toggle('show', !!D.sel && sel.size > 0);
   $('bdiv').style.display = (ST.tab === 'cod' && isSub(ST.bk)) || ST.tab === 'sub' ? '' : 'none';
@@ -1284,11 +1277,7 @@ document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-cm]');
   if (!b) return;
   const m = b.dataset.cm;
-  if (ST.tab === 'cod' && SUI) {
-    ST.outBud = false;
-    ST.next = false;
-    vs().st = m === 'todo' ? 'Not coded' : 'All'; // Hide coded items: a filter, the view stays
-  } else if (ST.tab === 'cod') {
+  if (ST.tab === 'cod') {
     ST.outBud = false; // To code · Coded · All: every item again
     ST.next = m === 'todo';
     if (!ST.next) vs().st = m === 'coded' ? 'Coded' : 'All';
@@ -1435,75 +1424,6 @@ $('tools').addEventListener('click', (e) => {
     render();
   }
 });
-// steps preview (owner, 16 Dec 2026): "once someone filters a red box must appear to clear the filter – people forget they filtered".
-// One strip above the table: what is filtered (a chip per column, a search counts), how many rows of how many, ✕ Clear all filters.
-function fStrip(D, rows, S1) {
-  let el = $('fstrip');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'fstrip';
-    el.setAttribute('role', 'status');
-    $('tools').after(el);
-    el.onclick = (e) => {
-      const S0 = vs(),
-        x = e.target.closest('[data-fx]');
-      if (e.target.closest('.fclr')) {
-        S0.f = {};
-        S0.q = '';
-        if (!['cod', 'lines'].includes(ST.tab)) S0.st = 'All'; // Hide coded items is the coding desk's own tick, not a filter
-      } else if (x) {
-        const k = x.dataset.fx;
-        if (k === '~q') S0.q = '';
-        else if (k === '~st') S0.st = 'All';
-        else delete S0.f[k];
-      } else return;
-      render();
-    };
-  }
-  const codm = ['cod', 'lines'].includes(ST.tab),
-    nf = (v) => v.toLocaleString('en-US'),
-    ch = [];
-  if (S1.q) ch.push(['~q', `Search = “${S1.q}”`, '']);
-  if (!codm && S1.st && S1.st !== 'All') ch.push(['~st', 'Status = ' + S1.st, '']);
-  for (const c of D.cols) {
-    const f = S1.f[c.k];
-    if (!f || !(f.set || f.q)) continue;
-    if (f.q && !f.set) {
-      ch.push([c.k, `${c.l} contains “${f.q}”`, '']);
-      continue;
-    }
-    const v = [...f.set],
-      shw = (x) => (x === '' ? '(blank)' : x);
-    ch.push([
-      c.k,
-      !v.length
-        ? c.l + ' = nothing ticked'
-        : v.length <= 2
-          ? `${c.l} = ${v.map(shw).join(', ')}`
-          : `${c.l} = ${shw(v[0])} +${nf(v.length - 1)} more`,
-      v.slice(0, 40).map(shw).join('\n') + (v.length > 40 ? `\n… ${v.length - 40} more` : ''),
-    ]);
-  }
-  el.hidden = !ch.length;
-  document.querySelectorAll('#th th').forEach((th) => {
-    const b = th.querySelector('.fb');
-    th.classList.toggle('fon', !!(b && S1.f[b.dataset.k] && S1.f[b.dataset.k].set));
-  });
-  if (!ch.length) return (el.innerHTML = '');
-  const all = D.rows.length,
-    show = ch.slice(0, 4),
-    more = ch.length - show.length;
-  el.innerHTML = `<span class="ft" aria-hidden="true">⏷</span><b class="fl">Filtered</b><span class="fm">${nf(rows.length)} of ${nf(all)} ${codm ? (ST.tab === 'lines' ? 'lines' : 'items') : 'rows'} shown</span>${show.map(([k, l, tip]) => `<span class="fch" dir="auto" title="${esc(tip || l)}">${esc(l)}<button data-fx="${esc(k)}" aria-label="Remove the filter ${esc(l)}" title="Remove this filter">✕</button></span>`).join('')}${
-    more
-      ? `<span class="fmore" title="${esc(
-          ch
-            .slice(4)
-            .map((x) => x[1])
-            .join('\n')
-        )}">+${more} more column${more > 1 ? 's' : ''}</span>`
-      : ''
-  }<span class="sp"></span><button class="fclr" title="Show every row again">✕ Clear all filters</button>`;
-}
 $('tools').addEventListener('input', (e) => {
   if (e.target.id === 'q') {
     vs().q = e.target.value;

@@ -1,32 +1,12 @@
 // =====================================================================================  tabs
 // the pages, by section: the 4 work steps of the month (in the nav) and the report / setup sections (Reports menu, Mapping rules, More)
 const SECS = [
-  [
-    'chk',
-    SUI ? 'Files' : 'Data',
-    [
-      ...(SUI ? ['files'] : []),
-      'last',
-      'dguide',
-      'dcov',
-      'chk',
-      'log',
-      'dlog',
-      ...(SUI ? ['csum', 'cmp', 'home', 'ulist', 'wbsv', 'pdone', 'plog'] : []),
-    ],
-  ],
-  ['cod', SUI ? 'Code' : 'Coding', ['cod', 'lines']],
+  ['chk', 'Data', ['last', 'dguide', 'dcov', 'chk', 'log', 'dlog']],
+  ['cod', 'Coding', ['cod', 'lines']],
   [
     'adj',
-    SUI ? 'Adjust' : 'Data adjustment',
-    [
-      ...(SUI ? ['adjo'] : []),
-      'adjl',
-      ...(HASUNS ? ['uns'] : []),
-      ...(HASOWN ? ['own'] : []),
-      ...(DEPI >= 0 ? ['dep'] : []),
-      ...(HASCD ? ['cdx'] : []),
-    ],
+    'Data adjustment',
+    ['adjl', ...(HASUNS ? ['uns'] : []), ...(HASOWN ? ['own'] : []), ...(DEPI >= 0 ? ['dep'] : []), ...(HASCD ? ['cdx'] : [])],
   ],
   ['bud', 'Budget', ['bca', 'bprog']], // Budget and Forecast are two steps (owner, 5.39)
   ['fc', 'Forecast', ['bsum', 'bpkg']],
@@ -43,7 +23,6 @@ const SECS = [
   ['reg', 'Reports', []], // the PO register: its own page, no tabs
   ['more', 'More', ['more']], // ⋯ More: data, codes, VAT, help – its own page
 ];
-if (SUI) SECS.push(['split', 'Split', ['split', 'uml']], ['xport', 'Export', ['xport']]); // the steps preview: two pages of their own
 const STEPS = ['chk', 'adj', 'cod', 'bud', 'fc'], // in the order of the top bar (owner, 5.39)
   REPSEC = ['dash', 'xp', 'rep', 'cli', 'reg', 'mon', 'res'];
 // the subcontractor pages live in other sections: POs in Code, the rates (Rates › Subcontractor) and the PO register in Reports, the Bridge in Update
@@ -80,7 +59,7 @@ const NIC = ((d) =>
   rul: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
   more: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
 });
-// the menu: MONTH CLOSE (the 4 steps) · REPORTS (the main reports, All reports) · SETTINGS – words always; ☰ folds it to a rail
+// the menu: REG CLOSE (the 4 steps) · REPORTS (the main reports, All reports) · SETTINGS – words always; ☰ folds it to a rail
 const NAVREP = [
   ['sum', '▤', 'Summary'],
   ['mon', '▤', 'Month'],
@@ -277,14 +256,14 @@ function renderProg() {
     grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoices)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
-  const mn = MUI && { chk: 'Checks', dlog: 'Data log', log: 'Your changes', adjl: 'Add or take out', uns: 'Add or take out' }[ST.tab];
+  const mn = REG && { chk: 'Checks', dlog: 'Data log', log: 'Your changes', adjl: 'Adjustment lines', uns: 'Adjust' }[ST.tab];
   $('hpage').textContent = mn
     ? mn
     : n >= 0
       ? stepName
       : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
   // the page header: title, what it is for, the key figures of a step
-  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${SUI && v === '-' ? '0' : v}</b></div>`, // steps: a zero reads 0, not a dash
+  const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${v}</b></div>`,
     ok = Math.abs(R.diff) < 0.01,
     diff = kp('Difference to CJI3', ok ? '0.00 ✓' : fmt2(R.diff), ok ? 'g' : 'r');
   let fig = '';
@@ -293,36 +272,33 @@ function renderProg() {
     Math.abs(C.off) < 0.5
       ? kp('Outside the cost report', '0 ✓', 'g')
       : `<div><span>Outside the cost report</span><a class="kpl w" data-outbud="go" role="button" tabindex="0" title="Cost coded to a PKG that is not in the cost report, or not coded yet – click to open these items in Coding">${fmtM(C.off)} ⚠ ›</a></div>`;
-  if (sec === 'chk' && !(SUI && TEAM_PG.includes(ST.tab))) {
+  if (sec === 'chk') {
     const b0 = DBF.db ? dbBuilds()[0] : null,
       cv = cjCov();
     fig =
       diff +
-      (SUI ? '' : kp('Cut date', dLong(String(ST.cut)))) + // steps preview: the cut is in the top bar, CJI3 covers on the page (one row at 1366)
-      (cv.first && !SUI ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
+      kp('Cut date', dLong(String(ST.cut))) +
+      (cv.first ? kp('CJI3 covers', dLong(cv.first) + ' – ' + dLong(cv.last)) : '') +
       (cv.ent ? kp('CJI3 pulled from SAP', dLong(cv.ent.slice(0, 10)), cv.ent.slice(0, 10) < String(ST.cut) ? 'r' : '') : '') +
-      (SUI ? '' : kp('Last update', dLong(b0 ? b0.built : META.built))) + // steps preview: on Project overall's Home
+      kp('Last update', dLong(b0 ? b0.built : META.built)) +
       (META.unclassified ? kp('Lines without a bucket', META.unclassified.toLocaleString('en-US'), 'r') : '');
-  } else if (sec === 'cod' || (SUI && modNow().k === 'cod')) {
-    // steps preview: every Code page (rules and look-ups too) has the Code figures – of the part on screen (team)
-    const ls = SUI ? teamLs() : leftStats(),
+  } else if (sec === 'cod') {
+    const ls = leftStats(),
       nn = pkNoName().length;
     fig =
       kp('To code', ls.n.toLocaleString('en-US') + ' items') +
-      kp(SUI ? 'To code · amount' : 'Left', SUI ? fmt(ls.l) : fmtM(ls.l)) + // steps: full figures, as every other page
+      kp('Left', fmtM(ls.l)) +
       kp('Coded', ls.pc + '%') +
       kp('PKG without a name', nn, nn ? 'w' : '') +
-      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar (one row at 1366, as the parts)
+      diff;
   } else if (sec === 'adj') {
-    const tp = SUI && teamPart(), // team: the part's own decisions – the same count as its menu and home
-      T = tp ? teamAdj(tp) : stepTasks('adj'),
-      open = tp ? teamAdjOpen(tp) : T.filter((x) => !x.ok && !x.info).length;
+    const T = stepTasks('adj'),
+      open = T.filter((x) => !x.ok && !x.info).length;
     fig =
       kp('Still open', open ? open + ' of ' + T.length : '✓ none', open ? 'w' : 'g') +
-      kp(SUI ? 'Added' : 'Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
-      (SUI ? kp('Not added', fmt(R.unsExc || 0)) : '') + // pending you chose not to add – never in CJI3, so not in the bridge
+      kp('Added to the cost', fmt((R.unsIn || 0) + (R.ownIn || 0) + (R.vatIn || 0) + (R.cdIn || 0))) +
       kp('Taken out', fmt((R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0))) + // as the cards on Adjustment lines (5.28)
-      (SUI ? '' : diff); // steps preview: the tie is in the bottom bar
+      diff;
   } else if (sec === 'bud') {
     // Budget (5.39): the cost report, its budget and the progress
     if (ST.bud) {
@@ -363,29 +339,9 @@ function renderProg() {
                 ? 'the subcontractor bucket against CJI3 – step by step, the difference must be 0'
                 : 'subcontractor POs'
             : '')) + (n < 0 && ['xpm', 'sum', 'psum', 'cinv', 'gl', 'wbs', 'flow', 'drv'].includes(ST.tab) ? cutTxt : '');
-  const stt = SUI && ST.tab !== 'more' ? stpTitle() : null; // steps preview: step · tab (· page) – UI standard
-  if (stt && teamPart()) {
-    // team (audit 2): one set of figures on every page of a part – its own To date, the tie, what is left in it
-    const ls = teamLs();
-    fig = kp('To date', fmt(teamTd())) + kp('To code', ls.n ? plural(ls.n, 'item') : '0 ✓', ls.n ? 'w' : 'g'); // the tie is in the bottom bar · To adjust on the menu badge
-  } else if (stt && ST.tab === 'home') {
-    // Project overall's Home (owner, 16 Dec 2026): To date · this month · To code · the tie
-    const n2 = leftStats().n;
-    fig = kp('To date', fmt(R.toDate)) + kp(R.repLab, fmt(R.thisM)) + kp('To code', n2 ? plural(n2, 'item') : '0 ✓', n2 ? 'r' : 'g') + diff;
-  }
-  fig =
-    fig ||
-    (stt
-      ? (modNow().k === 'split'
-          ? kp('CJI3 lines', N.toLocaleString('en-US')) +
-            (mapUnmapped() ? kp('Unmapped lines', mapUnmapped().toLocaleString('en-US'), 'r') : kp('Unmapped lines', '0 ✓', 'g'))
-          : kp('To date', fmt(teamTd())) + kp('Coded', teamLs().pc + '%')) + diff
-      : '');
   $('phd').innerHTML =
-    (stt
-      ? calmHead(stt, fig) // steps preview (owner, calm design): where you are in one line, a short title, the figures beside it
-      : `<div class="r1"><h2 title="${esc(line)}">${esc(mn || (n >= 0 ? stepName : $('hpage').textContent))}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`) +
-    (sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : '');
+    `<div class="r1"><h2 title="${esc(line)}">${esc(mn || (n >= 0 ? stepName : $('hpage').textContent))}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}` +
+    (sec === 'chk' ? chkWhyBar() : '');
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {
     // Back / Next follow the top bar (5.38): Data › Data adjustment › Coding › Actual › Budget › Forecast › Client Invoices
@@ -396,13 +352,6 @@ function renderProg() {
       q = ord[i + 1];
     return `${p ? `<button data-stm="${p.k}">‹ Back: ${esc(p.n)}</button>` : ''}${q ? `<button class="nx" data-stm="${q.k}">Next: ${esc(q.n)} ›</button>` : ''}`;
   })();
-  if (SUI && ST.tab !== 'more') teamCmdNav(); // steps preview: Back / Next follow the role's cycle
-  if (SUI) {
-    // design A (owner, 16 Dec 2026): the page title and its figures go up into the navy bar, after the part
-    const c = $('tmChip');
-    if (c && $('phd').previousElementSibling !== c) c.after($('phd'));
-    document.body.classList.toggle('hasway', !!document.querySelector('#stpw .cway'));
-  }
 }
 $('cmdNav').onclick = (e) => {
   const b = e.target.closest('[data-stm]');
@@ -516,7 +465,7 @@ function navBadges() {
   {
     const mon = new Date(String(ST.cut) + 'T00:00:00');
     $('nprj').innerHTML =
-      `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || (MUI ? '' : 'no data file'))}</small>`;
+      `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || (REG ? '' : 'no data file'))}</small>`;
     // the tool and the open project in the top bar and the browser tab, as every program does (owner, 5.34)
     $('hproj').textContent = META.project || '';
     $('tname').title = $('tname').title.split(' · ')[0] + (META.project ? ' · project ' + META.project : ''); // 'Cost Register 5.34 · project SUTH'
@@ -1148,8 +1097,8 @@ function renderStatus() {
           ? `<span class="asv ok" title="Every change is saved to ${esc(asName())} by itself">✓ Auto-saved${AS.at ? ' · ' + AS.at : ''}</span>`
           : AS.h
             ? `<a class="asv amb" data-asgo="allow" title="The browser asks again after the Tool is reopened – one click">⟳ Click to keep auto-saving</a>`
-            : MUI
-              ? '' // the month preview keeps the history in the Cost Report, not in a data file
+            : REG
+              ? '' // the Cost Register keeps the history in its own file, not in a data file
               : `<a class="asv red" data-asgo="pick" role="button" tabindex="0" aria-label="No data file – ${AS.ok ? 'create one' : 'save'}" title="${(DIRTY > 0 ? DIRTY.toLocaleString('en-US') + ' change' + (DIRTY > 1 ? 's' : '') + ' not in a file yet. ' : '') + (AS.ok ? 'Your codes are only in this browser – choose a file once and every change saves itself' : 'This browser cannot auto-save: use Save to keep your codes in a file')}">⚠<span class="ash" aria-hidden="true">No data file</span><span class="asl"> No data file · <u>${AS.ok ? 'Create one' : 'Save'}</u></span></a>`;
 }
 document.addEventListener('click', (e) => {
@@ -1354,10 +1303,7 @@ function render() {
           (p === 'rul' && ST.tab === 'rules') ||
           (p === 'cli' && ST.tab === 'cinv') ||
           (p === 'mon' && ST.tab === 'mon') ||
-          (p === 'last' &&
-            ['last', 'dguide', 'dcov', 'files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', 'tmonth', 'tsplit', ...TEAM_PG].includes(
-              ST.tab
-            )) ||
+          (p === 'last' && ['last', 'dguide', 'dcov', 'tfiles', 'tsplit', 'tadj', 'tout', 'tback'].includes(ST.tab)) ||
           (p === 'res' && ST.tab === 'res') ||
           (p === 'data' && ST.tab === 'data') ||
           (p === 'rlist' && ST.tab === 'rlist') ||
@@ -1370,16 +1316,11 @@ function render() {
               'last',
               'dguide',
               'dcov',
-              'files',
-              'csum',
-              'split',
-              'uml',
-              'cmp',
-              'tmonth',
+              'tfiles',
               'tsplit',
-              ...TEAM_PG,
-              'xport',
-              'adjo',
+              'tadj',
+              'tout',
+              'tback',
               'more',
               'res',
               'data',
@@ -1414,10 +1355,8 @@ function render() {
   else if (ST.tab === 'dlog') renderDlogPage();
   else if (ST.tab === 'dguide') renderGuide();
   else if (ST.tab === 'dcov') renderCov();
-  else if (['files', 'csum', 'split', 'uml', 'xport', 'adjo', 'cmp', ...TEAM_PG].includes(ST.tab))
-    renderStepPage(); // the steps preview (05-zz-steps.js)
-  else if (ST.tab === 'tmonth' || ST.tab === 'tsplit')
-    renderMonthPage(); // the month preview (05-zz-month.js)
+  else if (['tfiles', 'tsplit', 'tadj', 'tout', 'tback'].includes(ST.tab))
+    crRender(); // Cost Register (05-zz-register.js)
   else if (ST.tab === 'rules') renderRules();
   else if (ST.tab === 'cinv') renderCiv();
   else if (ST.tab === 'mon') renderMonth();

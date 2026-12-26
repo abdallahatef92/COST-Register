@@ -101,7 +101,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   // ---------------------------------------------------------------- Summary
   {
     const ws = sheet(wb, 'Summary', 'sum');
-    title(ws, 'Cost Report – Summary', sub);
+    title(ws, 'Cost Register – Summary', sub);
     ws.getCell('A3').value =
       `Made ${dmy(made)} by the Cost Register Tool from CJI3 and the source files. Read only: codes are changed in the source files.`;
     ws.getCell('A3').font = font({ size: 9, color: { argb: 'FF' + MUTED } });
@@ -545,12 +545,11 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     );
     ws.getRow(4).height = 28;
     const slim = opt.lean ? lean(wb, ws) : null;
-    const shown = opt.view ? rows.slice(0, 302) : rows; // on screen: the first lines and the total
-    shown.forEach((x, i) => {
+    rows.forEach((x, i) => {
       all.forEach((c, j) => put(ws, 5 + i, j + 1, c.v(x), { fmt: c.fmt || undefined, fill: j === 1 && x.pk === rep ? CUR : undefined }));
       if (slim) slim.row(5 + i);
     });
-    const RZ = 4 + Math.max(shown.length, 1);
+    const RZ = 4 + Math.max(rows.length, 1);
     all.forEach((c, j) => c.name && wb.definedNames.add(`Data!$${colL(j + 1)}$5:$${colL(j + 1)}$${RZ}`, c.name));
     hidden.forEach((c, j) => (ws.getColumn(cols.length + j + 1).hidden = true));
     let r = RZ + 1;
@@ -636,7 +635,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     widths(ws, [66, 18, 8, 12, 12, 14, 14, 16, 16, 16]);
   }
 
-  return { name: 'Cost Report', fileName: `${T.project} Cost Report ${T.repLabel}.xlsx`, wb };
+  return { name: 'Cost Register', fileName: `${T.project} Cost Register ${T.repLabel}.xlsx`, wb };
 }
 
 module.exports = { reportBook, reportRows };

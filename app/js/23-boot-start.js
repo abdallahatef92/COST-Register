@@ -2,7 +2,12 @@
 $('hsub').textContent = META.project;
 $('hsub').parentNode.title = `CJI3 ${META.cji3} · ${N.toLocaleString('en-US')} lines · built ${META.built}`;
 restore();
-ST.tab = MUI ? 'tmonth' : 'sum';
+ST.tab = 'sum';
+if (REG) {
+  // back to the same place after a rebuild; a new register opens on Split
+  const was = sessionStorage.getItem('crTab');
+  ST.tab = sessionStorage.getItem('crJob') ? 'tsplit' : was || 'tfiles';
+}
 ST.next = true;
 if (ST.bk < 0) ST.bk = 0;
 const NRULE = applyCRules(true);
@@ -76,11 +81,11 @@ asStart();
 })();
 if (sessionStorage.getItem('crJob')) {
   sessionStorage.removeItem('crJob');
-  if (!MUI) setTimeout(() => jobOpen(true), 400); // the month preview opens on its Month page instead
+  if (!REG) setTimeout(() => jobOpen(true), 400); // the Cost Register opens on its steps instead
 }
 $('bNew').onclick = () => {
-  if (MUI) {
-    if (!confirm(`Start another project?\n\nThis browser keeps one register: creating the new one replaces ${META.project}. Download the Cost Report of ${META.project} first.`))
+  if (REG) {
+    if (!confirm(`Start another project?\n\nThis browser keeps one register: creating the new one replaces ${META.project}. Download the Cost Register of ${META.project} first.`))
       return;
     picked.length = 0;
   }

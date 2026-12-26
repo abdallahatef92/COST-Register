@@ -151,7 +151,7 @@ function renderSummary() {
           [
             '€',
             '#1F6F8B',
-            SUI ? `Not added yet: ${fM(R.unsExc)} pending` : `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
+            `Not in CJI3 yet: ${fM(R.unsExc)} left out`,
             `orders not settled ${fM(R.unsExcK.o)} · pending invoices ${fM(R.unsExcK.c)}`,
             'uns',
             'Adjust',
@@ -189,14 +189,6 @@ function renderSummary() {
           ST.sub = 'pkg';
           ST.pkView = 'alloc';
           ST.pkSel = '';
-        } else if (SUI && t === 'pm') {
-          // steps preview: Per month lives in Expenses (audit 2)
-          ST.tab = 'xpm';
-          ST.xpPage = 'month';
-        } else if (SUI && t === 'cod') {
-          // steps preview: Code › opens All buckets, not the last bucket (audit 2)
-          ST.tab = 'cod';
-          ST.bk = -1;
         } else if (t === 'mrate') {
           ST.tab = 'mrate';
           ST.bk = MATI;

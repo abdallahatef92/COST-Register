@@ -232,7 +232,7 @@ function mapStale() {
 const mrStaleBar = () => {
   const n = mapStale();
   return n
-    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' was' : 's were'} sorted with older rules</b> – this register was built before the rules changed; the rules of __VER__ put ${n === 1 ? 'it' : 'them'} in another bucket. <a class="lk" data-mrl="-4">See ${n === 1 ? 'it' : 'them'}</a><span class="sp"></span><button class="pri" data-mra="rebuild">↻ Rebuild with the current rules</button><span class="help">${MUI ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept · about 30 seconds</span></div>`
+    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' was' : 's were'} sorted with older rules</b> – this register was built before the rules changed; the rules of __VER__ put ${n === 1 ? 'it' : 'them'} in another bucket. <a class="lk" data-mrl="-4">See ${n === 1 ? 'it' : 'them'}</a><span class="sp"></span><button class="pri" data-mra="rebuild">↻ Rebuild with the current rules</button><span class="help">${REG ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept · about 30 seconds</span></div>`
     : '';
 };
 // the lines of one rule (and one GL name), as a list in the drawer
@@ -864,7 +864,7 @@ function mrWaitBar() {
     if (u && u.bucket !== BK[L.b[i]].id) n++;
   }
   return n
-    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' waits' : 's wait'} for your changes</b> – they move at the next build<span class="sp"></span><button class="pri" data-mra="apply">↻ Rebuild with your rules</button><span class="help">${MUI ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept</span></div>`
+    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' waits' : 's wait'} for your changes</b> – they move at the next build<span class="sp"></span><button class="pri" data-mra="apply">↻ Rebuild with your rules</button><span class="help">${REG ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept</span></div>`
     : '';
 }
 function renderRules() {
@@ -909,7 +909,7 @@ $('rul').addEventListener('click', (e) => {
       else {
         MRV.tab = 'y';
         renderRules();
-        if (MUI) $('rApply').click();
+        if (REG) $('rApply').click();
         else toast('Apply your rules here: Apply rules – rebuild');
       }
     } else if (a === 'wadd') {

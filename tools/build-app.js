@@ -74,15 +74,11 @@ function page(dataJs, opt = {}) {
     fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.wasm')).toString('base64') +
     '";';
   return tpl
-    .replace('/*__SQLJS__*/', () => sqljs)
+    .replace('/*__SQLJS__*/', () => (opt.register ? '' : sqljs))
     .replace('/*__XLSX__*/', () => lib)
     .replace('/*__EXCELJS__*/', () => xl)
     .replace('/*__ENGINE__*/', () => engine)
-    .replace(
-      '/*__DATA__*/',
-      () =>
-        (dataJs || 'const DATA0 = null;') + (opt.steps ? '\nconst STEPS_UI = true;' : '') + (opt.month ? '\nconst MONTH_UI = true;' : '')
-    );
+    .replace('/*__DATA__*/', () => (dataJs || 'const DATA0 = null;') + (opt.register ? '\nconst REGISTER_UI = true;' : ''));
 }
 if (require.main === module) {
   const VER =
@@ -91,12 +87,10 @@ if (require.main === module) {
         .readFileSync(path.join(__dirname, '..', 'VERSION'), 'utf8')
         .trim()
         .padStart(2, '0'),
-    STP = process.argv.includes('--steps'), // the steps preview (test link /steps/): the month as 6 steps
-    MON1 = process.argv.includes('--month'), // the month preview: Month · Split · Mapping · Coding · Reports
+    REGISTER = process.argv.includes('--register'), // the Cost Register: five steps, published on the /steps/ page
     out =
-      process.argv.filter((a) => !a.startsWith('--'))[2] ||
-      (STP ? 'out/Cost_Register_Steps_preview.html' : MON1 ? 'out/Cost_Register_Month_preview.html' : `out/Cost_Register_Tool_${VER}.html`),
-    html = page(null, { steps: STP, month: MON1 });
+      process.argv.filter((a) => !a.startsWith('--'))[2] || (REGISTER ? 'out/Cost_Register.html' : `out/Cost_Register_Tool_${VER}.html`),
+    html = page(null, { register: REGISTER });
   fs.mkdirSync(path.dirname(out), { recursive: true });
   fs.writeFileSync(out, html);
   console.log(`${out}: ${(html.length / 1e6).toFixed(2)} MB (no data inside – drop the SAP files)`);

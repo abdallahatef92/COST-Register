@@ -131,8 +131,6 @@ const MODI = ((d) =>
   inv: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4"/><path d="M10 12h5M10 16h5"/>',
   map: '<circle cx="6" cy="6" r="2.2"/><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="12" r="2.2"/><path d="M8 6h3a3 3 0 0 1 3 3v0a3 3 0 0 0 3 3M8 18h3a3 3 0 0 0 3-3v0"/>',
 });
-stepsMods(); // the steps preview: the 6 steps in place of the modules (05-zz-steps.js; nothing in the live Tool)
-monthMods(); // the month preview: Month · Split · Mapping · Coding · Reports (05-zz-month.js; nothing in the live Tool)
 const MODS_SHORT = { inv: 'Client Invoices' }; // short names for a narrower screen
 let CURMOD = '';
 const LASTM = {}; // the last page opened in each module (a module opens where you left it)
@@ -157,7 +155,6 @@ function modAdj() {
     ...(HASCD ? [['cdx', 'Client deductions', '↳', 'count the client deductions as cost? (kept with revenue unless you do)']] : []),
   ];
   if (cj.length) G.push(['In CJI3', cj]);
-  if (SUI) G.unshift(['Decide', [['adjo', 'Decisions', '☰', 'one list – every adjustment and your decision']]]); // steps preview
   return G;
 }
 const modGroups = (m) =>
@@ -265,7 +262,6 @@ function fcBadge() {
 // the badge of a left item / a module
 function modBadge(go) {
   if (go === 'sec:chk') return chkBadge();
-  if (go === 'split') return splitBadge(); // steps preview only
   if (go === 'sec:cod') {
     const n = leftStats().n;
     return n ? [n > 999 ? Math.round(n / 100) / 10 + 'k' : String(n), 'w'] : ['✓', 'ok'];
@@ -323,7 +319,6 @@ const MODB = {
   bud: 'bca',
   fc: 'bsum',
   map: 'rules:g',
-  ...(SUI ? { split: 'split' } : {}),
 };
 function renderMods() {
   const m = modNow();
@@ -332,7 +327,7 @@ function renderMods() {
   if (on) LASTM[m.k] = on[0];
   $('mods').innerHTML = MODS.map((x) => {
     const b = MODB[x.k] ? modBadge(MODB[x.k]) : null;
-    return `<button class="mod${x.k === m.k && ST.tab !== 'more' ? ' on' : ''}${x.k === 'map' && !MUI ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${SUI ? `<span class="mnum">${MODS.indexOf(x) + 1}</span>` : MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : ''}</button>`;
+    return `<button class="mod${x.k === m.k && ST.tab !== 'more' ? ' on' : ''}${x.k === 'map' ? ' right' : ''}" data-mod="${x.k}" title="${esc(x.n)}">${MODI[x.k]}<span class="ml">${esc(x.n)}</span><span class="ms">${esc(MODS_SHORT[x.k] || x.n)}</span>${b ? `<b class="${b[1]}"${b[2] ? ` title="${esc(b[2])}" aria-label="${esc(b[2])}"` : ''}>${esc(b[0])}</b>` : ''}</button>`;
   }).join('');
   {
     const hs = $('hSet'),
@@ -357,31 +352,23 @@ function renderMods() {
       )
       .join('');
   // Data (owner, 5.43): its pages are sheet tabs on the page, like Excel – no left menu
-  document.body.classList.toggle('moddata', (m.k === 'data' || SUI) && ST.tab !== 'more'); // steps preview: Split and Export have no left menu
-  document.body.classList.toggle('modmx', MUI && (ST.tab === 'tmonth' || ST.tab === 'tsplit')); // month preview: cards, no left menu
+  document.body.classList.toggle('moddata', m.k === 'data' && ST.tab !== 'more');
   document.body.classList.toggle('modmore', ST.tab === 'more'); // Settings (⚙) is its own page: no step menu, no Back / Next (deep test 5.45)
   $('dtabs').innerHTML =
     m.k === 'data' && ST.tab !== 'more'
-      ? calmDataTabs(modItems(m)) // steps preview, Project overall: Upload's tabs or CJI3 summary's (05-zz-steps-calm.js)
+      ? modItems(m)
           .map(([go, l, , d]) => {
             const b = go === 'sec:chk' ? modBadge(go) : null; // SAP files: ✓ when every report is in and it ties
             return `<button class="dtab${modIs(go) ? ' on' : ''}" data-mgo="${esc(go)}" title="${esc(d || l)}"${modIs(go) ? ' aria-current="page"' : ''}>${esc(l)}${b ? `<b class="${b[1]}">${esc(b[0])}</b>` : ''}</button>`;
           })
           .join('')
-      : SUI && ST.tab !== 'more'
-        ? stpTabs(m) // steps preview: every step's pages as sheet tabs (UI standard)
-        : '';
-  if (SUI) {
-    let w = $('stpw');
-    if (!w) $('dtabs').insertAdjacentElement('afterend', (w = Object.assign(document.createElement('div'), { id: 'stpw' })));
-    w.innerHTML = ST.tab !== 'more' ? stpSecond(m) : '';
-    teamAfter(); // the role chip and the role's own left menu (05-zz-steps-team.js)
-  }
+      : '';
   document.body.classList.toggle('modcod', m.k === 'cod'); // Coding: the buckets are on the left, not as tabs on top
   document.body.classList.toggle('modadj', m.k === 'adj'); // Data adjustment: its pages are on the left too
   // the month-close strip: which step you are on
   const mon = new Date(String(ST.cut) + 'T00:00:00');
   $('mcsT').textContent = 'Month close' + (isNaN(mon) ? '' : ' · ' + MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2));
+  if (REG) crNav();
 }
 document.addEventListener('click', (e) => {
   if (e.target.closest('#hSet')) {
@@ -393,12 +380,10 @@ document.addEventListener('click', (e) => {
   if (md) {
     const m = MODS.find((x) => x.k === md.dataset.mod);
     CURMOD = m.k;
-    modGo(
-      LASTM[m.k] || (m.k === 'cod' ? (SUI ? stpFirstBk() : 'sec:cod') : m.k === 'data' ? (SUI ? 'files' : 'sec:chk') : modItems(m)[0][0])
-    ); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
+    modGo(LASTM[m.k] || (m.k === 'cod' ? 'sec:cod' : m.k === 'data' ? 'sec:chk' : modItems(m)[0][0])); // Coding opens on the bucket with the most left · Data on SAP files (5.43)
     return;
   }
-  const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo], #stpw [data-mgo], #last .stp [data-mgo]');
+  const it = e.target.closest('#nmod [data-mgo], #dtabs [data-mgo]');
   if (it) {
     CURMOD = modNow().k;
     modGo(it.dataset.mgo);

@@ -4,11 +4,11 @@ const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built)
 const ST = {
   cby: { ...(META.cbyState || {}) }, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
   own: { ...((META.typedIn || {}).own || {}) },
-  roll: (META.typedIn || {}).roll === true, // month preview: earlier years as one Previous years block
+  roll: (META.typedIn || {}).roll === true, // Cost Register: earlier years as one Previous years block
   ownSet: { ...((META.typedIn || {}).ownSet || {}) },
   ownGl: [],
   indgl: null, // your indirect list (GL → cost element); null = the built-in one
-  tfiles: META.tfState ? JSON.parse(JSON.stringify(META.tfState)) : null, // team files sent and read back (05-zz-month.js)
+  tfiles: META.tfState ? JSON.parse(JSON.stringify(META.tfState)) : null, // team files sent and read back (05-zz-register.js)
   indOff: !!META.indOffState,
   log: (META.logState || []).slice(-3000),
   crules: { ...(META.cruleState || {}) },
@@ -39,11 +39,6 @@ let undo = [],
   redo = [];
 function logIt(label, n) {
   const x = { at: new Date().toISOString(), label: String(label), n, cut: ST.cut };
-  if (SUI && typeof teamRoleName === 'function') {
-    x.role = teamRoleName(); // steps preview: who changed it (the role picked on the chip) and in which part
-    const p = ST.tab === 'cod' || ST.tab === 'lines' ? STP_PARTS[stpPart(ST.bk)] : teamPart();
-    if (p) x.part = p.n;
-  }
   ST.log.push(x);
   if (ST.log.length > 3000) ST.log.splice(0, ST.log.length - 3000);
 } // the change log: kept with your codes and exported
@@ -63,7 +58,7 @@ const setDirty = (n) => {
   }
 };
 addEventListener('beforeunload', (e) => {
-  if (DIRTY > 0 && !(MUI && !DBF.db)) {
+  if (DIRTY > 0 && !(REG && !DBF.db)) {
     e.preventDefault();
     e.returnValue = '';
   }
@@ -316,8 +311,7 @@ function snapshot() {
     indgl: ST.indgl || null, // your indirect list (Mapping rules › 2)
     bud: ST.bud || null, // Budget: the cost report read, the progress and the typed figures
     bdone: ST.bdone || null,
-    ...(ST.xlBack ? { xlBack: ST.xlBack } : {}), // steps preview: the last live register read back – what changed where (22-topbar-live-export.js)
-    ...(ST.team ? { team: ST.team } : {}), // steps preview: each part's Done for the cut (05-zz-steps-team.js)
+    ...(ST.xlBack ? { xlBack: ST.xlBack } : {}), // an old live register read back – what changed where
     bx: ST.bx || null,
     ...(ST.tfiles ? { tfiles: ST.tfiles } : {}),
     budMaps: ST.budMaps || null, // Budget: the columns you matched, per cost report layout

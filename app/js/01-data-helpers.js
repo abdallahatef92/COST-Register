@@ -188,7 +188,6 @@ const tint = (c, k = 0.86) => {
 const SOFT = PAL.map((c) => tint(c, 0.92)); // soft fills of the palette accents (group rows, type-of-works pills)
 const grpCols = new Map();
 const grpCol = (k) => {
-  if (SUI && MATI >= 0 && teamGrpDc(k)) return teamGrpDc(k); // steps preview: a material group takes its Division's colour
   if (!grpCols.has(k)) grpCols.set(k, SOFT[grpCols.size % SOFT.length]);
   return grpCols.get(k);
 };

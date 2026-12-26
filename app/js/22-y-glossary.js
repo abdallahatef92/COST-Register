@@ -70,7 +70,7 @@ const GLOSS = [
   ['VAC', 'Variance at completion = BAC − EAC. Below 0 = over budget.', 'bsum'],
   ['Status signs', '✓ done, ties · a number = items still open · ! needs your input. The same on every module.', ''],
 ];
-if (MUI) {
+if (REG) {
   const out = new Set(['Data file', 'BAC', 'EV', 'AC', 'ETC', 'EAC', 'VAC']);
   GLOSS.splice(
     0,

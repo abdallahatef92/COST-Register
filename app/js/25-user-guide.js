@@ -1,4 +1,4 @@
-// =====================================================================================  user guide (month preview, owner 26 Dec 2026)
+// =====================================================================================  user guide (owner, 26 Dec 2026)
 // The one-month walkthrough inside the Tool, in Arabic or English. Global scope: it opens from the start page and from the top bar.
 // Every figure and name in it is an example. Ctrl+P / Print gives the same pages as a PDF.
 const GUIDE_CSS = `
@@ -77,14 +77,15 @@ function guidePages(ar) {
 <div class="sub">${t('مثال لشهر كامل. الأرقام والأسماء للتوضيح فقط.', 'One full month, as an example. All figures and names are for illustration.')}</div>
 <div class="flow">${[
     ['m', t('رفع ملفات SAP', 'Add the SAP files')],
-    ['', t('فصل التكلفة', 'The cost is split')],
+    ['', t('فصل التكلفة', 'Split')],
+    ['m', t('التعديل', 'Adjust')],
     ['', t('5 ملفات Excel', '5 Excel files')],
-    ['m', t('تكويد المصادر', 'Code the sources')],
-    ['', t('التقرير', 'Report')],
+    ['m', t('التكويد في Excel', 'Code in Excel')],
+    ['', t('الدمج', 'Combine')],
   ]
     .map(([c, s]) => `<div class="${c}">${s}</div>`)
     .join('')}</div>
-${step(true, 1, t('رفع ملفات SAP', 'Add the SAP files'), t(`ارفع جميع الملفات دفعة واحدة، ثم اضغط ${b('Create the register')}`, 'Add all the files at once, then press Create the register'), t('تبقى ملفاتك على جهازك', 'Your files stay on your computer'))}
+${step(true, 1, t('رفع ملفات SAP', 'Add the SAP files'), t(`ارفع جميع الملفات دفعة واحدة، ثم اضغط ${b('Split the cost')}`, 'Add all the files at once, then press Split the cost'), t('تبقى ملفاتك على جهازك', 'Your files stay on your computer'))}
 ${h(t(`التقارير المطلوبة من ${b('SAP')}`, 'SAP reports needed'))}
 ${table(
   [t('التقرير', 'Report'), 'Layout', t('المحتوى', 'What it holds')],
@@ -104,7 +105,8 @@ ${h(t('مثال: النتيجة بعد الرفع', 'Example: after adding the f
 <div class="box">${t('التكلفة حتى تاريخه', 'Cost to date')} <b class="big">${b('143,336,452')}</b><br>${t(`الفرق مع ${b('CJI3')}`, 'Difference to CJI3')} = <b class="big">${b('0 ✓')}</b></div>
 ${note(t(`إجمالي ${b('CJI3')} هو ${b('143,636,945')}، والفرق ${b('300,493')} خصومات على العميل تُحتسب مع الإيراد لا مع التكلفة.`, 'The CJI3 total is 143,636,945. The difference, 300,493, is client deductions: they go with revenue, not cost.'))}`;
 
-  const p2 = `${step(true, 2, t('الإضافة أو الاستبعاد قبل الإرسال', 'Add or take out before sending'), t(`البنود غير المسجلة في ${b('CJI3')} لا تدخل إلا باختيارك`, 'What is not in CJI3 counts only if you add it'), t(`اختر ${b('Tick all')} للكل، أو افتح ${b('▸')} للاختيار بندًا بندًا`, 'Tick all, or open ▸ and tick one by one'), t('ويمكن استبعاد الإهلاك من نفس المكان', 'Depreciation can be taken out in the same place'))}
+  const p2 = `${step(false, 2, t('فصل التكلفة', 'Split'), t('تعرض الأداة تكلفة كل ملف من الملفات الخمسة', 'The Tool shows what each of the five files gets'), t(`لو عنصر تكلفة في ملف غلط، غيّر ${b('Goes to')}. وقواعد الربط المدمجة في الأزرار أعلى الصفحة`, 'If a cost element sits in the wrong file, change Goes to. The built-in mapping is on the buttons above'))}
+${step(true, 3, t('التعديل قبل الإرسال', 'Adjust before sending'), t(`البنود غير المسجلة في ${b('CJI3')} لا تدخل إلا باختيارك`, 'What is not in CJI3 counts only if you add it'), t(`اختر ${b('Tick all')} للكل، أو افتح ${b('▸')} للاختيار بندًا بندًا`, 'Tick all, or open ▸ and tick one by one'), t('ويمكن استبعاد الإهلاك من نفس المكان', 'Depreciation can be taken out in the same place'))}
 ${h(t('مثال', 'Example'))}
 ${table(
   [t('البند', 'Item'), t('المعلّق', 'Waiting'), t('المضاف', 'Added'), t('المعيار', 'Which ones')],
@@ -114,7 +116,7 @@ ${table(
   ]
 )}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all (ZIP)')} لتحصل على ملف مضغوط واحد فيه ملف لكل مصدر تكلفة ومعاهم تقرير التكلفة (Summary)`, 'Press Download all (ZIP): one zipped file with a file for each cost source and the Cost Report (Summary)'))}
+${step(false, 4, t('ملفات Excel', 'Excel files'), t(`اضغط ${b('Download all (ZIP)')} لتحصل على ملف مضغوط واحد فيه ملف لكل مصدر تكلفة ومعاهم ${b('Cost Register')}`, 'Press Download all (ZIP): one zipped file with a file for each cost source and the Cost Register'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],
@@ -134,15 +136,15 @@ ${table(
     [
       t('متى أستخدمه؟', 'When?'),
       t(
-        `عندما يكبر حجم الملفات. الخيار مقفول في الأصل، وتعلّم عليه في الخطوة ${b('3')}`,
-        'When the files grow. It is off; tick it at step 3'
+        `عندما يكبر حجم الملفات. الخيار مقفول في الأصل، وتعلّم عليه في الخطوة ${b('4')}`,
+        'When the files grow. It is off; tick it at step 4'
       ),
     ],
     [
       t('ماذا يُضم؟', 'What is rolled?'),
       t(
-        `السنين السابقة في شيتات الشهور وشيت ${b('Data')} بالتقرير. لا يظهر لها تاريخ ولا رقم مستند ولا نص`,
-        'Earlier years, on the month sheets and the report’s Data sheet: no date, document number or text for them'
+        `السنين السابقة في شيتات الشهور وشيت ${b('Data')} في ${b('Cost Register')}. لا يظهر لها تاريخ ولا رقم مستند ولا نص`,
+        'Earlier years, on the month sheets and the Cost Register’s Data sheet: no date, document number or text for them'
       ),
     ],
     [
@@ -203,8 +205,7 @@ ${table(
 )}
 ${note(t(`للتعديل: شيت ${b('Mapping')} في ملف ${b('G&A')} أو ${b('Orders')}.`, 'To change them: the Mapping sheet in the G&A or Orders file.'))}`;
 
-  const p4 = `${step(false, 4, t('إعادة الملفات المكوَّدة', 'Add the coded files back'), t(`ارفعها في خانة ${b('Add the coded files back')}`, 'Drop them on Add the coded files back'), t(`تعرض الأداة المتبقي بدون كود. أي كود جديد سمِّه أو اختر ${b('Later')}`, 'The Tool shows what is still not coded. Name a new code, or choose Later'))}
-${step(false, 5, t('التقرير', 'Report'), t(`يُعرض على الشاشة، ويمكن تنزيله من ${b('Download report')}`, 'Read it on screen, or press Download report'), t(`<b>احتفظ بملف التقرير</b>: يحمل بداخله كل حركات ${b('CJI3')} والأكواد`, '<b>Keep the report file</b>: it holds every CJI3 line and every code'))}
+  const p4 = `${step(false, 5, t('الدمج', 'Combine'), t(`ارفع الملفات المكوَّدة في خطوة ${b('Combine')}. تعرض الأداة المتبقي بدون كود، وأي كود جديد سمِّه أو اختر ${b('Later')}`, 'Drop the coded files on Combine. The Tool shows what is still not coded. Name a new code, or choose Later'), t(`ثم اضغط ${b('Download Cost Register')}`, 'Then press Download Cost Register'), t(`<b>احتفظ بهذا الملف</b>: يحمل بداخله كل حركات ${b('CJI3')} والأكواد`, '<b>Keep this file</b>: it holds every CJI3 line and every code'))}
 ${h(t(`مثال: ${b('PKG Summary')}`, 'Example: PKG Summary'))}
 ${table(
   [t('التصنيف', 'Class'), t('حتى تاريخه', 'To date'), '%'],
@@ -219,7 +220,7 @@ ${h(t('الشهر التالي: ارفع هذه الملفات معًا', 'Next 
 ${table(
   ['#', t('الملف', 'File')],
   [
-    [num('1'), t(`ملف التقرير للشهر السابق ${b('(Cost Report)')}`, 'The Cost Report of last month')],
+    [num('1'), t(`ملف ${b('Cost Register')} للشهر السابق`, 'Last month’s Cost Register')],
     [
       num('2'),
       t(`${b('CJI3N')} من أول الشهر السابق حتى آخر الشهر الحالي`, 'CJI3N from the 1st of the previous month to the end of this month'),
@@ -228,23 +229,23 @@ ${table(
     [num('4'), t('أي ملف مصدر مكوَّد تأخر (إن وجد)', 'A coded source file that came late, if any')],
   ]
 )}
-${note(t(`اضغط ${b('Add files')}، ثم ${b('Create the register')}. تضيف الأداة الشهر الجديد على التاريخ، ولا تحتاج إلى أي ملف آخر.`, 'Press Add files, then Create the register. The Tool adds the new month to the history; no other file is needed.'))}
+${note(t(`في خطوة ${b('Files')} اضغط ${b('Add new SAP files')}، ثم ${b('Split the cost')}. تضيف الأداة الشهر الجديد على التاريخ، ولا تحتاج إلى أي ملف آخر.`, 'On Files press Add new SAP files, then Split the cost. The Tool adds the new month to the history; no other file is needed.'))}
 ${h(t('حالات خاصة', 'Special cases'))}
 ${table(
   [t('الحالة', 'Case'), t('ما يحدث', 'What happens')],
   [
     [
       t('ملف مصدر لم يرجع', 'A source file did not come back'),
-      t(`تأتي أكواده من التقرير، والبنود الجديدة ${b('Not coded')}`, 'Its codes come from the report; new items are Not coded'),
+      t(
+        `تأتي أكواده من ${b('Cost Register')}، والبنود الجديدة ${b('Not coded')}`,
+        'Its codes come from the Cost Register; new items are Not coded'
+      ),
     ],
     [
       t('ملف متأخر أو غير مكتمل', 'A late or half-filled file'),
       t('تُضاف أكواده فقط، والخانة الفارغة لا تمسح كودًا', 'Only its codes are added; an empty cell erases nothing'),
     ],
-    [
-      t('كود مختلف بين الملف والتقرير', 'File and report disagree'),
-      t('كود ملف المصدر، إلا ما كتبته بنفسك داخل الأداة', 'The source file wins, except a code you typed in the Tool'),
-    ],
+    [t('كود مختلف بين الملف و Cost Register', 'The file and the Cost Register disagree'), t('يؤخذ كود ملف المصدر', 'The source file wins')],
     [
       t('ملفات الأداتين القديمتين', 'Files of the old tools'),
       t(
@@ -253,7 +254,7 @@ ${table(
       ),
     ],
     [
-      t('ضياع ملف التقرير', 'The report file is lost'),
+      t('ضياع ملف Cost Register', 'The Cost Register is lost'),
       t(
         `استخرج ${b('CJI3')} كاملًا مرة واحدة، وتعود الأكواد من ملفات المصدر`,
         'Download the full CJI3 once; codes come back from the source files'
@@ -261,7 +262,7 @@ ${table(
     ],
   ]
 )}
-${note(t('أي تعديل يدوي داخل ملف التقرير لا يعود إلى الأداة. راجع خطوة الإضافة والاستبعاد (رقم 2) كل شهر.', 'Edits typed into the report file do not come back to the Tool. Check step 2 (add or take out) every month.'))}`;
+${note(t('أي تعديل يدوي داخل ملف Cost Register لا يعود إلى الأداة. راجع خطوة التعديل (رقم 3) كل شهر.', 'Edits typed into the Cost Register file do not come back to the Tool. Check Adjust (step 3) every month.'))}`;
   return [p1, p2, p3, p4];
 }
 
@@ -324,11 +325,3 @@ window.addEventListener(
   },
   true
 );
-if (typeof MONTH_UI !== 'undefined' && MONTH_UI) {
-  const q = document.getElementById('hHelp');
-  if (q)
-    q.insertAdjacentHTML(
-      'beforebegin',
-      '<button class="hset hguide" data-ug="open" title="دليل الاستخدام · User guide">الدليل · Guide</button>'
-    );
-}

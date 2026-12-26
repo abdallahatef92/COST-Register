@@ -102,9 +102,9 @@ async function importCodes(f) {
     }
     let matched = 0,
       sheets = 0;
-    // the live register (steps preview): its Coding sheets and Lines keep the codes as they were at the export (hidden columns),
+    // an old live register file: its Coding sheets and Lines keep the codes as they were at the export (hidden columns),
     // so a code is read only where it was changed in Excel – not where the tool changed it since. Each difference is kept in
-    // ST.xlBack: changed in Excel · in the tool · in both (the Home view of it comes later).
+    // ST.xlBack: changed in Excel · in the tool · in both (not shown on a screen).
     const xb = { at: new Date().toISOString(), file: f.name, items: [], lines: [] },
       incN = (v) => (/^no$/i.test(v) ? 'No' : /^yes$/i.test(v) ? 'Yes' : v);
     let xbOn = false;
@@ -475,8 +475,7 @@ $('bExport').onclick = async () => {
   renderJob(); // step 5 turns Done at once, also with the panel open
   toast('Building the Excel report…');
   await new Promise((r) => setTimeout(r, 30));
-  // the steps preview writes the live register (src/liveexport.js) and adds the value sheets below after its own
-  const wb = LIVE_XL ? liveBook() : new ExcelJS.Workbook(),
+  const wb = new ExcelJS.Workbook(),
     NAVY = 'FF1F3864',
     GOLD = 'FFBF8F00',
     bd = { style: 'thin', color: { argb: 'FFD9D9D9' } },
@@ -512,10 +511,10 @@ $('bExport').onclick = async () => {
       if (fmts[i]) c.numFmt = fmts[i];
       if (o.fill) c.fill = fill(o.fill);
     });
-  const note = `Codes in blue can be edited here and imported back into the app (or given to the next build as last report) · ${META.project} · cut date ${ST.cut} (report month ${R.repLab}) · ${ST.vat}${ST.vat === 'Include VAT before date' ? ' ' + ST.vatFrom : ''} · exported ${new Date().toLocaleString()} from the Cost Register Tool __VER__ · ${LIVE_XL ? 'values – the live sheets are Summary, Expenses, GL, WBS, PKG summary, the Coding sheets, Lines and Checks' : 'values (not live)'}`;
+  const note = `Codes in blue can be edited here and imported back into the app (or given to the next build as last report) · ${META.project} · cut date ${ST.cut} (report month ${R.repLab}) · ${ST.vat}${ST.vat === 'Include VAT before date' ? ' ' + ST.vatFrom : ''} · exported ${new Date().toLocaleString()} from the Cost Register Tool __VER__ · values (not live)`;
   let r;
-  // Summary (the live workbook has its own: Summary … Checks are not added again)
-  if (!LIVE_XL) {
+  // Summary
+  {
     const ws = wb.addWorksheet('Summary', { properties: { tabColor: { argb: NAVY } } });
     title(ws, 'Project Cost Register — ' + META.project, note);
     [
@@ -677,7 +676,7 @@ $('bExport').onclick = async () => {
     we.views = [{ state: 'frozen', xSplit: 1, ySplit: 4, showGridLines: false }];
   }
   // GL and WBS (values, to the cut date)
-  if (!LIVE_XL) {
+  {
     const sumP = (a, k0, k1) => {
         let x = 0;
         for (let k = k0; k <= k1; k++) x += a[k];
@@ -1000,7 +999,7 @@ $('bExport').onclick = async () => {
     wm.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
     wm.autoFilter = { from: { row: 4, column: 1 }, to: { row: Math.max(5, rr - 1), column: 12 } };
   }
-  if (!LIVE_XL) {
+  {
     const wp2 = wb.addWorksheet('PKG summary', { properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } } }),
       D = psData(),
       T = R.toDate || 1,
@@ -1143,74 +1142,73 @@ $('bExport').onclick = async () => {
     });
   }
   // one Coding sheet per bucket (readable as "last report" by the register build)
-  if (!LIVE_XL)
-    BK.forEach((b, bi) => {
-      const wc = wb.addWorksheet(codingSheet(b.id), { properties: { tabColor: { argb: GOLD } } });
-      title(wc, bkName(b.id) + ' Coding', note);
-      const cf = codeF(bi),
-        labs = [
-          ...b.cols,
-          ...cf.map((f) => (f === 'ce' ? (isSub(bi) ? 'Cost element' : 'Cost element code') : FN[f])),
-          'Status',
-          'Include',
-          ...(b.qty ? ['Qty to date', 'Rate'] : []),
-          'To date',
-          'This month',
-          'Pending',
-          'Lines',
-          ...(bi === MATI ? ['Names (CJI3)'] : []),
-          'Item key',
-        ];
-      head(wc, 4, labs, ['DIV', 'PKG', 'MNL', 'Cost element', 'Cost element code', 'Include']);
-      let rr = 5,
-        lastG = null;
-      b.items.forEach((it) => {
-        const stt = statusOf(it),
-          v = [
-            ...it.vals,
-            ...cf.map((f) => it[f]),
-            stt,
-            it.inc,
-            ...(b.qty ? [r2(it.qtd), Math.abs(it.qtd) > 1e-9 ? it.td / it.qtd : null] : []),
-            it.td,
-            it.tm,
-            it.pe,
-            it.n,
-            ...(bi === MATI ? [(it.names || []).map((x) => x[0]).join(' · ')] : []),
-            it.k,
-          ],
-          k0 = b.cols.length;
-        const fm = {};
-        if (b.qty) {
-          fm[k0 + cf.length + 2] = '#,##0.00';
-          fm[k0 + cf.length + 3] = '#,##0.00';
-        }
-        const o = k0 + cf.length + 2 + (b.qty ? 2 : 0);
-        fm[o] = NUM;
-        fm[o + 1] = NUM;
-        fm[o + 2] = NUM;
-        put(wc, rr, v, fm);
-        if (b.tree) wc.getCell(rr, 1).fill = fill(hx(grpCol(it.grp)));
-        wc.getCell(rr, k0 + cf.length + 1).fill = fill(stt === 'Coded' ? 'FFE2EFDA' : stt === 'Partly coded' ? 'FFFFF2CC' : 'FFFCE4D6');
-        cf.forEach((f, j) => {
-          wc.getCell(rr, k0 + j + 1).fill = fill(it[f] ? 'FFEEF3FB' : 'FFFFF0E8');
-          wc.getCell(rr, k0 + j + 1).font = { name: A, size: 10, bold: true };
-        });
-        if (b.tree && it.grp !== lastG) {
-          for (let c = 1; c <= labs.length; c++) wc.getCell(rr, c).border = { ...box, top: { style: 'medium', color: { argb: NAVY } } };
-          lastG = it.grp;
-        }
-        wc.getCell(rr, labs.length).font = { name: A, size: 8, color: { argb: 'FF7F7F7F' } };
-        rr++;
+  BK.forEach((b, bi) => {
+    const wc = wb.addWorksheet(codingSheet(b.id), { properties: { tabColor: { argb: GOLD } } });
+    title(wc, bkName(b.id) + ' Coding', note);
+    const cf = codeF(bi),
+      labs = [
+        ...b.cols,
+        ...cf.map((f) => (f === 'ce' ? (isSub(bi) ? 'Cost element' : 'Cost element code') : FN[f])),
+        'Status',
+        'Include',
+        ...(b.qty ? ['Qty to date', 'Rate'] : []),
+        'To date',
+        'This month',
+        'Pending',
+        'Lines',
+        ...(bi === MATI ? ['Names (CJI3)'] : []),
+        'Item key',
+      ];
+    head(wc, 4, labs, ['DIV', 'PKG', 'MNL', 'Cost element', 'Cost element code', 'Include']);
+    let rr = 5,
+      lastG = null;
+    b.items.forEach((it) => {
+      const stt = statusOf(it),
+        v = [
+          ...it.vals,
+          ...cf.map((f) => it[f]),
+          stt,
+          it.inc,
+          ...(b.qty ? [r2(it.qtd), Math.abs(it.qtd) > 1e-9 ? it.td / it.qtd : null] : []),
+          it.td,
+          it.tm,
+          it.pe,
+          it.n,
+          ...(bi === MATI ? [(it.names || []).map((x) => x[0]).join(' · ')] : []),
+          it.k,
+        ],
+        k0 = b.cols.length;
+      const fm = {};
+      if (b.qty) {
+        fm[k0 + cf.length + 2] = '#,##0.00';
+        fm[k0 + cf.length + 3] = '#,##0.00';
+      }
+      const o = k0 + cf.length + 2 + (b.qty ? 2 : 0);
+      fm[o] = NUM;
+      fm[o + 1] = NUM;
+      fm[o + 2] = NUM;
+      put(wc, rr, v, fm);
+      if (b.tree) wc.getCell(rr, 1).fill = fill(hx(grpCol(it.grp)));
+      wc.getCell(rr, k0 + cf.length + 1).fill = fill(stt === 'Coded' ? 'FFE2EFDA' : stt === 'Partly coded' ? 'FFFFF2CC' : 'FFFCE4D6');
+      cf.forEach((f, j) => {
+        wc.getCell(rr, k0 + j + 1).fill = fill(it[f] ? 'FFEEF3FB' : 'FFFFF0E8');
+        wc.getCell(rr, k0 + j + 1).font = { name: A, size: 10, bold: true };
       });
-      labs.forEach((l, i) => {
-        wc.getColumn(i + 1).width = /Description|name|Name/.test(l) ? 40 : l === 'Type of works' ? 24 : l === 'Item key' ? 26 : 13;
-      });
-      wc.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
-      wc.autoFilter = { from: { row: 4, column: 1 }, to: { row: rr - 1, column: labs.length } };
+      if (b.tree && it.grp !== lastG) {
+        for (let c = 1; c <= labs.length; c++) wc.getCell(rr, c).border = { ...box, top: { style: 'medium', color: { argb: NAVY } } };
+        lastG = it.grp;
+      }
+      wc.getCell(rr, labs.length).font = { name: A, size: 8, color: { argb: 'FF7F7F7F' } };
+      rr++;
     });
+    labs.forEach((l, i) => {
+      wc.getColumn(i + 1).width = /Description|name|Name/.test(l) ? 40 : l === 'Type of works' ? 24 : l === 'Item key' ? 26 : 13;
+    });
+    wc.views = [{ state: 'frozen', ySplit: 4, showGridLines: false }];
+    wc.autoFilter = { from: { row: 4, column: 1 }, to: { row: rr - 1, column: labs.length } };
+  });
   // Lines (all buckets) + line overrides
-  if (!LIVE_XL) {
+  {
     const wl = wb.addWorksheet('Lines', { properties: { tabColor: { argb: 'FF7F7F7F' } } });
     title(wl, 'Lines — every CJI3 line with its codes', note);
     const LH = [
@@ -1423,7 +1421,7 @@ $('bExport').onclick = async () => {
       }
   }
   // Checks
-  if (!LIVE_XL) {
+  {
     const wk = wb.addWorksheet('Checks');
     title(wk, 'Checks', note);
     head(wk, 4, ['Check', 'Value']);

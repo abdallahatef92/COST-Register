@@ -1,5 +1,5 @@
-// the To code band: amber in the steps preview (one colour for To code, audit 2), red in the Tool
-const CF_TODO = SUI ? '#F59E0B' : '#C00000';
+// the To code band: red
+const CF_TODO = '#C00000';
 // =====================================================================================  Dashboard › Cost flow: a Sankey of the actual cost
 // SAP bucket → Direct / Indirect → package (PKG) or indirect group → a last layer that breaks each package down by the bucket its cost came from. Built from the same coded lines as the PKG summary, so it follows the cut date and every code.
 const FLOW = { from: null, to: null, lvl: 'pkg', bd: 'main' }; // from / to: period indexes (0 = Opening … the cut month); null = from the start / to the cut month
@@ -82,7 +82,7 @@ function renderFlow() {
       .map((l, k) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${esc(l)}</option>`)
       .join('');
   const when = all ? 'to the cut date' : one ? 'of ' + PER[F0] : 'from ' + PER[F0] + ' to ' + PER[F1];
-  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(SUI && D.neg < -0.5 ? D.tot + D.neg : D.tot)}</b>${SUI && D.neg < -0.5 ? ` <span title="A band cannot be negative: the credits are listed under the chart">(bands ${fmt(D.tot)} less credits ${fmt(-D.neg)})</span>` : ''} · point at a band to follow it · click a name to open it</span><span class="sp"></span>
+  const head = `<div class="flh"><h3>Where the cost goes</h3><span class="help">actual cost ${when} · <b>${fmt(D.tot)}</b> · point at a band to follow it · click a name to open it</span><span class="sp"></span>
     <span class="seg" title="The period shown">${[
       ['td', 'To date'],
       ['yr', 'This year'],

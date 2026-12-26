@@ -284,8 +284,8 @@ function updShow() {
 
 async function updStart(fileList) {
   let list = [...fileList];
-  // month preview without a data file: a new month starts from the last Cost Report and the new CJI3, on the start page
-  if (MUI && !DBF.db) {
+  // Cost Register without a data file: a new month starts from last month’s Cost Register and the new CJI3, on the start page
+  if (REG && !DBF.db) {
     const kinds = [];
     for (const [i, f] of list.entries()) {
       if (!/\.xls[xm]?$/i.test(f.name)) continue;
@@ -297,7 +297,7 @@ async function updStart(fileList) {
     const sap = kinds.filter((x) => x.summary || UPD_NAME[x.kind]);
     if (sap.length) {
       picked.length = 0;
-      // a last Cost Report starts a new month from it; without one the files are added to this register
+      // a last Cost Register starts a new month from it; without one the files are added to this register
       if (!sap.some((x) => x.summary)) {
         const gone = new Set(sap.map((x) => x.kind).filter((k) => UPD_SNAP.has(k)));
         for (const f of (await idbGet('lastFiles').catch(() => null)) || []) if (!gone.has(f.kind)) picked.push(f);
@@ -315,12 +315,12 @@ async function updStart(fileList) {
     list = list.filter((f) => !/\.json$/i.test(f.name));
     const odd = list.filter((f) => !kinds.some((x) => x.f === f && x.kind === 'team'));
     if (odd.length)
-      toast('Not used here: ' + odd.map((f) => f.name).join(', ') + ' – add SAP files, the last Cost Report or coded source files');
+      toast('Not used here: ' + odd.map((f) => f.name).join(', ') + ' – add SAP files, last month’s Cost Register or coded source files');
     list = list.filter((f) => !odd.includes(f));
     if (list.length) await globalThis.__tfTake(list);
     return;
   }
-  if (globalThis.__tfTake) list = await globalThis.__tfTake(list); // month preview: coded team files are read back, not built
+  if (globalThis.__tfTake) list = await globalThis.__tfTake(list); // Cost Register: coded team files are read back, not built
   if (!list.length) return;
   // a ZSDPS (selling BOQ + cost estimates) is the resource budget: read it here, not into the build
   updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');
@@ -468,7 +468,7 @@ document.addEventListener('drop', (e) => {
   document.body.classList.remove('dropping');
   const g = dbGrab(e.dataTransfer),
     cant = () => toast('This browser cannot switch the data file here – New project register › Open…');
-  if (MUI && !DBF.db) return updStart(e.dataTransfer.files);
+  if (REG && !DBF.db) return updStart(e.dataTransfer.files);
   if (g && !g.hp) {
     cant();
     return;

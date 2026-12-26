@@ -274,21 +274,12 @@ function codAllDef() {
     foot: (rs) => ({ td: fmt(rs.reduce((s, r) => s + r.it.td, 0)), tm: fmt(rs.reduce((s, r) => s + r.it.tm, 0)) }),
   };
 }
-function pageDef() {
-  const D = pageDef0();
-  if (SUI && (ST.tab === 'cod' || ST.tab === 'lines') && D && D.cols) stpCbyCol(D); // the steps preview: the Coded by column
-  return D;
-}
+const pageDef = () => pageDef0();
 function pageDef0() {
   if (ST.tab !== 'lines' && ST.tab !== 'xpm' && ST.tab !== 'cod' && ST.bk < 0) ST.bk = Math.max(0, MATI);
   const bi = ST.bk,
     b = bi >= 0 ? BK[bi] : null,
     rep = R.rep;
-  if (SUI && ST.tab === 'cod' && ST.next) {
-    // calm design (owner): Code keeps one view – Hide coded items is only a filter, the view changes from Families / Groups / Items
-    ST.next = false;
-    vs().st = 'Not coded';
-  }
   if (ST.tab === 'cod' && bi < 0) return codAllDef();
   if (ST.tab === 'cod') {
     const GN = META.grpNames || {},
@@ -799,7 +790,6 @@ function pageDef0() {
       ? [...[...R.exps.values()].filter((e) => e.b !== SUBI), ...R.expPoS.values()]
           .filter(live)
           .filter(xpSrcOk)
-          .filter((e) => !SUI || teamBk(e.b)) // steps preview: a part sees its own buckets
           .sort(
             (x, y) =>
               x.b - y.b ||

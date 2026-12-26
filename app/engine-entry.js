@@ -4,7 +4,6 @@ const { prepare } = require('../src/prepare');
 const { toAppData } = require('../src/appdata');
 const { BUCKETS } = require('../src/model');
 const { sniff, sniffInfo, KINDS } = require('../src/sniff');
-const { liveBook } = require('../src/liveexport');
 const { zipFiles } = require('../src/lean');
 const { FILES, teamData, teamBooks } = require('../src/teamfiles');
 const { readTeamFile, toPrev } = require('../src/teamread');
@@ -147,8 +146,6 @@ function peek(f, kind) {
   return { first: '', last: '' };
 }
 globalThis.Engine = {
-  // the live Excel register (steps preview): ExcelJS from the page, the data from app/js/22-topbar-live-export.js
-  liveBook,
   peek(f, kind) {
     try {
       return peek(f, kind);
@@ -203,11 +200,10 @@ globalThis.Engine = {
     return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids, lean: true });
   },
   // slim: for a download only – the Data rows are written as text and are not in the workbook for the screen (src/lean.js)
-  // view: for the screen only – the first Data rows, no history
-  report(ExcelJS, files, codes, cut, reads, adj, slim, view) {
+  report(ExcelJS, files, codes, cut, reads, adj, slim) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim, view });
-    if (!view) addHistory(out.wb, readCji3(files.cji3).lines, codes);
+    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim });
+    addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },
   // several files as one ZIP: the pieces of it, for a Blob
@@ -221,23 +217,6 @@ globalThis.Engine = {
 
 // ---------------------------------------------------------------- the jobs of app/js/24-worker.js: plain data in, plain data out
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-// a sheet of the report as the screen needs it: visible columns, the cells' figures and the look of a row's first cell
-function sheetView(ws) {
-  const cols = [],
-    rows = [];
-  for (let c = 1; c <= ws.columnCount; c++) if (!ws.getColumn(c).hidden) cols.push(c);
-  ws.eachRow({ includeEmpty: true }, (row, number) => {
-    if (number < 3) return;
-    const cells = cols.map((c) => {
-      const x = row.getCell(c),
-        v = x.value;
-      return { value: v && typeof v === 'object' && !(v instanceof Date) ? v.result : v, formula: !!x.formula, numFmt: x.numFmt };
-    });
-    const { font, fill } = row.getCell(cols[0]);
-    rows.push({ number, outlineLevel: row.outlineLevel || 0, font, fill, cells });
-  });
-  return { cols, rows };
-}
 const JOBS = {
   // one file as it is added: what it is, the codes of a Cost Report, the months of a CJI3
   read([f, months]) {
@@ -245,17 +224,7 @@ const JOBS = {
     return { si, codes: si.summary ? Engine.reportCodes(f) : null, span: months && si.kind === 'cji3' ? Engine.peek(f, 'cji3') : null };
   },
   build: ([files, opts]) => Engine.build(files, opts),
-  // the views of the report on screen
-  view([o]) {
-    const { wb } = Engine.report(globalThis.ExcelJS, o.files, o.codes, o.cut, o.reads, o.adj, false, true);
-    return Object.fromEntries(
-      o.sheets
-        .map((n) => [n, wb.getWorksheet(n)])
-        .filter(([, ws]) => ws)
-        .map(([n, ws]) => [n, sheetView(ws)])
-    );
-  },
-  // the source files (ids) and / or the Cost Report: made, written and let go one after the other; one file, or a ZIP
+  // the source files (ids) and / or the Cost Register: made, written and let go one after the other; one file, or a ZIP
   async files([o], step) {
     const X = globalThis.ExcelJS,
       made = [],
