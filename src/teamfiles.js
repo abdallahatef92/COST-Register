@@ -998,6 +998,8 @@ function blockSheet(wb, T, file, coding, name, title1, blocks) {
     const sum = (o, key) => r2(counted.get(o.key).reduce((s, l) => s + (b.has(l) ? l[key] || 0 : 0), 0));
     const live = (o, range) => `SUMIFS(${range},D_No,${o.no},D_PK,${b.crit})`;
     const hl = b.current ? 'cur' : null;
+    // a closed month without a line of this item: its 0 is written as it is, not as a formula that can only give 0
+    const quiet = (o) => b.closed && !counted.get(o.key).some((l) => b.has(l));
     cols.push(
       {
         group: b.label,
@@ -1006,7 +1008,7 @@ function blockSheet(wb, T, file, coding, name, title1, blocks) {
         hl,
         bl: true,
         fmt: NUM.qty,
-        v: (o, n) => (n ? f(live(o, 'D_Qty'), sum(o, 'qty')) : sum(o, 'qty')),
+        v: (o, n) => (n && !quiet(o) ? f(live(o, 'D_Qty'), sum(o, 'qty')) : sum(o, 'qty')),
       },
       {
         group: b.label,
@@ -1017,7 +1019,7 @@ function blockSheet(wb, T, file, coding, name, title1, blocks) {
         v: (o, n) => {
           const qty = sum(o, 'qty'),
             x = Math.abs(qty) > 1e-9 ? sum(o, 'amt') / qty : '';
-          return n ? f(`IF(ABS(N(${q}${n}))<0.000001,"",${a}${n}/${q}${n})`, x) : x;
+          return n && !quiet(o) ? f(`IF(ABS(N(${q}${n}))<0.000001,"",${a}${n}/${q}${n})`, x) : x;
         },
       },
       {
@@ -1027,7 +1029,7 @@ function blockSheet(wb, T, file, coding, name, title1, blocks) {
         hl,
         fmt: NUM.amt,
         sum: true,
-        v: (o, n) => (n ? f(live(o, 'D_Amt'), sum(o, 'amt')) : sum(o, 'amt')),
+        v: (o, n) => (n && !quiet(o) ? f(live(o, 'D_Amt'), sum(o, 'amt')) : sum(o, 'amt')),
       }
     );
   }
@@ -1059,7 +1061,7 @@ function summaryAndMonths(wb, T, file, coding) {
   blockSheet(wb, T, file, coding, 'per Month', 'Per Month – qty · rate · amount', [
     ...periods.map((p) => {
       const name = p.py ? PREVIOUS : p.pk ? `${MON[(p.pk % 100) - 1]}-${String(Math.floor(p.pk / 100)).slice(2)}` : label.get(p.pk);
-      return block(name, p.crit, p.has, p.pk === k);
+      return { ...block(name, p.crit, p.has, p.pk === k), closed: p.py || p.pk < k };
     }),
     block('To date', `"<="&${k}`, (l) => l.pk <= k),
   ]);
@@ -1146,7 +1148,7 @@ function teamBooks(ExcelJS, P, opt = {}) {
             ? materialBook(ExcelJS, T, file, made)
             : file.id === 'subs'
               ? subsBook(ExcelJS, T, file, made)
-              : build(new ExcelJS.Workbook(), T, file, made);
+              : build(Object.assign(new ExcelJS.Workbook(), { leanOn: T.lean }), T, file, made);
         w.creator = 'Cost Register Tool';
         return w;
       };

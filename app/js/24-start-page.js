@@ -173,21 +173,22 @@ function showStart(canCancel) {
         const data = new Uint8Array(await f.arrayBuffer()),
           o = { name: f.name, data };
         await progress(title, which, part(done + 0.3 * f.size));
-        const si = Engine.sniffInfo(o);
+        const { si, codes, span } = await engineRun('read', [o, MONTH]);
+        if (span) o.span = span;
         done += f.size;
         o.kind = si.kind === 'zsdps' ? 'ignore' : si.kind; // the resource budget is read later: Reports › Resources (or on Update)
         o.proj = si.proj;
         picked.push(o);
         if (si.summary) {
           // last month's Cost Report: the CJI3 history (above) and its codes
-          picked.push({ name: f.name + ' – codes.json', data: Engine.reportCodes(o), kind: 'prev', proj: '', report: f.name });
+          picked.push({ name: f.name + ' – codes.json', data: codes, kind: 'prev', proj: '', report: f.name });
           o.summary = true;
         }
       }
       if (MONTH)
         for (const [i, f] of picked.filter((x) => x.kind === 'cji3' && !x.span).entries()) {
           await progress(title, `Reading the months of ${f.name}`, 0.75 + 0.2 * (i / (i + 1)));
-          f.span = Engine.peek(f, 'cji3');
+          f.span = (await engineRun('read', [f, true])).span;
         }
       progressEnd();
       draw();
@@ -266,7 +267,7 @@ function showStart(canCancel) {
               data: new TextEncoder().encode(JSON.stringify(c)),
             };
         } // last month's codes come from the data file
-        const data = Engine.build(files, {});
+        const data = await engineRun('build', [files, {}]);
         await progress('Creating the register', `Split in ${((Date.now() - t0) / 1000).toFixed(1)} s – saving it`, 0.75);
         if (DBF.db) {
           if (

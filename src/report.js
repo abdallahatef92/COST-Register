@@ -545,11 +545,12 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     );
     ws.getRow(4).height = 28;
     const slim = opt.lean ? lean(wb, ws) : null;
-    rows.forEach((x, i) => {
+    const shown = opt.view ? rows.slice(0, 302) : rows; // on screen: the first lines and the total
+    shown.forEach((x, i) => {
       all.forEach((c, j) => put(ws, 5 + i, j + 1, c.v(x), { fmt: c.fmt || undefined, fill: j === 1 && x.pk === rep ? CUR : undefined }));
       if (slim) slim.row(5 + i);
     });
-    const RZ = 4 + Math.max(rows.length, 1);
+    const RZ = 4 + Math.max(shown.length, 1);
     all.forEach((c, j) => c.name && wb.definedNames.add(`Data!$${colL(j + 1)}$5:$${colL(j + 1)}$${RZ}`, c.name));
     hidden.forEach((c, j) => (ws.getColumn(cols.length + j + 1).hidden = true));
     let r = RZ + 1;

@@ -1,5 +1,6 @@
 'use strict';
 const { periodColours, toolSheet } = require('./common');
+const { slimSheet } = require('../lean');
 /**
  * The v2.6 Subcontract Cost Report workbook (live cut date in Summary!B4, SUMIFS on the Data sheet,
  * Coding / Lists drop-downs, Invoices Register, Checks, Changes ...).
@@ -351,6 +352,7 @@ function makeWriter(E) {
     while (open.length) end[open.pop()] = entries.length - 1;
     const val = (c, e) => (e.hdr ? 0 : +c.v(e.d, 0) || 0);
     let maxLvl = 0;
+    const slim = slimSheet(ws, entries.length * cols.length); // a big sheet goes out as text, row by row (src/lean.js)
     entries.forEach((e, k) => {
       const n = first + k, row = ws.getRow(n);
       if (e.lvl) { row.outlineLevel = e.lvl; maxLvl = Math.max(maxLvl, e.lvl); }
@@ -366,6 +368,7 @@ function makeWriter(E) {
           edge(cell, c);
         });
         if (style.first) row.getCell(1).fill = fill(style.first);
+        if (slim) slim.row(n);
         return;
       }
       cols.forEach((c, i) => {
@@ -378,6 +381,7 @@ function makeWriter(E) {
         if (c.tint && !c.hl && !cell.fill) cell.fill = fill(c.tint);
         edge(cell, c);
       });
+      if (slim) slim.row(n);
     });
     const details = entries.filter((e) => !e.hdr);
     const lab = ws.getCell(totalRow, o.totalLabelCol || 1); lab.value = o.totalLabel || `TOTAL · ${details.length.toLocaleString('en-US')} rows · follows the filter`;
@@ -403,7 +407,7 @@ function makeWriter(E) {
     if (foot) ws.headerFooter = { oddFooter: `&L&8${foot.replace(/&/g, '&&')} · &A&R&8Page &P of &N` };
   }
   // a live column: a formula for Excel (n = the Excel row) and the same figure, worked out here, as its cached result
-  const live = (o) => Object.assign({}, o, { v: (r, n) => { const x = o.res(r); return n ? { formula: o.f(n, r), result: x == null ? '' : x } : x; } });
+  const live = (o) => Object.assign({}, o, { v: (r, n) => { const x = o.res(r); return n && !(o.none && o.none(r)) ? { formula: o.f(n, r), result: x == null ? '' : x } : x; } });
 
   // ================================================================ REPORT (with the coding inside)
   // buildReportWorkbook returns the ExcelJS workbook before it is written, so the export (writeReport) and the
@@ -411,7 +415,7 @@ function makeWriter(E) {
   function buildReportWorkbook(M, ExcelJS) {
     E.applyCoding(M);                                   // the report always reflects the coding as it is now
     const cst = M.cstate, F4 = E.FIELDS;
-    const wb = new ExcelJS.Workbook(); wb.creator = 'Cost Intelligence – Subcontract Cost Report v' + M.version; wb.created = new Date();
+    const wb = new ExcelJS.Workbook(); wb.leanOn = !!M.lean; wb.creator = 'Cost Intelligence – Subcontract Cost Report v' + M.version; wb.created = new Date();
     const foot = `${M.plant} · Subcontract Cost Report`;
     const towColor = (t, strong) => { const i = cst.towOrder.indexOf(t); return t && i >= 0 ? E.hslHex(E.towHue(i), strong ? 62 : 70, strong ? 78 : 88) : null; };
 
@@ -438,6 +442,9 @@ function makeWriter(E) {
     const colPeriods = (roll ? periods.filter((p) => !p.key).concat([PY], periods.filter((p) => p.key > pyEnd)) : periods).map((p) => Object.assign({ id: 'm' + p.key }, p));
     const perCrit = (p) => (p.py ? `D_PK,">0",D_PK,"<="&MIN(RepKey,${pyEnd})` : `D_PK,${p.key}`);
     const perOff = (p, f) => (p.key ? `IF(${p.key}>RepKey,"",${f})` : f);        // months after the cut date stay blank
+    // a closed month in which the row has no line at all: its 0 is written as it is – thousands of rows × years of months
+    // would otherwise be formulas that can only give 0
+    const quiet = (p) => (x) => (p.py ? pyMonths : p.key < M.reportMonth ? [p] : [null]).every((m) => m && !(x.b && x.b.has(m.b)));
     const perRes = (x, p, f) => { if (!p.py) return inCut(p) ? f(x.at(p.b)) : null; let v = 0; for (const m of pyMonths) if (inCut(m)) v += f(x.at(m.b)); return v; };
     let minDate = null, maxDate = null; for (const l of M.lines) if (l.date) { if (!minDate || l.date < minDate) minDate = l.date; if (!maxDate || l.date > maxDate) maxDate = l.date; }
     // the cut dates on offer: every month end from the first to the last month in the data, newest first (hidden sheet _Cal)
@@ -571,8 +578,8 @@ function makeWriter(E) {
       const add = (cols) => { cols[0].bl = true; if (tint) cols.forEach((c) => { c.tint = 'F4F6FA'; }); tint = !tint; volCols.push(...cols); };
       colPeriods.forEach((p, i) => {
         const crit = perCrit(p), off = (f) => perOff(p, f), gbg = p.py ? '44546A' : undefined;
-        add([live({ group: p.label, gbg, h: 'Certs', k: p.id + 'n', fmt: F.int, sum: true, w: 7, olvl: 1, note: i ? null : CERT_NOTE, f: (n) => off(`SUMIFS(D_Cert,D_Sup,${vId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.n) }),
-          live({ group: p.label, gbg, h: 'Amount', k: p.id + 'a', fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_Sup,${vId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a) })]);
+        add([live({ group: p.label, gbg, h: 'Certs', k: p.id + 'n', fmt: F.int, sum: true, w: 7, olvl: 1, note: i ? null : CERT_NOTE, f: (n) => off(`SUMIFS(D_Cert,D_Sup,${vId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.n), none: quiet(p) }),
+          live({ group: p.label, gbg, h: 'Amount', k: p.id + 'a', fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_Sup,${vId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a), none: quiet(p) })]);
       });
       add([live({ group: 'To date', gbg: SUBT.head, h: 'Certs', k: 'tn', fmt: F.int, sum: true, w: 8, olvl: 1, f: (n) => `SUMIFS(D_Cert,D_Sup,${vId(n)},${PK.td})`, res: (x) => x.td.n }),
         live({ group: 'To date', gbg: SUBT.head, h: 'Amount', k: 'ta', fmt: F.amt, sum: true, w: 14, b: true, f: (n) => `SUMIFS(D_Amt,D_Sup,${vId(n)},${PK.td})`, res: (x) => x.td.a })]);
@@ -877,10 +884,10 @@ function makeWriter(E) {
       const block = (cols) => { cols[0].bl = true; if (tint) cols.forEach((c) => { c.tint = 'F4F6FA'; }); tint = !tint; trendCols.push(...cols); };
       for (const p of colPeriods) {
         const crit = perCrit(p), off = (f) => perOff(p, f), qk = p.id + 'q', ak = p.id + 'a', gbg = p.py ? '44546A' : undefined;
-        block([live({ group: p.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.q) }),
+        block([live({ group: p.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.q), none: quiet(p) }),
           live({ group: p.label, gbg, h: 'Rate', k: p.id + 'r', fmt: F.rate, w: 9, olvl: 1, f: (n) => `IF(ABS(N(${TL[qk]}${n}))<0.000001,"",${TL[ak]}${n}/${TL[qk]}${n})`,
-            res: (x) => { const qq = perRes(x, p, (o) => o.q), aa = perRes(x, p, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; } }),
-          live({ group: p.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a) })]);
+            res: (x) => { const qq = perRes(x, p, (o) => o.q), aa = perRes(x, p, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; }, none: quiet(p) }),
+          live({ group: p.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a), none: quiet(p) })]);
       }
       block([live({ group: 'To date', gbg: C.navy, h: 'Qty', k: 'tq', fmt: F.qty, w: 12, olvl: 1, f: (n) => `SUMIFS(D_Qty,D_ID,${tId(n)},${PK.td})`, res: (x) => x.td.q }),
         live({ group: 'To date', gbg: C.navy, h: 'Rate', k: 'tr', fmt: F.rate, w: 10, olvl: 1, f: rateF(TL, 'tq', 'ta'), res: (x) => rate(x.td) }),
@@ -937,10 +944,10 @@ function makeWriter(E) {
       const block = (cols) => { cols[0].bl = true; if (tint) cols.forEach((c) => { c.tint = 'F4F6FA'; }); tint = !tint; pmCols.push(...cols); };
       for (const p of colPeriods) {
         const crit = perCrit(p), off = (f) => perOff(p, f), qk = p.id + 'q', ak = p.id + 'a', gbg = p.py ? '44546A' : undefined;
-        block([live({ group: p.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,${pmKey(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.q) }),
+        block([live({ group: p.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,${pmKey(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.q), none: quiet(p) }),
           live({ group: p.label, gbg, h: 'Rate', k: p.id + 'r', fmt: F.rate, w: 9, olvl: 1, f: (n) => `IF(ABS(N(${QL[qk]}${n}))<0.000001,"",${QL[ak]}${n}/${QL[qk]}${n})`,
-            res: (x) => { const qq = perRes(x, p, (o) => o.q), aa = perRes(x, p, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; } }),
-          live({ group: p.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,${pmKey(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a) })]);
+            res: (x) => { const qq = perRes(x, p, (o) => o.q), aa = perRes(x, p, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; }, none: quiet(p) }),
+          live({ group: p.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,${pmKey(n)},${crit})`), res: (x) => perRes(x, p, (o) => o.a), none: quiet(p) })]);
       }
       block([live({ group: 'To date', gbg: C.navy, h: 'Qty', k: 'tq', fmt: F.qty, w: 12, olvl: 1, f: (n) => `SUMIFS(D_Qty,${pmKey(n)},${PK.td})`, res: (x) => x.td.q }),
         live({ group: 'To date', gbg: C.navy, h: 'Rate', k: 'tr', fmt: F.rate, w: 10, olvl: 1, f: rateF(QL, 'tq', 'ta'), res: (x) => rate(x.td) }),

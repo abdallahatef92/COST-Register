@@ -203,10 +203,11 @@ globalThis.Engine = {
     return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids, lean: true });
   },
   // slim: for a download only – the Data rows are written as text and are not in the workbook for the screen (src/lean.js)
-  report(ExcelJS, files, codes, cut, reads, adj, slim) {
+  // view: for the screen only – the first Data rows, no history
+  report(ExcelJS, files, codes, cut, reads, adj, slim, view) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim });
-    addHistory(out.wb, readCji3(files.cji3).lines, codes);
+    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim, view });
+    if (!view) addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },
   // several files as one ZIP: the pieces of it, for a Blob
@@ -217,3 +218,79 @@ globalThis.Engine = {
     return c && new TextEncoder().encode(JSON.stringify(c));
   },
 };
+
+// ---------------------------------------------------------------- the jobs of app/js/24-worker.js: plain data in, plain data out
+const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+// a sheet of the report as the screen needs it: visible columns, the cells' figures and the look of a row's first cell
+function sheetView(ws) {
+  const cols = [],
+    rows = [];
+  for (let c = 1; c <= ws.columnCount; c++) if (!ws.getColumn(c).hidden) cols.push(c);
+  ws.eachRow({ includeEmpty: true }, (row, number) => {
+    if (number < 3) return;
+    const cells = cols.map((c) => {
+      const x = row.getCell(c),
+        v = x.value;
+      return { value: v && typeof v === 'object' && !(v instanceof Date) ? v.result : v, formula: !!x.formula, numFmt: x.numFmt };
+    });
+    const { font, fill } = row.getCell(cols[0]);
+    rows.push({ number, outlineLevel: row.outlineLevel || 0, font, fill, cells });
+  });
+  return { cols, rows };
+}
+const JOBS = {
+  // one file as it is added: what it is, the codes of a Cost Report, the months of a CJI3
+  read([f, months]) {
+    const si = Engine.sniffInfo(f);
+    return { si, codes: si.summary ? Engine.reportCodes(f) : null, span: months && si.kind === 'cji3' ? Engine.peek(f, 'cji3') : null };
+  },
+  build: ([files, opts]) => Engine.build(files, opts),
+  // the views of the report on screen
+  view([o]) {
+    const { wb } = Engine.report(globalThis.ExcelJS, o.files, o.codes, o.cut, o.reads, o.adj, false, true);
+    return Object.fromEntries(
+      o.sheets
+        .map((n) => [n, wb.getWorksheet(n)])
+        .filter(([, ws]) => ws)
+        .map(([n, ws]) => [n, sheetView(ws)])
+    );
+  },
+  // the source files (ids) and / or the Cost Report: made, written and let go one after the other; one file, or a ZIP
+  async files([o], step) {
+    const X = globalThis.ExcelJS,
+      made = [],
+      total = o.ids.length + (o.report ? 1 : 0);
+    const one = async (i, name, make) => {
+      const at = (x) => 0.12 + (0.83 * (i + x)) / total,
+        which = total > 1 ? `File ${i + 1} of ${total}: ${name}` : name;
+      step(`${which} – filling the sheets`, at(0));
+      let b = make();
+      step(`${which} – writing the Excel file`, at(0.5));
+      const data = await b.wb.xlsx.writeBuffer();
+      if (b.free) b.free();
+      b = null;
+      made.push({ name, data: new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength) });
+    };
+    step('Reading the CJI3 and splitting it', 0.05);
+    if (o.ids.length) {
+      const books = Engine.teamBooks(X, o.files, o.codes, o.cut, o.ids, o.adj);
+      for (let i = 0; i < books.length; i++) await one(i, books[i].fileName, () => books[i]);
+    }
+    if (o.report) await one(o.ids.length, o.reportName, () => Engine.report(X, o.files, o.codes, o.cut, o.reads, o.adj, true));
+    if (total === 1) return { name: made[0].name, blob: new Blob([made[0].data], { type: XLSX_TYPE }) };
+    step('Packing them into one ZIP', 0.96);
+    return { name: o.zipName, blob: new Blob(Engine.zip(made), { type: 'application/zip' }) };
+  },
+};
+Engine.jobs = JOBS;
+if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) {
+  const fail = (e) => postMessage({ err: String((e && (e.message || e)) || 'out of memory') });
+  addEventListener('unhandledrejection', (e) => fail(e.reason)); // a failure inside the Excel library, where no one is waiting
+  addEventListener('message', async ({ data: { job, args } }) => {
+    try {
+      postMessage({ ok: await JOBS[job](args, (...s) => postMessage({ step: s })) });
+    } catch (e) {
+      fail(e);
+    }
+  });
+}

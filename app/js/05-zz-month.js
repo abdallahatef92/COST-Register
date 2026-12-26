@@ -211,17 +211,21 @@ async function mcView(name) {
   }
   await mcBusy('Opening the report', async () => {
     await progress('Opening the report', 'Putting the report together', 0.3);
-    MCS.book = mcMake(files);
+    MCS.book = await engineRun('view', [{ ...mcInput(files), sheets: MC_VIEWS }], null, DBF.db ? null : files);
     MCS.key = mcKey();
   });
 }
-// the report workbook with the codes on screen and what the teams sent back
-function mcMake(files, slim) {
-  const reads = Object.entries(tfState().back)
+// what a worker needs to make the files or the report: the SAP files, the codes on screen, what the teams sent back
+const MC_VIEWS = ['Summary', 'PKG Summary', 'Expenses', 'GL', 'WBS', 'Data'];
+const mcInput = (files) => ({
+  files,
+  codes: JSON.parse(JSON.stringify(snapshot())),
+  cut: ST.cut,
+  adj: mcAdj(),
+  reads: Object.entries(tfState().back)
     .filter(([, b]) => b.cut === ST.cut)
-    .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) }));
-  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads, mcAdj(), slim);
-}
+    .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) })),
+});
 // one sheet of the report on screen: the same cells and figures as the Excel file; a row opens what is under it
 const MC_ROWS = 300;
 function mcCell(c) {
@@ -239,12 +243,9 @@ function mcCell(c) {
 }
 function mcSheet() {
   if (!MCS.view || !MCS.book || MCS.busy) return '';
-  const ws = MCS.book.wb.getWorksheet(MCS.view);
+  const ws = MCS.book[MCS.view];
   if (!ws) return '';
-  const cols = [];
-  for (let c = 1; c <= ws.columnCount; c++) if (!ws.getColumn(c).hidden) cols.push(c);
-  const rows = [];
-  ws.eachRow({ includeEmpty: true }, (row, k) => k > 2 && rows.push(row));
+  const { cols, rows } = ws;
   let h = '',
     shown = 0,
     cut = false,
@@ -254,7 +255,7 @@ function mcSheet() {
       level = row.outlineLevel || 0;
     if (level >= hideFrom) continue;
     hideFrom = 9;
-    const last = i === rows.length - 1 || /^Total$/.test(String(row.getCell(1).value));
+    const last = i === rows.length - 1 || /^Total$/.test(String(row.cells[0].value));
     if (MCS.view === 'Data' && shown > MC_ROWS && !last) {
       cut = true;
       continue;
@@ -263,13 +264,13 @@ function mcSheet() {
       // closed at first: everything under level 1 (so Indirect shows head then cost element)
       open = kids && level < 1 !== MCS.shut.has(row.number);
     if (kids && !open) hideFrom = level + 1;
-    const cells = cols.map((c) => row.getCell(c)),
-      first = cells[0],
+    const cells = row.cells,
+      first = row,
       argb = first.fill && first.fill.fgColor ? first.fill.fgColor.argb.slice(2) : '',
       isHead = first.font && first.font.color && first.font.color.argb === 'FFFFFFFF',
       texts = cells.map(mcCell),
       // a heading sits over its figures
-      under = isHead && rows[i + 1] ? cols.map((c) => mcCell(rows[i + 1].getCell(c)).num) : [];
+      under = isHead && rows[i + 1] ? rows[i + 1].cells.map((c) => mcCell(c).num) : [];
     if (texts.every((x) => !x.t)) {
       h += `<tr class="gap"><td colspan="${cols.length}"></td></tr>`;
       continue;
@@ -476,61 +477,34 @@ async function mcBusy(text, job) {
   progressEnd();
   mcDraw();
 }
-const mcSave = async (wb, name) => dl(new Blob([await wb.xlsx.writeBuffer()], { type: XLSX_MIME }), name);
-async function mcDownload(ids) {
+// made in a worker (24-worker.js): one file, or all of them and the Cost Report (the Summary) in one ZIP
+async function mcMakeFiles(title, ids, report) {
   const files = await mcFiles();
   if (!files) return;
-  const many = ids.length > 1,
-    title = many ? 'Making all the files' : 'Making the file';
   await mcBusy(title, async () => {
-    await progress(title, 'Reading the CJI3 and splitting it', 0.05);
-    const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj()),
-      made = [];
-    if (!MCS.view) MCS.book = null; // the report kept for the screen is rebuilt when a sheet is opened
-    // one file at a time: made, written, let go – then the next; the Cost Report (the Summary) goes last
-    const total = books.length + (many ? 1 : 0);
-    for (const [i, b] of books.entries()) {
-      const at = (x) => 0.12 + (0.83 * (i + x)) / total,
-        which = many ? `File ${i + 1} of ${total}: ${b.fileName}` : b.fileName;
-      await progress(title, `${which} – filling the sheets`, at(0));
-      const wb = b.wb;
-      await progress(title, `${which} – writing the Excel file`, at(0.5));
-      made.push({ name: b.fileName, data: new Uint8Array(await wb.xlsx.writeBuffer()) });
-      b.free();
-    }
-    if (many) {
-      const at = (x) => 0.12 + (0.83 * (books.length + x)) / total,
-        which = `File ${total} of ${total}: the Cost Report with the Summary`;
-      await progress(title, `${which} – filling the sheets`, at(0));
-      const r = mcMake(files, true);
-      await progress(title, `${which} – writing the Excel file`, at(0.5));
-      made.push({ name: mcSumName(r), data: new Uint8Array(await r.wb.xlsx.writeBuffer()) });
-      const month = (made[0].name.match(/ (\S+)\.xlsx$/) || [])[1] || ST.cut;
-      await progress(title, 'Packing them into one ZIP', 0.96);
-      dl(new Blob(Engine.zip(made), { type: 'application/zip' }), `${META.project} Source files ${month}.zip`);
-    } else dl(new Blob([made[0].data], { type: XLSX_MIME }), made[0].name);
+    const month = PER[R.rep] || ST.cut,
+      out = await engineRun(
+        'files',
+        [
+          {
+            ...mcInput(files),
+            ids,
+            report,
+            reportName: `${META.project} Summary - Cost Report ${month}.xlsx`,
+            zipName: `${META.project} Source files ${month}.zip`,
+          },
+        ],
+        (text, part) => progress(title, text, part),
+        DBF.db ? null : files
+      );
+    dl(out.blob, out.name);
     await progress(title, 'Done – look in your Downloads folder', 1);
     await pause(900);
-    tfSent(ids);
+    if (ids.length) tfSent(ids);
   });
 }
-const mcSumName = (r) => r.fileName.replace(' Cost Report ', ' Summary - Cost Report ');
-async function mcReport() {
-  const files = await mcFiles();
-  if (!files) return;
-  const title = 'Making the report';
-  await mcBusy(title, async () => {
-    // a sheet open on screen already holds the report; otherwise it is made for the file only, and not kept
-    if (!MCS.view) MCS.book = null;
-    const kept = MCS.book && MCS.key === mcKey() ? MCS.book : null;
-    await progress(title, 'Filling the sheets', 0.15);
-    const r = kept || mcMake(files, true);
-    await progress(title, 'Writing the Excel file', 0.6);
-    await mcSave(r.wb, mcSumName(r));
-    await progress(title, 'Done – look in your Downloads folder', 1);
-    await pause(900);
-  });
-}
+const mcDownload = (ids) => mcMakeFiles(ids.length > 1 ? 'Making all the files' : 'Making the file', ids, ids.length > 1);
+const mcReport = () => mcMakeFiles('Making the report', [], true);
 // what each file was made with – to tell, when it comes back, what the team changed
 function tfSent(ids) {
   const tf = tfState(),
@@ -709,7 +683,7 @@ async function mcMove(gl, id) {
   await mcBusy('Rebuilding the register', async () => {
     await progress('Rebuilding the register', 'Splitting the CJI3 again – the page reloads after it', 0.3);
     files.prev = { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snapshot())) };
-    const data = Engine.build(files, {});
+    const data = await engineRun('build', [files, {}]);
     await idbSet('lastBuild', data);
     location.reload();
   });

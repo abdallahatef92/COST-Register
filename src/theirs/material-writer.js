@@ -1,5 +1,6 @@
 'use strict';
 const { periodColours, firstChanges, toolSheet } = require('./common');
+const { slimSheet } = require('../lean');
 /*
  * Port of the Material Cost Report 1.2 Excel writer (DesktopMaterail ReportMaterial_Cost_Report_v1.2.html, L1309-2213) -
  * the Subcontract Cost Report 2.6 workbook, for material. Kept nearly verbatim on purpose (like subcontractWorkbook.ts):
@@ -72,6 +73,7 @@ function createWriter(E) {
     const ownAt = (c, e) => !!(e.hdr && c.own && c.own(e.lvl)), res0 = (x) => (x && typeof x === 'object' && 'result' in x ? x.result : x);
     const val = (c, e) => (ownAt(c, e) ? +res0(c.hv(e.d, e.lvl, 0)) || 0 : e.hdr ? 0 : +c.v(e.d, 0) || 0);
     let maxLvl = 0;
+    const slim = slimSheet(ws, entries.length * cols.length); // a big sheet goes out as text, row by row (src/lean.js)
     entries.forEach((e, k) => {
       const n = first + k, row = ws.getRow(n);
       if (e.lvl) { row.outlineLevel = e.lvl; maxLvl = Math.max(maxLvl, e.lvl); }
@@ -88,6 +90,7 @@ function createWriter(E) {
           edge(cell, c);
         });
         if (style.first) row.getCell(1).fill = fill(style.first);
+        if (slim) slim.row(n);
         return;
       }
       cols.forEach((c, i) => {
@@ -101,6 +104,7 @@ function createWriter(E) {
         if (i === 0 && o.indent) cell.alignment = { indent: e.lvl };
         edge(cell, c);
       });
+      if (slim) slim.row(n);
     });
     const details = entries.filter((e) => !e.hdr);
     const lab = ws.getCell(totalRow, o.totalLabelCol || 1); lab.value = o.totalLabel || `TOTAL · ${details.length.toLocaleString('en-US')} rows · follows the filter`;
@@ -126,7 +130,7 @@ function createWriter(E) {
     if (foot) ws.headerFooter = { oddFooter: `&L&8${foot.replace(/&/g, '&&')} · &A&R&8Page &P of &N` };
   }
   // a live column: a formula for Excel (n = the Excel row) and the same figure, worked out here, as its cached result
-  const live = (o) => Object.assign({}, o, { v: (r, n) => { const x = o.res(r); return n ? { formula: o.f(n, r), result: x == null ? '' : x } : x; } });
+  const live = (o) => Object.assign({}, o, { v: (r, n) => { const x = o.res(r); return n && !(o.none && o.none(r)) ? { formula: o.f(n, r), result: x == null ? '' : x } : x; } });
 
   // ================================================================ REPORT (with the coding inside)
   // buildReportWorkbook returns the ExcelJS workbook before it is written, so the export (writeReport) and the
@@ -134,7 +138,7 @@ function createWriter(E) {
   function buildReportWorkbook(M, ExcelJS) {
     E.applyCoding(M);                                   // the report always reflects the coding as it is now
     const cst = M.cstate, F4 = E.FIELDS;
-    const wb = new ExcelJS.Workbook(); wb.creator = 'Material Cost Report ' + M.version; wb.created = new Date();
+    const wb = new ExcelJS.Workbook(); wb.leanOn = !!M.lean; wb.creator = 'Material Cost Report ' + M.version; wb.created = new Date();
     const CUR = M.currency || 'EGP';                     // the project's currency (the tool printed a literal EGP)
     const foot = `${M.plant} · Material Cost Report`;
     const gl = (g) => E.grpLabel(g), gk = (g) => g || E.NO_GRP;                 // a group (code · SAP description) · as written on the Data sheet
@@ -164,6 +168,9 @@ function createWriter(E) {
     const colPeriods = (roll ? [PY].concat(periods.filter((p) => p.key > pyEnd)) : periods).map((p) => Object.assign({ id: 'm' + p.key }, p));
     const perCrit = (p) => (p.py ? `D_PK,"<="&MIN(RepKey,${pyEnd})` : `D_PK,${p.key}`);
     const perOff = (p, f) => (p.key ? `IF(${p.key}>RepKey,"",${f})` : f);        // months after the cut date stay blank
+    // a closed month in which the row has no line at all: its 0 is written as it is – thousands of rows × years of months
+    // would otherwise be formulas that can only give 0
+    const quiet = (p) => (x) => (p.py ? pyMonths : p.key < M.reportMonth ? [p] : [null]).every((m) => m && !(x.b && x.b.has(m.b)));
     const perRes = (x, p, f) => { if (!p.py) return inCut(p) ? f(x.at(p.b)) : null; let v = 0; for (const m of pyMonths) if (inCut(m)) v += f(x.at(m.b)); return v; };
     let minDate = null, maxDate = null; for (const l of M.lines) if (l.date) { if (!minDate || l.date < minDate) minDate = l.date; if (!maxDate || l.date > maxDate) maxDate = l.date; }
     // the cut dates on offer: every month end from the first to the last month in the data, newest first (hidden sheet _Cal)
@@ -482,6 +489,7 @@ function createWriter(E) {
     const unitN = new Map(); for (const x of crows) if (x.unit) unitN.set(x.unit, (unitN.get(x.unit) || 0) + 1);
     const unitColor = new Map([...unitN.keys()].sort((a, b) => unitN.get(b) - unitN.get(a)).map((u, i) => [u, E.hslHex(Math.round((i * 137.508 + 300) % 360), 60, 80)]));
     const famOfRow = (x) => (x.inData ? E.famOf(x.group) || E.NO_GRP : '~'), divOfRow = (x) => (x.inData ? E.divOf(x.group) : '~');
+    const cSlim = slimSheet(cs, cEntries.length * CODING.length);
     cEntries.forEach((e, i) => {
       const n = CR + i, row = cs.getRow(n);
       const x = e.d, c = E.codeOf(cst, x.key);
@@ -502,6 +510,7 @@ function createWriter(E) {
       // a line above each new group: medium at a new family, thin navy at a new division or group
       if (i) { const p0 = cEntries[i - 1].d, newFam = famOfRow(p0) !== famOfRow(x), newGrp = codingGrp(p0) !== codingGrp(x) || divOfRow(p0) !== divOfRow(x);
         if (newFam || newGrp) for (let j = 1; j <= CODING.length; j++) row.getCell(j).border = Object.assign({}, row.getCell(j).border || {}, { top: { style: newFam ? 'medium' : 'thin', color: { argb: 'FF' + C.navy } } }); }
+      if (cSlim) cSlim.row(n);
     });
     CODING.forEach(([h, , kind], i) => headCell(cs.getCell(HR, i + 1), h, F4.includes(kind) ? C.gold : kind === 'info' || kind === 'key' ? '7F7F7F' : C.navy));
     cs.getCell(HR, cAt('This month')).value = monF('This month · ');
@@ -615,10 +624,10 @@ function createWriter(E) {
       const block = (cols) => { cols[0].bl = true; if (tint) cols.forEach((c) => { c.tint = 'F4F6FA'; }); tint = !tint; trendCols.push(...cols); };
       for (const p2 of colPeriods) {
         const crit = perCrit(p2), off = (f) => perOff(p2, f), qk = p2.id + 'q', ak = p2.id + 'a', gbg = p2.py ? '44546A' : undefined;
-        block([live({ group: p2.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p2, (o) => o.q) }),
+        block([live({ group: p2.label, gbg, h: 'Qty', k: qk, fmt: F.qty, w: 10, olvl: 1, f: (n) => off(`SUMIFS(D_Qty,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p2, (o) => o.q), none: quiet(p2) }),
           live({ group: p2.label, gbg, h: 'Rate', k: p2.id + 'r', fmt: F.rate, w: 9, olvl: 1, f: (n) => `IF(ABS(N(${TL[qk]}${n}))<0.000001,"",${TL[ak]}${n}/${TL[qk]}${n})`,
-            res: (x) => { const qq = perRes(x, p2, (o) => o.q), aa = perRes(x, p2, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; } }),
-          live({ group: p2.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p2, (o) => o.a) })]);
+            res: (x) => { const qq = perRes(x, p2, (o) => o.q), aa = perRes(x, p2, (o) => o.a); return qq != null && Math.abs(qq) > 1e-9 ? r2(aa / qq) : null; }, none: quiet(p2) }),
+          live({ group: p2.label, gbg, h: 'Amount', k: ak, fmt: F.amt, sum: true, w: 12, f: (n) => off(`SUMIFS(D_Amt,D_ID,${tId(n)},${crit})`), res: (x) => perRes(x, p2, (o) => o.a), none: quiet(p2) })]);
       }
       block([live({ group: 'To date', gbg: C.navy, h: 'Qty', k: 'tq', fmt: F.qty, w: 12, olvl: 1, f: (n) => `SUMIFS(D_Qty,D_ID,${tId(n)},${PK.td})`, res: (x) => x.td.q }),
         live({ group: 'To date', gbg: C.navy, h: 'Rate', k: 'tr', fmt: F.rate, w: 10, olvl: 1, f: rateF(TL, 'tq', 'ta'), res: (x) => rate(x.td) }),
