@@ -68,7 +68,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     reads = opt.reads || [],
     checks = checkTeamFiles(T, reads),
     every = reportRows(T),
-    rows = opt.roll === false ? every : rollRows(every, T.repKey),
+    rows = opt.roll === true ? rollRows(every, T.repKey) : every,
     rolled = rows.length < every.length,
     rep = T.repKey,
     names = (P.prev && P.prev.names) || { pkg: {}, ce: {} },

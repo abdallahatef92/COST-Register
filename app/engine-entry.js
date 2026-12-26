@@ -47,7 +47,7 @@ function prevFromJson(s) {
     cby: s.cby || null,
     cdx: s.cdx || null,
     typedIn: {
-      roll: s.roll !== false,
+      roll: s.roll === true,
       own: s.own || {},
       ownSet: s.ownSet || {},
       wbsc: s.wbsc || {},
@@ -106,7 +106,7 @@ function teamP(files, codes, cut) {
   const prev = prevFromJson(codes);
   if (!kept || kept.key !== key) kept = { key, P: prepare({ ...files, project: '', cut, prevObj: prev }) };
   setCodes(kept.P, prev);
-  kept.P.roll = codes.roll !== false; // earlier years as one Previous years block
+  kept.P.roll = codes.roll === true; // earlier years as one Previous years block
   return kept.P;
 }
 // Adjust as the screen has it: lines added that are not in CJI3 yet, lines taken out, amounts changed (your rate, VAT)

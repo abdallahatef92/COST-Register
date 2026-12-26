@@ -231,7 +231,7 @@ function teamData(P) {
     project: (P.project || '').toString(),
     cut,
     repKey,
-    roll: P.roll !== false, // earlier years as one Previous years block
+    roll: P.roll === true, // earlier years as one Previous years block
     repLabel: ymLabel(repMonth),
     months,
     files,

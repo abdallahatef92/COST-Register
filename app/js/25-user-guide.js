@@ -114,7 +114,7 @@ ${table(
   ]
 )}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all: five files, one for each cost source'), t(`لتصغير الملفات: خيار ضم السنين السابقة في ${b('Previous years')}`, 'For smaller files: roll earlier years into one Previous years block'))}
+${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all: five files, one for each cost source'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],
@@ -126,6 +126,40 @@ ${table(
     ['Assets', num('0')],
   ],
   [t('المجموع (مطابق للرقم أعلاه) ✓', 'Total (same as above) ✓'), num('151,081,715')]
+)}
+${h(t(`تصغير الملفات: ${b('Previous years')} (اختياري)`, 'Smaller files: Previous years (optional)'))}
+${table(
+  [t('السؤال', 'Question'), t('الإجابة', 'Answer')],
+  [
+    [
+      t('متى أستخدمه؟', 'When?'),
+      t(
+        `عندما يكبر حجم الملفات. الخيار مقفول في الأصل، وتعلّم عليه في الخطوة ${b('3')}`,
+        'When the files grow. It is off; tick it at step 3'
+      ),
+    ],
+    [
+      t('ماذا يُضم؟', 'What is rolled?'),
+      t(
+        `السنين السابقة في شيتات الشهور وشيت ${b('Data')} بالتقرير. لا يظهر لها تاريخ ولا رقم مستند ولا نص`,
+        'Earlier years, on the month sheets and the report’s Data sheet: no date, document number or text for them'
+      ),
+    ],
+    [
+      t('ماذا لا يتغير؟', 'What stays?'),
+      t(
+        `الإجمالي، والسنة الحالية، وشيتا ${b('Coding')} و ${b('Data')} في ملفات المصدر`,
+        'The totals, this year, and the Coding and Data sheets of the source files'
+      ),
+    ],
+    [
+      t('الرصيد الافتتاحي', 'Opening balance'),
+      t(
+        `${b('UE · HT · ZB · MD')} يظهر دائمًا في فترة ${b('Opening')} مستقلة`,
+        'UE, HT, ZB and MD always show in their own Opening period'
+      ),
+    ],
+  ]
 )}`;
 
   const p3 = `${step(true, '✎', t('تكويد الملفات', 'Code the source files'), t(`تُكتب الأكواد في شيت ${b('Coding')} بكل ملف مصدر، سطر واحد لكل مادة أو بند، ويسري على جميع حركاته`, 'In each source file, type codes on the Coding sheet: one row per material or item, used on all its transactions'), t('الخلايا البرتقالية لم تُكوَّد بعد. يُرجى عدم حذف أي شيت أو عمود', 'Orange cells are not coded yet. Do not delete a sheet or a column'))}
