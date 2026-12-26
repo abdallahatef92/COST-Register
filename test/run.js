@@ -3,6 +3,7 @@
 // Release checks for the Cost Register Tool – run before every release:  npm test   (runs both projects)
 //   node test/run.js [--set suth|sbay] [--quick: skip 9 Excel export and 10 start-page build] [--only 7e,8: run only these sections (1–4 always run)]
 //   11 smaller screens · 12 a SAP file left out · 13 accessibility (5.342) – part of the quick set
+//   14 the month preview's screen: a month and the next one from the Cost Report (SBAY)
 //                    [--built: the Tool is already built (test/all.js builds it once)] [--update: rewrite that set's expected figures]
 //                    [--skip 10b,10c: leave these sections out] [--part b: a second part of the same set, in its own out folder]
 //   npm test = test/all.js: both projects at the same time; the full set runs SUTH's slow 10b–10d as a second part beside the rest
@@ -5762,6 +5763,134 @@ const settle = async (pg, ms) => {
     }
     await c.close();
   }
+  // the month preview's own screen: one month, a coded source file back, the report – then the next month from that report
+  if (RUN('14') && SET === 'sbay') {
+    head('14. Month preview: a month, the coded file back, the next month from the Cost Report alone');
+    const XLSX = require('xlsx'),
+      ExcelJS = require('exceljs'),
+      { readCji3 } = require('../src/cji3'),
+      { readTeamFile } = require('../src/teamread'),
+      { historyLines } = require('../src/history');
+    const MDIR = path.join(OUT, 'month'),
+      tool = path.join(MDIR, 'month.html'),
+      full = path.join(DATA, F.cji3),
+      others = Object.entries(F)
+        .filter(([k]) => k !== 'cji3')
+        .flatMap(([, v]) => [].concat(v))
+        .map((f) => path.join(DATA, f));
+    fs.mkdirSync(MDIR, { recursive: true });
+    fs.writeFileSync(tool, require('../tools/build-app').page(null, { month: true }));
+    // the CJI3 cut in two as it is downloaded: up to a month, then from that month to the end (the month is in both)
+    const all = readCji3([full]).lines,
+      months = [...new Set(all.map((l) => l.ym).filter(Boolean))].sort(),
+      mid = months[months.length - 3],
+      wb = XLSX.readFile(full, { cellDates: true }),
+      rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }),
+      hr = rows.findIndex((r) => r.includes('Document Number')),
+      dc = rows[hr].indexOf('Posting Date'),
+      ymOf = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    const cut = (name, keep) => {
+      const out = XLSX.utils.book_new(),
+        file = path.join(MDIR, name);
+      XLSX.utils.book_append_sheet(
+        out,
+        XLSX.utils.aoa_to_sheet(
+          rows.filter((r, i) => i <= hr || !(r[dc] instanceof Date) || keep(ymOf(r[dc]))),
+          { cellDates: true }
+        ),
+        'Sheet1'
+      );
+      XLSX.writeFile(out, file);
+      return file;
+    };
+    const first = cut('cji3_first.xlsx', (m) => m <= mid),
+      later = cut('cji3_later.xlsx', (m) => m >= mid);
+    const start = async () => {
+      const c = await browser.newContext({ viewport: { width: 1200, height: 900 }, acceptDownloads: true }),
+        q = await c.newPage();
+      q.on('pageerror', (e) => errs.push('month: ' + e.message));
+      q.on('dialog', (d) => d.accept());
+      await q.goto('file://' + tool);
+      await q.waitForSelector('#pick', { state: 'attached', timeout: 60000 });
+      return { c, q };
+    };
+    const build = async (q, list) => {
+      await q.setInputFiles('#pick', list);
+      await q.waitForFunction(() => /CJI3 loaded/.test((document.querySelector('.stchk') || {}).textContent || ''), null, {
+        timeout: 200000,
+      });
+      const chk = await q.$eval('.stchk', (e) => e.textContent);
+      await q.click('#sBuild');
+      await q.waitForSelector('.mx .mxfoot', { timeout: 250000 });
+      await settle(q, 5000);
+      return chk;
+    };
+    const save = async (q, sel, name) => {
+      const [d] = await Promise.all([q.waitForEvent('download', { timeout: 250000 }), q.click(sel)]);
+      const f = path.join(MDIR, name);
+      await d.saveAs(f);
+      return f;
+    };
+    const foot = (q) => q.$eval('.mx .mxfoot', (e) => e.innerText);
+    const seen = (q) => q.evaluate(() => (document.body.innerText.match(/\bteams?\b|data file/gi) || []).join(', '));
+    const zz = (f) =>
+      Object.values(readTeamFile({ name: 'x.xlsx', data: fs.readFileSync(f) }).codes)
+        .flatMap((m) => Object.values(m))
+        .map((x) => x.pkg)
+        .filter((x) => /^ZZ/.test(x || ''))
+        .sort()
+        .join();
+
+    const one = await start();
+    eq('start page: no “team” and no data file in sight', await seen(one.q), '');
+    await build(one.q, [first, ...others]);
+    ok('month one: difference to CJI3 is 0', /difference to CJI3: 0 ✓/.test(await foot(one.q)), await foot(one.q));
+    eq('month one: no “team” and no data file in sight', await seen(one.q), '');
+    eq('previous years: off, and nothing to roll in one year of data', await one.q.$eval('.mxroll input', (e) => [e.checked, e.disabled]), [
+      false,
+      true,
+    ]);
+    // codes typed on the Coding sheet of a source file, as the people do
+    const blank = await save(one.q, '[data-mc="dl"][data-f="subs"]', 'subs.xlsx'),
+      coded = path.join(MDIR, 'subs_coded.xlsx'),
+      book = new ExcelJS.Workbook();
+    await book.xlsx.readFile(blank);
+    const ws = book.getWorksheet('Coding');
+    let top = 0,
+      col = 0;
+    ws.eachRow((row, n) => {
+      if (!top)
+        row.eachCell((c, j) => {
+          if (String(c.value).trim() === 'PKG') [top, col] = [n, j];
+        });
+    });
+    const typed = ['ZZ-01', 'ZZ-02', 'ZZ-03'];
+    for (let r = top + 1, k = 0; r <= ws.rowCount && k < typed.length; r++) {
+      const row = ws.getRow(r);
+      if (!row.getCell(col).formula && row.values.some((v) => typeof v === 'string')) row.getCell(col).value = typed[k++];
+    }
+    await book.xlsx.writeFile(coded);
+    await one.q.setInputFiles('#mxin', coded);
+    await one.q.waitForSelector('.mxmsg', { timeout: 100000 });
+    await settle(one.q, 3000);
+    const report = await save(one.q, '[data-mc="report"]', 'report.xlsx');
+    await one.c.close();
+
+    const two = await start(),
+      chk = await build(two.q, [report, later, ...others]);
+    ok('month two: the last Cost Report is recognised', /Last Cost Report: the history and the codes/.test(chk), chk);
+    ok('month two: difference to CJI3 is 0', /difference to CJI3: 0 ✓/.test(await foot(two.q)), await foot(two.q));
+    eq(
+      'month two: the codes come back with no source file',
+      zz(await save(two.q, '[data-mc="dl"][data-f="subs"]', 'subs_2.xlsx')),
+      typed.join()
+    );
+    const hist = historyLines(XLSX.readFile(await save(two.q, '[data-mc="report"]', 'report_2.xlsx')));
+    eq('month two: the report holds every CJI3 line once', [hist.length, new Set(hist.map((l) => l.id)).size], [all.length, all.length]);
+    eq('month two: the same total as the full CJI3', r2(hist.reduce((s, l) => s + l.amt, 0)), r2(all.reduce((s, l) => s + l.amt, 0)));
+    await two.c.close();
+  }
+
   await browser.close();
   head('Page errors');
   ok('no JavaScript errors on any page', errs.length === 0, [...new Set(errs)].slice(0, 5).join(' | '));
