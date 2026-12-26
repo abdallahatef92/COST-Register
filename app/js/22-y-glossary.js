@@ -18,7 +18,7 @@ const GLOSS = [
   ['Cut date', 'The last day the register counts. Later postings wait for the next month. Set it in the gold CUT box.', ''],
   ['Last posting', 'The last posting date found in a SAP report – it should reach the cut date.', ''],
   ['Difference to CJI3', 'The register total minus the CJI3 total. It must be 0.00 – CJI3 is the single source of truth.', ''],
-  ['CJI3', 'SAP actual cost line items of the project (T-code CJI3N, layout FICO2). The total everything ties to.', 'last'],
+  ['CJI3', 'SAP actual cost line items of the project (T-code CJI3N, layout COST01). The total everything ties to.', 'last'],
   ['ZSCPRG01', 'Subcontractor invoices by date (layout SC BYDATE2): the detail behind the subcontractor cost and the PO register.', 'last'],
   [
     'ZSCD04',
