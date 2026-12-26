@@ -214,11 +214,11 @@ async function mcView(name) {
   });
 }
 // the report workbook with the codes on screen and what the teams sent back
-function mcMake(files) {
+function mcMake(files, slim) {
   const reads = Object.entries(tfState().back)
     .filter(([, b]) => b.cut === ST.cut)
     .map(([id, b]) => ({ id, project: META.project, cut: b.cut, lines: b.lines || {}, items: new Set(b.items || []) }));
-  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads, mcAdj());
+  return Engine.report(ExcelJS, files, snapshot(), ST.cut, reads, mcAdj(), slim);
 }
 // one sheet of the report on screen: the same cells and figures as the Excel file; a row opens what is under it
 const MC_ROWS = 300;
@@ -493,12 +493,9 @@ async function mcReport() {
   const files = await mcFiles();
   if (!files) return;
   await mcBusy('Making the report… about half a minute', async () => {
-    MCS.book = null; // let the last one go before making the next
-    const r = mcMake(files);
-    if (MCS.view) {
-      MCS.book = r;
-      MCS.key = mcKey();
-    }
+    // a sheet open on screen already holds the report; otherwise it is made for the file only, and not kept
+    if (!MCS.view) MCS.book = null;
+    const r = MCS.book && MCS.key === mcKey() ? MCS.book : mcMake(files, true);
     await mcSave(r.wb, r.fileName);
   });
 }

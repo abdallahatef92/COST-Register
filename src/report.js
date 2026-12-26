@@ -7,6 +7,7 @@ const { r2, colL, ymLabel } = require('./util');
 const { kit } = require('./teamfiles');
 const { checkTeamFiles } = require('./teamread');
 const { rollRows } = require('./rollup');
+const { lean } = require('./lean');
 const { CE_NAMES, IND_HEADS } = require('./indirect');
 
 const { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIGHT, CUR, MUTED, MNL } = kit;
@@ -543,9 +544,11 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       all.map((c) => c.h)
     );
     ws.getRow(4).height = 28;
-    rows.forEach((x, i) =>
-      all.forEach((c, j) => put(ws, 5 + i, j + 1, c.v(x), { fmt: c.fmt || undefined, fill: j === 1 && x.pk === rep ? CUR : undefined }))
-    );
+    const slim = opt.lean ? lean(wb, ws) : null;
+    rows.forEach((x, i) => {
+      all.forEach((c, j) => put(ws, 5 + i, j + 1, c.v(x), { fmt: c.fmt || undefined, fill: j === 1 && x.pk === rep ? CUR : undefined }));
+      if (slim) slim.row(5 + i);
+    });
     const RZ = 4 + Math.max(rows.length, 1);
     all.forEach((c, j) => c.name && wb.definedNames.add(`Data!$${colL(j + 1)}$5:$${colL(j + 1)}$${RZ}`, c.name));
     hidden.forEach((c, j) => (ws.getColumn(cols.length + j + 1).hidden = true));

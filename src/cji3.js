@@ -24,7 +24,18 @@ function tod(v) {
   const m = String(v).match(/(\d{1,2}):(\d\d)(?::(\d\d))?/);
   return m ? m[1].padStart(2, '0') + ':' + m[2] + ':' + (m[3] || '00') : '';
 }
+// a file already in memory is parsed once (the months at the start, the build, the files, the report): each caller gets
+// its own copies of the lines
+const seenFiles = new WeakMap();
 function readOne(file) {
+  const key = file && typeof file.data === 'object' ? file.data : null,
+    had = key && seenFiles.get(key);
+  const p = had || parseOne(file);
+  if (!key) return p;
+  seenFiles.set(key, p);
+  return { ...p, file, lines: p.lines.map((l) => ({ ...l })) };
+}
+function parseOne(file) {
   const wb = readBook(file, { cellDates: true, dense: true });
   const past = historyLines(wb); // last month's Cost Report: the lines as SAP gave them then
   if (past) {

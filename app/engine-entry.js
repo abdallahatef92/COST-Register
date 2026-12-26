@@ -199,11 +199,12 @@ globalThis.Engine = {
   FILES: FILES.map(({ id, name, buckets }) => ({ id, name, buckets })),
   readTeam: (f) => readTeamFile(f),
   teamBooks(ExcelJS, files, codes, cut, ids, adj) {
-    return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids });
+    return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids, lean: true });
   },
-  report(ExcelJS, files, codes, cut, reads, adj) {
+  // slim: for a download only – the Data rows are written as text and are not in the workbook for the screen (src/lean.js)
+  report(ExcelJS, files, codes, cut, reads, adj, slim) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll });
+    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim });
     addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },

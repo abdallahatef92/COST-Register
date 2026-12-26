@@ -10,6 +10,7 @@ const { applyCodes } = require('./codes');
 const { IND_GL, EQ_GL, isCharge, CHARGE_NAMES, eqCode, glMap, CE_NAMES } = require('./indirect');
 const { materialBook, subsBook } = require('./theirfiles');
 const { PREVIOUS, periodsOf } = require('./rollup');
+const { lean } = require('./lean');
 const E = require('./theirs/material-engine');
 const { periodColours } = require('./theirs/common');
 const { table: theirTable, C: THEIR } = require('./theirs/material-writer').createWriter(E).kit;
@@ -655,6 +656,7 @@ function dataSheet(wb, T, file, coding, lists) {
   ws.getRow(1).height = 30;
   const colOf = (pred) => cols.findIndex(pred) + 1;
   const periodFill = periodColours(all.map((l) => (l.counted ? l.period : 'Pending')));
+  const slim = T.lean ? lean(wb, ws) : null;
   all.forEach((l, i) => {
     const r = R1 + i,
       pf = periodFill(l.counted ? l.period : 'Pending');
@@ -677,6 +679,7 @@ function dataSheet(wb, T, file, coding, lists) {
       put(ws, r, j + 1, v, o);
     });
     [l.no, l.id, l.pk].forEach((v, j) => put(ws, r, H1 + j, v));
+    if (slim) slim.row(r);
   });
   widths(
     ws,
@@ -1131,6 +1134,7 @@ function build(wb, T, file, made) {
 
 function teamBooks(ExcelJS, P, opt = {}) {
   const T = teamData(P);
+  T.lean = !!opt.lean; // Data sheets written as text: far less memory (src/lean.js)
   const made = opt.made || new Date().toISOString().slice(0, 10);
   return T.files
     .filter((file) => !opt.ids || opt.ids.includes(file.id))

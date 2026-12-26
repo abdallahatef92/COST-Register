@@ -2,6 +2,7 @@
 // The Material and Subcontractors team files are the owner's own report workbooks (material 1.2, subcontractor 2.6 writers,
 // src/theirs/), fed with the register's CJI3 lines: colored families / types of works, qty · rate · amount per month, one
 // Coding row per item, Data by period. This file only turns teamData() rows into what those writers expect.
+const { lean } = require('./lean');
 const E = require('./theirs/material-engine');
 const MW = require('./theirs/material-writer');
 const SW = require('./theirs/sub-writer');
@@ -189,6 +190,7 @@ function materialBook(ExcelJS, T, file, made) {
     howto: howto('material'),
     tool: toolInfo(T, 'material', made),
   });
+  if (T.lean) M.lean = lean;
   return MW.createWriter(E).buildReportWorkbook(M, ExcelJS);
 }
 
@@ -309,6 +311,7 @@ function subsBook(ExcelJS, T, file, made) {
   });
   for (const r of M.crows) r.x = info.get(r.key);
   Object.assign(M, { cjiTd: file.cji, adjTd: r2(file.added - file.taken), howto: howto('service'), tool: toolInfo(T, 'subs', made) });
+  if (T.lean) M.lean = lean;
   return SW.buildReportWorkbook(M, ExcelJS);
 }
 module.exports = { materialBook, subsBook };

@@ -1029,6 +1029,7 @@ function makeWriter(E) {
       (a.date ? +a.date : 0) - (b.date ? +b.date : 0) || nat(a.po, b.po) || nat(a.serial, b.serial) || nat(a.item, b.item) || nat(a.pkg, b.pkg) || nat(a.line, b.line));
     { const seen = new Set(); for (const l of dLines) { const k = E.certOf(l) + '|' + l.bucket; if (l.serial && !seen.has(k)) { seen.add(k); certFirst.add(l); } } }
     const periodFill = periodColours(dLines.map((l) => l.bucket));
+    const slim = M.lean ? M.lean(wb, da) : null; // a big Data sheet written as text (src/lean.js)
     dLines.forEach((l, k2) => {
       const n = k2 + 2; const vals = D.map(([, , f]) => (f ? f(l) : null));
       vals[iRu - 1] = { formula: `IF(ABS(N(${cQ}${n}))<0.000001,"",${cAm}${n}/${cQ}${n})`, result: Math.abs(l.rq) > 1e-9 ? l.amt / l.rq : '' };
@@ -1040,6 +1041,7 @@ function makeWriter(E) {
       for (const f of F4) vals[ix(E.FIELD_NAME[f]) - 1] = l.typed && l.typed[f] ? l.typed[f] : { formula: lookup(f, `$${cRow}${n}`), result: l[f] || '' };
       const row = da.addRow(vals), pf = periodFill(l.bucket);
       D.forEach((d, j) => { const c = row.getCell(j + 1); if (d[4] === 'code') c.fill = fill(C.edit); else if (d[4] !== 'key') c.fill = fill(pf); c.border = box; });
+      if (slim) slim.row(n);
     });
     da.getRow(1).eachCell((c, i) => headCell(c, c.value, D[i - 1][4] === 'code' ? C.gold : D[i - 1][4] === 'key' ? '7F7F7F' : C.navy)); da.getRow(1).height = 30;
     da.getRow(1).getCell(ix('Period')).note = 'Sorted by period, one colour per period. Pending = not in CJI3 yet or after the cut date (never in To date).';
