@@ -8,6 +8,8 @@ const { liveBook } = require('../src/liveexport');
 const { FILES, teamData, teamBooks } = require('../src/teamfiles');
 const { readTeamFile, toPrev } = require('../src/teamread');
 const { reportBook } = require('../src/report');
+const { addHistory, historyCodes, teamOver } = require('../src/history');
+const { readCji3 } = require('../src/cji3');
 const { divOfService } = require('../src/codes');
 // a saved codes file (JSON from the app) as "last report": same shape as readPrev()
 function prevFromJson(s) {
@@ -42,6 +44,8 @@ function prevFromJson(s) {
     items,
     typed: lines.size,
     file: 'codes',
+    cby: s.cby || null,
+    cdx: s.cdx || null,
     rules: s.rules || [],
     uns: s.uns || null,
     unsc: s.unsc || null,
@@ -54,6 +58,7 @@ function prevFromJson(s) {
 // last month's five team files added to the codes already there: what the codes have wins, the files fill the gaps
 function mergePrev(base, team) {
   if (!base) return team;
+  if (base.fromReport) return teamOver(base, team, BUCKETS[0].id);
   for (const [b, m] of team.coding) {
     const x = base.coding.get(b) || base.coding.set(b, new Map()).get(b);
     for (const [k, c] of m) {
@@ -163,13 +168,20 @@ globalThis.Engine = {
       o.prevObj = prevFromJson(JSON.parse(new TextDecoder().decode(files.prev.data)));
       delete o.prev;
     }
-    const tfiles = o.prevObj && o.prevObj.tfiles;
+    const tfiles = o.prevObj && o.prevObj.tfiles,
+      cby = o.prevObj && o.prevObj.cby,
+      cdx = o.prevObj && o.prevObj.cdx;
+    const report = !!(o.prevObj && files.prev && files.prev.report);
+    if (report) o.prevObj.fromReport = true;
     if (files.team && files.team.length) {
       o.prevObj = mergePrev(o.prevObj, toPrev(files.team.map(readTeamFile)));
       delete o.team;
     }
     const data = toAppData(prepare(o), o);
     if (tfiles) data.META.tfState = tfiles;
+    if (cby) data.META.cbyState = cby;
+    if (cdx) data.META.cdState = cdx;
+    if (report) data.META.fromReport = true;
     if (files.team && files.team.length) data.META.teamIn = files.team.length;
     return data;
   },
@@ -181,6 +193,13 @@ globalThis.Engine = {
   },
   report(ExcelJS, files, codes, cut, reads, adj) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    return reportBook(ExcelJS, teamData(P), P, { reads });
+    const out = reportBook(ExcelJS, teamData(P), P, { reads });
+    addHistory(out.wb, readCji3(files.cji3).lines, codes);
+    return out;
+  },
+  // the codes a Cost Report carries, as a codes file; null when the file is not one
+  reportCodes(f) {
+    const c = historyCodes(f);
+    return c && new TextEncoder().encode(JSON.stringify(c));
   },
 };

@@ -2,6 +2,7 @@
 // Reads a CJI3 export (actual cost line items). Subtotal rows (blank Document Number) are skipped; the grand-total row is kept as a control.
 const { XLSX, readBook } = require('./io');
 const { r2, str, num, isoDate } = require('./util');
+const { historyLines } = require('./history');
 
 function indexHeader(row) {
   const ix = new Map();
@@ -25,6 +26,11 @@ function tod(v) {
 }
 function readOne(file) {
   const wb = readBook(file, { cellDates: true });
+  const past = historyLines(wb); // last month's Cost Report: the lines as SAP gave them then
+  if (past) {
+    const total = r2(past.reduce((s, l) => s + l.amt, 0));
+    return { lines: past, grand: total, sum: total, subtotals: 0, file };
+  }
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
   const h = rows.findIndex((r) => r.some((c) => str(c) === 'Document Number'));
   if (h < 0) throw new Error('CJI3: no "Document Number" column found – is this a CJI3 export?');

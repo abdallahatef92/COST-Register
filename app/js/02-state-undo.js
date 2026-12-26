@@ -2,7 +2,7 @@
 const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built),
   OVR = Object.assign({}, L.ovr);
 const ST = {
-  cby: {}, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
+  cby: { ...(META.cbyState || {}) }, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
   own: {},
   ownSet: {},
   ownGl: [],

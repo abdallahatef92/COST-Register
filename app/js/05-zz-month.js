@@ -116,11 +116,14 @@ function mcMonth() {
     MC_KINDS.map(([k, n]) => (have.has(k) ? `<span class="mxchip on">✓ ${n}</span>` : `<span class="mxchip">${n} not added</span>`)).join(
       ''
     ) +
+    (META.fromReport ? '<span class="mxchip on">✓ last month’s report</span>' : '') +
     (META.teamIn
       ? `<span class="mxchip on">✓ last month’s ${META.teamIn} file${META.teamIn > 1 ? 's' : ''}</span>`
-      : have.has('prev')
-        ? '<span class="mxchip on">✓ last month’s codes</span>'
-        : '<span class="mxchip">last month’s 5 files not added</span>');
+      : META.fromReport
+        ? ''
+        : have.has('prev')
+          ? '<span class="mxchip on">✓ last month’s codes</span>'
+          : '<span class="mxchip">last month’s report not added</span>');
   const send = T.map(
     (x) =>
       `<tr><td>${esc(x.name)} file</td><td class="n">${money(x.td)}</td><td class="act">${x.items ? `<button class="mxb" data-mc="dl" data-f="${x.id}">Download</button>` : '<span class="mxmut">nothing to code</span>'}</td></tr>`
@@ -165,6 +168,7 @@ function mcMonth() {
     <div class="mxts">${views}</div>
     ${MCS.view === 'Indirect' ? mcIndirect() : mcSheet()}
     <p class="mxnote">Open a report at any time: what has no code shows as “Not coded”.</p>
+    <p class="mxnote"><b>Keep the report file.</b> Next month add it with the new CJI3 only – it holds the history and the codes.</p>
   </section>
   <p class="mxfootnote">Your month is kept on this computer: close it while the teams code.</p>
 </div>`;

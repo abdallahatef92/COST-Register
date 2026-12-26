@@ -44,6 +44,11 @@ function sniffInfo(src) {
   if (/\.json$/i.test(baseName(src))) return { kind: 'prev', proj: '' };
   const wb = readBook(src, { sheetRows: 400 }),
     names = wb.SheetNames;
+  // last month's Cost Report: it holds the CJI3 history and the codes (src/history.js)
+  if (names.includes('_CJI3') && names.includes('_Register')) {
+    const p = XLSX.utils.sheet_to_json(wb.Sheets._Register, { header: 1, raw: true })[0] || [];
+    return { kind: 'cji3', proj: String(p[2] || ''), summary: true };
+  }
   // one of the five coding files (src/teamfiles.js) – before the old reports, which also have a Coding sheet
   if (names.includes('_tool') && names.includes('Coding') && names.includes('Data')) {
     const info = new Map(XLSX.utils.sheet_to_json(wb.Sheets._tool, { header: 1, raw: true }).map((r) => [r[0], r[1]]));

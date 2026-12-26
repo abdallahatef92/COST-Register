@@ -524,6 +524,61 @@ const settle = async (pg, ms) => {
     }
   }
 
+  // ---------------------------------------------------------------------------- 3c. the history carried in the Cost Report
+  if (RUN('3b')) {
+    const { addHistory, historyCodes, teamOver } = require('../src/history'),
+      { readCji3 } = require('../src/cji3'),
+      ExcelJS = require('exceljs'),
+      one = [].concat(files().cji3),
+      a = readCji3(one),
+      wb = new ExcelJS.Workbook(),
+      codes = { project: 'SBAY', cut: '2026-09-30', codes: { Material: { 1: { pkg: '01' } } }, lines: {}, log: [] };
+    wb.addWorksheet('Summary');
+    addHistory(wb, a.lines, codes);
+    const rep = { name: 'report.xlsx', data: new Uint8Array(await wb.xlsx.writeBuffer()) },
+      b = readCji3([rep]),
+      both = readCji3([rep, ...one]);
+    ok('Cost Report history: every CJI3 line comes back, same total', b.lines.length === a.lines.length && Math.abs(b.sum - a.sum) < 0.01);
+    ok('Cost Report history with the same CJI3 again: counted once', both.lines.length === a.lines.length && !both.conflicts.length);
+    ok('Cost Report codes come back', historyCodes(rep).codes.Material[1].pkg === '01');
+    const item = (o) => ({ pkg: '', mnl: '', ce: '', ...o }),
+      base = {
+        coding: new Map([
+          [
+            'Material',
+            new Map([
+              ['1', item({ pkg: '01', ce: 'C' })],
+              ['2', item({ pkg: '02' })],
+              ['3', item({ pkg: '03' })],
+            ]),
+          ],
+        ]),
+        over: new Map([['Material', new Map()]]),
+        names: { pkg: {}, ce: {} },
+        cby: { 'Material|3': '2026-09-30' },
+        tfiles: { sent: { material: { items: { 'Material¦2': ['old', '', '', ''] }, lines: {} } } },
+      },
+      team = {
+        coding: new Map([
+          [
+            'Material',
+            new Map([
+              ['1', item({ pkg: '09' })],
+              ['2', item({ pkg: 'old' })],
+              ['3', item({ pkg: '07' })],
+            ]),
+          ],
+        ]),
+        over: new Map([['Material', new Map([['x', { pkg: '05' }]])]]),
+        names: { pkg: {}, ce: {} },
+      },
+      m = teamOver(base, team, 'Material').coding.get('Material');
+    ok('team file over the report: its code wins, an empty cell erases nothing', m.get('1').pkg === '09' && m.get('1').ce === 'C');
+    ok('team file over the report: a cell the team did not touch keeps the newer code', m.get('2').pkg === '02');
+    ok('team file over the report: a code typed in the Tool wins', m.get('3').pkg === '03');
+    ok('team file over the report: line codes come in', base.over.get('Material').get('x').pkg === '05');
+  }
+
   // ---------------------------------------------------------------------------- 4. the app in a browser
   let chromium;
   try {

@@ -283,6 +283,17 @@ function updShow() {
 
 async function updStart(fileList) {
   let list = [...fileList];
+  // month preview without a data file: a new month starts from the last Cost Report and the new CJI3, on the start page
+  if (MUI && !DBF.db && list.some((f) => /\.xlsx?$/i.test(f.name))) {
+    let sap = false;
+    for (const f of list)
+      if (/\.xlsx?$/i.test(f.name) && Engine.sniff({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }) !== 'team') sap = true;
+    if (sap) {
+      picked.length = 0;
+      showStart(true);
+      return startAdd(list);
+    }
+  }
   if (globalThis.__tfTake) list = await globalThis.__tfTake(list); // month preview: coded team files are read back, not built
   if (!list.length) return;
   // a ZSDPS (selling BOQ + cost estimates) is the resource budget: read it here, not into the build
