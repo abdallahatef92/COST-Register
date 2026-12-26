@@ -127,7 +127,7 @@ function readTeamFile(file) {
   const old = info.kind !== 'team-file' && oldTool(wb);
   if (old) return readOldFile(wb, old);
   if (info.kind !== 'team-file' || !coding || !data)
-    throw new Error('This is not a team file of the Tool (its Coding and Data sheets or its mark are missing).');
+    throw new Error('This is not a source file of the Tool (its Coding and Data sheets or its mark are missing).');
   const out = {
     id: info.file,
     project: info.project,
@@ -219,7 +219,7 @@ function toPrev(reads) {
     over: new Map(BUCKETS.map((b) => [b.id, lines])),
     items,
     typed: lines.size,
-    file: 'team files',
+    file: 'source files',
     rules: [],
     indgl,
     names,

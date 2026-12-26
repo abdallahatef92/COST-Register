@@ -10,9 +10,9 @@ const MS_TILES = [
   ['zscd04', 'ZSCD04', 'Subcontractor deductions'],
   ['zintc1', 'ZINTC1', 'Internal orders'],
   ['mb52', 'MB52', 'Material groups'],
-  ['team', 'Coded team files', 'Only if one came late'],
+  ['team', 'Coded source files', 'Only if one came late'],
 ];
-const MS_STEPS = ['Add the SAP files', 'Add or take out', 'Send 5 files to the teams', 'Add the coded files back', 'Report'];
+const MS_STEPS = ['Add the SAP files', 'Add or take out', 'Send the 5 source files', 'Add the coded files back', 'Report'];
 const msTile = (f) => (f.summary || f.kind === 'prev' ? 'report' : f.kind === 'me2n' ? 'mb52' : f.kind);
 const msMonth = (ym) => ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][+ym.slice(5) - 1];
 
@@ -102,7 +102,7 @@ function monthStartHtml({ picked, chk, canCancel, logo, K, KIND_ORDER }) {
   return `<div class="mstart">
   <header class="mshero">
     <div class="mstop">${logo ? `<img src="${logo}" alt="">` : ''}<h1>Cost Register</h1><button class="hguide" data-ug="open">الدليل · Guide</button></div>
-    <p>SAP files in, five team files out, one report that keeps the history. <span>Nothing leaves your computer.</span></p>
+    <p>SAP files in, five source files out, one report that keeps the history. <span>Nothing leaves your computer.</span></p>
     <ol class="mssteps">${MS_STEPS.map((s, i) => `<li${i ? '' : ' class="on" aria-current="step"'}><i>${i + 1}</i>${s}</li>`).join('')}</ol>
   </header>
   <div class="msgrid">

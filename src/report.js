@@ -99,7 +99,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     const ws = sheet(wb, 'Summary', 'sum');
     title(ws, 'Cost Report – Summary', sub);
     ws.getCell('A3').value =
-      `Made ${dmy(made)} by the Cost Register Tool from CJI3 and the team files. Read only: codes are changed in the team files.`;
+      `Made ${dmy(made)} by the Cost Register Tool from CJI3 and the source files. Read only: codes are changed in the source files.`;
     ws.getCell('A3').font = font({ size: 9, color: { argb: 'FF' + MUTED } });
     const cd = sum((P.cji.lines || []).filter((l) => l.bucket === 'Revenue' && l.ce[0] !== '4' && l.date <= T.cut));
     const coded = rows.filter((x) => x.pkg !== DASH && x.mnl !== DASH && x.ce !== DASH);
@@ -136,8 +136,8 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       r++;
     };
 
-    section('1. By team file');
-    head(ws, r, 1, ['Team file', ...HEAD3, 'Rows to code', 'Read back']);
+    section('1. By source file');
+    head(ws, r, 1, ['Source file', ...HEAD3, 'Rows to code', 'Read back']);
     const t0 = ++r;
     T.files.forEach((file, i) => {
       const list = rows.filter((x) => x.fi === i),
@@ -374,10 +374,10 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     widths(ws, [14, 52, ...months.map(() => 13), 15]);
   }
 
-  // ---------------------------------------------------------------- Expenses: PKG › team file › item
+  // ---------------------------------------------------------------- Expenses: PKG › source file › item
   {
     const ws = sheet(wb, 'Expenses', 'month', 4);
-    title(ws, 'Expenses – PKG › team file › item', `${sub} · + / − folds the groups`);
+    title(ws, 'Expenses – PKG › source file › item', `${sub} · + / − folds the groups`);
     head(ws, 4, 1, ['PKG / file / item', 'Description', 'Unit', 'MNL', 'Cost element', 'Qty', 'Rate', ...HEAD3]);
     ws.getRow(4).height = 28;
     let r = 5;
@@ -433,7 +433,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   // ---------------------------------------------------------------- GL (SAP cost element) and WBS
   {
     const ws = sheet(wb, 'GL', 'sum', 4);
-    title(ws, 'By SAP cost element (GL)', `${sub} · the team file columns are to date`);
+    title(ws, 'By SAP cost element (GL)', `${sub} · the source file columns are to date`);
     head(ws, 4, 1, ['SAP cost element', 'Name', ...T.files.map((x) => x.name), ...HEAD3]);
     ws.getRow(4).height = 28;
     let r = 5;
@@ -499,10 +499,10 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   // ---------------------------------------------------------------- Data: every line behind the figures
   {
     const ws = sheet(wb, 'Data', 'month', 4);
-    title(ws, 'Data – every line of the five team files', `${sub} · every figure of this report is a sum of these lines`);
+    title(ws, 'Data – every line of the five source files', `${sub} · every figure of this report is a sum of these lines`);
     const t = (h, w, v, fmt, name) => ({ h, w, v, fmt, name });
     const cols = [
-      t('Team file', 15, (x) => x.file, null, 'D_File'),
+      t('Source file', 15, (x) => x.file, null, 'D_File'),
       t('Period', 9, (x) => x.l.period),
       t('Posting date', 11, (x) => day(x.l.date), NUM.date),
       t('Item', 12, (x) => x.code),
@@ -563,7 +563,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     const ws = sheet(wb, 'Checks', 'check');
     title(ws, 'Checks', sub);
     head(ws, 4, 1, [
-      'Team file',
+      'Source file',
       'Read back',
       'Rows',
       'Rows to code',
@@ -614,7 +614,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       ['Cost in this report', f('SUM(D_Amt)', to), NUM.amt],
       ...(adj ? [['Added (+) / taken out (−) on Adjust', adj, NUM.amt]] : []),
       ['Difference (must be 0)', f(`ROUND(B${b}-B${b + 1}${adj ? `+B${b + 3}` : ''}-B${b + 2},2)`, r2(cost - cd + adj - to)), NUM.chk],
-      ['Shown in the team files, not counted (not in CJI3 yet, after the cut) – lines', out.length, NUM.int],
+      ['Shown in the source files, not counted (not in CJI3 yet, after the cut) – lines', out.length, NUM.int],
       ['Their amount', sum(out), NUM.amt],
     ];
     for (const [label, v, fmt] of lines) {

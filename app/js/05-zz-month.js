@@ -21,7 +21,7 @@ function monthMods() {
   const page = (k, n, d) => ({ k, n, g: [[n, [[k === 'month' ? 'tmonth' : 'tsplit', n, '▤', d]]]] });
   MODS.length = 0;
   MODS.push(
-    page('month', 'Month', 'SAP files in, five team files out, coded files back, the report'),
+    page('month', 'Month', 'SAP files in, five source files out, coded files back, the report'),
     page('split', 'Split', 'where the cost went, by file and by SAP cost element'),
     by.map,
     by.cod,
@@ -153,7 +153,7 @@ function mcMonth() {
   </section>
   ${mcAdjCard()}
   <section class="mxc">
-    <div class="mxh"><span class="mxn">3</span><h2>Send the files to the teams</h2><span class="mxmut r">to date</span></div>
+    <div class="mxh"><span class="mxn">3</span><h2>Send the source files</h2><span class="mxmut r">to date</span></div>
     <table class="mxtb"><tbody>${send}</tbody></table>
     <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all</button></div>
   </section>
@@ -170,7 +170,7 @@ function mcMonth() {
     <p class="mxnote">Open a report at any time: what has no code shows as “Not coded”.</p>
     <p class="mxnote"><b>Keep the report file.</b> Next month add it with the new CJI3 only – it holds the history and the codes.</p>
   </section>
-  <p class="mxfootnote">Your month is kept on this computer: close it while the teams code.</p>
+  <p class="mxfootnote">Your month is kept on this computer: close it while the source files are being coded.</p>
 </div>`;
 }
 
@@ -503,7 +503,7 @@ async function tfRead(list) {
   MCS.msg = msg;
   if (!reads.length) return mcDraw();
   const map = reads.map((r) => r.map).filter(Boolean)[0];
-  if (map) mrIndSet(map, 'Team files: GL mapping');
+  if (map) mrIndSet(map, 'Source files: GL mapping');
   for (const r of reads)
     for (const kind of ['pkg', 'ce'])
       for (const [c, n] of Object.entries(r.names[kind])) {
@@ -571,7 +571,7 @@ async function tfRead(list) {
     'ok',
     `Read ${names.join(', ')}: ${money(ch.length)} code${ch.length === 1 ? '' : 's'} came in${kept ? ` · kept ${money(kept)} code${kept === 1 ? '' : 's'} you typed on screen` : ''}${lost ? ` · ${money(lost)} coded item${lost === 1 ? '' : 's'} of the old file not in this data` : ''}`,
   ]);
-  if (ch.length) change(ch, 'Team files read: ' + names.join(', '));
+  if (ch.length) change(ch, 'Source files read: ' + names.join(', '));
   persist();
   asAsk();
   render();
@@ -675,7 +675,7 @@ document.addEventListener('change', (e) => {
   if (e.target.matches('#mxin'))
     globalThis
       .__tfTake([...e.target.files])
-      .then((rest) => rest.length && toast('Not a coded team file: ' + rest.map((f) => f.name).join(', ')));
+      .then((rest) => rest.length && toast('Not a coded source file: ' + rest.map((f) => f.name).join(', ')));
   const s = e.target.closest('[data-mcgl]');
   if (s) mcMove(s.dataset.mcgl, s.value);
 });
@@ -691,6 +691,6 @@ document.addEventListener('change', (e) => {
     if (t === 'drop')
       globalThis
         .__tfTake([...e.dataTransfer.files])
-        .then((rest) => rest.length && toast('Not a coded team file: ' + rest.map((f) => f.name).join(', ')));
+        .then((rest) => rest.length && toast('Not a coded source file: ' + rest.map((f) => f.name).join(', ')));
   })
 );

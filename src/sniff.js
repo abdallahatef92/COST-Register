@@ -11,7 +11,7 @@ const KINDS = {
   me2n: 'ME2N – purchase orders (material groups)',
   zsdps: 'ZSDPS – selling BOQ with cost estimates (resource budget)',
   prev: 'Last report (codes)',
-  team: 'Coded team file',
+  team: 'Coded source file',
   ignore: 'Ignore',
 };
 // the project a download belongs to: the most frequent WBS project code (I-SUTH.01 → SUTH), else the most frequent Plant – '' when the file has neither

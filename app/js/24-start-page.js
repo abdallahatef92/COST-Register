@@ -44,7 +44,7 @@ function showStart(canCancel) {
     zintc1: ['ZINTC1', 'internal orders'],
     mb52: ['MB52', 'material groups'],
     prev: ['Last codes', 'a codes file or an export · optional'],
-    team: ['Last month’s team files', 'the five coded Excel files · optional'],
+    team: ['Last month’s source files', 'the five coded Excel files · optional'],
   };
   const mb = (n) => (n / 1048576).toFixed(n > 1048576 ? 1 : 2) + ' MB',
     cjPk = () => (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '';
@@ -92,7 +92,7 @@ function showStart(canCancel) {
       n('prev')
         ? `<span class="ok">✓ Last month's codes come back${n('prev') > 1 ? ' – from ' + n('prev') + ' reports' : ''}</span>`
         : n('team')
-          ? `<span class="ok">✓ Last month's codes come back – from ${n('team')} team file${n('team') > 1 ? 's' : ''}</span>`
+          ? `<span class="ok">✓ Last month's codes come back – from ${n('team')} source file${n('team') > 1 ? 's' : ''}</span>`
           : '<span class="w">• No last codes – fine for the first month</span>',
       ...(bad.length ? [`<span class="e">• ${bad.length} file${bad.length > 1 ? 's' : ''} not recognised</span>`] : []),
     ];

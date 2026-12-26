@@ -79,7 +79,7 @@ function guidePages(ar) {
     ['m', t('رفع ملفات SAP', 'Add the SAP files')],
     ['', t('فصل التكلفة', 'The cost is split')],
     ['', t('5 ملفات Excel', '5 Excel files')],
-    ['m', t('تكويد الفرق', 'Teams code')],
+    ['m', t('تكويد المصادر', 'Code the sources')],
     ['', t('التقرير', 'Report')],
   ]
     .map(([c, s]) => `<div class="${c}">${s}</div>`)
@@ -114,7 +114,7 @@ ${table(
   ]
 )}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل فريق`, 'Press Download all: five files, one for each team'))}
+${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all')} لتحصل على خمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all: five files, one for each cost source'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],
@@ -128,7 +128,7 @@ ${table(
   [t('المجموع (مطابق للرقم أعلاه) ✓', 'Total (same as above) ✓'), num('151,081,715')]
 )}`;
 
-  const p3 = `${step(true, '✎', t('تكويد الملفات', 'The teams code their files'), t(`يكتب كل فريق الأكواد في شيت ${b('Coding')}، سطر واحد لكل مادة أو بند، ويسري على جميع حركاته`, 'Each team types codes on the Coding sheet: one row per material or item, used on all its transactions'), t('الخلايا البرتقالية لم تُكوَّد بعد. يُرجى عدم حذف أي شيت أو عمود', 'Orange cells are not coded yet. Do not delete a sheet or a column'))}
+  const p3 = `${step(true, '✎', t('تكويد الملفات', 'Code the source files'), t(`تُكتب الأكواد في شيت ${b('Coding')} بكل ملف مصدر، سطر واحد لكل مادة أو بند، ويسري على جميع حركاته`, 'In each source file, type codes on the Coding sheet: one row per material or item, used on all its transactions'), t('الخلايا البرتقالية لم تُكوَّد بعد. يُرجى عدم حذف أي شيت أو عمود', 'Orange cells are not coded yet. Do not delete a sheet or a column'))}
 ${h(t('مثال: المواد', 'Example: materials'))}
 ${table(
   [t('الوصف', 'Description'), t('القيمة', 'Value'), ...codes],
@@ -191,7 +191,7 @@ ${table(
       t(`${b('CJI3N')} من أول الشهر السابق حتى آخر الشهر الحالي`, 'CJI3N from the 1st of the previous month to the end of this month'),
     ],
     [num('3'), t(`باقي تقارير ${b('SAP')} كاملة`, 'The other SAP reports, in full')],
-    [num('4'), t('أي ملف فريق مكوَّد تأخر (إن وجد)', 'A coded team file that came late, if any')],
+    [num('4'), t('أي ملف مصدر مكوَّد تأخر (إن وجد)', 'A coded source file that came late, if any')],
   ]
 )}
 ${note(t(`اضغط ${b('Add files')}، ثم ${b('Create the register')}. تضيف الأداة الشهر الجديد على التاريخ، ولا تحتاج إلى أي ملف آخر.`, 'Press Add files, then Create the register. The Tool adds the new month to the history; no other file is needed.'))}
@@ -200,7 +200,7 @@ ${table(
   [t('الحالة', 'Case'), t('ما يحدث', 'What happens')],
   [
     [
-      t('فريق لم يُرجع ملفه', 'A team did not return its file'),
+      t('ملف مصدر لم يرجع', 'A source file did not come back'),
       t(`تأتي أكواده من التقرير، والبنود الجديدة ${b('Not coded')}`, 'Its codes come from the report; new items are Not coded'),
     ],
     [
@@ -209,7 +209,7 @@ ${table(
     ],
     [
       t('كود مختلف بين الملف والتقرير', 'File and report disagree'),
-      t('كود ملف الفريق، إلا ما كتبته بنفسك داخل الأداة', 'The team file wins, except a code you typed in the Tool'),
+      t('كود ملف المصدر، إلا ما كتبته بنفسك داخل الأداة', 'The source file wins, except a code you typed in the Tool'),
     ],
     [
       t('ملفات الأداتين القديمتين', 'Files of the old tools'),
@@ -221,8 +221,8 @@ ${table(
     [
       t('ضياع ملف التقرير', 'The report file is lost'),
       t(
-        `استخرج ${b('CJI3')} كاملًا مرة واحدة، وتعود الأكواد من ملفات الفرق`,
-        'Download the full CJI3 once; codes come back from the team files'
+        `استخرج ${b('CJI3')} كاملًا مرة واحدة، وتعود الأكواد من ملفات المصدر`,
+        'Download the full CJI3 once; codes come back from the source files'
       ),
     ],
   ]
