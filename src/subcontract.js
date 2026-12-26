@@ -99,7 +99,7 @@ const top = (m) => {
 const tally = (m, k, w = 1) => m.set(k, (m.get(k) || 0) + w);
 
 function sheetRows(file) {
-  const wb = readBook(file, { cellDates: true });
+  const wb = readBook(file, { cellDates: true, dense: true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
 }
 

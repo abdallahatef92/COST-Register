@@ -448,12 +448,29 @@ async function mcBusy(text, job) {
   MCS.busy = text;
   mcDraw();
   await pause(80);
+  // out of memory can happen inside the Excel library, where no one is waiting: the job then never ends – catch it here
+  let watch;
+  const lost = new Promise((_, no) => {
+    watch = (e) => {
+      const m = String((e.reason && (e.reason.message || e.reason)) || e.message || '');
+      if (/out of memory|allocation (size overflow|failed)|invalid (string|array) length/i.test(m)) no(new Error(m));
+    };
+    addEventListener('unhandledrejection', watch);
+    addEventListener('error', watch);
+  });
   try {
-    await job();
+    await Promise.race([job(), lost]);
   } catch (e) {
     console.error(e);
-    toast('Could not make the file: ' + (e.message || e));
+    const m = String(e.message || e);
+    if (/memory|allocation|invalid (string|array) length/i.test(m))
+      alert(
+        'The browser ran out of memory, so the file was not made.\n\nClose other tabs and programs (Excel too), use Chrome or Edge, reload this page, add the files again and download one file at a time.'
+      );
+    else toast('Could not make the file: ' + m);
   }
+  removeEventListener('unhandledrejection', watch);
+  removeEventListener('error', watch);
   MCS.busy = '';
   mcDraw();
 }
@@ -463,8 +480,10 @@ async function mcDownload(ids) {
   if (!files) return;
   await mcBusy(ids.length > 1 ? 'Making the five files… about half a minute' : 'Making the file… about half a minute', async () => {
     const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj());
+    if (!MCS.view) MCS.book = null; // the report kept for the screen is rebuilt when a sheet is opened
     for (const b of books) {
       await mcSave(b.wb, b.fileName);
+      b.free();
       await pause(500);
     }
     tfSent(ids);
@@ -474,9 +493,12 @@ async function mcReport() {
   const files = await mcFiles();
   if (!files) return;
   await mcBusy('Making the report… about half a minute', async () => {
+    MCS.book = null; // let the last one go before making the next
     const r = mcMake(files);
-    MCS.book = r;
-    MCS.key = mcKey();
+    if (MCS.view) {
+      MCS.book = r;
+      MCS.key = mcKey();
+    }
     await mcSave(r.wb, r.fileName);
   });
 }

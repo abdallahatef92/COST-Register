@@ -64,7 +64,7 @@ function readGroups({ me2n, mb52 }) {
     files = [];
   const read = (file, mCol, gCol, uCol, tag) => {
     if (!file) return;
-    const wb = readBook(file);
+    const wb = readBook(file, { dense: true });
     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
     const h = rows.findIndex((r) => r.some((c) => str(c) === mCol));
     if (h < 0) throw new Error(tag + ': column "' + mCol + '" not found');

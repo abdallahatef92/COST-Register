@@ -265,8 +265,11 @@ const NUM = {
   pct: '0.0%;[Red]-0.0%;"-"',
   chk: '[Red]#,##0.00;[Red]-#,##0.00;"✔ 0"',
 };
-const font = (o) => ({ name: 'Arial', size: 10, ...o });
-const fill = (c) => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } });
+// one object for each look, shared by all its cells: tens of thousands of rows would otherwise hold millions of copies
+const same = new Map();
+const once = (key, make) => same.get(key) || same.set(key, make()).get(key);
+const font = (o) => once('font' + JSON.stringify(o || {}), () => ({ name: 'Arial', size: 10, ...o }));
+const fill = (c) => once('fill' + c, () => ({ type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + c } }));
 const cfFill = (c) => ({ type: 'pattern', pattern: 'solid', bgColor: { argb: 'FF' + c } });
 const thin = { style: 'thin', color: { argb: 'FF' + GRID } };
 const box = { top: thin, left: thin, bottom: thin, right: thin };
@@ -1133,12 +1136,28 @@ function teamBooks(ExcelJS, P, opt = {}) {
     .filter((file) => !opt.ids || opt.ids.includes(file.id))
     .map((file) => {
       // Material and Subcontractors: the owner's own report workbooks; the other three share their look
-      let wb;
-      if (file.id === 'material') wb = materialBook(ExcelJS, T, file, made);
-      else if (file.id === 'subs') wb = subsBook(ExcelJS, T, file, made);
-      else wb = build(new ExcelJS.Workbook(), T, file, made);
-      wb.creator = 'Cost Register Tool';
-      return { id: file.id, name: file.name, fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`, data: file, wb };
+      const make = () => {
+        const w =
+          file.id === 'material'
+            ? materialBook(ExcelJS, T, file, made)
+            : file.id === 'subs'
+              ? subsBook(ExcelJS, T, file, made)
+              : build(new ExcelJS.Workbook(), T, file, made);
+        w.creator = 'Cost Register Tool';
+        return w;
+      };
+      // the workbook is made when asked for and can be let go once saved: five at once is too much for a big project
+      let wb = null;
+      return {
+        id: file.id,
+        name: file.name,
+        fileName: `${T.project} ${file.name} ${T.repLabel}.xlsx`,
+        data: file,
+        get wb() {
+          return wb || (wb = make());
+        },
+        free: () => (wb = null),
+      };
     });
 }
 

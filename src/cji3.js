@@ -25,7 +25,7 @@ function tod(v) {
   return m ? m[1].padStart(2, '0') + ':' + m[2] + ':' + (m[3] || '00') : '';
 }
 function readOne(file) {
-  const wb = readBook(file, { cellDates: true });
+  const wb = readBook(file, { cellDates: true, dense: true });
   const past = historyLines(wb); // last month's Cost Report: the lines as SAP gave them then
   if (past) {
     const total = r2(past.reduce((s, l) => s + l.amt, 0));

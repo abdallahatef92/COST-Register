@@ -51,7 +51,7 @@ const G_CJI = 'CJI3 lines (no ZINTC1 detail)',
 const GROUP_RANK = [...Object.values(TYPE_GROUP), G_CJI, G_ADJ, G_UNS];
 
 function readOne(src) {
-  const wb = readBook(src),
+  const wb = readBook(src, { dense: true }),
     ws = wb.Sheets[wb.SheetNames[0]];
   const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
   const hi = rows.findIndex((r) => r && r.some((c) => str(c) === 'Order Type') && r.some((c) => str(c) === 'Order'));

@@ -42,7 +42,7 @@ function projectOf(rows) {
 }
 function sniffInfo(src) {
   if (/\.json$/i.test(baseName(src))) return { kind: 'prev', proj: '' };
-  const wb = readBook(src, { sheetRows: 400 }),
+  const wb = readBook(src, { sheetRows: 400, dense: true }),
     names = wb.SheetNames;
   // last month's Cost Report: it holds the CJI3 history and the codes (src/history.js)
   if (names.includes('_CJI3') && names.includes('_Register')) {

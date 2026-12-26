@@ -39,7 +39,7 @@ function dateOf(v) {
 }
 
 function readOne(file) {
-  const wb = readBook(file, { cellDates: true }),
+  const wb = readBook(file, { cellDates: true, dense: true }),
     rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }),
     h = rows.findIndex((r) => r && r.some((c) => str(c) === COL.type));
   if (h < 0) throw new Error('ZSCD04: column "Deduction Type" not found.');
