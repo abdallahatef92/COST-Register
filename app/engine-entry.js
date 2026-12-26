@@ -46,6 +46,7 @@ function prevFromJson(s) {
     file: 'codes',
     cby: s.cby || null,
     cdx: s.cdx || null,
+    typedIn: { own: s.own || {}, ownSet: s.ownSet || {}, wbsc: s.wbsc || {}, vat: s.vat || '', vatFrom: s.vatFrom || '' },
     rules: s.rules || [],
     uns: s.uns || null,
     unsc: s.unsc || null,
@@ -170,7 +171,8 @@ globalThis.Engine = {
     }
     const tfiles = o.prevObj && o.prevObj.tfiles,
       cby = o.prevObj && o.prevObj.cby,
-      cdx = o.prevObj && o.prevObj.cdx;
+      cdx = o.prevObj && o.prevObj.cdx,
+      typedIn = o.prevObj && o.prevObj.typedIn;
     const report = !!(o.prevObj && files.prev && files.prev.report);
     if (report) o.prevObj.fromReport = true;
     if (files.team && files.team.length) {
@@ -181,7 +183,7 @@ globalThis.Engine = {
     if (tfiles) data.META.tfState = tfiles;
     if (cby) data.META.cbyState = cby;
     if (cdx) data.META.cdState = cdx;
-    if (report) data.META.fromReport = true;
+    if (report) Object.assign(data.META, { fromReport: true, typedIn }); // the owner's rates, the VAT choice and the WBS rule codes
     if (files.team && files.team.length) data.META.teamIn = files.team.length;
     return data;
   },

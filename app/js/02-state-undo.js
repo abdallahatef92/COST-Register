@@ -3,8 +3,8 @@ const LSK = 'cost-register:' + META.project + ':' + (META.buildId || META.built)
   OVR = Object.assign({}, L.ovr);
 const ST = {
   cby: { ...(META.cbyState || {}) }, // coded by hand (owner, 12 Dec 2026): '<bucket>|<item key>' → the date you typed it
-  own: {},
-  ownSet: {},
+  own: { ...((META.typedIn || {}).own || {}) },
+  ownSet: { ...((META.typedIn || {}).ownSet || {}) },
   ownGl: [],
   indgl: null, // your indirect list (GL → cost element); null = the built-in one
   tfiles: META.tfState ? JSON.parse(JSON.stringify(META.tfState)) : null, // team files sent and read back (05-zz-month.js)
@@ -21,12 +21,12 @@ const ST = {
   rules: (META.rules || []).map((r) => ({ ...r })),
   resx: {}, // Reports › Resources: items left out of the group rate ('<bucket>:<item key>' → 1)
   resmap: {}, // Reports › Resources: actual group → budget group ('M|M0302' → 'M|M0303', '-' = not a resource)
-  wbsc: {}, // codes per WBS rule (Mapping rules › WBS rules): 'WBS|GL name' → { pkg, mnl, ce }
+  wbsc: { ...((META.typedIn || {}).wbsc || {}) }, // codes per WBS rule (Mapping rules › WBS rules): 'WBS|GL name' → { pkg, mnl, ce }
   xbk: -1,
   glMode: 'ce',
   cut: META.cut,
-  vat: META.vat.mode || 'Exclude VAT',
-  vatFrom: META.vat.from || '',
+  vat: (META.typedIn || {}).vat || META.vat.mode || 'Exclude VAT',
+  vatFrom: (META.typedIn || {}).vatFrom || META.vat.from || '',
   tab: 'cod',
   grpSel: {},
   bk: Math.max(0, MATI),
