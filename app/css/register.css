@@ -12882,3 +12882,25 @@ body.mui header.top .mods .mod {
 .mxsheet th.n {
   text-align: right;
 }
+/* month preview: the user guide button, on the top bar and the start page */
+header.top .hset.hguide,
+.st0 .sthd .hguide {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #ffd966;
+  border-color: #ffd966;
+  color: #1f3864;
+}
+header.top .hset.hguide:hover {
+  background: #ffe699;
+}
+.st0 .sthd .hguide {
+  margin-inline-start: auto;
+  height: 40px;
+  border-radius: 8px;
+  border: 1px solid #ffd966;
+  cursor: pointer;
+}
