@@ -114,7 +114,7 @@ ${table(
   ]
 )}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all (ZIP)')} لتحصل على ملف مضغوط واحد فيه الخمسة ملفات، ملف لكل مصدر تكلفة`, 'Press Download all (ZIP): one zipped file with five files inside, one for each cost source'))}
+${step(false, 3, t('تحميل الملفات', 'Download the files'), t(`اضغط ${b('Download all (ZIP)')} لتحصل على ملف مضغوط واحد فيه ملف لكل مصدر تكلفة ومعاهم تقرير التكلفة (Summary)`, 'Press Download all (ZIP): one zipped file with a file for each cost source and the Cost Report (Summary)'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],

@@ -128,6 +128,8 @@ function mcMonth() {
     (x) =>
       `<tr><td>${esc(x.name)} file</td><td class="n">${money(x.td)}</td><td class="act">${x.items ? `<button class="mxb" data-mc="dl" data-f="${x.id}">Download</button>` : '<span class="mxmut">nothing to code</span>'}</td></tr>`
   ).join('');
+  // the Cost Report is the summary file of the month: listed with the others so that it is not missed
+  const sum = `<tr><td><b>Summary file</b> <span class="mxmut">Cost Report</span></td><td class="n">${money(total)}</td><td class="act"><button class="mxb" data-mc="report"${MCS.busy ? ' disabled' : ''}>Download</button></td></tr>`;
   const back = T.filter((x) => x.items)
     .map((x) => {
       const b = tf.back[x.id],
@@ -156,8 +158,8 @@ function mcMonth() {
   </section>
   ${mcAdjCard()}
   <section class="mxc">
-    <div class="mxh"><span class="mxn">3</span><h2>Send the source files</h2><span class="mxmut r">to date</span></div>
-    <table class="mxtb"><tbody>${send}</tbody></table>
+    <div class="mxh"><span class="mxn">3</span><h2>Excel files</h2><span class="mxmut r">to date</span></div>
+    <table class="mxtb"><tbody>${send}${sum}</tbody></table>
     ${roll}
     <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button></div>
   </section>
@@ -479,16 +481,17 @@ async function mcDownload(ids) {
   const files = await mcFiles();
   if (!files) return;
   const many = ids.length > 1,
-    title = many ? 'Making the source files' : 'Making the file';
+    title = many ? 'Making all the files' : 'Making the file';
   await mcBusy(title, async () => {
     await progress(title, 'Reading the CJI3 and splitting it', 0.05);
     const books = Engine.teamBooks(ExcelJS, files, snapshot(), ST.cut, ids, mcAdj()),
       made = [];
     if (!MCS.view) MCS.book = null; // the report kept for the screen is rebuilt when a sheet is opened
-    // one file at a time: made, written, let go – then the next
+    // one file at a time: made, written, let go – then the next; the Cost Report (the Summary) goes last
+    const total = books.length + (many ? 1 : 0);
     for (const [i, b] of books.entries()) {
-      const at = (x) => 0.12 + (0.83 * (i + x)) / books.length,
-        which = many ? `File ${i + 1} of ${books.length}: ${b.fileName}` : b.fileName;
+      const at = (x) => 0.12 + (0.83 * (i + x)) / total,
+        which = many ? `File ${i + 1} of ${total}: ${b.fileName}` : b.fileName;
       await progress(title, `${which} – filling the sheets`, at(0));
       const wb = b.wb;
       await progress(title, `${which} – writing the Excel file`, at(0.5));
@@ -496,6 +499,12 @@ async function mcDownload(ids) {
       b.free();
     }
     if (many) {
+      const at = (x) => 0.12 + (0.83 * (books.length + x)) / total,
+        which = `File ${total} of ${total}: the Cost Report with the Summary`;
+      await progress(title, `${which} – filling the sheets`, at(0));
+      const r = mcMake(files, true);
+      await progress(title, `${which} – writing the Excel file`, at(0.5));
+      made.push({ name: mcSumName(r), data: new Uint8Array(await r.wb.xlsx.writeBuffer()) });
       const month = (made[0].name.match(/ (\S+)\.xlsx$/) || [])[1] || ST.cut;
       await progress(title, 'Packing them into one ZIP', 0.96);
       dl(new Blob(Engine.zip(made), { type: 'application/zip' }), `${META.project} Source files ${month}.zip`);
@@ -505,6 +514,7 @@ async function mcDownload(ids) {
     tfSent(ids);
   });
 }
+const mcSumName = (r) => r.fileName.replace(' Cost Report ', ' Summary - Cost Report ');
 async function mcReport() {
   const files = await mcFiles();
   if (!files) return;
@@ -516,7 +526,7 @@ async function mcReport() {
     await progress(title, 'Filling the sheets', 0.15);
     const r = kept || mcMake(files, true);
     await progress(title, 'Writing the Excel file', 0.6);
-    await mcSave(r.wb, r.fileName);
+    await mcSave(r.wb, mcSumName(r));
     await progress(title, 'Done – look in your Downloads folder', 1);
     await pause(900);
   });
