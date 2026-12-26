@@ -63,7 +63,7 @@ const setDirty = (n) => {
   }
 };
 addEventListener('beforeunload', (e) => {
-  if (DIRTY > 0) {
+  if (DIRTY > 0 && !(MUI && !DBF.db)) {
     e.preventDefault();
     e.returnValue = '';
   }

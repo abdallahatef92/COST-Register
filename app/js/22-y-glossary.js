@@ -70,6 +70,18 @@ const GLOSS = [
   ['VAC', 'Variance at completion = BAC − EAC. Below 0 = over budget.', 'bsum'],
   ['Status signs', '✓ done, ties · a number = items still open · ! needs your input. The same on every module.', ''],
 ];
+if (MUI) {
+  const out = new Set(['Data file', 'BAC', 'EV', 'AC', 'ETC', 'EAC', 'VAC']);
+  GLOSS.splice(
+    0,
+    GLOSS.length,
+    ...GLOSS.filter(([t]) => !out.has(t)).map(([t, d, go]) => [
+      t === 'Data adjustment' ? 'Add or take out' : t,
+      d.replace(/Data adjustment/g, 'Add or take out'),
+      go,
+    ])
+  );
+}
 const GLV = { q: '', open: '' };
 const glKey = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, '');
 function glPkgs() {

@@ -142,6 +142,7 @@ const asBusy = () =>
     '#updm:not([hidden]), #pkask:not([hidden]), #pkl:not([hidden]), .fpop:not([hidden]), #pop.show, #mjob:not([hidden]), .bmd, #drawer.open, #gloss:not([hidden])'
   );
 function asAsk() {
+  if (MUI) return; // month: no data file – the Cost Report carries the history
   if (!AS.ready || AS.h || AS.asked || DBF.db || DBF.pendH || $('asm')) return;
   if (AS.quiet && DIRTY < AS.quiet) return; // "Not now": quiet for the next 50 changes
   clearTimeout(AS.askT);

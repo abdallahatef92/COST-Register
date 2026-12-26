@@ -277,7 +277,12 @@ function renderProg() {
     grp = modNow().n; // the module (Data · Mapping · Actual · Budget · Forecast · Client Invoices)
   $('hgrp').textContent = grp;
   const xpn = ST.tab === 'xpm' ? (XPAGES.find((x) => x[0] === xpPage()) || XPAGES[0])[1] : '';
-  $('hpage').textContent = n >= 0 ? stepName : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
+  const mn = MUI && { chk: 'Checks', dlog: 'Data log', log: 'Your changes', adjl: 'Add or take out', uns: 'Add or take out' }[ST.tab];
+  $('hpage').textContent = mn
+    ? mn
+    : n >= 0
+      ? stepName
+      : (pgName() || (SECS.find((x) => x[0] === sec) || [])[1] || '') + (xpn ? ' · ' + xpn : '');
   // the page header: title, what it is for, the key figures of a step
   const kp = (l, v, cls) => `<div><span>${l}</span><b class="${cls || ''}">${SUI && v === '-' ? '0' : v}</b></div>`, // steps: a zero reads 0, not a dash
     ok = Math.abs(R.diff) < 0.01,
@@ -379,7 +384,7 @@ function renderProg() {
   $('phd').innerHTML =
     (stt
       ? calmHead(stt, fig) // steps preview (owner, calm design): where you are in one line, a short title, the figures beside it
-      : `<div class="r1"><h2 title="${esc(line)}">${esc(n >= 0 ? stepName : $('hpage').textContent)}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`) +
+      : `<div class="r1"><h2 title="${esc(line)}">${esc(mn || (n >= 0 ? stepName : $('hpage').textContent))}</h2><span title="${esc(line)}">${esc(line)}</span></div>${fig && ST.tab !== 'cod' && ST.tab !== 'lines' ? `<div class="kp">${fig}</div>` : ''}`) +
     (sec === 'chk' && !TEAM_PG.includes(ST.tab) ? chkWhyBar() : '');
   // ‹ back · Next › in the command bar on a step
   $('cmdNav').innerHTML = (() => {

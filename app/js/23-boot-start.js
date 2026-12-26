@@ -79,6 +79,11 @@ if (sessionStorage.getItem('crJob')) {
   if (!MUI) setTimeout(() => jobOpen(true), 400); // the month preview opens on its Month page instead
 }
 $('bNew').onclick = () => {
+  if (MUI) {
+    if (!confirm(`Start another project?\n\nThis browser keeps one register: creating the new one replaces ${META.project}. Download the Cost Report of ${META.project} first.`))
+      return;
+    picked.length = 0;
+  }
   DBF.db = null;
   DBF.h = null;
   DBF.pendH = null;
@@ -87,6 +92,7 @@ $('bNew').onclick = () => {
 }; // a new project: its own data file
 $('bHelp').onclick = () => {
   GUIDE_OFF = !GUIDE_OFF;
+  toast(GUIDE_OFF ? 'Coding guide hidden' : 'Coding guide on – it shows on the Coding page');
   try {
     localStorage.setItem('crt:guideOff', GUIDE_OFF ? '1' : '0');
   } catch (e) {

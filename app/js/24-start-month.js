@@ -111,7 +111,7 @@ function monthStartHtml({ picked, chk, canCancel, logo, K, KIND_ORDER }) {
       ${found ? `<div class="mscount">${found} of ${MS_TILES.length} kinds added</div>` : ''}
       <div class="mstiles">${MS_TILES.map(tile).join('')}</div>
       ${bad}
-      <div class="stchk">${picked.length ? chk.join('<br>') : 'Start with the CJI3 – the other reports add the detail behind it.'}</div>
+      <div class="stchk">${picked.length ? chk.filter(Boolean).join('<br>') : 'Start with the CJI3 – the other reports add the detail behind it.'}</div>
       <div class="stbtn"><button class="pri${ready ? '' : ' wait'}" id="sBuild">Create the register ›</button>${canCancel ? '<button id="sCancel">Cancel</button>' : ''}${picked.length ? '<button id="sClear">Clear</button>' : '<button id="sClear" hidden>Clear</button>'}</div><div class="help" id="sMsg" role="status"></div>
     </section>
     <aside class="msside">

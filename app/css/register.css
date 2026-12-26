@@ -12895,7 +12895,9 @@ header.top .hset.hguide:hover {
   cursor: pointer;
 }
 /* month preview: no data file (the history travels in the Cost Report) */
-body.mui #bDb {
+body.mui #bDb,
+body.mui #bJob,
+body.mui #bExport {
   display: none;
 }
 /* month preview: the start page */

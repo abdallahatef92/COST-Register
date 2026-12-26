@@ -18,6 +18,8 @@ function monthMods() {
       ],
     ],
   ];
+  by.map.g = by.map.g.map(([t, its]) => [t, its.filter(([go]) => go !== 'res:x')]); // the ZSDPS is a budget file
+  PGNAME.data = 'Data explorer';
   const page = (k, n, d) => ({ k, n, g: [[n, [[k === 'month' ? 'tmonth' : 'tsplit', n, '▤', d]]]] });
   MODS.length = 0;
   MODS.push(
@@ -110,7 +112,7 @@ const mcDiff = () => (Math.abs(R.diff) < 0.01 ? '<b class="mxok">0 ✓</b>' : `<
 function mcMonth() {
   const T = mcTotals(),
     tf = tfState(),
-    total = T.reduce((s, x) => s + x.td, 0),
+    total = R.toDate, // the same figure as the line of step 2 (no rounding difference)
     have = new Set(((META.dlog || {}).files || []).map((f) => f.src));
   const chips =
     MC_KINDS.map(([k, n]) => (have.has(k) ? `<span class="mxchip on">✓ ${n}</span>` : `<span class="mxchip">${n} not added</span>`)).join(
@@ -122,7 +124,7 @@ function mcMonth() {
       : META.fromReport
         ? ''
         : have.has('prev')
-          ? '<span class="mxchip on">✓ last month’s codes</span>'
+          ? '<span class="mxchip on">✓ your codes</span>'
           : '<span class="mxchip">last month’s report not added</span>');
   const send = T.map(
     (x) =>
@@ -479,8 +481,15 @@ async function mcBusy(text, job) {
 }
 // made in a worker (24-worker.js): one file, or all of them and the Cost Report (the Summary) in one ZIP
 async function mcMakeFiles(title, ids, report) {
+  if (MCS.busy) return;
+  // a cut date before the first cost would give files of zeros
+  if (Math.abs(R.toDate) < 0.005) return toast(`No cost up to ${dLong(ST.cut)} – choose a later cut date`);
+  MCS.busy = title; // a second click while the files are fetched
   const files = await mcFiles();
-  if (!files) return;
+  if (!files) {
+    MCS.busy = '';
+    return mcDraw();
+  }
   await mcBusy(title, async () => {
     const month = PER[R.rep] || ST.cut,
       out = await engineRun(

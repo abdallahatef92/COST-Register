@@ -334,6 +334,7 @@ function dlAgainst(full) {
   if (!DBF.db && DBF.pendH)
     h = `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">Click anywhere to reconnect <b>${esc(DBF.pendH.name)}</b> – then this card compares with the last build.</div></div>`;
   else if (!full && !DBF.db) h = '';
+  else if (!DBF.db && MUI) h = '';
   else if (!DBF.db)
     h += `<div class="dlcard"><div class="dlh"><h3>Against the last update</h3></div><div class="dln">No data file yet – the register and its update log are kept in a data file on your computer. <a class="lk" data-asgo="pick">Create the data file</a> and after next month's update this card shows what changed.</div></div>`;
   else if (!prev && !full) h = '';

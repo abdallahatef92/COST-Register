@@ -1,7 +1,7 @@
 // =====================================================================================  start: embedded data, the last build saved in this browser, or build from SAP files
 const idb = (mode, fn) =>
   new Promise((res, rej) => {
-    const rq = indexedDB.open('cost-register', 1);
+    const rq = indexedDB.open(MONTH ? 'cost-register-month' : 'cost-register', 1);
     rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
     rq.onerror = () => rej(rq.error);
     rq.onsuccess = () => {
@@ -30,6 +30,7 @@ const esc = (s) =>
     .replace(/"/g, '&quot;');
 const LOOP_SVG =
   '<svg viewBox="0 0 760 360" width="100%" style="display:block;max-height:430px"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>\n<g font-family="Segoe UI,Arial,sans-serif">\n<g font-size="14">\n<rect x="12" y="10" width="190" height="42" rx="8" fill="#fff" stroke="#1F3864" stroke-width="1.8"/><text x="26" y="28" font-weight="700">CJI3</text><text x="26" y="44" fill="#6b7280" font-size="12.5">project cost \u00b7 the total</text>\n<rect x="12" y="60" width="190" height="42" rx="8" fill="#fff" stroke="#c9cfd8"/><text x="26" y="78" font-weight="600">ZSCPRG01</text><text x="26" y="94" fill="#6b7280" font-size="12.5">subcontractor invoices</text>\n<rect x="12" y="110" width="190" height="42" rx="8" fill="#fff" stroke="#c9cfd8"/><text x="26" y="128" font-weight="600">ZSCD04</text><text x="26" y="144" fill="#6b7280" font-size="12.5">subcontractor deductions</text>\n<rect x="12" y="160" width="190" height="42" rx="8" fill="#fff" stroke="#c9cfd8"/><text x="26" y="178" font-weight="600">ZINTC1</text><text x="26" y="194" fill="#6b7280" font-size="12.5">equipment, fuel, fleet, rent</text>\n<rect x="12" y="210" width="190" height="42" rx="8" fill="#fff" stroke="#c9cfd8"/><text x="26" y="228" font-weight="600">MB52</text><text x="26" y="244" fill="#6b7280" font-size="12.5">material groups</text>\n<rect x="12" y="260" width="190" height="42" rx="8" fill="#FFF4E0" stroke="#E7B45A"/><text x="26" y="278" font-weight="600">Last codes</text><text x="26" y="294" fill="#6b7280" font-size="12.5">optional \u2013 a codes file or export</text>\n</g>\n<g fill="none" stroke="#6b7280"><path d="M202 31 C 232 31 232 144 258 144" marker-end="url(#a)"/><path d="M202 81 C 232 81 232 148 258 148" marker-end="url(#a)"/><path d="M202 131 C 232 131 232 152 258 152" marker-end="url(#a)"/><path d="M202 181 C 232 181 232 156 258 156" marker-end="url(#a)"/><path d="M202 231 C 232 231 232 160 258 160" marker-end="url(#a)"/><path d="M202 281 C 232 281 232 164 258 164" marker-end="url(#a)"/></g>\n<rect x="260" y="110" width="160" height="96" rx="9" fill="#EAF0FA" stroke="#2F5597"/><text x="276" y="136" font-weight="700" font-size="15">This tool</text>\n<g fill="#4b5563" font-size="12.5"><text x="276" y="158">reads the files</text><text x="276" y="176">sorts cost into buckets</text><text x="276" y="194">adds the detail</text></g>\n<path d="M420 158 L456 158" stroke="#6b7280" marker-end="url(#a)"/>\n<rect x="458" y="10" width="290" height="250" rx="9" fill="#EEF7EC" stroke="#8CC084"/><text x="474" y="34" font-weight="700" font-size="15">The register</text><text x="474" y="52" fill="#4b5563" font-size="12.5">you code here</text>\n<g font-size="13" fill="#1f2937"><text x="474" y="80">\u25b8 Data \u2013 ties to CJI3 (0.00)</text><text x="474" y="104">\u25b8 Data adjustment \u2013 not in CJI3 yet</text><text x="474" y="128">\u25b8 Coding \u2013 PKG, MNL, cost element</text><text x="474" y="152">\u25b8 Actual \u00b7 Budget \u00b7 Forecast</text><text x="474" y="176">\u25b8 Client Invoices \u2013 billing</text><text x="474" y="200">\u25b8 Mapping rules \u2013 line \u2192 bucket</text><text x="474" y="224">\u25b8 all kept in your data file</text></g>\n<path d="M603 260 L603 290" stroke="#6b7280" marker-end="url(#a)"/>\n<rect x="508" y="292" width="200" height="50" rx="8" fill="#fff" stroke="#2F5597"/><text x="522" y="314" font-weight="600" font-size="14">Export Excel</text><text x="522" y="332" fill="#6b7280" font-size="12.5">report + your codes</text>\n<path d="M508 317 C 330 345 140 340 107 314" fill="none" stroke="#2F5597" stroke-dasharray="5 4" marker-end="url(#a)"/>\n<text x="250" y="352" fill="#6b7280" font-size="12.5">next month: drop only the new SAP files</text>\n</g></svg>';
+let MSAY = ''; // month: what was left out of the last add
 let startAdd = null; // files handed over to the start page (month preview: a new month over an open register)
 const MONTH = typeof MONTH_UI !== 'undefined' && MONTH_UI; // the month preview (this file runs before the app scripts)
 function showStart(canCancel) {
@@ -60,8 +61,17 @@ function showStart(canCancel) {
       past = cj.filter((f) => f.summary),
       now = cj.filter((f) => !f.summary);
     if (!cj.length) return [];
-    if (!past.length) return ['<span class="w">• No last Cost Report – only the months in this CJI3 will show</span>'];
-    if (!now.length) return ['<span class="e">• Add the CJI3 of the new month</span>'];
+    const gap = msMonths(picked)
+        .months.filter((x) => !x.past && !x.fresh)
+        .map((x) => msMonth(x.ym) + '-' + x.ym.slice(2, 4)),
+      more = [
+        ...(gap.length ? [`<span class="e">• No CJI3 cost in ${gap.join(', ')} – is a file missing?</span>`] : []),
+        ...(picked.some((f) => f.kind === 'zscsrv1') && !picked.some((f) => f.kind === 'zscprg01')
+          ? ['<span class="w">• ZSCSRV1 is used only together with ZSCPRG01 – add it too</span>']
+          : []),
+      ];
+    if (!past.length) return [...more, '<span class="w">• No last Cost Report – only the months in this CJI3 will show</span>'];
+    if (!now.length) return [...more, '<span class="e">• Add the CJI3 of the new month</span>'];
     const span = (f) => f.span || (f.span = Engine.peek(f, 'cji3')),
       end = past
         .map((f) => span(f).last)
@@ -70,9 +80,10 @@ function showStart(canCancel) {
       start = now.map((f) => span(f).first).sort()[0];
     return start > end
       ? [
+          ...more,
           `<span class="e">• The new CJI3 starts ${esc(start)}, the last report ends ${esc(end)} – download it from the month before, so nothing is missed</span>`,
         ]
-      : ['<span class="ok">✓ Last Cost Report: the history and the codes</span>'];
+      : [...more, '<span class="ok">✓ Last Cost Report: the history and the codes</span>'];
   };
   const draw = () => {
     const n = (k) => picked.filter((f) => f.kind === k).length,
@@ -81,7 +92,7 @@ function showStart(canCancel) {
       other = picked.filter((f) => cjP && f.proj && f.proj !== cjP && f.kind !== 'ignore' && f.kind !== 'prev' && f.kind !== 'team');
     const chk = [
       n('cji3')
-        ? `<span class="ok">✓ CJI3 loaded${n('cji3') > 1 ? ` – ${n('cji3')} files joined` : ''}</span>`
+        ? `<span class="ok">✓ CJI3 loaded${n('cji3') > 1 ? ` – ${n('cji3')} files joined, a line in both counts once` : ''}</span>`
         : '<span class="e">• CJI3 is needed</span>',
       ...(n('zintc1') > 1 ? [`<span class="ok">✓ ${n('zintc1')} ZINTC1 files joined</span>`] : []),
       ...other.map(
@@ -91,9 +102,11 @@ function showStart(canCancel) {
       ...(MONTH ? monthChecks() : []),
       n('prev')
         ? `<span class="ok">✓ Last month's codes come back${n('prev') > 1 ? ' – from ' + n('prev') + ' reports' : ''}</span>`
-        : n('team')
-          ? `<span class="ok">✓ Last month's codes come back – from ${n('team')} source file${n('team') > 1 ? 's' : ''}</span>`
-          : '<span class="w">• No last codes – fine for the first month</span>',
+        : MONTH && !n('team')
+          ? ''
+          : n('team')
+            ? `<span class="ok">✓ Last month's codes come back – from ${n('team')} source file${n('team') > 1 ? 's' : ''}</span>`
+            : '<span class="w">• No last codes – fine for the first month</span>',
       ...(bad.length ? [`<span class="e">• ${bad.length} file${bad.length > 1 ? 's' : ''} not recognised</span>`] : []),
     ];
     const step = (n, t, d, done) =>
@@ -161,7 +174,27 @@ function showStart(canCancel) {
     });
     const add = async (list) => {
       const dbf = list.find((f) => /\.db$/i.test(f.name));
-      if (dbf) return openDb({ f: dbf, hp: null });
+      if (dbf && !MONTH) return openDb({ f: dbf, hp: null });
+      if (MONTH) {
+        const old = list.filter((f) => /\.db$/i.test(f.name)),
+          twice = [];
+        list = list.filter((f) => {
+          if (old.includes(f)) return false;
+          if (!picked.some((x) => x.name === f.name && x.data.length === f.size)) return true;
+          twice.push(f.name);
+          return false;
+        });
+        const say = [
+          old.length ? 'A data file (.db) is not used here – add the last Cost Report instead.' : '',
+          twice.length ? 'Already added: ' + twice.join(', ') : '',
+        ].filter(Boolean);
+        if (!list.length) {
+          draw();
+          document.getElementById('sMsg').textContent = say.join(' ');
+          return;
+        }
+        MSAY = say.join(' ');
+      }
       // the bar: reading the files up to 70% (by their size), then the months of each CJI3
       const title = list.length > 1 ? `Reading ${list.length} files` : 'Reading the file',
         all = list.reduce((s, f) => s + f.size, 0) || 1,
@@ -192,6 +225,7 @@ function showStart(canCancel) {
         }
       progressEnd();
       draw();
+      if (MONTH && MSAY) document.getElementById('sMsg').textContent = MSAY;
     };
     document.getElementById('pick').onchange = (e) => add([...e.target.files]);
     startAdd = add;
@@ -210,7 +244,7 @@ function showStart(canCancel) {
     const dropIt = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      const g = dbGrab(e.dataTransfer);
+      const g = !MONTH && dbGrab(e.dataTransfer);
       if (g) return openDb(g);
       add([...e.dataTransfer.files]);
     };
@@ -366,7 +400,7 @@ async function dbBoot(id, ro) {
   let d = null;
   let h = null;
   try {
-    h = await idbGet('dbHandle');
+    if (!MONTH) h = await idbGet('dbHandle');
   } catch (e) {
     /* none */
   }

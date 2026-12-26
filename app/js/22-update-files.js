@@ -285,15 +285,40 @@ function updShow() {
 async function updStart(fileList) {
   let list = [...fileList];
   // month preview without a data file: a new month starts from the last Cost Report and the new CJI3, on the start page
-  if (MUI && !DBF.db && list.some((f) => /\.xlsx?$/i.test(f.name))) {
-    let sap = false;
-    for (const f of list)
-      if (/\.xlsx?$/i.test(f.name) && Engine.sniff({ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }) !== 'team') sap = true;
-    if (sap) {
+  if (MUI && !DBF.db) {
+    const kinds = [];
+    for (const [i, f] of list.entries()) {
+      if (!/\.xls[xm]?$/i.test(f.name)) continue;
+      await progress('Looking at the files', `File ${i + 1} of ${list.length}: ${f.name}`, i / list.length);
+      const { si } = await engineRun('read', [{ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }, false]);
+      kinds.push({ f, kind: si.kind, summary: si.summary });
+    }
+    progressEnd();
+    const sap = kinds.filter((x) => x.summary || UPD_NAME[x.kind]);
+    if (sap.length) {
       picked.length = 0;
+      // a last Cost Report starts a new month from it; without one the files are added to this register
+      if (!sap.some((x) => x.summary)) {
+        const gone = new Set(sap.map((x) => x.kind).filter((k) => UPD_SNAP.has(k)));
+        for (const f of (await idbGet('lastFiles').catch(() => null)) || []) if (!gone.has(f.kind)) picked.push(f);
+        picked.push({
+          name: 'Your codes in this register.json',
+          data: new TextEncoder().encode(JSON.stringify(snapshot())),
+          kind: 'prev',
+          proj: '',
+        });
+      }
       showStart(true);
       return startAdd(list);
     }
+    for (const f of list.filter((x) => /\.json$/i.test(x.name))) await importCodes(f);
+    list = list.filter((f) => !/\.json$/i.test(f.name));
+    const odd = list.filter((f) => !kinds.some((x) => x.f === f && x.kind === 'team'));
+    if (odd.length)
+      toast('Not used here: ' + odd.map((f) => f.name).join(', ') + ' – add SAP files, the last Cost Report or coded source files');
+    list = list.filter((f) => !odd.includes(f));
+    if (list.length) await globalThis.__tfTake(list);
+    return;
   }
   if (globalThis.__tfTake) list = await globalThis.__tfTake(list); // month preview: coded team files are read back, not built
   if (!list.length) return;
@@ -321,7 +346,7 @@ async function updStart(fileList) {
   }
   if (!DBF.db) {
     updBox(`<h3>Keep your work in a data file first</h3><div class="sub">The SAP files go into the data file with the register and your codes – then every month you drop only the new ones.</div>
-      <div class="bt">${oldFile ? '<span class="help" style="margin-right:auto">Update is off until the CJI3 is among the files</span>' : ''}<button data-upd="x">Cancel</button><button class="pri" data-upd="mk">Create data file…</button></div>`);
+      <div class="bt"><button data-upd="x">Cancel</button><button class="pri" data-upd="mk">Create data file…</button></div>`);
     return;
   }
   updBox('<h3>Reading the new files…</h3><div class="sub">a few seconds for a big CJI3</div>');
@@ -443,6 +468,7 @@ document.addEventListener('drop', (e) => {
   document.body.classList.remove('dropping');
   const g = dbGrab(e.dataTransfer),
     cant = () => toast('This browser cannot switch the data file here – New project register › Open…');
+  if (MUI && !DBF.db) return updStart(e.dataTransfer.files);
   if (g && !g.hp) {
     cant();
     return;

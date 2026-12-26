@@ -72,7 +72,24 @@ async function importCodes(f) {
       after(`Loaded ${f.name}: codes of ${n} items`);
       return `${f.name}: codes of ${n} items`;
     }
-    const wb = XLSX.read(await f.arrayBuffer()),
+    const data = new Uint8Array(await f.arrayBuffer()),
+      // a Cost Report of this Tool carries the codes as they were
+      own = Engine.reportCodes({ name: f.name, data });
+    if (own) {
+      const s = JSON.parse(new TextDecoder().decode(own));
+      if (
+        s.project &&
+        s.project !== META.project &&
+        !confirm(`${f.name} is a report of project ${s.project} – this register is ${META.project}.\n\nRead its codes anyway?`)
+      )
+        return f.name + ': another project (' + s.project + ') – not read';
+      const n = applySnap(s, true);
+      undo = [];
+      redo = [];
+      after(`Loaded ${f.name}: codes of ${n} items`);
+      return `${f.name}: codes of ${n} items`;
+    }
+    const wb = XLSX.read(data, { type: 'array' }),
       ch = [];
     if (wb.Sheets.Summary && wb.Sheets.Summary.A2 && META.project) {
       const rp = (String(wb.Sheets.Summary.A2.v || '').match(/^([A-Z0-9]{2,8})\b/) || [])[1];
