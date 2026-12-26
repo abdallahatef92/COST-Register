@@ -490,7 +490,9 @@ async function tfRead(list) {
       msg.push(['bad', `${f.name}: ${e.message}`]);
       continue;
     }
-    if (r.project !== META.project) msg.push(['bad', `${f.name} is of project ${r.project}, not ${META.project} – not read`]);
+    if (r.old)
+      reads.push(Object.assign(r, { name: f.name })); // a file of the older tools: from any month
+    else if (r.project !== META.project) msg.push(['bad', `${f.name} is of project ${r.project}, not ${META.project} – not read`]);
     else if (r.cut !== ST.cut) msg.push(['bad', `${f.name} is for cut date ${dLong(r.cut)}, not ${dLong(ST.cut)} – not read`]);
     else reads.push(Object.assign(r, { name: f.name }));
   }
@@ -507,16 +509,26 @@ async function tfRead(list) {
   const ch = [];
   let kept = 0;
   const bkI = new Map(BK.map((b, i) => [b.id, i])),
-    lineI = new Map(L.id.map((id, i) => [String(id), i]));
+    lineI = new Map(L.id.map((id, i) => [String(id), [i]]));
+  if (reads.some((r) => r.old && r.id === 'material'))
+    L.id.forEach((id, i) => {
+      if (!S[L.ref[i]]) return;
+      const k = `~${S[L.ref[i]]}|${BK[L.b[i]].items[L.it[i]].k}|${L.amt[i].toFixed(2)}`;
+      (lineI.get(k) || lineI.set(k, []).get(k)).push(i);
+    });
+  let lost = 0;
   for (const r of reads) {
-    const sent = tf.sent[r.id] && tf.sent[r.id].cut === r.cut ? tf.sent[r.id] : null;
+    const sent = !r.old && tf.sent[r.id] && tf.sent[r.id].cut === r.cut ? tf.sent[r.id] : null;
     for (const [bucket, m] of Object.entries(r.codes)) {
       const bi = bkI.get(bucket);
       if (bi === undefined) continue;
       const byKey = new Map(BK[bi].items.map((it, ii) => [it.k, ii]));
       for (const [k, c] of Object.entries(m)) {
         const ii = byKey.get(k);
-        if (ii === undefined) continue;
+        if (ii === undefined) {
+          if (r.old) lost++;
+          continue;
+        }
         const it = BK[bi].items[ii],
           base = sent && sent.items[bucket + '¦' + k];
         ['pkg', 'mnl', 'ce', 'div'].forEach((f, j) => {
@@ -529,32 +541,31 @@ async function tfRead(list) {
         });
       }
     }
-    for (const [id, c] of Object.entries(r.lines)) {
-      const i = lineI.get(String(id));
-      if (i === undefined) continue;
-      for (const f of ['pkg', 'mnl', 'ce']) {
-        if (!c[f]) continue;
-        const v = canon(f, c[f]),
-          now = (OVR[L.id[i]] || {})[f],
-          base = sent ? (sent.lines[id] || {})[f] : undefined;
-        if (v === now || (base !== undefined && v === base)) continue;
-        if (sent && now !== base && now !== undefined) kept++;
-        else ch.push({ t: 'line', i, f, v });
-      }
-    }
+    for (const [id, c] of Object.entries(r.lines))
+      for (const i of lineI.get(String(id)) || [])
+        for (const f of ['pkg', 'mnl', 'ce']) {
+          if (!c[f]) continue;
+          const v = canon(f, c[f]),
+            now = (OVR[L.id[i]] || {})[f],
+            base = sent ? (sent.lines[id] || {})[f] : undefined;
+          if (v === now || (base !== undefined && v === base)) continue;
+          if (sent && now !== base && now !== undefined) kept++;
+          else ch.push({ t: 'line', i, f, v });
+        }
     // a line the team took back (it follows its item again): drop what the file had set before
-    for (const [id, c] of Object.entries((tf.back[r.id] && tf.back[r.id].lines) || {})) {
-      const i = lineI.get(String(id));
-      if (i === undefined || r.lines[id]) continue;
-      for (const [f, v] of Object.entries(c)) if ((OVR[L.id[i]] || {})[f] === canon(f, v)) ch.push({ t: 'line', i, f, v: undefined });
+    for (const [id, c] of Object.entries((!r.old && tf.back[r.id] && tf.back[r.id].lines) || {})) {
+      if (r.lines[id]) continue;
+      for (const i of lineI.get(String(id)) || [])
+        for (const [f, v] of Object.entries(c)) if ((OVR[L.id[i]] || {})[f] === canon(f, v)) ch.push({ t: 'line', i, f, v: undefined });
     }
   }
   const at = new Date().toISOString(),
     names = reads.map((r) => Engine.FILES.find((x) => x.id === r.id).name);
-  for (const r of reads) tf.back[r.id] = { at, cut: r.cut, name: r.name, lines: r.lines, items: [...r.items] };
+  // a file of the older tools only brings codes – it is not this month's file coming back
+  for (const r of reads.filter((x) => !x.old)) tf.back[r.id] = { at, cut: r.cut, name: r.name, lines: r.lines, items: [...r.items] };
   msg.push([
     'ok',
-    `Read ${names.join(', ')}: ${money(ch.length)} code${ch.length === 1 ? '' : 's'} came in${kept ? ` · kept ${money(kept)} code${kept === 1 ? '' : 's'} you typed on screen` : ''}`,
+    `Read ${names.join(', ')}: ${money(ch.length)} code${ch.length === 1 ? '' : 's'} came in${kept ? ` · kept ${money(kept)} code${kept === 1 ? '' : 's'} you typed on screen` : ''}${lost ? ` · ${money(lost)} coded item${lost === 1 ? '' : 's'} of the old file not in this data` : ''}`,
   ]);
   if (ch.length) change(ch, 'Team files read: ' + names.join(', '));
   persist();

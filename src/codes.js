@@ -9,7 +9,8 @@ function applyCodes(bucket, over) {
       l.cec = it.ce;
       l.inc = it.inc === 'No' ? 'No' : 'Yes';
       l.typed = {};
-      const o = m && m.get(l.id);
+      // an old material tool file knows a line only by its material document, material and amount
+      const o = m && (m.get(l.id) || (l.mat && l.refDoc && m.get(`~${l.refDoc}|${l.mat}|${l.amt.toFixed(2)}`)));
       if (!o) continue;
       if (o.pkg !== undefined && o.pkg !== it.pkg) {
         l.pkg = o.pkg;

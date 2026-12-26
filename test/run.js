@@ -441,6 +441,61 @@ const settle = async (pg, ms) => {
       'report: every file ties to CJI3 on the Checks sheet',
       [5, 6, 7, 8, 9].every((k) => chk.getCell(k, 10).result === 0)
     );
+    // coded workbooks of the two older tools (they carry their name on _Meta): the teams' codes are not lost
+    {
+      const XLSX = require('xlsx'),
+        { normText } = require('../src/subcontract');
+      const oldFile = (tool, coding, data) => {
+        const wb = XLSX.utils.book_new(),
+          add = (name, rows) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), name);
+        add('Coding', coding);
+        add('Data', data);
+        add('_Meta', [
+          ['Tool', tool],
+          ['Version', 'old'],
+        ]);
+        return { name: tool + '.xlsx', data: XLSX.write(wb, { type: 'buffer', bookType: 'xlsx' }) };
+      };
+      const P = teamData(prepare(o)),
+        mi = P.files[0].items.find((x) => x.lines.some((l) => l.refDoc)),
+        ml = mi.lines.find((l) => l.refDoc),
+        si = P.files[1].items.find((x) => x.bucket === 'Subcontractor' && x.lines[0].lid !== undefined) || P.files[1].items[0],
+        sl = si.lines[0],
+        old = [
+          oldFile(
+            'Material Cost Report',
+            [
+              ['ID', 'Material', 'PKG', 'MNL', 'Cost element'],
+              [1, mi.vals[3], 'S03', 'MAT', 'S03-01'],
+            ],
+            [
+              ['Material', 'Material doc.', 'Amount', 'PKG', 'MNL', 'Cost element', 'Coding ID', 'Line ID'],
+              [mi.vals[3], ml.refDoc, ml.amt, 'S07', 'MAT', 'S03-01', 1, 'old|2026|1'],
+            ]
+          ),
+          oldFile(
+            'Subcontract Cost Report',
+            [
+              ['ID', 'Service', 'Description', 'PKG', 'MNL', 'Cost element'],
+              [1, si.vals[1], si.key.slice(si.key.indexOf('|') + 1), 'S05', 'SUB', ''],
+            ],
+            [
+              ['PKG', 'MNL', 'Cost element', 'Coding ID', 'Line ID'],
+              ['S09', 'SUB', '', 1, sl.id],
+            ]
+          ),
+        ].map(readTeamFile);
+      ok('old tool files are read', old[0].old && old[1].old && normText(' A ') === 'a');
+      const Q = teamData(prepare({ ...o, prevObj: toPrev(old) })),
+        m2 = Q.files[0].items.find((x) => x.key === mi.key),
+        s2 = Q.files[1].items.find((x) => x.key === si.key);
+      ok('old material file: the item code comes in', m2.pkg === 'S03' && m2.ce === 'S03-01');
+      ok('old material file: a code typed on one transaction comes in', Q.files[0].lines.find((l) => l.id === ml.id).eff.pkg === 'S07');
+      ok(
+        'old subcontractor file: the service and its transaction code come in',
+        s2.pkg === 'S05' && Q.files[1].lines.find((l) => l.id === sl.id).eff.pkg === 'S09'
+      );
+    }
     // the files made again carry the codes: send them round once more
     const again = [];
     for (const b of teamBooks(ExcelJS, P2)) again.push(readTeamFile({ name: b.fileName, data: await bytes(b.wb) }));

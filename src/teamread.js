@@ -4,7 +4,9 @@
 // A code is the team's own when its cell has no formula and differs from the default the Tool wrote; a default keeps following
 // the mapping. The result has the shape of a "last report", so prepare({ …, prevObj }) applies it.
 const { XLSX, readBook } = require('./io');
-const { str } = require('./util');
+const { str, num } = require('./util');
+const { normText } = require('./subcontract');
+const { divOfService } = require('./codes');
 const { BUCKETS } = require('./model');
 const { IND_GL, isCharge, glMap } = require('./indirect');
 
@@ -36,6 +38,85 @@ const isFormula = (g, r, h) => {
 };
 const norm = (c, v) => (c === 'mnl' ? v.toUpperCase() : v);
 
+// The coded workbooks of the two older tools (Material Cost Report, Subcontract Cost Report) – the teams' codes must not be lost.
+// They carry their name on the hidden _Meta sheet; rows are matched by material number / service code + description, a line by
+// its Line ID (subcontractors) or material document + material + amount (material: the old tool numbered lines from MB51).
+const OLD_TOOLS = { 'Material Cost Report': 'material', 'Subcontract Cost Report': 'subs' };
+function oldTool(wb) {
+  const ws = wb.Sheets._Meta;
+  if (!ws || !wb.Sheets.Coding || !wb.Sheets.Data) return null;
+  const m = new Map(XLSX.utils.sheet_to_json(ws, { header: 1, raw: true }).map((r) => [str(r[0]), str(r[1])]));
+  const id = OLD_TOOLS[m.get('Tool')];
+  return id ? { id, tool: m.get('Tool'), version: m.get('Version') || '', project: m.get('Plant') || '' } : null;
+}
+function namesFrom(wb, names) {
+  const ws = wb.Sheets.Lists;
+  if (!ws) return;
+  // the code names: "PKG code | PKG name" (Material, Subcontractors) or "PKG | Name" (the other files)
+  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' }),
+    h = rows.findIndex((r) => r.some((v) => str(v) === 'PKG' || str(v) === 'PKG code'));
+  if (h < 0) return;
+  for (const [list, ...heads] of [
+    ['pkg', 'PKG', 'PKG code'],
+    ['ce', 'Cost element', 'Cost element code'],
+  ]) {
+    const c = rows[h].findIndex((v) => heads.includes(str(v)));
+    if (c >= 0) for (const r of rows.slice(h + 1)) if (str(r[c]) && str(r[c + 1])) names[list][str(r[c])] = str(r[c + 1]);
+  }
+}
+function readOldFile(wb, meta) {
+  const mat = meta.id === 'material',
+    bucket = mat ? 'Material' : 'Subcontractor',
+    coding = grid(wb.Sheets.Coding, ['PKG', 'MNL', 'Cost element', mat ? 'Material' : 'Service']),
+    data = grid(wb.Sheets.Data, ['PKG', 'MNL', 'Cost element', 'Line ID']);
+  if (!coding || !data) throw new Error(`This ${meta.tool} file has no Coding or Data sheet as the old tool writes them.`);
+  const out = {
+    ...meta,
+    old: `${meta.tool} ${meta.version}`.trim(),
+    cut: '',
+    codes: {},
+    lines: {},
+    items: new Set(),
+    map: null,
+    names: { pkg: {}, ce: {} },
+  };
+  const itemNo = new Map(); // the old Coding ID → the codes its row shows
+  for (let r = coding.from; r <= coding.to; r++) {
+    const no = val(coding, r, 'ID'),
+      item = mat ? val(coding, r, 'Material') : val(coding, r, 'Service') + '|' + normText(val(coding, r, 'Description'));
+    if (!no || !item) continue;
+    out.items.add(bucket + '¦' + item);
+    const own = {},
+      shown = {};
+    for (const [h, c] of Object.entries(CODES)) {
+      if (coding.col[h] === undefined) continue;
+      const v = norm(c, val(coding, r, h));
+      shown[c] = v;
+      // what the old tool filled by itself is not the team's code
+      const auto = c === 'mnl' ? (mat ? 'MAT' : 'SUB') : c === 'div' ? divOfService(val(coding, r, 'Service')) : '';
+      if (v && v !== auto) own[c] = v;
+    }
+    itemNo.set(no, shown);
+    if (Object.keys(own).length) (out.codes[bucket] = out.codes[bucket] || {})[item] = own;
+  }
+  for (let r = data.from; r <= data.to; r++) {
+    const own = {},
+      shown = itemNo.get(val(data, r, 'Coding ID')) || {};
+    for (const [h, c] of Object.entries(CODES)) {
+      if (c === 'div' || data.col[h] === undefined || isFormula(data, r, h)) continue;
+      const v = norm(c, val(data, r, h));
+      if (v && v !== shown[c]) own[c] = v;
+    }
+    if (!Object.keys(own).length) continue;
+    const id = mat
+      ? `~${val(data, r, 'Material doc.')}|${val(data, r, 'Material')}|${num(val(data, r, 'Amount')).toFixed(2)}`
+      : val(data, r, 'Line ID');
+    if (id) out.lines[id] = own;
+  }
+  namesFrom(wb, out.names);
+  return out;
+}
+
 function readTeamFile(file) {
   const wb = readBook(file, { cellFormula: true });
   const info = {};
@@ -43,6 +124,8 @@ function readTeamFile(file) {
   if (tool) for (const [k, v] of XLSX.utils.sheet_to_json(tool, { header: 1, raw: true })) info[str(k)] = str(v);
   const coding = grid(wb.Sheets.Coding, ['No.', 'Key', 'Default PKG']),
     data = grid(wb.Sheets.Data, ['No.', 'Line id']);
+  const old = info.kind !== 'team-file' && oldTool(wb);
+  if (old) return readOldFile(wb, old);
   if (info.kind !== 'team-file' || !coding || !data)
     throw new Error('This is not a team file of the Tool (its Coding and Data sheets or its mark are missing).');
   const out = {
@@ -96,20 +179,7 @@ function readTeamFile(file) {
       if (gl && ce) out.map.push([gl, ce]);
     }
   }
-  const lists = wb.Sheets.Lists;
-  if (lists) {
-    // the code names: "PKG code | PKG name" (Material, Subcontractors) or "PKG | Name" (the other files)
-    const rows = XLSX.utils.sheet_to_json(lists, { header: 1, raw: true, defval: '' }),
-      h = rows.findIndex((r) => r.some((v) => str(v) === 'PKG' || str(v) === 'PKG code'));
-    if (h >= 0)
-      for (const [list, ...heads] of [
-        ['pkg', 'PKG', 'PKG code'],
-        ['ce', 'Cost element', 'Cost element code'],
-      ]) {
-        const c = rows[h].findIndex((v) => heads.includes(str(v)));
-        if (c >= 0) for (const r of rows.slice(h + 1)) if (str(r[c]) && str(r[c + 1])) out.names[list][str(r[c])] = str(r[c + 1]);
-      }
-  }
+  namesFrom(wb, out.names);
   return out;
 }
 

@@ -49,6 +49,12 @@ function sniffInfo(src) {
     const info = new Map(XLSX.utils.sheet_to_json(wb.Sheets._tool, { header: 1, raw: true }).map((r) => [r[0], r[1]]));
     if (info.get('kind') === 'team-file') return { kind: 'team', proj: String(info.get('project') || '') };
   }
+  // the coded workbooks of the older material and subcontractor tools
+  if (names.includes('_Meta') && names.includes('Coding') && names.includes('Data')) {
+    const info = new Map(XLSX.utils.sheet_to_json(wb.Sheets._Meta, { header: 1, raw: true }).map((r) => [r[0], r[1]]));
+    if (info.get('Tool') === 'Material Cost Report' || info.get('Tool') === 'Subcontract Cost Report')
+      return { kind: 'team', proj: String(info.get('Plant') || '') };
+  }
   if (names.some((n) => / Coding$/.test(n) || n === 'Coding') && (names.includes('Summary') || names.includes('Lines')))
     return { kind: 'prev', proj: '' };
   const rows = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header: 1, raw: true, defval: null }),
