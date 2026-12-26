@@ -12904,3 +12904,382 @@ header.top .hset.hguide:hover {
   border: 1px solid #ffd966;
   cursor: pointer;
 }
+/* month preview: no data file (the history travels in the Cost Report) */
+body.mui #bDb {
+  display: none;
+}
+/* month preview: the start page */
+.mstart {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 20px 24px 40px;
+  width: 100%;
+  box-sizing: border-box;
+  color: #1f2937;
+}
+.mshero {
+  background: linear-gradient(120deg, #14244a, #1f3864 55%, #2f5597);
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 22px;
+}
+.mstop {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.mstop img {
+  height: 46px;
+  background: #fff;
+  border-radius: 10px;
+  padding: 4px 8px;
+}
+.mstop h1 {
+  margin: 0;
+  font-size: 28px;
+  color: #fff;
+}
+.mstop .hguide {
+  margin-inline-start: auto;
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #ffd966;
+  color: #1f3864;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mshero p {
+  margin: 10px 0 14px;
+  font-size: 16px;
+}
+.mshero p span {
+  color: #c9d7f2;
+}
+.mssteps {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.mssteps li {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mssteps i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-style: normal;
+  font-size: 13px;
+}
+.mssteps li.on {
+  background: #ffd966;
+  border-color: #ffd966;
+  color: #1f3864;
+}
+.mssteps li.on i {
+  background: #1f3864;
+  color: #fff;
+}
+.msgrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 16px;
+  margin-top: 16px;
+  align-items: start;
+}
+@media (max-width: 900px) {
+  .msgrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.msside {
+  display: grid;
+  gap: 16px;
+}
+.mscard {
+  background: #fff;
+  border: 1px solid #dde3ee;
+  border-radius: 14px;
+  padding: 16px;
+  box-shadow: 0 1px 3px rgba(31, 56, 100, 0.08);
+}
+.mscard h2 {
+  margin: 0 0 10px;
+  font-size: 16px;
+  color: #1f3864;
+}
+.mstart .msdrop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 22px 16px;
+  border: 2px dashed #8ea9d6;
+  border-radius: 12px;
+  background: #f5f8fe;
+  cursor: pointer;
+  text-align: center;
+  margin: 0;
+}
+.mstart .msdrop:hover,
+.mstart .msdrop.on {
+  border-color: #c29200;
+  background: #fff9e8;
+}
+.msdrop b {
+  font-size: 17px;
+  color: #1f3864;
+}
+.msdrop > span {
+  color: #5b6472;
+  font-size: 13px;
+}
+.msdrop .msup {
+  font-size: 30px;
+  color: #2f5597;
+  line-height: 1;
+}
+.mscount {
+  margin: 12px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: #375623;
+}
+.mstiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.mstile {
+  border: 1px solid #dde3ee;
+  border-radius: 10px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.mstile.ok {
+  border-color: #8cc084;
+  background: #f1f8ee;
+}
+.mshead {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.mshead b {
+  font-size: 13.5px;
+}
+.mshead em {
+  font-style: normal;
+  font-size: 11.5px;
+  color: #a40000;
+  margin-inline-start: 6px;
+}
+.mshead small {
+  display: block;
+  color: #5b6472;
+  font-size: 12px;
+}
+.msdot {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid #c3ccdd;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+}
+.mstile.ok .msdot {
+  background: #548235;
+  border-color: #548235;
+  color: #fff;
+}
+.msfile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #375623;
+}
+.msfile span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.msfile small {
+  color: #5b6472;
+  white-space: nowrap;
+}
+.mstart .msfile button,
+.mstart .msbad button {
+  margin-inline-start: auto;
+  border: 0;
+  background: none;
+  color: #5b6472;
+  cursor: pointer;
+  min-width: 26px;
+  min-height: 26px;
+}
+.msbad {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e0a3a3;
+  border-radius: 10px;
+  background: #fdf1f1;
+  font-size: 13px;
+}
+.mstart .stbtn #sBuild {
+  font-size: 15px;
+  padding: 11px 26px;
+}
+.mstart .stbtn #sBuild.wait {
+  opacity: 0.55;
+}
+.mskpi {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.mskpi b {
+  display: block;
+  font-size: 22px;
+  color: #1f3864;
+  font-variant-numeric: tabular-nums;
+}
+.mskpi span {
+  font-size: 12px;
+  color: #5b6472;
+}
+.msbars,
+.msghost {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  height: 170px;
+}
+.msbar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  color: #4b5563;
+}
+.msbar .v {
+  height: 16px;
+  white-space: nowrap;
+}
+.msbar .col {
+  flex: 1;
+  width: 100%;
+  max-width: 46px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  border-bottom: 1px solid #c3ccdd;
+}
+.msbar i {
+  display: block;
+  width: 100%;
+}
+.msbar i:first-child {
+  border-radius: 4px 4px 0 0;
+}
+.msbar .m {
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 100%;
+}
+.msbar i.past,
+.mskey i.past {
+  background: #2f5597;
+}
+.msbar i.fresh,
+.mskey i.fresh {
+  background: #c29200;
+}
+.mskey {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12.5px;
+}
+.mskey i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-inline-end: 6px;
+}
+.msnote {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: #4b5563;
+}
+.msempty p {
+  margin: 10px 0 0;
+  color: #5b6472;
+  font-size: 13px;
+  text-align: center;
+}
+.msghost {
+  height: 120px;
+  align-items: flex-end;
+  padding: 0 10px;
+}
+.msghost i {
+  flex: 1;
+  background: #e8edf6;
+  border-radius: 4px 4px 0 0;
+}
+.mswhen div {
+  border-inline-start: 4px solid #2f5597;
+  padding: 2px 10px;
+  margin-bottom: 8px;
+}
+.mswhen div:last-child {
+  border-color: #c29200;
+  margin-bottom: 0;
+}
+.mswhen b {
+  display: block;
+  font-size: 13.5px;
+}
+.mswhen span {
+  font-size: 12.5px;
+  color: #4b5563;
+}

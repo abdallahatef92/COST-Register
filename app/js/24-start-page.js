@@ -99,7 +99,8 @@ function showStart(canCancel) {
     const step = (n, t, d, done) =>
       `<div class="sst"><div class="no">${n}</div><b>${t}</b><p>${d}</p><small>Done when: ${done}</small></div>`;
     const logo = (document.querySelector('header.top .brand .bl1') || {}).src || '';
-    el.innerHTML = `<div class="st0"><div class="sthd">${logo ? `<img src="${logo}" alt="">` : ''}<h1>Cost Register</h1>${MONTH ? '<button class="hguide" data-ug="open">الدليل · Guide</button>' : ''}</div><p class="lead">One register per project. It reads your SAP files, puts every CJI3 line in a bucket and ties to CJI3 to the cent. Nothing leaves your computer.</p>
+    const page =
+      () => `<div class="st0"><div class="sthd">${logo ? `<img src="${logo}" alt="">` : ''}<h1>Cost Register</h1></div><p class="lead">One register per project. It reads your SAP files, puts every CJI3 line in a bucket and ties to CJI3 to the cent. Nothing leaves your computer.</p>
     <div class="stw"><div class="stc"><div class="ch">Open your register</div><div class="bd">${dbCard()}
       <div class="stor">or start a new project</div>
       <label id="drop" class="drop"><b>Drop the SAP files here, or click</b>All at once – any file names.<input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.json,.db" hidden></label>
@@ -115,6 +116,7 @@ function showStart(canCancel) {
       <div class="stie">✓ CJI3 is the single source of truth – the footer shows the difference to CJI3 on every page and it must be 0.00.</div>
       <div class="ch2">How the files flow</div><div class="svgw">${LOOP_SVG}</div>
       <div class="stcols"><div><h3>How the numbers work</h3><ul><li>CJI3 is the total. Everything ties to it.</li><li>Each cost line goes to one bucket (see Mapping rules).</li><li>Subcontractor invoices and ZINTC1 show the detail behind CJI3.</li></ul></div><div><h3>&nbsp;</h3><ul><li>The month is the CJI3 posting month.</li><li>Cost not in CJI3 counts only if you add it (Data adjustment).</li><li>Revenue and client deductions are kept apart from the cost.</li></ul></div></div></div></div></div></div>`;
+    el.innerHTML = MONTH ? monthStartHtml({ picked, chk, canCancel, logo, K, KIND_ORDER }) : page();
     document.getElementById('sClear').onclick = () => {
       picked.length = 0;
       draw();
@@ -174,6 +176,12 @@ function showStart(canCancel) {
           o.summary = true;
         }
       }
+      if (MONTH)
+        for (const f of picked.filter((x) => x.kind === 'cji3' && !x.span)) {
+          document.getElementById('sMsg').textContent = `Reading the months of ${f.name}…`;
+          await new Promise((r) => setTimeout(r, 30));
+          f.span = Engine.peek(f, 'cji3');
+        }
       draw();
     };
     document.getElementById('pick').onchange = (e) => add([...e.target.files]);

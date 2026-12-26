@@ -511,7 +511,7 @@ function navBadges() {
   {
     const mon = new Date(String(ST.cut) + 'T00:00:00');
     $('nprj').innerHTML =
-      `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || 'no data file')}</small>`;
+      `<b>${esc(META.project || '')}</b><small>${isNaN(mon) ? '' : MON[mon.getMonth()] + '-' + String(mon.getFullYear()).slice(2)} · ${esc(DBF.name || (MUI ? '' : 'no data file'))}</small>`;
     // the tool and the open project in the top bar and the browser tab, as every program does (owner, 5.34)
     $('hproj').textContent = META.project || '';
     $('tname').title = $('tname').title.split(' · ')[0] + (META.project ? ' · project ' + META.project : ''); // 'Cost Register 5.34 · project SUTH'

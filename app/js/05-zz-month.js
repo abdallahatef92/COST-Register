@@ -577,6 +577,20 @@ async function tfRead(list) {
   render();
 }
 // coded team files among dropped files are read here; the rest go on to the update
+// ⚙ Settings in the month preview: no data file – the history travels in the Cost Report
+if (MUI) {
+  document.body.classList.add('mui');
+  const say = (id, title, small) => {
+    const b = $(id);
+    if (!b) return;
+    b.title = small;
+    b.querySelector('b').textContent = title;
+    b.querySelector('small').textContent = small;
+  };
+  say('bAdd', '⇪ Add SAP files…', 'a new month: the last Cost Report, the new CJI3 and the SAP reports');
+  say('bNew', 'New project register…', 'another project');
+}
+
 globalThis.__tfTake = MUI
   ? async (list) => {
       const team = [],
