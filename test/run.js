@@ -5582,7 +5582,6 @@ const settle = async (pg, ms) => {
       added2
     );
     await one.c.close();
-
     const two = await start(),
       chk = await build(two.q, [report, later, ...others]);
     ok('month two: last month’s Cost Register is recognised', /Last Cost Register: the history and the codes/.test(chk), chk);
@@ -5601,6 +5600,88 @@ const settle = async (pg, ms) => {
       [all.length, all.length]
     );
     eq('month two: the same total as the full CJI3', r2(hist.reduce((s, l) => s + l.amt, 0)), r2(all.reduce((s, l) => s + l.amt, 0)));
+    // ---- every other button of the Cost Register (owner, 27 Dec 2026: “does it cover the download button, upload…?”)
+    const q = two.q,
+      names = (f) => XLSX.readFile(f, { bookSheets: true }).SheetNames,
+      click = async (sel, ms) => {
+        await q.click(sel);
+        await settle(q, ms || 1500);
+      };
+    await step(q, 'tout');
+    ok(
+      'Excel files: a file with no lines says so and has no Download button',
+      /nothing to/.test(await q.$$eval('#last tr', (x) => x.map((r) => r.innerText).find((t) => /Assets/.test(t)) || '')) &&
+        !(await q.$('#last [data-mc="dl"][data-f="assets"]'))
+    );
+    for (const id of ['material', 'subs', 'ga', 'orders']) {
+      const f = await save(q, `#last [data-mc="dl"][data-f="${id}"]`, `dl_${id}.xlsx`);
+      ok(`button: Download ${id} gives its Excel file`, names(f).length > 1, names(f).join());
+      await settle(q, 1500);
+    }
+    const zip = await save(q, '#last [data-mc="dlall"]', 'all.zip'),
+      inZip = require('child_process').execFileSync('unzip', ['-Z1', zip]).toString().trim().split('\n');
+    ok(
+      'button: Download all (ZIP) holds the five source files and the Cost Register',
+      inZip.length === 6 &&
+        ['Material', 'Subcontractors', 'G&A', 'Orders', 'Assets', 'Cost Register'].every((n) => inZip.some((x) => x.includes(n))),
+      inZip.join(' · ')
+    );
+    await settle(q, 2000);
+    await step(q, 'tsplit');
+    const map = await save(q, '#rul [data-mra="xl"]', 'mapping.xlsx');
+    eq('button: Export this table (Split)', names(map), ['GL list', 'File rules', 'Indirect rules']);
+    await click('#crHead [data-ug="open"]');
+    ok('button: Guide opens with its pages', (await q.$$('#ug section')).length === 4);
+    await click('#ug [data-ug="x"]');
+    ok('…and closes', await q.evaluate(() => !document.querySelector('#ug') || !document.querySelector('#ug').getClientRects().length));
+    await step(q, 'tadj');
+    const base = await foot(q);
+    await click('#last [data-adld="o:cut"]', 2000);
+    const withOrders = await foot(q);
+    ok('button: Tick all orders adds them, difference 0', withOrders !== base && /0 ✓/.test(withOrders), withOrders);
+    await click('#bUndo', 2000);
+    eq('button: Undo takes them out', await foot(q), base);
+    await click('#bRedo', 2000);
+    eq('button: Redo brings them back', await foot(q), withOrders);
+    await click('#last [data-adld="o:out"]', 2000);
+    await click('#last [data-adld="cd:in"]', 2000);
+    const cd = await foot(q);
+    ok('button: client deductions Count as cost, difference 0', cd !== base && /0 ✓/.test(cd), cd);
+    await click('#last [data-adld="cd:out"]', 2000);
+    eq('…Leave with the revenue brings the cost back', await foot(q), base);
+    const pagesLinks = await q.$$eval('#last [data-adlgo]', (x) => [...new Set(x.map((e) => e.dataset.adlgo))]);
+    for (const go of pagesLinks) {
+      await click(`#last [data-adlgo="${go}"]`);
+      ok(`button: Full page ${go} opens, with a way back`, (await q.$$('#crTabs [data-to="tadj"]')).length === 1);
+      await click('#crTabs [data-to="tadj"]');
+    }
+    const cuts = await q.$$eval('#cut option', (x) => x.map((o) => o.value)),
+      now = await q.$eval('#cut', (e) => e.value),
+      earlier = cuts[cuts.indexOf(now) - 1] || cuts[cuts.indexOf(now) + 1];
+    await q.selectOption('#cut', earlier);
+    await settle(q, 3000);
+    const other = await foot(q);
+    ok('cut date: another month changes the cost, difference 0', other !== base && /0 ✓/.test(other), other);
+    await q.selectOption('#cut', now);
+    await settle(q, 3000);
+    eq('…and back', await foot(q), base);
+    // drag and drop a coded file on Combine
+    await step(q, 'tback');
+    const drop = await q.evaluateHandle(
+      (b64) => {
+        const d = new DataTransfer();
+        d.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'subs_coded.xlsx'));
+        return d;
+      },
+      fs.readFileSync(path.join(MDIR, 'subs_2.xlsx')).toString('base64')
+    );
+    await q.evaluate(() => document.querySelectorAll('.mxmsg').forEach((e) => e.remove()));
+    await q.dispatchEvent('.mxdrop', 'drop', { dataTransfer: drop });
+    await q.waitForSelector('.mxmsg', { timeout: 100000 });
+    ok('drag and drop: a coded file dropped on Combine is read', /Read Subcontractors/.test(await q.$eval('#last', (e) => e.innerText)));
+    await settle(q, 2000);
+    await click('#crHead [data-cr="new"]');
+    ok('button: New project opens an empty start page', (await q.$$('#start [data-x]')).length === 0 && (await q.isVisible('#start')));
     await two.c.close();
   }
 
