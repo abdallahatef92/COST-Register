@@ -205,7 +205,7 @@ const PGNAME = {
   gl: 'GL · WBS',
   wbs: 'GL · WBS',
   pkl: 'PKG names',
-  rules: 'Mapping rules',
+  rules: typeof REGISTER_UI !== 'undefined' && REGISTER_UI ? 'Split' : 'Mapping rules',
   cinv: 'Client invoices',
   bsum: 'All PKGs',
   bca: 'Cost Analysis',

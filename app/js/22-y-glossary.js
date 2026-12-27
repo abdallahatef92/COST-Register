@@ -64,7 +64,7 @@ const GLOSS = [
     'Codes kept per material group or subcontractor service: every new item of that group gets them in the next builds.',
     '',
   ],
-  ['PKG names', 'The name of every PKG code – from the cost report or typed by you.', 'pkl'],
+  ...(REG ? [] : [['PKG names', 'The name of every PKG code – from the cost report or typed by you.', 'pkl']]),
   ['Your changes', 'Every change you made, with date and time. It goes into the Excel file.', 'log'],
   ['Data file', 'The .db file on your computer that keeps the register, your codes and every update. No Save button.', 'more'],
   ['BAC', 'Budget at completion – the cost report budget of a PKG.', 'bsum'],

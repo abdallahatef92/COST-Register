@@ -34,10 +34,16 @@ function renderYourRules() {
   const unc = META.unclass || [],
     uncN = unc.reduce((s0, x) => s0 + x.n, 0),
     uncA = unc.reduce((s0, x) => s0 + x.amt, 0);
-  $('rulY').innerHTML =
-    `<div class="cards" style="grid-template-columns:repeat(4,minmax(160px,1fr))"><div class="card ${uncN ? 'red' : 'green'}"><span>Unclassified lines</span><b>${uncN.toLocaleString('en-US')}</b></div><div class="card"><span>Unclassified amount</span><b>${fmt(uncA)}</b></div><div class="card"><span>Your rules</span><b>${ur.length}</b></div><div class="card"><span>Lines by your rules (this build)</span><b>${(META.yours || 0).toLocaleString('en-US')}</b></div></div>
+  // Cost Register: one line instead of four boxes, and no empty tables
+  const bare = REG && !ur.length,
+    cards = `<div class="cards" style="grid-template-columns:repeat(4,minmax(160px,1fr))"><div class="card ${uncN ? 'red' : 'green'}"><span>Unclassified lines</span><b>${uncN.toLocaleString('en-US')}</b></div><div class="card"><span>Unclassified amount</span><b>${fmt(uncA)}</b></div><div class="card"><span>Your rules</span><b>${ur.length}</b></div><div class="card"><span>Lines by your rules (this build)</span><b>${(META.yours || 0).toLocaleString('en-US')}</b></div></div>`,
+    sum = `<p class="help cr-rsum"><b>${ur.length}</b> rule${ur.length === 1 ? '' : 's'} of yours · <b>${(META.yours || 0).toLocaleString('en-US')}</b> lines go by them · ${uncN ? `<b class="neg">${uncN.toLocaleString('en-US')} lines (${fmt(uncA)}) have no file</b>` : 'every line has a file ✓'}</p>`;
+  $('rulY').innerHTML = `${REG ? sum : cards}
    <div class="panel"><h2>Your rules<span class="note">checked FIRST, before the built-in rules · fill only what must match (cost element exact, name, document type, WBS starts with) · first matching rule wins</span></h2>
-    <table class="s"><tr><th>#</th><th style="text-align:left">Cost element</th><th style="text-align:left">Cost element name</th><th style="text-align:left">Doc. type</th><th style="text-align:left">WBS starts with</th><th style="text-align:left">→ ${REG ? 'Goes to' : 'Bucket'}</th><th style="text-align:left">G&amp;A sub-group</th><th>Lines it catches</th><th>Amount</th><th style="text-align:left">Those lines are now in</th><th></th></tr>
+    ${
+      bare
+        ? ''
+        : `<table class="s"><tr><th>#</th><th style="text-align:left">Cost element</th><th style="text-align:left">Cost element name</th><th style="text-align:left">Doc. type</th><th style="text-align:left">WBS starts with</th><th style="text-align:left">→ ${REG ? 'Goes to' : 'Bucket'}</th><th style="text-align:left">G&amp;A sub-group</th><th>Lines it catches</th><th>Amount</th><th style="text-align:left">Those lines are now in</th><th></th></tr>
     ${
       ur
         .map(
@@ -50,9 +56,10 @@ function renderYourRules() {
         )
         .join('') ||
       '<tr><td colspan="11" class="help" style="text-align:left">No rules yet – add one, or use "Make rule" on an unclassified line below.</td></tr>'
-    }</table>
-    <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="rAdd">+ Add rule</button><button class="pri" id="rApply">Apply rules – rebuild</button><span class="help" id="rMsg">${REG ? 'Your rules travel in the Cost Register file and are used every month.' : 'Your rules are kept with your codes (Save codes, Excel export) and used by every next build.'}</span></div></div>
-   <div class="panel"><h2>Indirect presets<span class="note">SAP GL → PKG “Indirect” + indirect cost element (from the CJI3 master, mapped to the indirect template) · applied to G&amp;A, Equipment, Fleet, House rent and Depreciation · fills empty codes only, every build</span></h2>
+    }</table>`
+    }
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="rAdd">+ Add rule</button>${bare && !META.yours ? '' : '<button class="pri" id="rApply">Apply rules – rebuild</button>'}<span class="help" id="rMsg">${REG ? 'A rule sends lines to a file by GL, document type or WBS. It is kept in the Cost Register file and used every month.' : 'Your rules are kept with your codes (Save codes, Excel export) and used by every next build.'}</span></div></div>
+   <div class="panel"><h2>Indirect presets<span class="note">${REG ? 'G&amp;A, Orders and Assets lines get their indirect cost element from their GL · fills empty codes only' : 'SAP GL → PKG “Indirect” + indirect cost element (from the CJI3 master, mapped to the indirect template) · applied to G&amp;A, Equipment, Fleet, House rent and Depreciation · fills empty codes only, every build'}</span></h2>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button id="ipTog" class="${ST.indOff ? '' : 'pri'}">${ST.indOff ? 'Off – turn on' : 'On'}</button><button id="ipNow">Fill empty codes now</button><span class="help">Ctrl+Z undoes a fill · a code you type always wins</span></div>
     <div class="help">The GL → cost element list is on ${REG ? 'Split (Indirect column)' : 'the GL list (Indirect code column)'} and the Indirect tab.</div></div>
    ${
@@ -79,9 +86,13 @@ function renderYourRules() {
     }</table>
     ${Object.keys(ST.crules).length ? '<div style="margin-top:8px"><button id="crApply">Fill empty codes now from these rules</button> <span class="help">only empty codes are filled; one undo step</span></div>' : ''}</div>`
    }
-   <div class="panel"><h2>Unclassified lines<span class="note">cost elements no rule catches – they show on Checks until a rule takes them</span></h2>
+   ${
+     REG && !uncN
+       ? ''
+       : `<div class="panel"><h2>Unclassified lines<span class="note">cost elements no rule catches – they show on Checks until a rule takes them</span></h2>
     <table class="s"><tr><th style="text-align:left">Cost element</th><th style="text-align:left">Name</th><th>Doc. type</th><th>Lines</th><th>Amount</th><th style="text-align:left">Main WBS</th><th></th></tr>
-    ${unc.map((x, k) => `<tr><td style="text-align:left">${esc(x.ce)}</td><td style="text-align:left">${esc(x.cen)}</td><td>${esc(x.type)}</td><td>${x.n}</td><td>${fmt(x.amt)}</td><td style="text-align:left" class="help">${esc(x.wbs.join(' · '))}</td><td><button data-mk="${k}">Make rule</button></td></tr>`).join('') || `<tr><td colspan="7" class="help" style="text-align:left">None – every line has a ${REG ? 'file' : 'bucket'}.</td></tr>`}</table></div>
+    ${unc.map((x, k) => `<tr><td style="text-align:left">${esc(x.ce)}</td><td style="text-align:left">${esc(x.cen)}</td><td>${esc(x.type)}</td><td>${x.n}</td><td>${fmt(x.amt)}</td><td style="text-align:left" class="help">${esc(x.wbs.join(' · '))}</td><td><button data-mk="${k}">Make rule</button></td></tr>`).join('') || `<tr><td colspan="7" class="help" style="text-align:left">None – every line has a ${REG ? 'file' : 'bucket'}.</td></tr>`}</table></div>`
+   }
    <datalist id="dl-cen">${[...new Set(L.cen.map((x) => S[x]))]
      .sort()
      .map((x) => `<option value="${esc(x)}">`)
@@ -173,52 +184,53 @@ function renderYourRules() {
     save();
     renderRules();
   };
-  $('rApply').onclick = async () => {
-    const m = $('rMsg'),
-      bad = ur.filter((r) => !r.bucket || !(r.ce || r.cen || r.type || r.wbs));
-    if (bad.length) {
-      m.innerHTML = `<span style="color:#c00000">Every rule needs ${REG ? 'a file' : 'a bucket'} and at least one field to match.</span>`;
-      return;
-    }
-    if (DBF.db) {
-      // the SAP files are in the data file: rebuild from them
-      persist();
-      await updRebuild();
-      return;
-    }
-    let files = null;
-    try {
-      files = await idbGet('lastFiles');
-    } catch (e) {
-      /* none */
-    }
-    if (!files || !files.length) {
-      m.innerHTML =
-        '<span style="color:#c55a11">The SAP files of this build are not kept in this browser (a ready-made App). Your rules are saved – they apply at the next build in the Tool.</span>';
-      return;
-    }
-    m.textContent = 'Rebuilding with your rules… (about 30 seconds)';
-    await new Promise((r) => setTimeout(r, 50));
-    try {
-      const by = (k) => files.filter((f) => f.kind === k),
-        snap = snapshot(),
-        fl = {
-          cji3: by('cji3'),
-          zscprg01: by('zscprg01'),
-          zscsrv1: by('zscsrv1'),
-          zscd04: by('zscd04'),
-          zintc1: by('zintc1'),
-          mb52: by('mb52'),
-          me2n: by('me2n'),
-          prev: { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snap)) },
-        };
-      for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n']) if (!fl[k].length) delete fl[k];
-      const data = Engine.build(fl, { project: META.project, rules: ur });
-      await idbSet('lastBuild', data);
-      location.reload();
-    } catch (err) {
-      console.error(err);
-      m.innerHTML = '<span style="color:#c00000">Could not rebuild: ' + esc(err.message || err) + '</span>';
-    }
-  };
+  if ($('rApply'))
+    $('rApply').onclick = async () => {
+      const m = $('rMsg'),
+        bad = ur.filter((r) => !r.bucket || !(r.ce || r.cen || r.type || r.wbs));
+      if (bad.length) {
+        m.innerHTML = `<span style="color:#c00000">Every rule needs ${REG ? 'a file' : 'a bucket'} and at least one field to match.</span>`;
+        return;
+      }
+      if (DBF.db) {
+        // the SAP files are in the data file: rebuild from them
+        persist();
+        await updRebuild();
+        return;
+      }
+      let files = null;
+      try {
+        files = await idbGet('lastFiles');
+      } catch (e) {
+        /* none */
+      }
+      if (!files || !files.length) {
+        m.innerHTML =
+          '<span style="color:#c55a11">The SAP files of this build are not kept in this browser (a ready-made App). Your rules are saved – they apply at the next build in the Tool.</span>';
+        return;
+      }
+      m.textContent = 'Rebuilding with your rules… (about 30 seconds)';
+      await new Promise((r) => setTimeout(r, 50));
+      try {
+        const by = (k) => files.filter((f) => f.kind === k),
+          snap = snapshot(),
+          fl = {
+            cji3: by('cji3'),
+            zscprg01: by('zscprg01'),
+            zscsrv1: by('zscsrv1'),
+            zscd04: by('zscd04'),
+            zintc1: by('zintc1'),
+            mb52: by('mb52'),
+            me2n: by('me2n'),
+            prev: { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snap)) },
+          };
+        for (const k of ['zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n']) if (!fl[k].length) delete fl[k];
+        const data = Engine.build(fl, { project: META.project, rules: ur });
+        await idbSet('lastBuild', data);
+        location.reload();
+      } catch (err) {
+        console.error(err);
+        m.innerHTML = '<span style="color:#c00000">Could not rebuild: ' + esc(err.message || err) + '</span>';
+      }
+    };
 }

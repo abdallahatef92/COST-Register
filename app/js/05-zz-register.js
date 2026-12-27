@@ -95,12 +95,10 @@ const CR_MAP = [
   ['rules:s', 'Special rules'],
   ['rules:i', 'Indirect'],
   ['rules:y', 'Your rules'],
-  ['pkl', 'PKG names'],
   ['rlist', 'Resource list'],
 ];
 const CR_BEHIND = {
   rules: 'tsplit',
-  pkl: 'tsplit',
   rlist: 'tsplit',
   uns: 'tadj',
   own: 'tadj',
@@ -216,7 +214,7 @@ function crOut() {
     older = PER.some((p) => /^[A-Z][a-z]{2}-\d\d$/.test(p) && +p.slice(4) < year);
   const rows = T.map(
     (x) =>
-      `<tr><td><b>${esc(META.project)} ${esc(x.name)} ${esc(crMonth())}.xlsx</b></td><td class="n">${money(x.td)}</td><td class="act">${x.items ? `<button class="mxb" data-mc="dl" data-f="${x.id}"${dis}>Download</button>` : '<span class="mxmut">nothing to code</span>'}</td></tr>`
+      `<tr><td><b>${esc(META.project)} ${esc(x.name)} ${esc(crMonth())}.xlsx</b></td><td class="n">${money(x.td)}</td><td class="act">${x.items ? '' : '<span class="mxmut">nothing to code </span>'}<button class="mxb" data-mc="dl" data-f="${x.id}"${dis}>Download</button></td></tr>`
   ).join('');
   // the Summary is the first sheet of the Cost Register file: its own row, so it is in sight (owner, 26 Dec 2026)
   const sum = `<tr class="cr-sum"><td><b>Summary · ${esc(META.project)} Cost Register ${esc(crMonth())}.xlsx</b><small>${CR_SHEETS}</small></td><td class="n">${money(R.toDate)}</td><td class="act"><button class="mxb pri" data-mc="report"${dis}>Download</button></td></tr>`;

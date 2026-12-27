@@ -46,7 +46,7 @@ function adlList() {
     full = (go) => `<button class="adlgo" data-adlgo="${go}">Full page ›</button>`;
   [
     ['c', 'Pending subcontractor invoices', 'in ZSCPRG01, not in CJI3 yet', 'Subcontractors', ST.unsc],
-    ['o', 'Orders not settled', 'in ZINTC1, not settled into CJI3 yet', 'Internal orders', ST.uns],
+    ['o', 'Orders not settled', 'in ZINTC1, not settled into CJI3 yet', 'Orders', ST.uns],
   ].forEach(([V, nm, sub, part, S0]) => {
     if (!(HASUNS && R.unsMk && R.unsMk[V].size)) return;
     const U = adlUnsRows(V),
@@ -79,13 +79,13 @@ function adlList() {
   if (HASOWN) {
     const o = ownStats();
     rows.push(
-      `<tr class="pt k-ow"><td aria-hidden="true" class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Materials</td><td class="n">–</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="adlgo" data-adlgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button>${o.noRate ? ` ${seg([['Leave out (no rate)', 'own:out', false, 'the items without a rate are not counted – the cost stays as CJI3 for them']])}` : ''}</td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, o.out ? 'decided · ' + plural(o.out, 'item') + ' left out' : 'every one has a rate')}<br>${full('own')}</td></tr>`
+      `<tr class="pt k-ow"><td aria-hidden="true" class="add">+</td><td><b>Owner-supplied material</b><div class="help">quantity only – type a rate, qty × rate is added</div></td><td>Material</td><td class="n">–</td><td class="n ${R.ownIn ? 'add' : ''}">${R.ownIn ? fmt(R.ownIn) : '0'}</td><td><button class="adlgo" data-adlgo="own">${o.noRate ? 'Type ' + o.noRate + ' rate' + (o.noRate === 1 ? '' : 's') + ' ›' : 'See the rates ›'}</button>${o.noRate ? ` ${seg([['Leave out (no rate)', 'own:out', false, 'the items without a rate are not counted – the cost stays as CJI3 for them']])}` : ''}</td><td>${o.noRate ? st(false, o.noRate + ' without a rate') : st(true, o.out ? 'decided · ' + plural(o.out, 'item') + ' left out' : 'every one has a rate')}<br>${full('own')}</td></tr>`
     );
   }
   if (DEPI >= 0) {
     const op = ADL.open.has('dep');
     rows.push(
-      `<tr class="pt k-dp"><td aria-hidden="true" class="out">−</td><td><button class="adlfb" data-adla="dep" aria-expanded="${op}">Asset depreciation</button><div class="help">in CJI3 · ${plural(R.depM.size, 'month')} · ▸ open it to see each month and its cost elements</div></td><td>Depreciation</td><td class="n">${fmt([...R.depM.values()].reduce((s, e) => s + e.all, 0))}</td><td class="n ${R.depExc ? 'out' : ''}">${R.depExc ? '−' + fmt(R.depExc) : '0'}</td><td>${seg(
+      `<tr class="pt k-dp"><td aria-hidden="true" class="out">−</td><td><button class="adlfb" data-adla="dep" aria-expanded="${op}">Asset depreciation</button><div class="help">in CJI3 · ${plural(R.depM.size, 'month')} · ▸ open it to see each month and its cost elements</div></td><td>Assets</td><td class="n">${fmt([...R.depM.values()].reduce((s, e) => s + e.all, 0))}</td><td class="n ${R.depExc ? 'out' : ''}">${R.depExc ? '−' + fmt(R.depExc) : '0'}</td><td>${seg(
         [
           ['Keep in the cost', 'dep:in', ST.depx.mode === 'pick' && !R.depExc],
           ['Take all out', 'dep:out', ST.depx.mode === 'all'],
@@ -113,7 +113,7 @@ function adlList() {
     out = (R.excl || 0) + (R.depExc || 0) + (R.cdOut || 0),
     ok = Math.abs(R.diff) < 0.01;
   return `<div class="adl"><div class="adlprog"><b>${done} of ${T.length} decided</b><div class="bar"><i style="width:${T.length ? (done / T.length) * 100 : 100}%"></i></div><span class="help">You can go on before all are decided – nothing is added that you did not tick</span></div>
-<table class="adlt adlo"><thead><tr><th></th><th>What</th><th>Part</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
+<table class="adlt adlo"><thead><tr><th></th><th>What</th><th>File</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
 <p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › order type › order; depreciation and deductions: month › cost element), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Don't add this month” are saved as your decision.</p>
 <div class="adlbr"><div class="adlk" style="border:0">BRIDGE</div><div><span>CJI3 cost</span><b>${fmt(META.cost)}</b></div><div><span class="add" style="color:#1B7A34">+ Added</span><b style="color:#1B7A34">${add ? '+' + fmt(add) : '0'}</b></div><div><span style="color:#B42318">− Taken out</span><b style="color:#B42318">${out ? '−' + fmt(out) : '0'}</b></div>${Math.abs(R.pend) >= 0.5 ? `<div title="dated after the cut date – counted next month"><span>− After the cut date (Pending)</span><b>−${fmt(R.pend)}</b></div>` : ''}<div class="tot"><span>= To date</span><span>${fmt(R.toDate)}</span></div><div style="border:0"><span>Difference to CJI3</span><b style="color:${ok ? '#1B7A34' : '#B42318'}">${ok ? '0.00 ✓' : fmt2(R.diff)}</b></div></div></div>`;
 }

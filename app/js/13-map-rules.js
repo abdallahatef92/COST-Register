@@ -967,8 +967,22 @@ function mrTabInd() {
   const D = mrIndData(),
     f = (v) => (Math.abs(v) < 0.5 ? '-' : fmt(v)),
     ces = MR_IGRP.flatMap(([, c]) => c),
-    tot = D.groups.reduce((s, g) => s + g.ce.reduce((t, x) => t + x.a, 0), 0);
-  return `<div class="mrlv"><b>Indirect</b><span>each head and its cost elements, with the GLs on them and their cost · change a GL ${REG ? 'on Split' : 'in the GL list'}</span><span class="sp"></span><b>${f(tot)}</b></div>
+    tot = D.groups.reduce((s, g) => s + g.ce.reduce((t, x) => t + x.a, 0), 0),
+    // Cost Register: the list is edited here (owner, 27 Dec 2026): ✕ takes a GL off, + GL adds it or moves it here
+    off = (y, k) => (REG ? `<u data-mrx="${esc(k)}|${esc(y.g)}" title="take ${esc(y.g)} off ${esc(k)}">✕</u>` : ''),
+    add = (k) =>
+      !REG
+        ? ''
+        : MRV.add === k
+          ? `<input class="mradd" data-mrin="${esc(k)}" list="dl-mrgl" placeholder="GL number, then Enter" aria-label="GL to add to ${esc(k)}">`
+          : `<span class="ch add2" data-mrp="${esc(k)}" title="add a GL to ${esc(k)}">+ GL</span>`,
+    pick = REG
+      ? `<datalist id="dl-mrgl">${mrGlData()
+          .filter((r) => !r.bucket.startsWith('Revenue'))
+          .map((r) => `<option value="${esc(r.g)}">${esc(r.nm || '')}</option>`)
+          .join('')}</datalist>`
+      : '';
+  return `<div class="mrlv"><b>Indirect</b><span>each head and its cost elements, with the GLs on them and their cost · ${REG ? '✕ takes a GL off a cost element · + GL adds it, or moves it from another one' : 'change a GL in the GL list'}</span><span class="sp"></span><b>${f(tot)}</b></div>
   <table class="mrtb mrind"><thead><tr><th style="width:110px">Cost element</th><th style="width:330px">Name</th><th>GL on it</th><th class="n" style="width:80px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${D.groups
     .map((g, gi) => {
       const ga = g.ce.reduce((s, x) => s + x.a, 0),
@@ -978,7 +992,7 @@ function mrTabInd() {
         g.ce
           .map(
             (x) =>
-              `<tr class="${x.n ? '' : 'zero'}" style="--hc:${MR_HCOL[gi % MR_HCOL.length]}"><td><b>${esc(x.k)}</b></td><td>${esc(x.name)}</td><td>${x.gls.map((y) => `<span class="ch${y.c ? ' lk' : ' z'}"${y.c ? ` data-mrg="${esc(y.g)}"` : ''}>${y.n ? esc(y.n) + ' ' : ''}<s>${esc(y.g)}</s></span>`).join('')}${x.eq ? `<span class="ch eqn${x.eq.n ? ' lk' : ''}"${x.eq.n ? ` data-mre="${x.k}"` : ''}>Inhouse Charge EQ <s>30103100</s> · <b>${esc(MR_EQW[x.k])}</b></span>` : ''}</td><td class="n">${x.n ? x.n.toLocaleString('en-US') : '-'}</td><td class="n">${f(x.a)}</td></tr>`
+              `<tr class="${x.n ? '' : 'zero'}" style="--hc:${MR_HCOL[gi % MR_HCOL.length]}"><td><b>${esc(x.k)}</b></td><td>${esc(x.name)}</td><td>${x.gls.map((y) => `<span class="ch${y.c ? ' lk' : ' z'}"${y.c ? ` data-mrg="${esc(y.g)}"` : ''}>${y.n ? esc(y.n) + ' ' : ''}<s>${esc(y.g)}</s>${off(y, x.k)}</span>`).join('')}${x.eq ? `<span class="ch eqn${x.eq.n ? ' lk' : ''}"${x.eq.n ? ` data-mre="${x.k}"` : ''}>Inhouse Charge EQ <s>30103100</s> · <b>${esc(MR_EQW[x.k])}</b></span>` : ''}${add(x.k)}</td><td class="n">${x.n ? x.n.toLocaleString('en-US') : '-'}</td><td class="n">${f(x.a)}</td></tr>`
           )
           .join('')
       );
@@ -993,7 +1007,7 @@ function mrTabInd() {
           )
           .join('')}</div>`
       : '<div class="mrun ok"><b>Every GL with indirect cost has a cost element ✓</b></div>'
-  }<div class="mrnote">${ST.indgl ? '<b>Your list</b> (changed from the built-in one) · <a class="lk" data-mra="indreset">Reset to built-in</a>' : 'The built-in list'} · grey = no line in this CJI3</div>`;
+  }<div class="mrnote">${ST.indgl ? '<b>Your list</b> (changed from the built-in one) · <a class="lk" data-mra="indreset">Reset to built-in</a>' : 'The built-in list'} · grey = no line in this CJI3${REG ? ' · make the G&amp;A and Orders files after a change – an older file brings its own list back' : ''}</div>${pick}`;
 }
 // a GL to another bucket / G&A group: kept as your rule (GL number → bucket), checked first at the next build
 function mrGlSet(g, b, sub) {
@@ -1294,7 +1308,7 @@ $('rul').addEventListener('change', (e) => {
   }
   const inp = e.target.closest('[data-mrin]');
   if (inp) {
-    const gl = (String(inp.value).match(/\d{6,10}/) || [''])[0],
+    const gl = (String(inp.value).match(/\d{5,10}/) || [''])[0], // charge types (10019 …) have 5 digits,
       ce = inp.dataset.mrin;
     if (!gl) {
       toast('Type a GL number (8 digits)');

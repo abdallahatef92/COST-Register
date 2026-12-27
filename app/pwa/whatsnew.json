@@ -1,5 +1,13 @@
 [
   {
+    "v": "6.3",
+    "n": [
+      "Indirect: take a GL off a cost element (✕) or add it to another (+ GL); DC- Caravans & cont is now under SP-01",
+      "The pages under Split are titled Split; PKG names is gone – names are typed in the Lists sheet of each Excel file",
+      "Your rules has no empty tables; Adjust uses the file names; all five files have a Download button"
+    ]
+  },
+  {
     "v": "6.2",
     "n": [
       "Split is one table with a coloured band for each of the five Excel files; change “Goes to” on the row",
@@ -566,11 +574,15 @@
   },
   {
     "v": "5.182",
-    "n": ["2 Code › POs: the codes come right after a wider Description, then To date and This month – as on Items"]
+    "n": [
+      "2 Code › POs: the codes come right after a wider Description, then To date and This month – as on Items"
+    ]
   },
   {
     "v": "5.181",
-    "n": ["2 Code: the “Suggested because” column moved to the end of the row"]
+    "n": [
+      "2 Code: the “Suggested because” column moved to the end of the row"
+    ]
   },
   {
     "v": "5.18",
@@ -799,7 +811,9 @@
   },
   {
     "v": "4.12",
-    "n": ["Codes › PKG list shows the whole list – no filter buttons; a PKG without a name says \"No name yet\" on its row"]
+    "n": [
+      "Codes › PKG list shows the whole list – no filter buttons; a PKG without a name says \"No name yet\" on its row"
+    ]
   },
   {
     "v": "4.11",
@@ -810,6 +824,8 @@
   },
   {
     "v": "4.1",
-    "n": ["Monthly job: step 4 opens what is still open; step 5 has Export the monthly report"]
+    "n": [
+      "Monthly job: step 4 opens what is still open; step 5 has Export the monthly report"
+    ]
   }
 ]

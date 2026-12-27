@@ -2702,7 +2702,16 @@ const settle = async (pg, ms) => {
     await settle(q, 400);
     await q.selectOption(`[data-mrgc="${pick.g}"]`, 'SP-01');
     await settle(q, 500);
-    ok('the Indirect code box moves a GL to another cost element', await q.evaluate((g) => (__ST.indgl || {})['SP-01'] === g, pick.g));
+    ok(
+      'the Indirect code box moves a GL to another cost element',
+      await q.evaluate(
+        (g) =>
+          String((__ST.indgl || {})['SP-01'])
+            .split(' ')
+            .includes(g),
+        pick.g
+      )
+    );
     ok(
       '…and the items follow',
       (await q.evaluate(() => __BK.reduce((n, b) => n + b.items.filter((it) => it.ce === 'SP-01').length, 0))) > 0
@@ -5608,12 +5617,7 @@ const settle = async (pg, ms) => {
         await settle(q, ms || 1500);
       };
     await step(q, 'tout');
-    ok(
-      'Excel files: a file with no lines says so and has no Download button',
-      /nothing to/.test(await q.$$eval('#last tr', (x) => x.map((r) => r.innerText).find((t) => /Assets/.test(t)) || '')) &&
-        !(await q.$('#last [data-mc="dl"][data-f="assets"]'))
-    );
-    for (const id of ['material', 'subs', 'ga', 'orders']) {
+    for (const id of ['material', 'subs', 'ga', 'orders', 'assets']) {
       const f = await save(q, `#last [data-mc="dl"][data-f="${id}"]`, `dl_${id}.xlsx`);
       ok(`button: Download ${id} gives its Excel file`, names(f).length > 1, names(f).join());
       await settle(q, 1500);
@@ -5627,6 +5631,33 @@ const settle = async (pg, ms) => {
       inZip.join(' · ')
     );
     await settle(q, 2000);
+    // the Indirect list is edited on its page: DC- Caravans & cont sits on SP-01; move it, then reset
+    await q.evaluate(() => window.__MOD.go('rules:i'));
+    await settle(q, 1500);
+    const at = () => q.$$eval('#rul .mrind [data-mrx$="|30602400"]', (x) => x.map((u) => u.dataset.mrx.split('|')[0]).join());
+    eq('Indirect: DC- Caravans & cont is under SP-01', await at(), 'SP-01');
+    await click('#rul [data-mrp="SP-02"]');
+    await q.fill('#rul [data-mrin]', '30602400');
+    await q.press('#rul [data-mrin]', 'Enter');
+    await settle(q, 2000);
+    eq('button: + GL moves it to another cost element', await at(), 'SP-02');
+    const gaFile = await (async () => {
+      await step(q, 'tout');
+      return save(q, '#last [data-mc="dl"][data-f="ga"]', 'dl_ga_moved.xlsx');
+    })();
+    ok(
+      '…and the G&A file carries the change on its Mapping sheet',
+      XLSX.utils
+        .sheet_to_json(XLSX.readFile(gaFile).Sheets.Mapping, { header: 1 })
+        .some((r) => r.join('|').includes('30602400') && r.join('|').includes('SP-02'))
+    );
+    await settle(q, 2000);
+    await q.evaluate(() => window.__MOD.go('rules:i'));
+    await settle(q, 1500);
+    await click('#rul [data-mrx="SP-02|30602400"]');
+    eq('button: ✕ takes it off', await at(), '');
+    await click('#rul [data-mra="indreset"]');
+    eq('button: Reset to built-in puts it back', await at(), 'SP-01');
     await step(q, 'tsplit');
     const map = await save(q, '#rul [data-mra="xl"]', 'mapping.xlsx');
     eq('button: Export this table (Split)', names(map), ['GL list', 'File rules', 'Indirect rules']);

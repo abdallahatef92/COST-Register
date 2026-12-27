@@ -119,7 +119,7 @@ function ownDef() {
       h: (r) =>
         !r.o.yes
           ? '<td class="help">–</td>'
-          : `<td class="c"><input class="ownr${r.o.rate ? '' : ' miss'}" data-k="${esc(r.it.k)}" value="${r.o.rate || ''}" inputmode="decimal" aria-label="Your rate for ${esc(itemCode(r.it))}" placeholder="${r.o.sug ? r.o.sug : ''}"></td>`,
+          : `<td class="c"><input class="ownr${r.o.rate ? '' : ' miss'}" data-k="${esc(r.it.k)}" value="${r.o.rate || ''}" inputmode="decimal" aria-label="Your rate for ${esc(itemCode(r.it))}" placeholder="${r.o.sug ? 'suggested ' + r.o.sug : ''}"></td>`,
     },
     {
       k: 'sug',

@@ -456,7 +456,7 @@ The GLs that have a bucket and/or an indirect cost element. The GL description i
 | 30602100 | DC- Acs & Elec | Asset depreciation |  | SP-09 |
 | 30602200 | DC- Small equipment | Asset depreciation |  | SE-17 |
 | 30602300 | DC- Woods | Asset depreciation |  | SE-16 |
-| 30602400 | DC- Caravans & cont | Asset depreciation |  | SP-02 |
+| 30602400 | DC- Caravans & cont | Asset depreciation |  | SP-01 |
 | 30602500 | DC- Generators | Asset depreciation |  | SE-17 |
 | 30602600 | DC- Heavy equipment | Asset depreciation |  | SE-17 |
 | 30602800 | Utilities Wat & Elec | G&A | Site running costs | SP-19 |

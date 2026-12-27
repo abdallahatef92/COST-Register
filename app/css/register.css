@@ -13557,3 +13557,12 @@ body.crstart > :not(#start, #pgbar, #ug, #toast, script) {
 #pgbar small {
   color: #6b7a8c;
 }
+body.cr .cr-rsum {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+}
+/* a month total is bold: give it the room, so it is not cut */
+body.cr table.t tr.grp td.num {
+  padding-left: 3px;
+  padding-right: 3px;
+}
