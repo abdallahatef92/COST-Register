@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.12",
+    "n": [
+      "User guide: corrected what happens next month without the last Cost Register",
+      "On the same computer the earlier CJI3 is kept and joined; a fresh start needs the Cost Register"
+    ]
+  },
+  {
     "v": "6.11",
     "n": [
       "User guide: the Summary row, the Goes to column and Tick all up to the cut month",

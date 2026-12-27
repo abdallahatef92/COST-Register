@@ -236,7 +236,7 @@ ${table(
     [num('4'), t('أي ملف مصدر مكوَّد تأخر (إن وجد)', 'A coded source file that came late, if any')],
   ]
 )}
-${note(t(`في خطوة ${b('Files')} اضغط ${b('Add new SAP files')} وارفعها معًا، ثم ${b('Split the cost')}. <b>لا تنسَ Cost Register</b>: بدونه لا تظهر إلا الشهور الموجودة في ${b('CJI3')} الجديد.`, 'On Files press Add new SAP files and add them together, then Split the cost. <b>Do not leave out the Cost Register</b>: without it only the months in the new CJI3 show.'))}
+${note(t(`في خطوة ${b('Files')} اضغط ${b('Add new SAP files')} وارفعها معًا، ثم ${b('Split the cost')}. <b>ارفع دائمًا Cost Register</b>: منه التاريخ والأكواد. على جهاز آخر أو بعد ${b('New project')}، بدونه لا تظهر إلا الشهور الموجودة في ${b('CJI3')} الجديد.`, 'On Files press Add new SAP files and add them together, then Split the cost. <b>Always add the Cost Register</b>: it carries the history and the codes. On another computer or after New project, without it only the months in the new CJI3 show.'))}
 ${h(t('حالات خاصة', 'Special cases'))}
 ${table(
   [t('الحالة', 'Case'), t('ما يحدث', 'What happens')],
