@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.11",
+    "n": [
+      "User guide: the Summary row, the Goes to column and Tick all up to the cut month",
+      "User guide: next month, add last month’s Cost Register with the new SAP files"
+    ]
+  },
+  {
     "v": "6.1",
     "n": [
       "Excel files: the Summary (Cost Register) has its own row with a Download button",

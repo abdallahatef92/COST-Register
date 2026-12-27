@@ -105,29 +105,36 @@ ${h(t('مثال: النتيجة بعد الرفع', 'Example: after adding the f
 <div class="box">${t('التكلفة حتى تاريخه', 'Cost to date')} <b class="big">${b('143,336,452')}</b><br>${t(`الفرق مع ${b('CJI3')}`, 'Difference to CJI3')} = <b class="big">${b('0 ✓')}</b></div>
 ${note(t(`إجمالي ${b('CJI3')} هو ${b('143,636,945')}، والفرق ${b('300,493')} خصومات على العميل تُحتسب مع الإيراد لا مع التكلفة.`, 'The CJI3 total is 143,636,945. The difference, 300,493, is client deductions: they go with revenue, not cost.'))}`;
 
-  const p2 = `${step(false, 2, t('فصل التكلفة', 'Split'), t('تعرض الأداة تكلفة كل ملف من الملفات الخمسة', 'The Tool shows what each of the five files gets'), t(`لو عنصر تكلفة في ملف غلط، غيّر ${b('Goes to')}. وقواعد الربط المدمجة في الأزرار أعلى الصفحة`, 'If a cost element sits in the wrong file, change Goes to. The built-in mapping is on the buttons above'))}
-${step(true, 3, t('التعديل قبل الإرسال', 'Adjust before sending'), t(`البنود غير المسجلة في ${b('CJI3')} لا تدخل إلا باختيارك`, 'What is not in CJI3 counts only if you add it'), t(`اختر ${b('Tick all')} للكل، أو افتح ${b('▸')} للاختيار بندًا بندًا`, 'Tick all, or open ▸ and tick one by one'), t('ويمكن استبعاد الإهلاك من نفس المكان', 'Depreciation can be taken out in the same place'))}
+  const p2 = `${step(false, 2, t('فصل التكلفة', 'Split'), t('تعرض الأداة تكلفة كل ملف من الملفات الخمسة', 'The Tool shows what each of the five files gets'), t(`لو عنصر تكلفة في ملف غلط، غيّر ${b('Goes to')}. وقواعد الربط المدمجة في الأزرار أعلى الصفحة`, 'If a cost element sits in the wrong file, change Goes to. The built-in mapping is on the buttons above'), t(`في ${b('Mapping: GL list')} يبين عمود ${b('Goes to')} ملف كل ${b('GL')}`, 'In Mapping: GL list, the Goes to column shows the file of each GL'))}
+${step(true, 3, t('التعديل قبل الإرسال', 'Adjust before sending'), t(`البنود غير المسجلة في ${b('CJI3')} لا تدخل إلا باختيارك`, 'What is not in CJI3 counts only if you add it'), t(`زر ${b('Tick all')} يضيف كل الشهور حتى شهر القطع، <b>ومنها شهر القطع</b>. أو افتح ${b('▸')} للاختيار بندًا بندًا`, 'Tick all adds every month up to the cut month, <b>the cut month included</b>. Or open ▸ and tick one by one'), t('ويمكن استبعاد الإهلاك من نفس المكان', 'Depreciation can be taken out in the same place'))}
 ${h(t('مثال', 'Example'))}
 ${table(
   [t('البند', 'Item'), t('المعلّق', 'Waiting'), t('المضاف', 'Added'), t('المعيار', 'Which ones')],
   [
-    [t('مستخلصات مقاولين', 'Subcontractor certificates'), num('9,629,122'), num('7,561,562'), t('المعتمدة', 'Approved')],
-    [t('أوامر شغل', 'Internal orders'), num('184,962'), num('183,702'), t('شهر أكتوبر', 'October')],
+    [
+      t('مستخلصات مقاولين', 'Subcontractor certificates'),
+      num('9,629,122'),
+      num('7,561,562'),
+      t('المعتمدة حتى أكتوبر', 'Approved, to October'),
+    ],
+    [t('أوامر شغل', 'Internal orders'), num('184,962'), num('183,702'), t('حتى أكتوبر', 'Up to October')],
   ]
 )}
+${note(t(`استخرج ${b('CJI3')} و ${b('ZINTC1')} في نفس الوقت، حتى لا يُحسب أمر شغل مرتين إذا تمت تسويته بينهما.`, 'Take CJI3 and ZINTC1 from SAP at the same time, so an order settled in between is not counted twice.'))}
 <div class="box">${b('CJI3 143,636,945')}<br>${t(`+ المضاف ${b('7,745,264')}`, '+ added 7,745,264')}<br>${t(`− خصومات العميل ${b('300,493')}`, '− client deductions 300,493')}<br>= <b class="big">${b('151,081,715')}</b> <span class="note">${t('(فرق الجنيه الواحد ناتج عن التقريب)', '(the 1 difference is rounding)')}</span></div>
-${step(false, 4, t('ملفات Excel', 'Excel files'), t(`اضغط ${b('Download all (ZIP)')} لتحصل على ملف مضغوط واحد فيه ملف لكل مصدر تكلفة ومعاهم ${b('Cost Register')}`, 'Press Download all (ZIP): one zipped file with a file for each cost source and the Cost Register'))}
+${step(false, 4, t('ملفات Excel', 'Excel files'), t(`أول سطر هو ${b('Summary')} (ملف ${b('Cost Register')}) وله زر ${b('Download')} خاص به. باقي الملفات ترسلها للفرق`, 'The first row is the Summary (the Cost Register file), with its own Download button. The other files go to the teams'), t(`أو اضغط ${b('Download all (ZIP)')} لتحصل على الكل في ملف مضغوط واحد`, 'Or press Download all (ZIP) for all of them in one zipped file'))}
 ${h(t('مثال: الملفات الناتجة', 'Example: the files'))}
 ${table(
   [t('الملف', 'File'), t('القيمة', 'Value')],
   [
+    [mark('Summary · Cost Register'), mark('151,081,715', 'num y')],
     ['Material', num('60,054,046')],
     ['Subcontractors', num('68,436,121')],
     ['G&A', num('18,659,604')],
     ['Orders', num('3,931,944')],
     ['Assets', num('0')],
   ],
-  [t('المجموع (مطابق للرقم أعلاه) ✓', 'Total (same as above) ✓'), num('151,081,715')]
+  [t('مجموع ملفات المصدر = Summary ✓', 'Total of the source files = Summary ✓'), num('151,081,715')]
 )}
 ${h(t(`تصغير الملفات: ${b('Previous years')} (اختياري)`, 'Smaller files: Previous years (optional)'))}
 ${table(
@@ -229,7 +236,7 @@ ${table(
     [num('4'), t('أي ملف مصدر مكوَّد تأخر (إن وجد)', 'A coded source file that came late, if any')],
   ]
 )}
-${note(t(`في خطوة ${b('Files')} اضغط ${b('Add new SAP files')}، ثم ${b('Split the cost')}. تضيف الأداة الشهر الجديد على التاريخ، ولا تحتاج إلى أي ملف آخر.`, 'On Files press Add new SAP files, then Split the cost. The Tool adds the new month to the history; no other file is needed.'))}
+${note(t(`في خطوة ${b('Files')} اضغط ${b('Add new SAP files')} وارفعها معًا، ثم ${b('Split the cost')}. <b>لا تنسَ Cost Register</b>: بدونه لا تظهر إلا الشهور الموجودة في ${b('CJI3')} الجديد.`, 'On Files press Add new SAP files and add them together, then Split the cost. <b>Do not leave out the Cost Register</b>: without it only the months in the new CJI3 show.'))}
 ${h(t('حالات خاصة', 'Special cases'))}
 ${table(
   [t('الحالة', 'Case'), t('ما يحدث', 'What happens')],
