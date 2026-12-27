@@ -8771,7 +8771,10 @@ body.cr.crsplit #phrow {
     content: ' lines';
     font-weight: 400;
   }
-  .mrglg.crsplit tr:not(.gh) td:nth-child(8) {
+  .mrglg.crsplit td.mo {
+    display: none;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(9) {
     grid-row: 2;
     grid-column: 2;
     text-align: right;
@@ -13649,8 +13652,8 @@ body.cr .orbchip.on {
 .orbmain svg {
   flex: 1 1 620px;
   min-width: 0;
-  height: calc(100vh - 375px);
-  min-height: 420px;
+  height: calc(100vh - 425px);
+  min-height: 400px;
 }
 .orb .orbit {
   fill: none;
@@ -13724,7 +13727,7 @@ body.cr .orbchip.on {
 .orbside {
   flex: 0 1 390px;
   min-width: 300px;
-  max-height: max(420px, calc(100vh - 375px));
+  max-height: max(400px, calc(100vh - 425px));
   overflow: auto;
   background: #101a33;
   border-radius: 10px;
@@ -13847,4 +13850,26 @@ body.cr .adlo tr.k-ow {
 body.cr .adlo tr.k-dp {
   --k: #47556b;
   --kb: #e8ecf2;
+}
+body.cr .orbsplit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+body.cr .orbsplit .lbl {
+  color: #a9b7d6;
+  font-size: 13px;
+  font-weight: 700;
+}
+body.cr .orbsplit .orbby button {
+  padding: 5px 14px;
+}
+body.cr .orbpath button.orbseelines {
+  margin-left: 14px;
+  border: 1px solid #2d3c66;
+  border-radius: 999px;
+  padding: 3px 12px;
+  color: #e8eefc;
 }

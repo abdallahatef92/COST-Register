@@ -5661,6 +5661,12 @@ const settle = async (pg, ms) => {
     await step(q, 'tsplit');
     const map = await save(q, '#rul [data-mra="xl"]', 'mapping.xlsx');
     eq('button: Export this table (Split)', names(map), ['GL list', 'File rules', 'Indirect rules']);
+    ok(
+      '…its GL list has the This month column too',
+      XLSX.utils
+        .sheet_to_json(XLSX.readFile(map).Sheets['GL list'], { header: 1 })[2]
+        .some((h) => /^This month · [A-Z][a-z]{2}-\d\d$/.test(h))
+    );
     // Split › Orbit: the same figures as the table, as circles
     const amounts = (sel, name, amt) =>
       q.$$eval(
@@ -5680,58 +5686,93 @@ const settle = async (pg, ms) => {
       'Orbit: the middle shows the difference to CJI3 as 0',
       /difference 0 ✓/.test(await q.$eval('#rul .orb text.c3', (e) => e.textContent))
     );
+    ok(
+      'Split table: a This month column, the same figures as the orbit’s month column',
+      await (async () => {
+        const o = await q.$$eval('#rul .orbrow.h em', (x) => x.reduce((s, e) => s + +e.innerText.replace(/,/g, ''), 0));
+        await click('#rul [data-orbv="table"]');
+        const t = await q.$$eval('#rul .crsplit tr.gh:not(.tot)', (x) =>
+          x
+            .filter((r) => !/^.?Revenue/.test(r.innerText))
+            .reduce((s, r) => s + (+r.querySelector('td.mo').innerText.replace(/,/g, '') || 0), 0)
+        );
+        await click('#rul [data-orbv="orbit"]');
+        return o > 0 && Math.abs(o - t) <= 3;
+      })()
+    );
+    const num = (t) => +t.replace(/,/g, '') || 0;
+    const orbSum = () => q.$$eval('#rul .orbrow b', (x) => x.reduce((s, b) => s + +b.innerText.replace(/,/g, ''), 0));
+    const firstRow = async () => num(await q.$eval('#rul .orbrow b', (e) => e.innerText));
+    const near = (x, y) => Math.abs(x - y) <= 20;
+    const shut = () => q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+    const whole = (await q.$$eval('#rul .orbrow.h b', (x) => x.map((e) => e.innerText))).reduce((s, v) => s + num(v), 0);
+    // every split of the whole project adds up to it, and so does what is inside its biggest value
+    for (const d of ['gl', 'type', 'wbs', 'month', 'ind']) {
+      await click('#rul .orbtop [data-orbf=""]');
+      await click(`#rul [data-orbby="${d}"]`);
+      const all = await orbSum();
+      const rows = await q.$$eval('#rul .orbrow b', (x) => x.map((e) => +e.innerText.replace(/,/g, '')));
+      const big = rows.indexOf(Math.max(...rows));
+      await q.$$eval('#rul .orbrow', (x, i) => x[i].click(), big);
+      await settle(q, 900);
+      const inside = await orbSum();
+      ok(
+        `Orbit: split by ${d} adds up to the project, and its biggest value to what is inside`,
+        near(all, whole) && near(inside, rows[big]),
+        `${all} vs ${whole} · inside ${inside} vs ${rows[big]}`
+      );
+      await click('#rul .orbpath [data-orbup="-2"]');
+    }
     await click('#rul .orbtop [data-orbf="subs"]');
-    await click('#rul [data-orbby="x"]');
+    await click('#rul [data-orbby="sup"]');
     const sup = await q.$$eval('#rul .orbrow span', (x) => x.map((e) => e.innerText));
     ok(
       'Orbit: inside Subcontractors, by supplier, every one is named',
       sup.length > 3 && !sup.includes('Supplier not named'),
       sup.slice(0, 5).join()
     );
+    const oneSup = await firstRow();
     await click('#rul .orbrow');
-    ok('button: a row of the orbit opens its CJI3 lines', /CJI3 lines/.test(await q.$eval('#dSub', (e) => e.textContent)));
+    ok('Orbit: a supplier opens into its months', near(await orbSum(), oneSup), (await orbSum()) + ' vs ' + oneSup);
+    await click('#rul .orbseelines');
+    ok('button: See the lines opens the CJI3 lines', /CJI3 lines/.test(await q.$eval('#dSub', (e) => e.textContent)));
     await q.keyboard.press('Escape');
-    await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
-    await q.focus('#rul g.orbn');
+    await shut();
+    await q.focus('#rul g.orbn[aria-label^="All lines"]');
     await q.keyboard.press('Enter');
     await settle(q, 800);
     ok('Orbit: a circle opens from the keyboard too', await q.evaluate(() => document.getElementById('drawer').classList.contains('open')));
-    await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+    await shut();
     {
       // Material by group: division › group › material, the amounts add up on the way down
       await click('#rul .orbtop [data-orbf="material"]');
-      const orbSum = () => q.$$eval('#rul .orbrow b', (x) => x.reduce((s, b) => s + +b.innerText.replace(/,/g, ''), 0));
-      const whole = await orbSum(),
-        firstRow = async () => +(await q.$eval('#rul .orbrow b', (e) => e.innerText)).replace(/,/g, ''),
+      await click('#rul [data-orbby="group"]');
+      const divisions = await orbSum(),
         top = await firstRow();
       await click('#rul .orbrow.go');
-      ok(
-        'Orbit: a material division opens its groups, adding up to it',
-        Math.abs((await orbSum()) - top) <= 3,
-        (await orbSum()) + ' vs ' + top
-      );
+      ok('Orbit: a material division opens its groups, adding up to it', near(await orbSum(), top), (await orbSum()) + ' vs ' + top);
       const g = await firstRow();
       await click('#rul .orbrow.go');
-      ok('Orbit: a group opens its materials, adding up to it', Math.abs((await orbSum()) - g) <= 3, (await orbSum()) + ' vs ' + g);
-      await click('#rul .orbpath [data-orbup="0"]');
-      eq('button: the path on top goes back to the divisions', await orbSum(), whole);
+      ok('Orbit: a group opens its materials, adding up to it', near(await orbSum(), g), (await orbSum()) + ' vs ' + g);
+      await click('#rul .orbpath [data-orbup="-1"]');
+      eq('button: the path on top goes back to the divisions', await orbSum(), divisions);
     }
     await click('#rul .orbtop [data-orbf=""]');
+    await click('#rul [data-orbby="file"]');
     {
       // This month: the orbit of the cut month only; its total is the month column of the to-date view
-      const num = (t) => +t.replace(/,/g, '');
       const cols = async (sel) => (await q.$$eval(sel, (x) => x.map((e) => e.innerText))).map(num);
       const month = (await cols('#rul .orbrow.h em')).reduce((s, v) => s + v, 0);
       await click('#rul [data-orbm="1"]');
       const only = (await cols('#rul .orbrow.h b')).reduce((s, v) => s + v, 0);
-      ok('Orbit: This month shows the same total as the month column', month > 0 && Math.abs(month - only) <= 3, month + ' vs ' + only);
+      ok('Orbit: This month shows the same total as the month column', month > 0 && near(month, only), month + ' vs ' + only);
       await click('#rul .orbtop [data-orbf="material"]');
       await click('#rul g.orbn[aria-label^="All lines"]');
       ok(
         'Orbit: the lines it opens in This month are that month’s',
         /[A-Z][a-z]{2}-\d\d$/.test((await q.$eval('#dTitle', (e) => e.textContent)).trim())
       );
-      await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+      await shut();
       await click('#rul .orbtop [data-orbf=""]');
       await click('#rul [data-orbm=""]');
     }

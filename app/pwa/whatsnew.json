@@ -1,5 +1,13 @@
 [
   {
+    "v": "6.4",
+    "n": [
+      "Split table: a This month column beside To date, on screen and in its Excel export",
+      "Orbit: Split by GL, document type, WBS, month or indirect code; click a circle to go inside it and split again",
+      "Indirect opens head › code; WBS opens level by level; “See the lines” lists the CJI3 lines of what you are looking at"
+    ]
+  },
+  {
     "v": "6.33",
     "n": [
       "Orbit: To date / This month switch; the ranked list shows the month beside the total",

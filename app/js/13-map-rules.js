@@ -540,7 +540,7 @@ function mrGlData() {
     per = new Map(),
     get = (g, nm) => {
       let e = per.get(g);
-      if (!e) per.set(g, (e = { g, nm: nm || '', n: 0, a: 0, by: new Map(), wait: 0 }));
+      if (!e) per.set(g, (e = { g, nm: nm || '', n: 0, a: 0, m: 0, by: new Map(), wait: 0 }));
       if (!e.nm && nm) e.nm = nm;
       return e;
     },
@@ -553,6 +553,7 @@ function mrGlData() {
       b = BK[L.b[i]].id;
     e.n++;
     e.a += L.amt[i];
+    if (R.per[i] === R.rep) e.m += L.amt[i];
     e.by.set(b, (e.by.get(b) || 0) + 1);
     if (own.length) {
       const u = own.find((r) => ruleMatch(r, i));
@@ -564,6 +565,7 @@ function mrGlData() {
       b = x[3] ? 'Revenue' : 'Revenue › Client deductions';
     e.n++;
     e.a += x[2];
+    if (x[1] === R.rep) e.m += x[2];
     e.by.set(b, (e.by.get(b) || 0) + 1);
   });
   const ce = new Map();
@@ -751,13 +753,15 @@ function mrSplitRows() {
       const per = new Map();
       x.lines.forEach((i) => {
         const id = fileOf.get(BK[L.b[i]].id).id,
-          e = per.get(id) || per.set(id, { n: 0, a: 0 }).get(id);
+          e = per.get(id) || per.set(id, { n: 0, a: 0, m: 0 }).get(id);
         e.n++;
         e.a += R.amt[i];
+        if (R.per[i] === R.rep) e.m += R.amt[i];
       });
-      per.forEach((e, id) => out.push({ ...r, file: id, n: e.n, a: e.a, two: [...per.keys()].filter((k) => k !== id) }));
-    } else if (r.bucket.startsWith('Revenue')) out.push({ ...r, file: 'rev', two: [] });
-    else out.push({ ...r, file: crFileId(r.bucket) || 'none', n: 0, a: 0, two: [] });
+      per.forEach((e, id) => out.push({ ...r, file: id, n: e.n, a: e.a, m: e.m, two: [...per.keys()].filter((k) => k !== id) }));
+    } else if (r.bucket.startsWith('Revenue'))
+      out.push({ ...r, file: 'rev', two: [], m: REV.reduce((s, x) => s + (S[x[4]] === r.g && x[1] === R.rep ? x[2] : 0), 0) });
+    else out.push({ ...r, file: crFileId(r.bucket) || 'none', n: 0, a: 0, m: 0, two: [] });
   });
   return out;
 }
@@ -788,7 +792,7 @@ function mrTabSplit() {
       return `<span class="crto"><select data-crto="${esc(r.g)}" data-from="${r.file}" aria-label="Goes to, ${esc(nm)}" class="${r.own ? 'own' : ''}">${r.file === 'none' ? '<option value="" selected>– choose –</option>' : ''}${Engine.FILES.map((x) => `<option value="${x.id}"${x.id === r.file ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${r.own ? `<button data-crback="${esc(r.g)}" title="Changed by you – go back to the built-in rule" aria-label="Back to the built-in rule, ${esc(nm)}">↺</button>` : ''}</span>`;
     },
     row = (r) =>
-      `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, agL(r.ag)].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.two.length ? ` <span class="oth">also in ${esc(r.two.map((id) => name.get(id)).join(', '))}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td><td>${goes(r)}</td><td class="gg">${r.file === 'ga' ? mrGOpt(r) : ''}</td><td>${ind(r) || r.ce === 'by name' ? mrCOpt(r) : ''}</td><td class="help in">${ind(r) && r.ce && r.ce !== 'by name' ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}" data-mrfile="${r.file === 'rev' ? '' : r.file}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`,
+      `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, agL(r.ag)].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.two.length ? ` <span class="oth">also in ${esc(r.two.map((id) => name.get(id)).join(', '))}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td><td>${goes(r)}</td><td class="gg">${r.file === 'ga' ? mrGOpt(r) : ''}</td><td>${ind(r) || r.ce === 'by name' ? mrCOpt(r) : ''}</td><td class="help in">${ind(r) && r.ce && r.ce !== 'by name' ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}" data-mrfile="${r.file === 'rev' ? '' : r.file}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n mo">${f(r.m)}</td><td class="n">${f(r.a)}</td></tr>`,
     band = (id) => {
       const rs = shown.filter((r) => r.file === id).sort((a, b) => (b.n ? 1 : 0) - (a.n ? 1 : 0) || a.g.localeCompare(b.g)),
         five = !['none', 'rev'].includes(id);
@@ -796,7 +800,7 @@ function mrTabSplit() {
       if (!rs.length && (!five || q || fc || fa || (fb && fb !== name.get(id)))) return '';
       const op = !MRV.gf || !MRV.gf.has(id);
       return (
-        `<tr class="gh" data-mrgf="${id}" style="--hc:${CR_BAND[id][0]}"><td colspan="6"><span class="tg">${op ? '−' : '+'}</span><b>${esc(name.get(id))}</b> <span>${rs.length} GL · ${esc(CR_BAND[id][1])}</span></td><td class="n">${sum(rs, 'n') ? sum(rs, 'n').toLocaleString('en-US') : '-'}</td><td class="n">${f(sum(rs, 'a'))}</td></tr>` +
+        `<tr class="gh" data-mrgf="${id}" style="--hc:${CR_BAND[id][0]}"><td colspan="6"><span class="tg">${op ? '−' : '+'}</span><b>${esc(name.get(id))}</b> <span>${rs.length} GL · ${esc(CR_BAND[id][1])}</span></td><td class="n">${sum(rs, 'n') ? sum(rs, 'n').toLocaleString('en-US') : '-'}</td><td class="n mo">${f(sum(rs, 'm'))}</td><td class="n">${f(sum(rs, 'a'))}</td></tr>` +
         (op ? rs.map(row).join('') : '')
       );
     },
@@ -805,7 +809,7 @@ function mrTabSplit() {
   if (ORB.view === 'orbit') return orbHead('') + orbHtml();
   return `${orbHead('Each coloured band is one of your five Excel files, with the GLs whose cost goes into it. Change “Goes to” if a GL is in the wrong file.')}
   <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${mrSel('fb', fb, [...name.values()], 'Every file')}${mrSel('fc', fc, ['(none)', ...MR_IGRP.flatMap(([, c]) => c).filter((c) => all.some((r) => r.ce === c))], 'Every indirect code')}${mrSel('fa', fa, [...[...new Set(all.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(all.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${gls} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
-  <div class="crsc"><table class="mrtb mrgl mrglg crsplit"><colgroup><col style="width:96px"><col><col style="width:176px"><col style="width:160px"><col style="width:84px"><col style="width:150px"><col style="width:58px"><col style="width:104px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Goes to</th><th class="gg">G&amp;A group</th><th>Indirect</th><th class="in">Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${['material', 'subs', 'ga', 'orders', 'assets', 'none'].map(band).join('')}<tr class="gh tot" style="--hc:#14254A"><td colspan="6"><b>${cut ? 'Total shown' : 'Total of the five files'}</b>${cut ? '' : ` <span>difference to CJI3: ${Math.abs(R.diff) < 0.01 ? '0 ✓' : fmt2(R.diff)}</span>`}</td><td class="n">${sum(five, 'n').toLocaleString('en-US')}</td><td class="n">${f(sum(five, 'a'))}</td></tr>${band('rev')}</tbody></table></div>
+  <div class="crsc"><table class="mrtb mrgl mrglg crsplit"><colgroup><col style="width:96px"><col><col style="width:176px"><col style="width:160px"><col style="width:84px"><col style="width:150px"><col style="width:58px"><col style="width:104px"><col style="width:104px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Goes to</th><th class="gg">G&amp;A group</th><th>Indirect</th><th class="in">Indirect name</th><th class="n">Lines</th><th class="n">${esc(R.repLab)}</th><th class="n">To date</th></tr></thead><tbody>${['material', 'subs', 'ga', 'orders', 'assets', 'none'].map(band).join('')}<tr class="gh tot" style="--hc:#14254A"><td colspan="6"><b>${cut ? 'Total shown' : 'Total of the five files'}</b>${cut ? '' : ` <span>difference to CJI3: ${Math.abs(R.diff) < 0.01 ? '0 ✓' : fmt2(R.diff)}</span>`}</td><td class="n">${sum(five, 'n').toLocaleString('en-US')}</td><td class="n mo">${f(sum(five, 'm'))}</td><td class="n">${f(sum(five, 'a'))}</td></tr>${band('rev')}</tbody></table></div>
   <div class="mrnote">Point at a name for its long text and account group · tap a line count to see the lines · grey = no line in this CJI3 · amber = changed by you (↺ goes back to the built-in rule)</div>`;
 }
 // document types: what each one decides
@@ -1373,6 +1377,7 @@ async function mrExport() {
       'Indirect code',
       'Indirect name',
       'Lines',
+      'This month · ' + R.repLab,
       'Amount',
       ...(REG ? [] : ['Lines in other buckets']),
     ]);
@@ -1391,6 +1396,7 @@ async function mrExport() {
         r.ce,
         r.ce && r.ce !== 'by name' ? PS_NAMES[r.ce] || '' : '',
         r.n,
+        r.m,
         r.a,
         ...(REG ? [] : [r.other.map(([b, n]) => b + ' ' + n).join(' · ')]),
       ])
@@ -1407,12 +1413,14 @@ async function mrExport() {
       { width: 13 },
       { width: 40 },
       { width: 9 },
+      { width: 18 },
       { width: 16 },
       ...(REG ? [] : [{ width: 40 }]),
     ];
     wg.getColumn(11).numFmt = '#,##0';
     wg.getColumn(12).numFmt = '#,##0;[Red]-#,##0';
-    wg.autoFilter = { from: 'A3', to: (REG ? 'L' : 'M') + '3' };
+    wg.getColumn(13).numFmt = '#,##0;[Red]-#,##0';
+    wg.autoFilter = { from: 'A3', to: (REG ? 'M' : 'N') + '3' };
   }
   const D = mrBucketData(),
     words = (q) => q.w.map(([t, c]) => [t, c ? c.join(' · ') : ''].filter(Boolean).join(' ')).join(' ');
