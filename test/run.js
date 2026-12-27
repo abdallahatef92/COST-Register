@@ -5661,6 +5661,45 @@ const settle = async (pg, ms) => {
     await step(q, 'tsplit');
     const map = await save(q, '#rul [data-mra="xl"]', 'mapping.xlsx');
     eq('button: Export this table (Split)', names(map), ['GL list', 'File rules', 'Indirect rules']);
+    // Split › Orbit: the same figures as the table, as circles
+    const amounts = (sel, name, amt) =>
+      q.$$eval(
+        sel,
+        (x, [name, amt]) => x.map((r) => r.querySelector(name).innerText.trim() + ' ' + r.querySelector(amt).innerText.trim()).sort(),
+        [name, amt]
+      );
+    const inTable = (await amounts('#rul .crsplit tr.gh:not(.tot)', 'b', 'td:last-child')).filter((t) => !/^Revenue/.test(t)); // not cost, so not in the orbit
+    await click('#rul [data-orbv="orbit"]');
+    const inOrbit = await amounts('#rul .orbrow.h', 'span', 'b');
+    ok(
+      'Orbit: each file shows the same total as its band on the table',
+      inTable.every((t) => inOrbit.includes(t.replace(/ -$/, ' 0'))) && inTable.length === 5,
+      inTable.join(' | ') + ' / ' + inOrbit.join(' | ')
+    );
+    ok(
+      'Orbit: the middle shows the difference to CJI3 as 0',
+      /difference 0 ✓/.test(await q.$eval('#rul .orb text.c3', (e) => e.textContent))
+    );
+    await click('#rul .orbtop [data-orbf="subs"]');
+    await click('#rul [data-orbby="x"]');
+    const sup = await q.$$eval('#rul .orbrow span', (x) => x.map((e) => e.innerText));
+    ok(
+      'Orbit: inside Subcontractors, by supplier, every one is named',
+      sup.length > 3 && !sup.includes('Supplier not named'),
+      sup.slice(0, 5).join()
+    );
+    await click('#rul .orbrow');
+    ok('button: a row of the orbit opens its CJI3 lines', /CJI3 lines/.test(await q.$eval('#dSub', (e) => e.textContent)));
+    await q.keyboard.press('Escape');
+    await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+    await q.focus('#rul g.orbn');
+    await q.keyboard.press('Enter');
+    await settle(q, 800);
+    ok('Orbit: a circle opens from the keyboard too', await q.evaluate(() => document.getElementById('drawer').classList.contains('open')));
+    await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+    await click('#rul .orbtop [data-orbf=""]');
+    await click('#rul [data-orbv="table"]');
+    ok('button: Table brings the table back', (await q.$$('#rul .crsplit')).length === 1 && !(await q.$('#rul .orb')));
     await click('#crHead [data-ug="open"]');
     ok('button: Guide opens with its pages', (await q.$$('#ug section')).length === 4);
     await click('#ug [data-ug="x"]');

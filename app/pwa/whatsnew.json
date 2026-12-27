@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.31",
+    "n": [
+      "Split has a Table / Orbit switch: the project in the middle, the five files around it, their biggest GLs around each",
+      "Click a file to go inside it (by GL, supplier, material or order); click a circle to see its CJI3 lines"
+    ]
+  },
+  {
     "v": "6.3",
     "n": [
       "Indirect: take a GL off a cost element (✕) or add it to another (+ GL); DC- Caravans & cont is now under SP-01",
