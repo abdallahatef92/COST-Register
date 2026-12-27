@@ -1,5 +1,13 @@
 [
   {
+    "v": "6.41",
+    "n": [
+      "Orbit opens All together: file, supplier, material group, WBS, month and GL, each on its own stretch of the rings",
+      "Point at a planet to see what it shares with the others; click it to put it in the middle",
+      "✕ on the path drops that one and keeps the others"
+    ]
+  },
+  {
     "v": "6.4",
     "n": [
       "Split table: a This month column beside To date, on screen and in its Excel export",

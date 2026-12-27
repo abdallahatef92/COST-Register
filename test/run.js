@@ -5676,6 +5676,38 @@ const settle = async (pg, ms) => {
       );
     const inTable = (await amounts('#rul .crsplit tr.gh:not(.tot)', 'b', 'td:last-child')).filter((t) => !/^Revenue/.test(t)); // not cost, so not in the orbit
     await click('#rul [data-orbv="orbit"]');
+    {
+      // All together: up to six groups around the middle, nothing linked until you point at a row
+      const see = () =>
+        q.$eval('#rul .orb', (e) => ({
+          on: e.querySelector('.orbsplit button.on').innerText,
+          kinds: e.querySelectorAll('text.orbkt').length,
+          rows: e.querySelectorAll('g[data-n]').length,
+          shown: e.querySelectorAll('.orbx.on').length,
+        }));
+      const a = await see();
+      ok(
+        'Orbit: opens with every kind together, tidy, no links showing',
+        a.on === 'All together' && a.kinds === 6 && a.rows >= 12 && a.rows <= 18 && a.shown === 0,
+        JSON.stringify(a)
+      );
+      const sup = '#rul g[data-n][aria-label^="Supplier"]';
+      await q.hover(`${sup} circle >> nth=0`);
+      await settle(q, 300);
+      ok(
+        'Orbit: pointing at a planet shows what it shares',
+        (await see()).shown >= 3 &&
+          (await q.$$eval('#rul g[data-n] text.am', (x) => x.filter((e) => /^shares /.test(e.textContent)).length)) >= 3
+      );
+      // a supplier in the middle: what is linked to it adds up to it, and can be dropped again
+      const want = (await q.$eval(sup, (e) => e.getAttribute('aria-label'))).split(', ')[1];
+      await click(`${sup} circle >> nth=0`);
+      const file = (await q.$eval('#rul g[data-n][aria-label^="Subcontractors"]', (e) => e.getAttribute('aria-label'))).split(', ')[1];
+      ok('Orbit: a supplier in the middle carries its own cost', file === want, file + ' vs ' + want);
+      await click('#rul .orbdrop');
+      ok('button: ✕ drops it again', !(await q.$('#rul .orbpath')) && (await see()).rows === a.rows);
+    }
+    await click('#rul [data-orbby="file"]');
     const inOrbit = await amounts('#rul .orbrow.h', 'span', 'b');
     ok(
       'Orbit: each file shows the same total as its band on the table',

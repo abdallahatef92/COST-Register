@@ -13652,7 +13652,7 @@ body.cr .orbchip.on {
 .orbmain svg {
   flex: 1 1 620px;
   min-width: 0;
-  height: calc(100vh - 425px);
+  height: calc(100vh - 462px);
   min-height: 400px;
 }
 .orb .orbit {
@@ -13727,7 +13727,7 @@ body.cr .orbchip.on {
 .orbside {
   flex: 0 1 390px;
   min-width: 300px;
-  max-height: max(400px, calc(100vh - 425px));
+  max-height: max(400px, calc(100vh - 462px));
   overflow: auto;
   background: #101a33;
   border-radius: 10px;
@@ -13872,4 +13872,49 @@ body.cr .orbpath button.orbseelines {
   border-radius: 999px;
   padding: 3px 12px;
   color: #e8eefc;
+}
+.orb svg .orbstar {
+  fill: #6f86bd;
+  fill-opacity: 0.35;
+}
+.orb svg .orbarc {
+  fill: none;
+  stroke-width: 3px;
+  stroke-opacity: 0.45;
+  stroke-linecap: round;
+}
+.orb svg text.orbkt {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.orb svg .orbx {
+  fill: none;
+  stroke: #ffe3a6;
+  stroke-opacity: 0;
+  pointer-events: none;
+}
+.orb svg .orbx.on {
+  stroke-opacity: 0.85;
+}
+.orb svg.lit g[data-n] {
+  opacity: 0.35;
+}
+.orb svg.lit g[data-n].on {
+  opacity: 1;
+}
+.orb svg.lit g[data-n].on text.am {
+  fill: #ffe3a6;
+  font-weight: 700;
+}
+body.cr .orbmain.web svg {
+  flex: 1;
+  height: calc(100vh - 468px);
+  min-height: 400px;
+}
+body.cr .orbpath button.orbdrop {
+  color: #8294bb;
+  padding: 0 4px;
+  font-weight: 400;
 }

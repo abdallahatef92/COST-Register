@@ -3,7 +3,7 @@
 // their biggest GLs around each. It works like a pivot: split the cost by file, GL, document type, WBS, month, indirect
 // code, supplier or material; click a circle to go inside it, split that again; the middle opens the CJI3 lines.
 // Offline SVG, no library.
-const ORB = { view: 'table', f: '', by: 'file', picked: false, path: [], keys: [], lines: [], defs: new Map(), month: false };
+const ORB = { view: 'table', f: '', by: 'all', root: '', picked: false, path: [], keys: [], lines: [], defs: new Map(), month: false };
 const ORB_COL = { material: '#4F8BE0', subs: '#D9650F', ga: '#2FA897', orders: '#E6C229', assets: '#93A3BC', none: '#E07A78' };
 const ORB_ITEM = { material: 'Material', ga: 'Item', orders: 'Order', assets: 'Asset', none: 'Item' };
 // how a file splits when you open it
@@ -341,6 +341,146 @@ function orbOne(col, mid, all, act, max) {
     `<g class="orbn" data-orbl="${orbOpen(mid.title, mid.idx)}" tabindex="0" role="button" aria-label="All lines of ${esc(mid.name)}">${orbCentre(ORB_CX, ORB_CY, col, orbCut(mid.name, 18), mid.a, mid.idx.length.toLocaleString('en-US') + ' lines', mid.oneMonth ? '' : ORB.month ? R.repLab + ' only' : R.repLab + ': ' + orbM(orbMo(mid.idx)))}</g>`
   );
 }
+// ---------------------------------------------------------------- all together: every kind around what is in the middle
+// each kind has its colour – shades of the file it belongs to where it has one (supplier: orange, material: blue)
+const ORB_CAT = {
+  file: '#FFFFFF',
+  gl: '#D5DEEF',
+  sup: '#F2A15C',
+  group: '#86B6F7',
+  item: '#4F8BE0',
+  wbs: '#B58B62',
+  month: '#E46A9B',
+  type: '#7C8DB5',
+  ind: '#7FD8C8',
+};
+// which kinds say something about what is in the middle, and each one’s values
+function orbKinds(lines, fid) {
+  const used = new Set(ORB.path.map((p) => p.d)),
+    want = [
+      ...(fid ? [] : ['file']),
+      ...(!fid || fid === 'subs' ? ['sup'] : []),
+      ...(!fid || fid === 'material' ? ['group'] : []),
+      ...(fid && fid !== 'subs' ? ['item'] : []),
+      'wbs',
+      'month',
+      'gl',
+      'ind',
+      'type',
+    ];
+  const out = [];
+  for (const d of want) {
+    const deep = d === 'wbs' || d === 'ind' || d === 'group';
+    if (!deep && used.has(d)) continue;
+    const level = deep ? orbLevel(d) : 0,
+      m = new Map();
+    for (const { i, c } of lines) {
+      const v = ORB_DIM[d].of(i, c)[level];
+      if (!v || v[0] === '' || v[0] === 'direct') continue;
+      let e = m.get(v[0]);
+      if (!e) m.set(v[0], (e = { d, l: level, k: v[0], name: v[1], a: 0, idx: [] }));
+      e.a += R.amt[i];
+      e.idx.push(i);
+    }
+    const list = orbRank(m);
+    if (list.length) out.push({ d, list });
+  }
+  return out;
+}
+const orbDimName = (d, fid) => (d === 'item' ? ORB_ITEM[fid] || 'Material' : d === 'group' ? 'Material group' : ORB_DIM[d].name);
+const orbColOf = (e) => (e.d === 'file' ? ORB_COL[e.k] : ORB_CAT[e.d]);
+// orbits: the middle, and up to six kinds, each in its own stretch of the rings with its three biggest. No lines until
+// you point at a planet – then they show what it shares, and the others say how much
+function orbWeb(kinds, mid, act, fid) {
+  const groups = kinds.slice(0, 6),
+    W = 1270,
+    H = 480,
+    cx = W / 2,
+    cy = H / 2,
+    R1 = [530, 188],
+    R2 = [345, 142],
+    nodes = [],
+    n0 = (v) => v.toFixed(0),
+    on = (deg, [rx, ry]) => orbAt(cx, cy, rx, ry, deg);
+  // a few stars behind, always the same ones
+  let back = Array.from({ length: 90 }, (_, i) => {
+    const x = (i * 397) % W,
+      y = (i * 211 + (i % 7) * 37) % H;
+    return `<circle cx="${x}" cy="${y}" r="${i % 9 ? 0.8 : 1.6}" class="orbstar"/>`;
+  }).join('');
+  back += [R1, R2].map(([rx, ry]) => `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" class="orbit"/>`).join('');
+  let front = '';
+  groups.forEach((k, c) => {
+    const at = -150 + (360 / groups.length) * c,
+      top = k.list.slice(0, 3),
+      col = k.d === 'file' ? '#FFFFFF' : ORB_CAT[k.d],
+      mx = Math.max(1, ...top.map((e) => Math.abs(e.a)));
+    if (k.d === 'month') top.sort((p, q) => p.k - q.k);
+    // the stretch of the outer ring this kind owns, in its colour
+    const [x1, y1] = on(at - 24, R1),
+      [x2, y2] = on(at + 24, R1);
+    back += `<path d="M${n0(x1)} ${n0(y1)} A${R1[0]} ${R1[1]} 0 0 1 ${n0(x2)} ${n0(y2)}" class="orbarc" stroke="${col}"/>`;
+    // the name: at the top or bottom edge, else in the empty corner beside its stretch
+    const rad = (at * Math.PI) / 180,
+      flat = Math.abs(Math.sin(rad)) > 0.9,
+      tx = flat ? cx + R1[0] * Math.cos(rad) : cx + Math.sign(Math.cos(rad)) * 530,
+      ty = flat ? (at < 0 ? 16 : H - 6) : cy + Math.sign(Math.sin(rad)) * 178;
+    front += `<text x="${n0(tx)}" y="${n0(ty)}" class="orbkt" fill="${col}" data-orbby="${k.d}" tabindex="0" role="button">${esc(orbDimName(k.d, fid).toUpperCase())}${k.list.length > 3 ? ` · ${k.list.length} ›` : ''}</text>`;
+    // one in the middle of its stretch; two side by side; three: two outside, one nearer in
+    const spots =
+      top.length === 1
+        ? [[at, [430, 154]]]
+        : top.length === 2
+          ? [
+              [at - 13, R1],
+              [at + 13, R1],
+            ]
+          : [
+              [at - 17, R1],
+              [at, R2],
+              [at + 17, R1],
+            ];
+    top.forEach((e, j) => {
+      const [x, y] = on(...spots[j]),
+        r = 9 + 17 * Math.sqrt(Math.abs(e.a) / mx),
+        n = nodes.length;
+      nodes.push({ e, x, y });
+      front += `<g data-n="${n}">${orbDot(x, y, r, orbColOf(e), e.name, e.a, act(e), 22)}</g>`;
+    });
+  });
+  // what planets of different kinds share
+  const seen = new Map();
+  nodes.forEach((n, k) => {
+    for (const i of n.e.idx) (seen.get(i) || seen.set(i, []).get(i)).push(k);
+  });
+  const share = new Map();
+  for (const [i, ks] of seen)
+    for (let a = 0; a < ks.length; a++)
+      for (let b = a + 1; b < ks.length; b++) share.set(ks[a] * 100 + ks[b], (share.get(ks[a] * 100 + ks[b]) || 0) + R.amt[i]);
+  let links = '';
+  for (const [key, v] of share) {
+    if (Math.abs(v) < 0.5) continue;
+    const i = Math.floor(key / 100),
+      j = key % 100,
+      a = nodes[i],
+      b = nodes[j],
+      hx = (a.x + b.x) / 2,
+      hy = (a.y + b.y) / 2;
+    links += `<path d="M${n0(a.x)} ${n0(a.y)} Q${n0(hx + (cx - hx) * 0.45)} ${n0(hy + (cy - hy) * 0.45)} ${n0(b.x)} ${n0(b.y)}" class="orbx" data-a="${i}" data-b="${j}" data-v="${esc(orbM(v))}" stroke-width="${(1 + 5 * Math.min(1, Math.abs(v) / (Math.abs(mid.a) || 1))).toFixed(1)}"/>`;
+  }
+  const col = fid ? ORB_COL[fid] : '#FFD166',
+    halo = [112, 98, 86]
+      .map((r, k) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" fill-opacity="${0.025 + 0.02 * k}"/>`)
+      .join('');
+  return (
+    back +
+    links +
+    halo +
+    front +
+    `<g class="orbn" data-orbl="${orbOpen(mid.title, mid.idx)}" tabindex="0" role="button" aria-label="All lines of ${esc(mid.name)}">${orbCentre(cx, cy, col, orbCut(mid.name, 18), mid.a, mid.idx.length.toLocaleString('en-US') + ' lines', mid.oneMonth ? '' : ORB.month ? R.repLab + ' only' : R.repLab + ': ' + orbM(orbMo(mid.idx)))}</g>`
+  );
+}
+
 const orbRow = (attr, name, amt, col, cls, idx) =>
   `<button class="orbrow ${cls || ''}" ${attr} title="${esc(name)}">${col ? `<i style="background:${col}"></i>` : ''}<span>${esc(name)}</span>${ORB.month || !idx ? '' : `<em>${esc(money(orbMo(idx)))}</em>`}<b>${esc(money(amt))}</b></button>`;
 
@@ -361,13 +501,15 @@ function orbHtml() {
   for (const p of ORB.path) lines = orbIn(lines, p);
   const idx = lines.map((x) => x.i),
     total = idx.reduce((s, i) => s + R.amt[i], 0),
-    overview = !ORB.f && !ORB.path.length && ORB.by === 'file';
+    overview = !ORB.f && !ORB.path.length && ORB.by === 'file',
+    web = ORB.by === 'all';
   // inside one month, “this month” beside the figure would only repeat it or mislead
   const oneMonth = ORB.path.some((p) => p.d === 'month');
   const chip = (id, name, col) =>
       `<button data-orbf="${id}" class="orbchip ${ORB.f === id ? 'on' : ''}" aria-pressed="${ORB.f === id}"><i style="background:${col}"></i>${esc(name)}</button>`,
     opt = (attr, on, l) => `<button ${attr} class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(l)}</button>`;
   const dims = [
+    'all',
     ...(fid ? [] : ['file']),
     'gl',
     'type',
@@ -378,8 +520,8 @@ function orbHtml() {
     ...(fid === 'material' ? ['group'] : []),
     ...(fid && fid !== 'subs' ? ['item'] : []),
   ];
-  const dimName = (d) => (d === 'item' ? ORB_ITEM[fid] || 'Item' : ORB_DIM[d].name);
-  const splits = `<div class="orbsplit"><span class="lbl">Split by</span><span class="orbby" role="group" aria-label="Split by">${dims
+  const dimName = (d) => (d === 'all' ? 'All together' : orbDimName(d, fid));
+  const splits = `<div class="orbsplit"><span class="lbl">Show</span><span class="orbby" role="group" aria-label="Show">${dims
     .map((d) => opt(`data-orbby="${d}"`, ORB.by === d, dimName(d)))
     .join('')}</span></div>`;
   // where you are, and the way back
@@ -398,13 +540,31 @@ function orbHtml() {
   const where =
     crumbs.length > 1
       ? `<nav class="orbpath" aria-label="Where you are">${crumbs
-          .map((c, k) => (k === crumbs.length - 1 ? `<span>${esc(c[0])}</span>` : `<button ${c[1]}>${esc(c[0])}</button>`))
+          .map((c, k) => {
+            const j = k - (crumbs.length - ORB.path.length),
+              drop =
+                j >= 0
+                  ? `<button class="orbdrop" data-orbx="${j}" aria-label="Remove ${esc(c[0])}" title="remove this one, keep the others">✕</button>`
+                  : '';
+            return (k === crumbs.length - 1 ? `<span>${esc(c[0])}</span>` : `<button ${c[1]}>${esc(c[0])}</button>`) + drop;
+          })
           .join(
             ' › '
           )}<button class="orbseelines" data-orbl="${orbOpen(title, idx)}">≡ See the ${idx.length.toLocaleString('en-US')} lines</button></nav>`
       : '';
   let svg, side, head;
-  if (overview) {
+  if (web) {
+    const kinds = orbKinds(lines, fid),
+      mid = {
+        name: ORB.path.length ? ORB.path[ORB.path.length - 1].n : crumbs.length > 1 ? crumbs[1][0] : META.project,
+        a: total,
+        idx,
+        title,
+        oneMonth,
+      },
+      act = (e) => `data-orbg="${ORB.keys.push({ d: e.d, l: e.l, k: e.k, n: e.name }) - 1}"`;
+    svg = orbWeb(kinds, mid, act, fid);
+  } else if (overview) {
     svg = orbAll(files, total);
     head = 'Ranked by cost';
     side = [...files]
@@ -464,13 +624,13 @@ function orbHtml() {
   return `<div class="orb">
   <div class="orbtop">${chip('', 'All', '#fff')}${files.map((f) => chip(f.id, f.name, ORB_COL[f.id])).join('')}<span class="sp"></span><span class="orbby" role="group" aria-label="Period">${opt('data-orbm=""', !ORB.month, 'To date')}${opt('data-orbm="1"', ORB.month, 'This month · ' + R.repLab)}</span></div>
   ${splits}${where}
-  <div class="orbmain"><svg viewBox="0 40 1000 685" role="group" aria-label="The split as orbits">${orbDefs()}${svg}</svg>
-  <div class="orbside"><h3>${esc(head)}</h3>${cols}${side}</div></div>
-  <p class="orbnote">${overview ? 'Click a file to go inside it · click a circle to see its lines.' : 'Click a circle or a row to go inside it · the middle shows the lines · colour = the file it sits in (grey-blue: several).'} Bigger circle = more cost${ORB.month ? ' in ' + esc(R.repLab) : ''} · dashed circle = a negative amount${overview ? ' · dashed white line = one GL in two files' : ''}.</p>
+  <div class="orbmain${web ? ' web' : ''}"><svg viewBox="${web ? '0 0 1270 480' : '0 40 1000 685'}" role="group" aria-label="The split as orbits">${orbDefs()}${svg}</svg>
+  ${web ? '' : `<div class="orbside"><h3>${esc(head)}</h3>${cols}${side}</div>`}</div>
+  <p class="orbnote">${web ? 'Point at a planet to see what it shares · click it to put it in the middle · click the middle to see the CJI3 lines' : overview ? 'Click a file to go inside it · click a circle to see its lines.' : 'Click a circle or a row to go inside it · the middle shows the lines · colour = the file it sits in (grey-blue: several).'}${web ? '' : ` Bigger circle = more cost${ORB.month ? ' in ' + esc(R.repLab) : ''} · dashed circle = a negative amount`}${overview ? ' · dashed white line = one GL in two files' : ''}.</p>
 </div>`;
 }
 $('rul').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-orbv],[data-orbf],[data-orbby],[data-orbl],[data-orbg],[data-orbup],[data-orbm]');
+  const t = e.target.closest('[data-orbv],[data-orbf],[data-orbby],[data-orbl],[data-orbg],[data-orbup],[data-orbm],[data-orbx]');
   if (!t) return;
   const d = t.dataset;
   if (d.orbl !== undefined) {
@@ -479,36 +639,65 @@ $('rul').addEventListener('click', (e) => {
     return;
   }
   // a file's own way of splitting, unless you chose one that fits it
-  const into = (f) => (ORB.picked && ['gl', 'type', 'wbs', 'month', 'ind'].includes(ORB.by) ? ORB.by : f ? ORB_IN[f] : 'file');
+  const into = () => (ORB.picked && ['gl', 'type', 'wbs', 'month', 'ind'].includes(ORB.by) ? ORB.by : 'all');
   if (d.orbv) ORB.view = d.orbv;
   else if (d.orbm !== undefined) ORB.month = !!d.orbm;
   else if (d.orbf !== undefined) {
     ORB.f = d.orbf;
     ORB.path = [];
-    ORB.by = into(d.orbf);
+    ORB.by = into();
   } else if (d.orbby) {
     ORB.by = d.orbby;
-    ORB.picked = d.orbby !== 'file';
+    ORB.picked = d.orbby !== 'all' && d.orbby !== 'file';
     if (ORB.path.length) ORB.path[ORB.path.length - 1].then = ORB.by;
   } else if (d.orbg !== undefined) {
     const p = { ...ORB.keys[+d.orbg] };
+    if (!ORB.path.length) ORB.root = ORB.by; // where the way back ends
     ORB.path.push(p);
     let lines = orbLines();
     if (ORB.f) lines = lines.filter((x) => x.c.f.id === ORB.f);
     for (const q of ORB.path) lines = orbIn(lines, q);
     const fid = ORB.f || (ORB.path.find((q) => q.d === 'file') || {}).k || '';
-    p.then = ORB.by = orbNext(lines, p.d, fid);
+    p.then = ORB.by = ORB.by === 'all' ? 'all' : orbNext(lines, p.d, fid);
+  } else if (d.orbx !== undefined) {
+    // drop one step (and what is under it, when it is a level of the same kind)
+    const x = ORB.path[+d.orbx];
+    ORB.path = ORB.path.filter((p, j) => j !== +d.orbx && !(p.d === x.d && p.l > x.l));
+    if (ORB.path.length) ORB.path[ORB.path.length - 1].then = ORB.by;
+    else if (ORB.by !== 'all') ORB.by = into();
   } else if (d.orbup !== undefined) {
     const k = +d.orbup;
     if (k === -2) ORB.f = '';
     ORB.path.length = Math.max(0, k + 1);
-    ORB.by = k >= 0 ? ORB.path[k].then : into(ORB.f);
+    ORB.by = k >= 0 ? ORB.path[k].then : k === -1 && ORB.root ? ORB.root : into();
   }
   renderRules();
 });
+// point at a circle (or focus it): its links light up, the rest step back
+function orbLight(e) {
+  const g = e.target.closest ? e.target.closest('g[data-n]') : null,
+    svg = $('rul').querySelector('.orb svg');
+  if (!svg) return;
+  const n = g && (e.type === 'mouseover' || e.type === 'focusin') ? g.dataset.n : null,
+    share = new Map();
+  for (const l of svg.querySelectorAll('.orbx')) {
+    const hit = n !== null && (l.dataset.a === n || l.dataset.b === n);
+    l.classList.toggle('on', hit);
+    if (hit) share.set(l.dataset.a === n ? l.dataset.b : l.dataset.a, l.dataset.v);
+  }
+  svg.classList.toggle('lit', n !== null);
+  for (const r of svg.querySelectorAll('g[data-n]')) {
+    const k = r.dataset.n,
+      t = r.querySelector('text.am');
+    r.classList.toggle('on', k === n || share.has(k));
+    if (!t.dataset.base) t.dataset.base = t.textContent;
+    t.textContent = share.has(k) ? 'shares ' + share.get(k) : t.dataset.base;
+  }
+}
+for (const ev of ['mouseover', 'mouseout', 'focusin', 'focusout']) $('rul').addEventListener(ev, orbLight);
 // the circles are buttons for the keyboard too
 $('rul').addEventListener('keydown', (e) => {
-  const g = e.target.closest('g.orbn');
+  const g = e.target.closest('g.orbn, text.orbkt');
   if (!g || (e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault();
   g.dispatchEvent(new MouseEvent('click', { bubbles: true }));
