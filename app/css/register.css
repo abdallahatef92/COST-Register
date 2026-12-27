@@ -13782,3 +13782,24 @@ body.cr .orbrow:focus-visible {
   color: #a9b7d6;
   font-size: 12.5px;
 }
+body.cr .orbpath {
+  margin: 0 4px 8px;
+  color: #a9b7d6;
+  font-size: 13px;
+}
+body.cr .orbpath button {
+  background: none;
+  border: 0;
+  padding: 2px 4px;
+  color: #ffd166;
+  font-weight: 700;
+  cursor: pointer;
+}
+.orbpath span {
+  color: #fff;
+  font-weight: 700;
+}
+body.cr .orbrow.go span::after {
+  content: ' ›';
+  color: #ffd166;
+}

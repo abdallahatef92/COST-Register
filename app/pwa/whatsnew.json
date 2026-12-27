@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.32",
+    "n": [
+      "Orbit, Material: open a division, then a material group, then a material; the line on top takes you back",
+      "Each group shows its cost; the middle circle opens all the lines under it"
+    ]
+  },
+  {
     "v": "6.31",
     "n": [
       "Split has a Table / Orbit switch: the project in the middle, the five files around it, their biggest GLs around each",

@@ -2,7 +2,7 @@
 // The same figures as the Split table, drawn as orbits (owner, 27 Dec 2026): the project in the middle, the files around it,
 // their biggest GLs around each. A file opens its own orbit (by GL, or by supplier / material / item); a circle or a row of
 // the ranked list opens its CJI3 lines. Offline SVG, no library.
-const ORB = { view: 'table', f: '', by: 'gl', lines: [] };
+const ORB = { view: 'table', f: '', by: 'gl', path: [], keys: [], lines: [] };
 const ORB_COL = { material: '#4F8BE0', subs: '#9B7BEA', ga: '#35B8A6', orders: '#C9997F', assets: '#93A3BC', none: '#E07A78' };
 const ORB_BY = { material: 'Material', subs: 'Supplier', ga: 'Item', orders: 'Order', assets: 'Asset', none: 'Item' };
 // where each file sits around the project (degrees, 0 = to the right)
@@ -16,13 +16,26 @@ const orbM = (v) =>
 const orbCut = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const orbRank = (m) => [...m.values()].filter((e) => Math.abs(e.a) >= 0.5).sort((x, y) => Math.abs(y.a) - Math.abs(x.a));
 
+// the group a material sits in: its division, then its level-3 group of the Resource List
+function orbGroups(it) {
+  const g = String(it.grp || ''),
+    tail = g ? grpTail(g) : '',
+    div = !tail || /no SAP division/.test(tail) ? famOf(g).replace(/^\w+ · /, '') || '(no group)' : tcase(tail.trim()),
+    l3 = rlL3(it.vals[2]),
+    nm = l3 ? tcase((META.grpNames || {})[l3] || l3) : '(no group)';
+  return [
+    [g, div],
+    [l3, nm],
+  ];
+}
+
 // every counted line once: its file, then its GL and its supplier / material / item inside that file
 function orbData() {
   const fileOf = mcFileOf(),
     files = new Map(
       [...Engine.FILES, { id: 'none', name: 'No file yet' }].map((f) => [
         f.id,
-        { id: f.id, name: f.name, a: 0, n: 0, gl: new Map(), x: new Map() },
+        { id: f.id, name: f.name, a: 0, n: 0, idx: [], gl: new Map(), x: new Map() },
       ])
     ),
     add = (m, k, name, i) => {
@@ -40,13 +53,25 @@ function orbData() {
       gl = S[L.ce[i]] || '';
     f.a += R.amt[i];
     f.n++;
+    f.idx.push(i);
     add(f.gl, gl, S[L.cen[i]] || gl || '(no GL)', i);
     if (f.id === 'subs') {
       const s = (L.sup && S[L.sup[i]]) || poSup.get(S[L.po[i]]) || '';
       add(f.x, s, s || 'Supplier not named', i);
     } else {
       const it = b.items[L.it[i]];
-      add(f.x, b.id + ':' + L.it[i], (it && (itemDesc(it) || itemCode(it))) || '(no name)', i);
+      const key = b.id + ':' + L.it[i],
+        name = (it && (itemDesc(it) || itemCode(it))) || '(no name)';
+      add(f.x, key, name, i);
+      if (f.id === 'material' && it) {
+        let at = f.tree || (f.tree = new Map());
+        for (const [k, n] of orbGroups(it)) {
+          add(at, k, n, i);
+          const node = at.get(k);
+          at = node.kids || (node.kids = new Map());
+        }
+        add(at, key, name, i);
+      }
     }
   }
   return [...files.values()].filter((f) => f.id !== 'none' || f.n);
@@ -136,10 +161,9 @@ function orbAll(F, total) {
   const diff = Math.abs(R.diff) < 0.01 ? 'CJI3 difference 0 ✓' : 'CJI3 difference ' + fmt2(R.diff);
   return s + orbCentre(ORB_CX, ORB_CY, '#FFD166', META.project, total, diff);
 }
-// one file in the middle: its ten biggest, the rest together
-function orbOne(f, all) {
-  const col = ORB_COL[f.id],
-    top = all.length > 11 ? all.slice(0, 10) : all,
+// one file (or one of its groups) in the middle: its ten biggest, the rest together
+function orbOne(col, mid, all, act) {
+  const top = all.length > 11 ? all.slice(0, 10) : all,
     rest = all.slice(top.length),
     list = rest.length
       ? [...top, { name: rest.length + ' others', a: rest.reduce((s, e) => s + e.a, 0), idx: rest.flatMap((e) => e.idx) }]
@@ -150,21 +174,11 @@ function orbOne(f, all) {
     const [x, y] = orbAt(ORB_CX, ORB_CY - 15, 330, 285, -90 + (360 * k) / list.length),
       other = rest.length && k === list.length - 1;
     s += `<line x1="${ORB_CX}" y1="${ORB_CY}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${col}" stroke-opacity=".3" stroke-width="${(1 + 6 * (Math.abs(e.a) / mx)).toFixed(1)}"/>`;
-    s += orbDot(
-      x,
-      y,
-      8 + 26 * Math.sqrt(Math.abs(e.a) / mx),
-      other ? '#64748B' : col,
-      e.name,
-      e.a,
-      `data-orbl="${orbOpen(f.name + ' › ' + e.name, e.idx)}"`,
-      24
-    );
+    s += orbDot(x, y, 8 + 26 * Math.sqrt(Math.abs(e.a) / mx), other ? '#64748B' : col, e.name, e.a, act(e), 24);
   });
-  const every = all.flatMap((e) => e.idx);
   return (
     s +
-    `<g class="orbn" data-orbl="${orbOpen(f.name, every)}" tabindex="0" role="button" aria-label="All lines of ${esc(f.name)}">${orbCentre(ORB_CX, ORB_CY, col, f.name, f.a, f.n.toLocaleString('en-US') + ' lines')}</g>`
+    `<g class="orbn" data-orbl="${orbOpen(mid.title, mid.idx)}" tabindex="0" role="button" aria-label="All lines of ${esc(mid.name)}">${orbCentre(ORB_CX, ORB_CY, col, orbCut(mid.name, 18), mid.a, mid.idx.length.toLocaleString('en-US') + ' lines')}</g>`
   );
 }
 const orbRow = (attr, name, amt, col, cls) =>
@@ -182,18 +196,39 @@ function orbHtml() {
     one = F.find((f) => f.id === ORB.f),
     chip = (id, name, col) =>
       `<button data-orbf="${id}" class="orbchip ${(one ? one.id : '') === id ? 'on' : ''}" aria-pressed="${(one ? one.id : '') === id}"><i style="background:${col}"></i>${esc(name)}</button>`;
+  ORB.keys = [];
   let svg,
     side,
-    by = '';
+    by = '',
+    path = '',
+    here = '';
   if (one) {
-    const list = orbRank(ORB.by === 'gl' ? one.gl : one.x),
-      opt = (v, l) => `<button data-orbby="${v}" class="${ORB.by === v ? 'on' : ''}" aria-pressed="${ORB.by === v}">${l}</button>`;
-    by = `<span class="orbby">${opt('gl', 'By GL')}${opt('x', 'By ' + ORB_BY[one.id].toLowerCase())}</span>`;
-    svg = orbOne(one, list);
+    const opt = (v, l) => `<button data-orbby="${v}" class="${ORB.by === v ? 'on' : ''}" aria-pressed="${ORB.by === v}">${l}</button>`;
+    by = `<span class="orbby">${one.tree ? opt('grp', 'By group') : ''}${opt('x', 'By ' + ORB_BY[one.id].toLowerCase())}${opt('gl', 'By GL')}</span>`;
+    // by group: go down division › group › material, as far as the path says
+    let node = { name: one.name, a: one.a, idx: one.idx, kids: one.tree };
+    const trail = [node];
+    if (ORB.by === 'grp' && one.tree)
+      for (const k of ORB.path) {
+        if (!node.kids || !node.kids.has(k)) break;
+        node = node.kids.get(k);
+        trail.push(node);
+      }
+    ORB.path.length = trail.length - 1;
+    const list = orbRank(ORB.by === 'grp' && one.tree ? node.kids : ORB.by === 'gl' ? one.gl : one.x),
+      title = trail.map((t) => t.name).join(' › '),
+      // a group opens the level under it; anything else opens its lines
+      act = (e) => (e.kids ? `data-orbg="${ORB.keys.push(e.k) - 1}"` : `data-orbl="${orbOpen(title + ' › ' + e.name, e.idx)}"`);
+    here = node.name;
+    if (trail.length > 1)
+      path = `<nav class="orbpath" aria-label="Where you are">${trail
+        .map((t, k) => (k === trail.length - 1 ? `<span>${esc(t.name)}</span>` : `<button data-orbup="${k}">${esc(t.name)}</button>`))
+        .join(' › ')}</nav>`;
+    svg = orbOne(ORB_COL[one.id], { name: node.name, a: node.a, idx: node.idx, title }, list, act);
     side =
       list
         .slice(0, 100)
-        .map((e) => orbRow(`data-orbl="${orbOpen(one.name + ' › ' + e.name, e.idx)}"`, e.name, e.a))
+        .map((e) => orbRow(act(e), e.name, e.a, '', e.kids ? 'go' : ''))
         .join('') + (list.length > 100 ? `<p>+ ${(list.length - 100).toLocaleString('en-US')} smaller ones</p>` : '') ||
       '<p>No cost in this file.</p>';
   } else {
@@ -211,14 +246,14 @@ function orbHtml() {
       .join('');
   }
   return `<div class="orb">
-  <div class="orbtop">${chip('', 'All', '#fff')}${F.map((f) => chip(f.id, f.name, ORB_COL[f.id])).join('')}<span class="sp"></span>${by}</div>
+  <div class="orbtop">${chip('', 'All', '#fff')}${F.map((f) => chip(f.id, f.name, ORB_COL[f.id])).join('')}<span class="sp"></span>${by}</div>${path}
   <div class="orbmain"><svg viewBox="0 40 1000 685" role="group" aria-label="The split as orbits">${svg}</svg>
-  <div class="orbside"><h3>${one ? esc(one.name) + ' · ranked by cost' : 'Ranked by cost'}</h3>${side}</div></div>
-  <p class="orbnote">${one ? 'Click a circle or a row to see its lines.' : 'Click a file to go inside it · click a circle to see its lines.'} Bigger circle = more cost · dashed circle = a negative amount${one ? '' : ' · dashed yellow line = one GL in two files'}.</p>
+  <div class="orbside"><h3>${one ? esc(here || one.name) + ' · ranked by cost' : 'Ranked by cost'}</h3>${side}</div></div>
+  <p class="orbnote">${one ? (ORB.by === 'grp' && one.tree ? 'Click a group to open it · a material, or the middle, shows the lines.' : 'Click a circle or a row to see its lines.') : 'Click a file to go inside it · click a circle to see its lines.'} Bigger circle = more cost · dashed circle = a negative amount${one ? '' : ' · dashed yellow line = one GL in two files'}.</p>
 </div>`;
 }
 $('rul').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-orbv],[data-orbf],[data-orbby],[data-orbl]');
+  const t = e.target.closest('[data-orbv],[data-orbf],[data-orbby],[data-orbl],[data-orbg],[data-orbup]');
   if (!t) return;
   const d = t.dataset;
   if (d.orbl !== undefined) {
@@ -227,10 +262,16 @@ $('rul').addEventListener('click', (e) => {
     return;
   }
   if (d.orbv) ORB.view = d.orbv;
-  else if (d.orbby) ORB.by = d.orbby;
-  else {
+  else if (d.orbg !== undefined) ORB.path.push(ORB.keys[+d.orbg]);
+  else if (d.orbup !== undefined) ORB.path.length = +d.orbup;
+  else if (d.orbby) {
+    ORB.by = d.orbby;
+    ORB.path = [];
+  } else {
     ORB.f = d.orbf;
-    ORB.by = 'gl';
+    ORB.by = d.orbf === 'material' ? 'grp' : 'x'; // Material opens by group, the others by supplier / order / item
+    if (d.orbf === 'ga' || d.orbf === 'assets') ORB.by = 'gl';
+    ORB.path = [];
   }
   renderRules();
 });
