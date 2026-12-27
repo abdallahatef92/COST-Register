@@ -8658,14 +8658,142 @@ body.navfold #nav .secs button.on {
 .mrglg .oth {
   font-size: 12px;
 }
-.mrglg .mrto span,
-.mrglg .mrto.none {
-  color: #6b7280;
-  font-weight: 400;
-  font-size: 12px;
+/* Cost Register › Split: the GL list by the five files */
+.mrglg.crsplit {
+  min-width: 940px;
 }
-.mrglg .mrto.none b {
-  font-weight: 400;
+.crsc {
+  overflow-x: auto;
+}
+.mrglg .crto {
+  display: flex;
+  gap: 4px;
+}
+.mrglg .crto button {
+  padding: 0 7px;
+  border: 1px solid #c9d3e3;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+}
+.mrglg.crsplit .oth {
+  color: #6b7280;
+}
+.mrglg tr.tot td {
+  cursor: default;
+  font-weight: 700;
+}
+/* the Split step has its own title in the page */
+body.cr.crsplit #phrow {
+  display: none !important;
+}
+.mrglg .crto select {
+  border: 1px solid #c6ccd8;
+  background: #fff;
+}
+.mrglg .crto select.own {
+  background: #fff6d8;
+}
+@media (min-width: 701px) {
+  body.cr.crsplit #rul .mrhd {
+    float: right;
+  }
+}
+/* a phone: every row stacked, so the amount is never off the screen */
+@media (max-width: 700px) {
+  /* the other rule tables slide sideways instead of being cut */
+  body.cr #rulY,
+  body.cr #rulY .panel {
+    overflow-x: auto;
+  }
+  body.cr #rulY .mrtb:not(.crsplit),
+  body.cr #rulY table.s {
+    min-width: 640px;
+  }
+  .mrglg.crsplit {
+    min-width: 0;
+    display: block;
+  }
+  .mrglg.crsplit colgroup,
+  .mrglg.crsplit thead {
+    display: none;
+  }
+  .mrglg.crsplit tbody {
+    display: block;
+  }
+  .mrglg.crsplit tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-bottom: 1px solid #e1e4ea;
+  }
+  .mrglg.crsplit td {
+    height: auto;
+    border: 0;
+    padding: 2px 8px;
+    grid-column: 1;
+  }
+  .mrglg.crsplit td:empty,
+  .mrglg.crsplit td.in,
+  .mrglg.crsplit tr.gh td:nth-child(2) {
+    display: none;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(1) {
+    grid-row: 1;
+    padding: 6px 8px 0;
+    color: #6b7280;
+    font-size: 12px;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(2) {
+    grid-row: 2;
+    min-width: 0;
+    white-space: normal;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(3) {
+    grid-row: 3;
+    padding-bottom: 6px;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(4) {
+    grid-row: 4;
+    padding-bottom: 6px;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(5) {
+    grid-row: 4;
+    grid-column: 2;
+    padding-bottom: 6px;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(7) {
+    grid-row: 3;
+    grid-column: 2;
+    text-align: right;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(7) a::after {
+    content: ' lines';
+    font-weight: 400;
+  }
+  .mrglg.crsplit tr:not(.gh) td:nth-child(8) {
+    grid-row: 2;
+    grid-column: 2;
+    text-align: right;
+    font-weight: 600;
+  }
+  .mrglg.crsplit tr.gh td {
+    height: auto;
+    padding: 7px 8px;
+    white-space: normal;
+    align-self: stretch;
+  }
+  .mrglg.crsplit tr.gh td:first-child span:not(.tg) {
+    display: block;
+    padding-left: 16px;
+  }
+  .mrglg.crsplit tr.gh td:last-child {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+  }
 }
 /* bucket shown as a colour square + name; the box border shows on hover */
 .mrbk {
@@ -12781,12 +12909,6 @@ body.cr #pg-more {
   border: 1px solid #c6ccd8;
   border-radius: 8px;
   min-height: 32px;
-}
-.mxtb.mxsub td {
-  font-size: 12.5px;
-}
-.mxtb tr.sub > td {
-  background: #f8fafc;
 }
 .mxact {
   display: flex;

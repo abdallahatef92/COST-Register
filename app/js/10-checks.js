@@ -31,19 +31,19 @@ function checkRows() {
         .join(' · ') || 'The later download wins; none found.'
     );
   add(
-    'Lines with no bucket (Unclassified)',
+    REG ? 'Lines with no rule (Unclassified)' : 'Lines with no bucket (Unclassified)',
     META.unclassified,
     'zero',
-    'A cost element without a rule – Mapping rules › Your rules: make a rule and apply it.'
+    `A cost element without a rule – ${REG ? 'Split' : 'Mapping rules'} › Your rules: make a rule and apply it.`
   );
   const subP = SUBI >= 0 ? R.bkP[SUBI] : null;
   if (SUB && subP) {
     const reg = subP.reduce((s, v) => s + v, 0) + R.bkExc[SUBI];
     add(
-      'Subcontractor: bucket (without VAT) vs CJI3',
+      REG ? 'Subcontractor: cost (without VAT) vs CJI3' : 'Subcontractor: bucket (without VAT) vs CJI3',
       r2(reg - R.vatIn - R.bkUns[SUBI] - SUB.cjiTotal),
       'abs',
-      'Invoices + differences = Subcontractor bucket in CJI3.'
+      REG ? 'Invoices + differences = Subcontractor cost in CJI3.' : 'Invoices + differences = Subcontractor bucket in CJI3.'
     );
   }
   BK.forEach((b) => {
@@ -65,7 +65,12 @@ function checkRows() {
     'info',
     'Lines coded differently from their item (Lines tab).'
   );
-  add('ZY accrual-reversal lines paired to a bucket', META.zy, 'info', 'Equal-and-opposite pairs take the bucket of the original.');
+  add(
+    `ZY accrual-reversal lines paired to ${REG ? 'their line' : 'a bucket'}`,
+    META.zy,
+    'info',
+    `Equal-and-opposite pairs take the ${REG ? 'file' : 'bucket'} of the original.`
+  );
   if (ZI) {
     const T = {
       HOUS: 'house rent',
@@ -115,10 +120,13 @@ const chkWhy = () => {
     n = nChkBad();
   if (Math.abs(R.diff) >= 0.01) w.push([`Difference to CJI3 ${fmt2(R.diff)} – the register does not tie to CJI3`, 'checks']);
   if (META.unclassified)
-    w.push([`${META.unclassified.toLocaleString('en-US')} line${META.unclassified === 1 ? ' has' : 's have'} no bucket`, 'map']);
+    w.push([
+      `${META.unclassified.toLocaleString('en-US')} line${META.unclassified === 1 ? ' has' : 's have'} no ${REG ? 'file' : 'bucket'}`,
+      'map',
+    ]);
   if (st)
     w.push([
-      `${st.toLocaleString('en-US')} line${st === 1 ? ' was' : 's were'} sorted with older rules – the current rules put ${st === 1 ? 'it' : 'them'} in another bucket`,
+      `${st.toLocaleString('en-US')} line${st === 1 ? ' was' : 's were'} sorted with older rules – the current rules put ${st === 1 ? 'it' : 'them'} ${REG ? 'differently' : 'in another bucket'}`,
       'rebuild',
     ]);
   if (n) w.push([`${n} check${n === 1 ? '' : 's'} to look at in All checks`, 'checks']);

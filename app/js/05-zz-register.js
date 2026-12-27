@@ -6,7 +6,7 @@ const TF_NOUN = { material: 'materials', subs: 'services', ga: 'items', orders: 
 // where a line goes when a SAP cost element is moved to a file
 const TF_BUCKET = { material: 'Material', subs: 'Subcontractor', ga: 'G&A', orders: 'Equipment / fuel', assets: 'Asset depreciation' };
 const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const MCS = { busy: '', msg: [], all: false, open: '' };
+const MCS = { busy: '', msg: [] };
 const tfState = () => ST.tfiles || (ST.tfiles = { sent: {}, back: {}, names: { pkg: {}, ce: {} } });
 const money = (v) => Math.round(v || 0).toLocaleString('en-US');
 // a line counted in the team files: settled and up to the cut date (the same rule as src/teamfiles.js)
@@ -79,47 +79,6 @@ function mcGls() {
   for (const x of g.values()) x.main = [...x.files].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0][0];
   return g;
 }
-function mcSplit() {
-  const T = mcTotals(),
-    gls = [...mcGls().values()].sort((a, b) => Math.abs(b.td) - Math.abs(a.td)),
-    name = new Map(Engine.FILES.map((f) => [f.id, f.name])),
-    shown = MCS.all ? gls : gls.slice(0, 10);
-  const files = T.map((x) => `<tr><td>${esc(x.name)}</td><td class="n">${money(x.n)}</td><td class="n">${money(x.td)}</td></tr>`).join('');
-  const rows = shown
-    .map((x) => {
-      const opts = Engine.FILES.map((f) => `<option value="${f.id}"${f.id === x.main ? ' selected' : ''}>${esc(f.name)}</option>`).join(''),
-        also = [...x.files].filter(([id]) => id !== x.main).map(([id, v]) => `${name.get(id)} ${money(v)}`),
-        open = MCS.open === x.gl;
-      return `<tr><td><button class="mxlk" data-mc="open" data-gl="${esc(x.gl)}" aria-expanded="${open}">${esc(x.name || x.gl || '(no cost element)')}</button><small>${esc(x.gl)}${also.length ? ` · also ${esc(also.join(', '))}` : ''}</small></td><td><select data-mcgl="${esc(x.gl)}" aria-label="Goes to, ${esc(x.name || x.gl)}"${MCS.busy || !x.gl ? ' disabled' : ''}>${opts}</select></td><td class="n">${money(x.td)}</td></tr>${open ? `<tr class="sub"><td colspan="3">${mcLines(x)}</td></tr>` : ''}`;
-    })
-    .join('');
-  return `<div class="mx wide">${crTitle('Split', 'Where the CJI3 cost goes. Move a SAP cost element if it sits in the wrong file.')}
-  <section class="mxc">
-    <h2>Where the cost went</h2>
-    <table class="mxtb"><thead><tr><th>File</th><th class="n">Lines</th><th class="n">To date</th></tr></thead><tbody>${files}
-    <tr class="tot"><td>Total · difference to CJI3: ${mcDiff()}</td><td class="n">${money(T.reduce((s, x) => s + x.n, 0))}</td><td class="n">${money(T.reduce((s, x) => s + x.td, 0))}</td></tr></tbody></table>
-  </section>
-  <section class="mxc">
-    <h2>By SAP cost element</h2>
-    <table class="mxtb mxgl"><thead><tr><th>Cost element</th><th>Goes to</th><th class="n">To date</th></tr></thead><tbody>${rows}</tbody></table>
-    ${gls.length > 10 ? `<button class="mxlk" data-mc="all">${MCS.all ? 'Show the biggest 10' : `Show all ${gls.length} (${gls.length - 10} more)`}</button>` : ''}
-    <p class="mxnote">Change “Goes to” and every line of that cost element moves; the rule is kept for next month. Tap a name to see its lines.</p>
-  </section>
-</div>`;
-}
-function mcLines(x) {
-  const ls = x.lines.slice().sort((a, b) => Math.abs(L.amt[b]) - Math.abs(L.amt[a]));
-  return `<table class="mxtb mxsub"><tbody>${ls
-    .slice(0, 50)
-    .map(
-      (i) =>
-        `<tr><td>${esc(S[L.desc[i]] || S[L.name[i]] || '')}<small>${esc([PER[R.per[i]], S[L.wbs[i]], S[L.doc[i]]].filter(Boolean).join(' · '))}</small></td><td class="n">${money(L.amt[i])}</td></tr>`
-    )
-    .join(
-      ''
-    )}</tbody></table>${ls.length > 50 ? `<p class="mxnote">The biggest 50 of ${money(ls.length)} lines – all of them are in the Excel files.</p>` : ''}`;
-}
-
 // ---------------------------------------------------------------- the five steps and the pages behind them
 const CR_STEPS = [
   ['tfiles', 'Files'],
@@ -130,9 +89,8 @@ const CR_STEPS = [
 ];
 // the built-in mapping: its pages sit beside Split
 const CR_MAP = [
-  ['tsplit', 'Where the cost went'],
-  ['rules:g', 'Mapping: GL list'],
-  ['rules:t', 'Document types'],
+  ['rules:g', 'Split'],
+  ['rules:d', 'Document types'],
   ['rules:w', 'WBS rules'],
   ['rules:s', 'Special rules'],
   ['rules:i', 'Indirect'],
@@ -166,6 +124,8 @@ function crMods() {
     by.adj
   );
   SECS.push(['cr', 'Cost Register', CR_STEPS.map(([k]) => k)]);
+  // one name per step: the pages behind Adjust say Adjust
+  by.adj.n = SECS.find((x) => x[0] === 'adj')[1] = 'Adjust';
   CR_STEPS.forEach(([k, n]) => (PGNAME[k] = n));
   document.body.classList.add('cr');
 }
@@ -208,6 +168,7 @@ function crNav() {
   } else if (!crHome()) tabs = `<button data-cr="go" data-to="${at}">‹ Back to ${CR_STEPS[n][1]}</button>`;
   $('crTabs').innerHTML = tabs;
   document.body.classList.toggle('crhome', crHome());
+  document.body.classList.toggle('crsplit', ST.tab === 'rules' && MRV.tab === 'g');
   const prev = CR_STEPS[n - 1],
     next = CR_STEPS[n + 1],
     go = { tsplit: 'Split the cost', tadj: 'Adjust', tout: 'Make the Excel files', tback: 'Combine' };
@@ -303,7 +264,7 @@ function crBack() {
   </div>
 </div>`;
 }
-const CR_PAGE = { tfiles: crFiles, tsplit: mcSplit, tadj: crAdjust, tout: crOut, tback: crBack };
+const CR_PAGE = { tfiles: crFiles, tadj: crAdjust, tout: crOut, tback: crBack };
 function crRender() {
   if (!REG || !CR_PAGE[ST.tab]) return;
   $('last').innerHTML = CR_PAGE[ST.tab]();
@@ -315,7 +276,8 @@ const crDraw = () => {
   crNav();
 };
 function crGo(to) {
-  if (to === 'rules:g' || to.startsWith('rules:')) return modGo(to);
+  if (to === 'tsplit') return modGo('rules:g'); // step 2 is the GL list by file
+  if (to.startsWith('rules:')) return modGo(to);
   sel.clear();
   ST.tab = to;
   render();
@@ -558,32 +520,46 @@ globalThis.__tfTake = REG
     }
   : null;
 
-// a SAP cost element to another file: a rule of yours (like Mapping › GL list), then the register is rebuilt
+// a GL to another file: a rule of yours (GL number → that file), then the register is rebuilt
+const mcName = (gl, x) => (x && x.name) || mrCalc().nm.get(gl) || (GL_TREE[gl] || [])[1] || gl;
+const mcOwnRule = (r, gl) => r.ce === gl && !r.cen && !r.type && !r.wbs;
 async function mcMove(gl, id) {
   const x = mcGls().get(gl),
-    f = Engine.FILES.find((y) => y.id === id);
-  if (!x || x.main === id) return;
-  const nm = x.name || gl;
+    f = Engine.FILES.find((y) => y.id === id),
+    nm = mcName(gl, x);
+  if (x && x.files.size === 1 && x.main === id) return renderRules();
   if (
+    x &&
     !confirm(
-      `Send every line of ${nm} (${gl}) to the ${f.name} file?\n\n${money(x.td)} moves. The register is rebuilt (about half a minute).`
+      `Send every line of ${nm} (${gl}) to the ${f.name} file?\n\n${money(x.td - (x.files.get(id) || 0))} moves. The register is rebuilt (about half a minute).`
     )
   )
-    return crDraw();
-  const bucket =
-    id === 'orders' && /rent|hous|accom/i.test(nm)
-      ? 'House rent'
-      : id === 'orders' && /fleet|trans/i.test(nm)
-        ? 'Fleet / transportation'
-        : TF_BUCKET[id];
-  ST.rules = [
-    { ce: gl, cen: '', type: '', wbs: '', bucket, sub: '' },
-    ...ST.rules.filter((r) => !(r.ce === gl && !r.cen && !r.type && !r.wbs)),
-  ];
+    return renderRules();
+  const base = mrGlRule(gl, nm),
+    bucket = base && crFileId(base.b) === id ? base.b : crBucket(id, nm),
+    sub = bucket === 'G&A' && base && base.b === 'G&A' ? base.g : '';
+  ST.rules = [{ ce: gl, cen: '', type: '', wbs: '', bucket, sub }, ...ST.rules.filter((r) => !mcOwnRule(r, gl))];
   persist();
+  MRV.c = null;
+  if (x) return mcRebuild();
+  renderRules();
+  toast(`${nm} → ${f.name}`);
+}
+// ↺: take your rule off, back to the built-in one
+async function mcBack(gl) {
+  const x = mcGls().get(gl),
+    nm = mcName(gl, x);
+  if (x && !confirm(`Go back to the built-in rule for ${nm} (${gl})?\n\nThe register is rebuilt (about half a minute).`)) return;
+  ST.rules = ST.rules.filter((r) => !mcOwnRule(r, gl));
+  persist();
+  MRV.c = null;
+  if (x) return mcRebuild();
+  renderRules();
+}
+async function mcRebuild() {
   if (DBF.db) return updRebuild();
   const files = await mcFiles();
-  if (!files) return crDraw();
+  if (!files) return renderRules(); // the rule is saved: the page says the lines wait
   await mcBusy('Rebuilding the register', async () => {
     await progress('Rebuilding the register', 'Splitting the CJI3 again – the page reloads after it', 0.3);
     files.prev = { name: 'codes.json', data: new TextEncoder().encode(JSON.stringify(snapshot())) };
@@ -592,7 +568,6 @@ async function mcMove(gl, id) {
     location.reload();
   });
 }
-
 document.addEventListener('click', (e) => {
   if (!REG) return;
   const c = e.target.closest('[data-cr]');
@@ -619,13 +594,6 @@ document.addEventListener('click', (e) => {
   } else if (a === 'dl') mcDownload([b.dataset.f]);
   else if (a === 'dlall') mcDownload(Engine.FILES.map((f) => f.id));
   else if (a === 'report') mcReport();
-  else if (a === 'all') {
-    MCS.all = !MCS.all;
-    crDraw();
-  } else if (a === 'open') {
-    MCS.open = MCS.open === b.dataset.gl ? '' : b.dataset.gl;
-    crDraw();
-  }
 });
 document.addEventListener('change', (e) => {
   if (!REG) return;
@@ -633,8 +601,6 @@ document.addEventListener('change', (e) => {
     globalThis
       .__tfTake([...e.target.files])
       .then((rest) => rest.length && toast('Not a coded source file: ' + rest.map((f) => f.name).join(', ')));
-  const s = e.target.closest('[data-mcgl]');
-  if (s) mcMove(s.dataset.mcgl, s.value);
   // VAT: the Tool's own control does the work
   if (e.target.matches('[data-crvat]')) {
     $('vat').value = e.target.value;

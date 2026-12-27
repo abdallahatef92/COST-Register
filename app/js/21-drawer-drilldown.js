@@ -45,7 +45,7 @@ function openBreak(kind, key) {
     .join('')}</div><div class="blab">${PER.slice(0, NP - 1)
     .map((p) => `<span>${p.replace('-', ' ')}</span>`)
     .join('')}</div>
-    <dl><dt>To date</dt><dd><b>${fmt(t)}</b></dd><dt>Lines</dt><dd>${n.toLocaleString('en-US')}</dd></dl>${tbl(by, 'Bucket')}${tbl(by2, kind === 'ce' ? 'WBS element (top 25)' : 'Cost element (top 25)')}`;
+    <dl><dt>To date</dt><dd><b>${fmt(t)}</b></dd><dt>Lines</dt><dd>${n.toLocaleString('en-US')}</dd></dl>${tbl(by, REG ? 'Cost type' : 'Bucket')}${tbl(by2, kind === 'ce' ? 'WBS element (top 25)' : 'Cost element (top 25)')}`;
   $('drawer').classList.add('open');
 }
 // drill-down: double-click a number → the items behind it (one bucket, one or more months) → an item's CJI3 lines

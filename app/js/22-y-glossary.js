@@ -2,11 +2,16 @@
 // "?" in the top bar opens the words of the Tool in a side panel: search, each word in two lines. A header ⓘ on a table
 // (PKG, MNL, Cost el. …) opens its word. PKG lists the PKGs of this project with their names.
 const GLOSS = [
-  [
-    'Bucket',
-    'The kind of cost a CJI3 line belongs to (Material, Subcontractor, Labor, Equipment / fuel, Fleet / transport, G&A …). The mapping rules put every line in one bucket.',
-    'Mapping › GL list',
-  ],
+  // the Cost Register has no buckets on screen: a line goes to a file
+  ...(REG
+    ? []
+    : [
+        [
+          'Bucket',
+          'The kind of cost a CJI3 line belongs to (Material, Subcontractor, Labor, Equipment / fuel, Fleet / transport, G&A …). The mapping rules put every line in one bucket.',
+          'Mapping › GL list',
+        ],
+      ]),
   [
     'PKG',
     'The package code of the cost report – the work the cost belongs to (01, 02 … or Indirect). Every item gets one in Coding.',
@@ -53,7 +58,7 @@ const GLOSS = [
     'Material the client gives with a quantity and no amount. Type a rate and qty × rate is added to the cost.',
     'own',
   ],
-  ['Your rules', 'Your own mapping rules: which bucket and codes a CJI3 line gets (Mapping › Your rules).', 'rules:y'],
+  ['Your rules', `Your own mapping rules: which ${REG ? 'file' : 'bucket'} and codes a CJI3 line gets (Mapping › Your rules).`, 'rules:y'],
   [
     'Coding rules',
     'Codes kept per material group or subcontractor service: every new item of that group gets them in the next builds.',

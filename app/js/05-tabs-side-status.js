@@ -236,7 +236,7 @@ const PGLINE = {
   gl: 'by cost element or by WBS element',
   wbs: 'by cost element or by WBS element',
   cinv: 'the client invoices in CJI3 and the opening balance',
-  rules: 'how every CJI3 line gets its bucket and its cost element',
+  rules: REG ? 'which file every CJI3 line goes to, and its cost element' : 'how every CJI3 line gets its bucket and its cost element',
   pkl: 'the name of every PKG',
   dlog: 'every file read, what it covers and how it is merged',
   log: 'every change you made, with time',

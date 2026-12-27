@@ -15,7 +15,7 @@ const ruleMatch = (r, i) => {
 function renderYourRules() {
   const BKS = META.bucketIds || BK.map((b) => b.id),
     ur = ST.rules;
-  // preview: lines (and amount) each of your rules catches now, and in which bucket those lines are today
+  // preview: lines (and amount) each of your rules catches now, and in which bucket (file) those lines are today
   const prev = ur.map((r) => {
     let n = 0,
       a = 0;
@@ -24,7 +24,7 @@ function renderYourRules() {
       if (ruleMatch(r, i)) {
         n++;
         a += L.amt[i];
-        const b = BK[L.b[i]].short;
+        const b = REG ? crFile(BK[L.b[i]].id) : BK[L.b[i]].short;
         now.set(b, (now.get(b) || 0) + 1);
       }
     return { n, a, now };
@@ -37,7 +37,7 @@ function renderYourRules() {
   $('rulY').innerHTML =
     `<div class="cards" style="grid-template-columns:repeat(4,minmax(160px,1fr))"><div class="card ${uncN ? 'red' : 'green'}"><span>Unclassified lines</span><b>${uncN.toLocaleString('en-US')}</b></div><div class="card"><span>Unclassified amount</span><b>${fmt(uncA)}</b></div><div class="card"><span>Your rules</span><b>${ur.length}</b></div><div class="card"><span>Lines by your rules (this build)</span><b>${(META.yours || 0).toLocaleString('en-US')}</b></div></div>
    <div class="panel"><h2>Your rules<span class="note">checked FIRST, before the built-in rules · fill only what must match (cost element exact, name, document type, WBS starts with) · first matching rule wins</span></h2>
-    <table class="s"><tr><th>#</th><th style="text-align:left">Cost element</th><th style="text-align:left">Cost element name</th><th style="text-align:left">Doc. type</th><th style="text-align:left">WBS starts with</th><th style="text-align:left">→ Bucket</th><th style="text-align:left">G&amp;A sub-group</th><th>Lines it catches</th><th>Amount</th><th style="text-align:left">Those lines are now in</th><th></th></tr>
+    <table class="s"><tr><th>#</th><th style="text-align:left">Cost element</th><th style="text-align:left">Cost element name</th><th style="text-align:left">Doc. type</th><th style="text-align:left">WBS starts with</th><th style="text-align:left">→ ${REG ? 'Goes to' : 'Bucket'}</th><th style="text-align:left">G&amp;A sub-group</th><th>Lines it catches</th><th>Amount</th><th style="text-align:left">Those lines are now in</th><th></th></tr>
     ${
       ur
         .map(
@@ -45,17 +45,20 @@ function renderYourRules() {
             r,
             i
           ) => `<tr><td>${i + 1}</td><td style="text-align:left">${inp(i, 'ce', 100)}</td><td style="text-align:left">${inp(i, 'cen', 170, 'dl-cen')}</td><td style="text-align:left">${inp(i, 'type', 50)}</td><td style="text-align:left">${inp(i, 'wbs', 140)}</td>
-      <td style="text-align:left"><select data-r="${i}" data-f="bucket"><option value="">– choose –</option>${BKS.map((b) => `<option ${r.bucket === b ? 'selected' : ''}>${esc(b)}</option>`).join('')}</select></td><td style="text-align:left">${r.bucket === 'G&A' ? inp(i, 'sub', 150, 'dl-gas') : ''}</td>
+      <td style="text-align:left"><select data-r="${i}" data-f="bucket"><option value="">– choose –</option>${bkOptions(REG ? BKS.filter((b) => b !== 'Unclassified') : BKS, r.bucket, r.cen)}</select></td><td style="text-align:left">${r.bucket === 'G&A' ? inp(i, 'sub', 150, 'dl-gas') : ''}</td>
       <td>${prev[i].n.toLocaleString('en-US')}</td><td>${fmt(prev[i].a)}</td><td style="text-align:left" class="help">${esc([...prev[i].now].map(([b, n]) => b + ' ' + n).join(' · '))}</td><td><button data-del="${i}">✕</button></td></tr>`
         )
         .join('') ||
       '<tr><td colspan="11" class="help" style="text-align:left">No rules yet – add one, or use "Make rule" on an unclassified line below.</td></tr>'
     }</table>
-    <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="rAdd">+ Add rule</button><button class="pri" id="rApply">Apply rules – rebuild</button><span class="help" id="rMsg">Your rules are kept with your codes (Save codes, Excel export) and used by every next build.</span></div></div>
+    <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="rAdd">+ Add rule</button><button class="pri" id="rApply">Apply rules – rebuild</button><span class="help" id="rMsg">${REG ? 'Your rules travel in the Cost Register file and are used every month.' : 'Your rules are kept with your codes (Save codes, Excel export) and used by every next build.'}</span></div></div>
    <div class="panel"><h2>Indirect presets<span class="note">SAP GL → PKG “Indirect” + indirect cost element (from the CJI3 master, mapped to the indirect template) · applied to G&amp;A, Equipment, Fleet, House rent and Depreciation · fills empty codes only, every build</span></h2>
     <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><button id="ipTog" class="${ST.indOff ? '' : 'pri'}">${ST.indOff ? 'Off – turn on' : 'On'}</button><button id="ipNow">Fill empty codes now</button><span class="help">Ctrl+Z undoes a fill · a code you type always wins</span></div>
-    <div class="help">The GL → cost element list is on the GL list (Indirect code column) and the Indirect tab.</div></div>
-   <div class="panel"><h2>Coding rules<span class="note">a code typed on a material group (Material › Rate analysis) or a subcontractor work item (Rates &amp; coding) is kept here – every new item of that group / service gets it in the next builds</span></h2>
+    <div class="help">The GL → cost element list is on ${REG ? 'Split (Indirect column)' : 'the GL list (Indirect code column)'} and the Indirect tab.</div></div>
+   ${
+     REG && !Object.keys(ST.crules).length
+       ? ''
+       : `<div class="panel"><h2>Coding rules<span class="note">a code typed on a material group (Material › Rate analysis) or a subcontractor work item (Rates &amp; coding) is kept here – every new item of that group / service gets it in the next builds</span></h2>
     <table class="s"><tr><th style="text-align:left">Applies to</th><th style="text-align:left">Group / service</th><th style="text-align:left">Codes</th><th>Items now</th><th>Coded by it</th><th></th></tr>
     ${
       Object.entries(ST.crules)
@@ -74,10 +77,11 @@ function renderYourRules() {
         .join('') ||
       '<tr><td colspan="6" class="help" style="text-align:left">None yet – type a code on a material group in Material › Rate analysis, or on a work item in Subcontractor › Rates &amp; coding.</td></tr>'
     }</table>
-    ${Object.keys(ST.crules).length ? '<div style="margin-top:8px"><button id="crApply">Fill empty codes now from these rules</button> <span class="help">only empty codes are filled; one undo step</span></div>' : ''}</div>
+    ${Object.keys(ST.crules).length ? '<div style="margin-top:8px"><button id="crApply">Fill empty codes now from these rules</button> <span class="help">only empty codes are filled; one undo step</span></div>' : ''}</div>`
+   }
    <div class="panel"><h2>Unclassified lines<span class="note">cost elements no rule catches – they show on Checks until a rule takes them</span></h2>
     <table class="s"><tr><th style="text-align:left">Cost element</th><th style="text-align:left">Name</th><th>Doc. type</th><th>Lines</th><th>Amount</th><th style="text-align:left">Main WBS</th><th></th></tr>
-    ${unc.map((x, k) => `<tr><td style="text-align:left">${esc(x.ce)}</td><td style="text-align:left">${esc(x.cen)}</td><td>${esc(x.type)}</td><td>${x.n}</td><td>${fmt(x.amt)}</td><td style="text-align:left" class="help">${esc(x.wbs.join(' · '))}</td><td><button data-mk="${k}">Make rule</button></td></tr>`).join('') || '<tr><td colspan="7" class="help" style="text-align:left">None – every line has a bucket.</td></tr>'}</table></div>
+    ${unc.map((x, k) => `<tr><td style="text-align:left">${esc(x.ce)}</td><td style="text-align:left">${esc(x.cen)}</td><td>${esc(x.type)}</td><td>${x.n}</td><td>${fmt(x.amt)}</td><td style="text-align:left" class="help">${esc(x.wbs.join(' · '))}</td><td><button data-mk="${k}">Make rule</button></td></tr>`).join('') || `<tr><td colspan="7" class="help" style="text-align:left">None – every line has a ${REG ? 'file' : 'bucket'}.</td></tr>`}</table></div>
    <datalist id="dl-cen">${[...new Set(L.cen.map((x) => S[x]))]
      .sort()
      .map((x) => `<option value="${esc(x)}">`)
@@ -173,7 +177,7 @@ function renderYourRules() {
     const m = $('rMsg'),
       bad = ur.filter((r) => !r.bucket || !(r.ce || r.cen || r.type || r.wbs));
     if (bad.length) {
-      m.innerHTML = '<span style="color:#c00000">Every rule needs a bucket and at least one field to match.</span>';
+      m.innerHTML = `<span style="color:#c00000">Every rule needs ${REG ? 'a file' : 'a bucket'} and at least one field to match.</span>`;
       return;
     }
     if (DBF.db) {

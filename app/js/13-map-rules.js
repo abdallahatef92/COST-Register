@@ -232,7 +232,7 @@ function mapStale() {
 const mrStaleBar = () => {
   const n = mapStale();
   return n
-    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' was' : 's were'} sorted with older rules</b> – this register was built before the rules changed; the rules of __VER__ put ${n === 1 ? 'it' : 'them'} in another bucket. <a class="lk" data-mrl="-4">See ${n === 1 ? 'it' : 'them'}</a><span class="sp"></span><button class="pri" data-mra="rebuild">↻ Rebuild with the current rules</button><span class="help">${REG ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept · about 30 seconds</span></div>`
+    ? `<div class="mrstale"><b>${n.toLocaleString('en-US')} line${n === 1 ? ' was' : 's were'} sorted with older rules</b> – this register was built before the rules changed; the rules of __VER__ sort ${n === 1 ? 'it' : 'them'} differently. <a class="lk" data-mrl="-4">See ${n === 1 ? 'it' : 'them'}</a><span class="sp"></span><button class="pri" data-mra="rebuild">↻ Rebuild with the current rules</button><span class="help">${REG ? 'uses the SAP files you added' : 'uses the SAP files in your data file'} · your codes are kept · about 30 seconds</span></div>`
     : '';
 };
 // the lines of one rule (and one GL name), as a list in the drawer
@@ -249,11 +249,11 @@ function mrShow(title, idx) {
   drill(
     title,
     idx.length.toLocaleString('en-US') + ' CJI3 lines · ' + fmt2(tot),
-    `<table class="s"><tr><th style="text-align:left">Date</th><th style="text-align:left">Document</th><th style="text-align:left">Doc. type</th><th style="text-align:left">GL</th><th style="text-align:left">WBS</th><th style="text-align:left">Text</th><th style="text-align:left">Bucket</th><th>Amount</th></tr>${idx
+    `<table class="s"><tr><th style="text-align:left">Date</th><th style="text-align:left">Document</th><th style="text-align:left">Doc. type</th><th style="text-align:left">GL</th><th style="text-align:left">WBS</th><th style="text-align:left">Text</th><th style="text-align:left">${REG ? 'File' : 'Bucket'}</th><th>Amount</th></tr>${idx
       .slice(0, 800)
       .map(
         (i) =>
-          `<tr><td style="text-align:left">${dt(L.d[i])}</td><td style="text-align:left">${esc(S[L.doc[i]])}</td><td style="text-align:left">${esc(S[L.ty[i]])}</td><td style="text-align:left">${esc(S[L.cen[i]])} <span class="help">${esc(S[L.ce[i]])}</span></td><td style="text-align:left">${esc(S[L.wbs[i]])}</td><td style="text-align:left" dir="auto">${esc(S[L.desc[i]] || S[L.name[i]] || '')}</td><td style="text-align:left"><span class="bkc"><i style="background:${bkColor(L.b[i])}"></i>${esc(BK[L.b[i]].short)}</span></td><td>${fmt2(L.amt[i])}</td></tr>`
+          `<tr><td style="text-align:left">${dt(L.d[i])}</td><td style="text-align:left">${esc(S[L.doc[i]])}</td><td style="text-align:left">${esc(S[L.ty[i]])}</td><td style="text-align:left">${esc(S[L.cen[i]])} <span class="help">${esc(S[L.ce[i]])}</span></td><td style="text-align:left">${esc(S[L.wbs[i]])}</td><td style="text-align:left" dir="auto">${esc(S[L.desc[i]] || S[L.name[i]] || '')}</td><td style="text-align:left"><span class="bkc"><i style="background:${bkColor(L.b[i])}"></i>${esc(REG ? crFile(BK[L.b[i]].id) : BK[L.b[i]].short)}</span></td><td>${fmt2(L.amt[i])}</td></tr>`
       )
       .join(
         ''
@@ -330,7 +330,7 @@ function mrTab1() {
       const n = rows.reduce((s, r) => s + r.n, 0),
         a = rows.reduce((s, r) => s + r.a, 0),
         op = !MRV.fold.has(key);
-      return `<div class="mrb${op ? '' : ' fold'}" style="--c:${mrBkCol(key) || '#6D7B8D'}"><div class="mrh" data-mrf="${esc(key)}"><span class="tg">${op ? '−' : '+'}</span><b>${esc(title)}</b><span class="cnt">${rows.length} condition${rows.length === 1 ? '' : 's'}</span><span class="sp"></span><span class="num">${n.toLocaleString('en-US')} lines</span><span class="num w">${f(a)}</span></div>${
+      return `<div class="mrb${op ? '' : ' fold'}" style="--c:${crCol(key) || '#6D7B8D'}"><div class="mrh" data-mrf="${esc(key)}"><span class="tg">${op ? '−' : '+'}</span><b>${esc(title)}</b><span class="cnt">${rows.length} condition${rows.length === 1 ? '' : 's'}</span><span class="sp"></span><span class="num">${n.toLocaleString('en-US')} lines</span><span class="num w">${f(a)}</span></div>${
         op
           ? `<table class="mrtb"><tr><th style="width:38px">#</th><th>A line goes here when…</th>${isGA ? '<th style="width:200px">G&amp;A group</th>' : ''}<th class="n" style="width:90px">Lines</th><th class="n" style="width:130px">Amount</th></tr>${rows
               .map(
@@ -342,12 +342,19 @@ function mrTab1() {
       }</div>`;
     };
   const out = [];
-  for (const [b, ks] of D.groups) {
+  for (const [b, title, ks] of mrGroups(D)) {
     const rows = ks.map((k) => {
       const e = D.st.get(k) || { n: 0, a: 0 };
       return { k, no: k + 1, n: e.n, a: e.a, g: MR_BOOK[k].g, html: mrChips(MR_BOOK[k], k, D) };
     });
-    out.push(blk(b, b, rows, b === 'G&A'));
+    out.push(
+      blk(
+        b,
+        title,
+        rows,
+        rows.some((r) => r.g)
+      )
+    );
   }
   const zy = D.st.get(-1) || { n: 0, a: 0 },
     yo = D.st.get(-2);
@@ -358,7 +365,10 @@ function mrTab1() {
         no: MR_BOOK.length + 1,
         n: zy.n,
         a: zy.a,
-        html: '<span class="mrt">Document type is</span> <span class="ch raw">ZY</span> <span class="mrt">(accrual reversal) → it goes to the bucket of the line it reverses (same GL, same month, opposite amount)</span>',
+        html:
+          '<span class="mrt">Document type is</span> <span class="ch raw">ZY</span> <span class="mrt">(accrual reversal) → it goes to the ' +
+          (REG ? 'file' : 'bucket') +
+          ' of the line it reverses (same GL, same month, opposite amount)</span>',
       },
     ])
   );
@@ -374,7 +384,7 @@ function mrTab1() {
         },
       ])
     );
-  return `<div class="mrlv"><b>CJI3 line → bucket</b><span>each bucket and what puts a line in it · the tool checks the conditions in the order of the # · a line goes to the first one it meets · click a number or a GL to see its lines</span><span class="sp"></span><button data-mra="open">+ Open all</button><button data-mra="fold">− Fold all</button></div>${out.join('')}<div class="mrnote">Your own rules come first (tab 3) · grey = no line meets it in this CJI3 · opening document types UE, ZB, MD, HT keep their bucket and show in the Opening column</div>`;
+  return `<div class="mrlv"><b>CJI3 line → ${REG ? 'file' : 'bucket'}</b><span>each ${REG ? 'file' : 'bucket'} and what puts a line in it · the tool checks the conditions in the order of the # · a line goes to the first one it meets · click a number or a GL to see its lines</span><span class="sp"></span><button data-mra="open">+ Open all</button><button data-mra="fold">− Fold all</button></div>${out.join('')}<div class="mrnote">Your own rules come first (tab 3) · grey = no line meets it in this CJI3 · opening document types UE, ZB, MD, HT keep their ${REG ? 'file' : 'bucket'} and show in the Opening column</div>`;
 }
 // tab 2: indirect cost element per GL (lines in the indirect buckets)
 const MR_IND = ['G&A', 'Equipment / fuel', 'Fleet / transportation', 'House rent', 'Asset depreciation'];
@@ -445,7 +455,7 @@ function mrTab2() {
   const dl = `<datalist id="dl-mrgl">${[...ind, ...[...C.nm.keys()].filter((g) => !ind.has(g) && !g.startsWith('4')).sort()]
     .map((g) => `<option value="${esc(g)}">${esc(C.nm.get(g) || '')}</option>`)
     .join('')}</datalist>`;
-  return `<div class="mrlv"><b>Indirect line → PKG Indirect + cost element</b><span>for the lines in the buckets G&amp;A · Equipment / fuel · Fleet / transport · House rent · Asset depreciation</span></div>
+  return `<div class="mrlv"><b>Indirect line → PKG Indirect + cost element</b><span>for the lines ${REG ? 'of the G&amp;A, Orders and Assets files' : 'in the buckets G&amp;A · Equipment / fuel · Fleet / transport · House rent · Asset depreciation'}</span></div>
   <div class="mrhow"><div><b>PKG</b> = Indirect</div><div><b>MNL</b> = EQU for Equipment / fuel and Fleet · OTHER for the rest</div><div><b>Cost element</b> = by the GL that carries most of the item's cost · <b>Inhouse Charge EQ 30103100</b> by the equipment name</div><div>your own code on an item always wins</div></div>
   <table class="mrtb mr2"><tr><th style="width:96px">Cost element</th><th style="width:290px">Name</th><th>GL (name · number · lines) – ✕ take off · + GL add</th><th class="n" style="width:80px">Lines</th><th class="n" style="width:120px">Amount</th></tr>${D.groups
     .map(
@@ -599,6 +609,39 @@ function mrGlData() {
   return rows;
 }
 const mrIndB = (b) => MR_IND.includes(b);
+// Cost Register: there is no “bucket” on screen – a line, a rule or a document type shows the Excel file it goes to (owner, 27 Dec 2026)
+const crFileId = (b) => (Engine.FILES.find((f) => f.buckets.includes(b)) || {}).id || '';
+const crFile = (b) => (REG && (Engine.FILES.find((f) => f.buckets.includes(b)) || {}).name) || b || '';
+// the bucket that stands for a file when you choose it (an order goes by its name: rent, fleet or equipment)
+const crBucket = (id, nm) =>
+  id === 'orders' && /rent|hous|accom/i.test(nm)
+    ? 'House rent'
+    : id === 'orders' && /fleet|trans/i.test(nm)
+      ? 'Fleet / transportation'
+      : TF_BUCKET[id];
+const crCol = (b) => (REG ? (CR_BAND[crFileId(b)] || [])[0] : '') || mrBkCol(b);
+// the conditions in order, per bucket in the Tool, per Excel file in the Cost Register: [colour key, title, rule numbers]
+function mrGroups(D) {
+  if (!REG) return [...D.groups].map(([b, ks]) => [b, b, ks]);
+  const at = (b) => Engine.FILES.findIndex((f) => f.buckets.includes(b)) + 1 || 9,
+    m = new Map();
+  [...D.groups]
+    .sort((p, q) => at(p[0]) - at(q[0]))
+    .forEach(([b, ks]) => {
+      const e = m.get(crFile(b)) || m.set(crFile(b), [b, []]).get(crFile(b));
+      e[1].push(...ks);
+    });
+  return [...m].map(([n, [b, ks]]) => [b, n, ks.sort((x, y) => x - y)]);
+}
+// the choices of a “goes to” box: the five files (the file of the present choice keeps it), or every bucket in the Tool
+function bkOptions(BKS, cur, nm) {
+  if (!REG) return BKS.map((b) => `<option${b === cur ? ' selected' : ''}>${esc(b)}</option>`).join('');
+  const now = crFileId(cur);
+  return Engine.FILES.map((f) => {
+    const v = f.id === now ? cur : crBucket(f.id, nm || '');
+    return `<option value="${esc(v)}"${f.id === now ? ' selected' : ''}>${esc(f.name)}</option>`;
+  }).join('');
+}
 // Cost Register: the Excel file a GL goes to, as Split shows it (the lines counted), beside its bucket (owner, 26 Dec 2026)
 function mrGoes() {
   const by = mcFileOf(),
@@ -632,12 +675,6 @@ function mrTabGl() {
         (!fc || (fc === '(none)' ? mrIndB(r.bucket) && !r.ce : r.ce === fc))
     ),
     mine = rows.filter((r) => r.own).length,
-    goes = REG ? mrGoes() : null,
-    fOpt = (r) => {
-      const x = goes(r),
-        all = [x.main, ...x.also].filter(Boolean).join(' + ');
-      return `<td class="mrto${x.lines ? '' : ' none'}" title="${esc(x.lines ? 'the Excel file its lines go to: ' + all : x.main ? 'no line yet – it would go to ' + x.main : 'not in the Excel files')}">${x.main ? `<b>${esc(x.main)}</b>` : '–'}${x.also.length ? ` <span>+ ${esc(x.also.join(', '))}</span>` : ''}</td>`;
-    },
     bOpt = (r) =>
       r.bucket.startsWith('Revenue')
         ? `<span class="mrbk" style="--bc:${mrBkCol('Revenue')}"><i></i><span class="mrfix">${esc(r.bucket)}</span></span>`
@@ -646,21 +683,12 @@ function mrTabGl() {
           )
             .map((b) => `<option${b === r.bucket && !r.byType ? ' selected' : ''}>${esc(b)}</option>`)
             .join('')}</select></span>`,
-    gOpt = (r) =>
-      r.bucket === 'G&A'
-        ? `<select data-mrgg="${esc(r.g)}" aria-label="Account group of ${esc(r.g)}" class="${r.own ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
-        : '',
-    cOpt = (r) =>
-      r.ce === 'by name'
-        ? '<span class="help" title="Inhouse Charge EQ: the cost element by the equipment name (Indirect tab)">by equipment name</span>'
-        : mrIndB(r.bucket)
-          ? `<select data-mrgc="${esc(r.g)}" aria-label="Indirect code of ${esc(r.g)}" class="${r.ce ? '' : 'none'}"><option value="">${r.ce ? '– take off –' : '–'}</option>${ces.map((c) => `<option value="${esc(c)}"${c === r.ce ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select>`
-          : '',
-    sel = (k, v, list, all) =>
-      `<select data-mrfl="${k}" aria-label="${esc(all)}"><option value="">${all}</option>${list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+    gOpt = mrGOpt,
+    cOpt = mrCOpt,
+    sel = mrSel;
   return `<div class="mrlv"><b>GL list</b><span>every GL in this CJI3 and the built-in ones · its bucket, G&amp;A group and indirect cost element · change them here – a bucket you change is kept as your rule</span></div>
   <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${sel('fb', fb, [...new Set(rows.map((r) => r.bucket))].filter(Boolean).sort(), 'Every bucket')}${sel('fc', fc, ['(none)', ...ces.filter((c) => rows.some((r) => r.ce === c))], 'Every indirect code')}${sel('fa', fa, [...[...new Set(rows.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(rows.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${shown.length} of ${rows.length} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
-  <table class="mrtb mrgl mrglg"><colgroup><col style="width:96px"><col>${REG ? '<col style="width:150px">' : ''}<col style="width:190px"><col style="width:150px"><col style="width:88px"><col style="width:110px"><col style="width:56px"><col style="width:100px"></colgroup><thead><tr><th>GL</th><th>GL name</th>${REG ? '<th>Goes to</th>' : ''}<th>Bucket</th><th>G&amp;A group</th><th>Indirect</th><th>Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${[
+  <table class="mrtb mrgl mrglg"><colgroup><col style="width:96px"><col><col style="width:190px"><col style="width:150px"><col style="width:88px"><col style="width:110px"><col style="width:56px"><col style="width:100px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Bucket</th><th>G&amp;A group</th><th>Indirect</th><th>Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${[
     ...new Set(shown.map((r) => r.ag || '~')),
   ]
     .sort()
@@ -671,12 +699,12 @@ function mrTabGl() {
         a = rs.reduce((t, r) => t + r.a, 0),
         used = rs.filter((r) => r.n).length;
       return (
-        `<tr class="gh" data-mrgf="${esc(ag)}" style="--hc:${ag === '~' ? '#6B7280' : MR_HCOL[gi % MR_HCOL.length]}"><td colspan="${REG ? 7 : 6}"><span class="tg">${op ? '−' : '+'}</span><b>${ag === '~' ? 'Not in the SAP chart' : esc(ag) + ' · ' + esc(GL_GRP[ag] || '')}</b> <span>${rs.length} GL · ${used} with lines</span></td><td class="n">${n ? n.toLocaleString('en-US') : '-'}</td><td class="n">${f(a)}</td></tr>` +
+        `<tr class="gh" data-mrgf="${esc(ag)}" style="--hc:${ag === '~' ? '#6B7280' : MR_HCOL[gi % MR_HCOL.length]}"><td colspan="6"><span class="tg">${op ? '−' : '+'}</span><b>${ag === '~' ? 'Not in the SAP chart' : esc(ag) + ' · ' + esc(GL_GRP[ag] || '')}</b> <span>${rs.length} GL · ${used} with lines</span></td><td class="n">${n ? n.toLocaleString('en-US') : '-'}</td><td class="n">${f(a)}</td></tr>` +
         (op
           ? rs
               .map(
                 (r) =>
-                  `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, r.other.length ? 'other buckets: ' + r.other.map(([b, k]) => b + ' ' + k).join(', ') + ' (document type / special rule)' : ''].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.other.length ? ` <span class="oth">→ ${r.other.map(([b, k]) => esc(b) + ' ' + k.toLocaleString('en-US')).join(' · ')}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td>${REG ? fOpt(r) : ''}<td>${bOpt(r)}</td><td>${gOpt(r)}</td><td>${cOpt(r)}</td><td class="help" title="${esc(r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? PS_NAMES[r.ce] || '' : '')}">${r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`
+                  `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, r.other.length ? 'other buckets: ' + r.other.map(([b, k]) => b + ' ' + k).join(', ') + ' (document type / special rule)' : ''].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.other.length ? ` <span class="oth">→ ${r.other.map(([b, k]) => esc(b) + ' ' + k.toLocaleString('en-US')).join(' · ')}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td><td>${bOpt(r)}</td><td>${gOpt(r)}</td><td>${cOpt(r)}</td><td class="help" title="${esc(r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? PS_NAMES[r.ce] || '' : '')}">${r.ce && r.ce !== 'by name' && mrIndB(r.bucket) ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`
               )
               .join('')
           : '')
@@ -685,6 +713,99 @@ function mrTabGl() {
     .join(
       ''
     )}</tbody></table><div class="mrnote">Grouped by the SAP account group (− / + folds) · point at a name for its long text · grey = no line in this CJI3 · amber = changed by you · → = lines a document type or a special rule puts in another bucket</div>`;
+}
+const mrGOpt = (r) =>
+  r.bucket === 'G&A'
+    ? `<select data-mrgg="${esc(r.g)}" aria-label="Account group of ${esc(r.g)}" class="${r.own ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.grp ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>`
+    : '';
+const mrCOpt = (r) =>
+  r.ce === 'by name'
+    ? '<span class="help" title="Inhouse Charge EQ: the cost element by the equipment name (Indirect tab)">by equipment name</span>'
+    : mrIndB(r.bucket)
+      ? `<select data-mrgc="${esc(r.g)}" aria-label="Indirect code of ${esc(r.g)}" class="${r.ce ? '' : 'none'}"><option value="">${r.ce ? '– take off –' : '–'}</option>${MR_IGRP.flatMap(
+          ([, c]) => c
+        )
+          .map((c) => `<option value="${esc(c)}"${c === r.ce ? ' selected' : ''}>${esc(c)}</option>`)
+          .join('')}</select>`
+      : '';
+const mrSel = (k, v, list, all) =>
+  `<select data-mrfl="${k}" aria-label="${esc(all)}"><option value="">${all}</option>${list.map((x) => `<option${x === v ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`;
+// Cost Register, step 2 Split: the GL list grouped by the Excel file each line goes to (owner, 27 Dec 2026).
+// A GL whose lines go to two files stands under both; the bands are the totals of the five files.
+const CR_BAND = {
+  material: ['#1F4E9A', 'goods issues and lines with a material number'],
+  subs: ['#5E35B1', 'subcontractor invoices and their deductions'],
+  ga: ['#1F7A70', 'G&A, labour and other direct cost'],
+  orders: ['#7A5C50', 'equipment, fuel, fleet, transport and house rent'],
+  assets: ['#55647A', 'asset depreciation'],
+  none: ['#A93F3D', 'no file yet – choose where they go'],
+  rev: ['#6B7280', 'client invoices – not cost, so in none of the five files'],
+};
+function mrSplitRows() {
+  const gls = mcGls(),
+    fileOf = mcFileOf(),
+    out = [];
+  mrGlData().forEach((r) => {
+    const x = gls.get(r.g);
+    if (x) {
+      const per = new Map();
+      x.lines.forEach((i) => {
+        const id = fileOf.get(BK[L.b[i]].id).id,
+          e = per.get(id) || per.set(id, { n: 0, a: 0 }).get(id);
+        e.n++;
+        e.a += R.amt[i];
+      });
+      per.forEach((e, id) => out.push({ ...r, file: id, n: e.n, a: e.a, two: [...per.keys()].filter((k) => k !== id) }));
+    } else if (r.bucket.startsWith('Revenue')) out.push({ ...r, file: 'rev', two: [] });
+    else out.push({ ...r, file: crFileId(r.bucket) || 'none', n: 0, a: 0, two: [] });
+  });
+  return out;
+}
+function mrTabSplit() {
+  const all = mrSplitRows(),
+    name = new Map([...Engine.FILES.map((f) => [f.id, f.name]), ['none', 'No file yet'], ['rev', 'Revenue']]),
+    f = (v) => (Math.abs(v) < 0.5 ? '-' : money(v)),
+    q = (MRV.q || '').toLowerCase(),
+    fb = MRV.fb || '',
+    fc = MRV.fc || '',
+    fa = MRV.fa || '',
+    agL = (a) => (a ? a + ' ' + (GL_GRP[a] || '') : ''),
+    ind = (r) => ['ga', 'orders', 'assets'].includes(r.file) && mrIndB(r.bucket),
+    shown = all.filter(
+      (r) =>
+        (!q || [r.g, r.nm, r.long, agL(r.ag), name.get(r.file), r.grp, r.ce, PS_NAMES[r.ce]].join(' ').toLowerCase().includes(q)) &&
+        (!fa || (fa === '(not in the tree)' ? !r.ag : agL(r.ag) === fa)) &&
+        (!MRV.on || r.n) &&
+        (!fb || name.get(r.file) === fb) &&
+        (!fc || (fc === '(none)' ? ind(r) && !r.ce : r.ce === fc))
+    ),
+    gls = new Set(shown.map((r) => r.g)).size,
+    mine = new Set(all.filter((r) => r.own).map((r) => r.g)).size,
+    sum = (rs, k) => rs.reduce((t, r) => t + r[k], 0),
+    goes = (r) => {
+      if (r.file === 'rev') return '<span class="help">not in the files</span>';
+      const nm = r.nm || r.g;
+      return `<span class="crto"><select data-crto="${esc(r.g)}" data-from="${r.file}" aria-label="Goes to, ${esc(nm)}" class="${r.own ? 'own' : ''}">${r.file === 'none' ? '<option value="" selected>– choose –</option>' : ''}${Engine.FILES.map((x) => `<option value="${x.id}"${x.id === r.file ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${r.own ? `<button data-crback="${esc(r.g)}" title="Changed by you – go back to the built-in rule" aria-label="Back to the built-in rule, ${esc(nm)}">↺</button>` : ''}</span>`;
+    },
+    row = (r) =>
+      `<tr class="${r.n ? '' : 'zero'}${r.own ? ' own' : ''}"><td><b>${esc(r.g)}</b></td><td title="${esc([r.nm, r.long, agL(r.ag)].filter(Boolean).join(' · '))}">${esc(r.nm || '')}${r.blk ? ' <span class="mrblk" title="blocked for posting or marked for deletion in SAP">blocked</span>' : ''}${r.two.length ? ` <span class="oth">also in ${esc(r.two.map((id) => name.get(id)).join(', '))}</span>` : ''}${r.wait ? ` <span class="mrw">${r.wait} wait</span>` : ''}</td><td>${goes(r)}</td><td class="gg">${r.file === 'ga' ? mrGOpt(r) : ''}</td><td>${ind(r) || r.ce === 'by name' ? mrCOpt(r) : ''}</td><td class="help in">${ind(r) && r.ce && r.ce !== 'by name' ? esc(PS_NAMES[r.ce] || '') : ''}</td><td class="n">${r.n ? `<a class="lk" data-mrgl="${esc(r.g)}" data-mrfile="${r.file === 'rev' ? '' : r.file}">${r.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(r.a)}</td></tr>`,
+    band = (id) => {
+      const rs = shown.filter((r) => r.file === id).sort((a, b) => (b.n ? 1 : 0) - (a.n ? 1 : 0) || a.g.localeCompare(b.g)),
+        five = !['none', 'rev'].includes(id);
+      // the five files always stand, with their totals; the two other bands only when they hold something
+      if (!rs.length && (!five || q || fc || fa || (fb && fb !== name.get(id)))) return '';
+      const op = !MRV.gf || !MRV.gf.has(id);
+      return (
+        `<tr class="gh" data-mrgf="${id}" style="--hc:${CR_BAND[id][0]}"><td colspan="6"><span class="tg">${op ? '−' : '+'}</span><b>${esc(name.get(id))}</b> <span>${rs.length} GL · ${esc(CR_BAND[id][1])}</span></td><td class="n">${sum(rs, 'n') ? sum(rs, 'n').toLocaleString('en-US') : '-'}</td><td class="n">${f(sum(rs, 'a'))}</td></tr>` +
+        (op ? rs.map(row).join('') : '')
+      );
+    },
+    five = shown.filter((r) => !['none', 'rev'].includes(r.file)),
+    cut = q || fb || fc || fa;
+  return `${crTitle('Split', 'Each coloured band is one of your five Excel files, with the GLs whose cost goes into it. Change “Goes to” if a GL is in the wrong file.')}
+  <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${mrSel('fb', fb, [...name.values()], 'Every file')}${mrSel('fc', fc, ['(none)', ...MR_IGRP.flatMap(([, c]) => c).filter((c) => all.some((r) => r.ce === c))], 'Every indirect code')}${mrSel('fa', fa, [...[...new Set(all.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(all.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${gls} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
+  <div class="crsc"><table class="mrtb mrgl mrglg crsplit"><colgroup><col style="width:96px"><col><col style="width:176px"><col style="width:160px"><col style="width:84px"><col style="width:150px"><col style="width:58px"><col style="width:104px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Goes to</th><th class="gg">G&amp;A group</th><th>Indirect</th><th class="in">Indirect name</th><th class="n">Lines</th><th class="n">Amount</th></tr></thead><tbody>${['material', 'subs', 'ga', 'orders', 'assets', 'none'].map(band).join('')}<tr class="gh tot" style="--hc:#14254A"><td colspan="6"><b>${cut ? 'Total shown' : 'Total of the five files'}</b>${cut ? '' : ` <span>difference to CJI3: ${Math.abs(R.diff) < 0.01 ? '0 ✓' : fmt2(R.diff)}</span>`}</td><td class="n">${sum(five, 'n').toLocaleString('en-US')}</td><td class="n">${f(sum(five, 'a'))}</td></tr>${band('rev')}</tbody></table></div>
+  <div class="mrnote">Point at a name for its long text and account group · tap a line count to see the lines · grey = no line in this CJI3 · amber = changed by you (↺ goes back to the built-in rule)</div>`;
 }
 // document types: what each one decides
 const MR_DTC = { SC: 'Subcontractor', WA: 'Material', AF: 'Asset depreciation', RV: 'Revenue', ZY: 'zy' };
@@ -698,6 +819,17 @@ const MR_DT = {
   ZB: ['opening balance', 'keeps its bucket · Opening column'],
   MD: ['opening balance', 'keeps its bucket · Opening column'],
   HT: ['opening balance', 'keeps its bucket · Opening column'],
+};
+// the built-in choice of a document type, in file names for the Cost Register
+const CR_DT = {
+  SC: 'Subcontractors',
+  WA: 'Material',
+  AF: 'Assets',
+  ZY: 'the file of the line it reverses',
+  UE: 'keeps its file · Opening column',
+  ZB: 'keeps its file · Opening column',
+  MD: 'keeps its file · Opening column',
+  HT: 'keeps its file · Opening column',
 };
 function mrTabDt() {
   const per = new Map();
@@ -721,18 +853,18 @@ function mrTabDt() {
     // the bucket box: built-in text as the first choice, or one of the buckets (kept as your rule: document type → bucket)
     box = (t) => {
       const u = own(t),
-        bi = MR_DT[t] ? MR_DT[t][1] : '→ the GL list decides';
-      return `<span class="mrbk" style="--bc:${u ? mrBkCol(u.bucket) : MR_DTC[t] ? mrBkCol(MR_DTC[t]) : 'transparent'}"><i></i><select data-mrdb="${esc(t)}" class="${u ? 'own' : ''}" title="${u ? 'changed by you – built-in: ' + esc(bi) : 'built-in'}"><option value="">${esc(bi)}</option>${BKS.map((b) => `<option${u && u.bucket === b ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select></span>`;
+        bi = (REG && CR_DT[t]) || (MR_DT[t] ? MR_DT[t][1] : `→ the ${REG ? 'GL' : 'GL list'} decides`);
+      return `<span class="mrbk" style="--bc:${u ? crCol(u.bucket) : MR_DTC[t] ? crCol(MR_DTC[t]) : 'transparent'}"><i></i><select data-mrdb="${esc(t)}" class="${u ? 'own' : ''}" title="${u ? 'changed by you – built-in: ' + esc(bi) : 'built-in'}"><option value="">${esc(bi)}</option>${bkOptions(BKS, u ? u.bucket : '')}</select></span>`;
     };
-  return `<div class="mrlv"><b>Document types</b><span>checked first – a document type below decides the bucket; every other type goes by the GL list</span></div>
-  <table class="mrtb mrgl"><thead><tr><th style="width:90px">Type</th><th style="width:220px">Meaning</th><th>Bucket</th><th class="n" style="width:90px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${rows
+  return `<div class="mrlv"><b>Document types</b><span>checked first – a document type below decides the ${REG ? 'file' : 'bucket'}; every other type goes by ${REG ? 'its GL (see Split)' : 'the GL list'}</span></div>
+  <table class="mrtb mrgl"><thead><tr><th style="width:90px">Type</th><th style="width:220px">Meaning</th><th>${REG ? 'Goes to' : 'Bucket'}</th><th class="n" style="width:90px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${rows
     .map(
       ([t, e]) =>
-        `<tr class="${MR_DT[t] ? 'dec' : ''}${own(t) ? ' own' : ''}"><td><b>${esc(t)}</b></td><td>${esc(MR_DT[t] ? MR_DT[t][0] : '')}</td><td>${t === '(blank)' ? '<span class="help">→ the GL list decides</span>' : box(t)}</td><td class="n"><a class="lk" data-mrdt="${esc(t)}">${e.n.toLocaleString('en-US')}</a></td><td class="n">${f(e.a)}</td></tr>`
+        `<tr class="${MR_DT[t] ? 'dec' : ''}${own(t) ? ' own' : ''}"><td><b>${esc(t)}</b></td><td>${esc(MR_DT[t] ? MR_DT[t][0] : '')}</td><td>${t === '(blank)' ? `<span class="help">→ the ${REG ? 'GL' : 'GL list'} decides</span>` : box(t)}</td><td class="n"><a class="lk" data-mrdt="${esc(t)}">${e.n.toLocaleString('en-US')}</a></td><td class="n">${f(e.a)}</td></tr>`
     )
     .join(
       ''
-    )}</tbody></table><div class="mrnote">Change a bucket box to send every line of that document type to one bucket – kept as your rule (amber), checked first at the next build · pick the first choice to go back to the built-in</div>`;
+    )}</tbody></table><div class="mrnote">Change a ${REG ? '“Goes to”' : 'bucket'} box to send every line of that document type to one ${REG ? 'file' : 'bucket'} – kept as your rule (amber), checked first at the next build · pick the first choice to go back to the built-in</div>`;
 }
 // the code boxes of a WBS row (PKG · MNL · Cost el.) and its Lines link (→ 2 Code › SAP transaction lines of that row)
 const mrWc = (k) =>
@@ -782,22 +914,22 @@ function mrTabWbs() {
         const o = ovOf(w),
           b = o ? o.bucket : 'G&A',
           g = o ? o.sub || '' : 'Other labour / payroll';
-        return `<tr class="${o ? 'own' : ''}"><td><b>${esc(w)}</b></td><td>GL name Salaries · Wages · Bonus</td><td><span class="mrbk" style="--bc:${mrBkCol(b)}"><i></i><select data-mrwb="${esc(w)}" data-f="bucket" class="${o ? 'own' : ''}">${BKS.map((x) => `<option${x === b ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select></span>${b === 'G&A' ? ` <select data-mrwb="${esc(w)}" data-f="sub" class="${o ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((x) => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}</td>${mrWc(w + '|PAY')}<td class="help" title="${o ? 'built-in: G&amp;A · Other labour / payroll' : ''}">${o ? 'yours' : 'built-in'}</td><td class="n">${mrWl(w + '|PAY', e.n)}</td><td class="n">${f(e.a)}</td><td>${o ? `<button data-mrwbx="${esc(w)}" title="back to the built-in">↺</button>` : ''}</td></tr>`;
+        return `<tr class="${o ? 'own' : ''}"><td><b>${esc(w)}</b></td><td>GL name Salaries · Wages · Bonus</td><td><span class="mrbk" style="--bc:${crCol(b)}"><i></i><select data-mrwb="${esc(w)}" data-f="bucket" class="${o ? 'own' : ''}">${bkOptions(BKS, b)}</select></span>${b === 'G&A' ? ` <select data-mrwb="${esc(w)}" data-f="sub" class="${o ? 'own' : ''}"><option value=""></option>${MR_GLGRP.map((x) => `<option${x === g ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>` : ''}</td>${mrWc(w + '|PAY')}<td class="help" title="${o ? 'built-in: G&amp;A · Other labour / payroll' : ''}">${o ? 'yours' : 'built-in'}</td><td class="n">${mrWl(w + '|PAY', e.n)}</td><td class="n">${f(e.a)}</td><td>${o ? `<button data-mrwbx="${esc(w)}" title="back to the built-in">↺</button>` : ''}</td></tr>`;
       })()
     ),
     ...mine.map(([r, i]) => {
       const c = cnt(r);
-      return `<tr class="own"><td><input data-mrwr="${i}" data-f="wbs" value="${esc(r.wbs)}" placeholder="WBS starts with"></td><td><input data-mrwr="${i}" data-f="cen" value="${esc(r.cen || '')}" placeholder="GL name (empty = every line on it)" list="dl-mrcen">${r.ce || r.type ? ` <span class="help">${[r.ce && 'GL ' + esc(r.ce), r.type && 'doc. type ' + esc(r.type)].filter(Boolean).join(' · ')}</span>` : ''}</td><td><select data-mrwr="${i}" data-f="bucket"><option value="">– choose –</option>${BKS.map((b) => `<option${b === r.bucket ? ' selected' : ''}>${esc(b)}</option>`).join('')}</select>${r.bucket === 'G&A' ? ` <select data-mrwr="${i}" data-f="sub"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.sub ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</td>${r.wbs && !r.ce && !r.type ? mrWc(r.wbs + '|' + (r.cen || '')) : '<td class="wc help" colspan="3">a WBS rule with a GL or a document type has no codes</td>'}<td class="help">yours</td><td class="n">${r.wbs && !r.ce && !r.type ? mrWl(r.wbs + '|' + (r.cen || ''), c.n) : c.n.toLocaleString('en-US')}</td><td class="n">${f(c.a)}</td><td><button data-mrwx="${i}" title="delete this rule">✕</button></td></tr>`;
+      return `<tr class="own"><td><input data-mrwr="${i}" data-f="wbs" value="${esc(r.wbs)}" placeholder="WBS starts with"></td><td><input data-mrwr="${i}" data-f="cen" value="${esc(r.cen || '')}" placeholder="GL name (empty = every line on it)" list="dl-mrcen">${r.ce || r.type ? ` <span class="help">${[r.ce && 'GL ' + esc(r.ce), r.type && 'doc. type ' + esc(r.type)].filter(Boolean).join(' · ')}</span>` : ''}</td><td><select data-mrwr="${i}" data-f="bucket"><option value="">– choose –</option>${bkOptions(BKS, r.bucket)}</select>${r.bucket === 'G&A' ? ` <select data-mrwr="${i}" data-f="sub"><option value=""></option>${MR_GLGRP.map((g) => `<option${g === r.sub ? ' selected' : ''}>${esc(g)}</option>`).join('')}</select>` : ''}</td>${r.wbs && !r.ce && !r.type ? mrWc(r.wbs + '|' + (r.cen || '')) : '<td class="wc help" colspan="3">a WBS rule with a GL or a document type has no codes</td>'}<td class="help">yours</td><td class="n">${r.wbs && !r.ce && !r.type ? mrWl(r.wbs + '|' + (r.cen || ''), c.n) : c.n.toLocaleString('en-US')}</td><td class="n">${f(c.a)}</td><td><button data-mrwx="${i}" title="delete this rule">✕</button></td></tr>`;
     }),
   ];
-  return `<div class="mrlv"><b>WBS rules</b><span>one WBS per line: its bucket and, if you want, its codes – a code here wins over the item's code on every line of that WBS (a line you typed over keeps yours)</span></div>
-  <table class="mrtb mrgl mrwb"><thead><tr><th style="width:200px">WBS</th><th>Lines on it with</th><th style="width:290px">→ Bucket · group</th><th class="wc" style="width:96px">PKG</th><th class="wc" style="width:96px">MNL</th><th class="wc" style="width:104px">Cost el.</th><th style="width:66px">Rule</th><th class="n" style="width:70px">Lines</th><th class="n" style="width:112px">Amount</th><th style="width:36px"></th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="10" class="help">No WBS rule.</td></tr>'}</tbody></table>
+  return `<div class="mrlv"><b>WBS rules</b><span>one WBS per line: ${REG ? 'the file its lines go to' : 'its bucket'} and, if you want, its codes – a code here wins over the item's code on every line of that WBS (a line you typed over keeps yours)</span></div>
+  <table class="mrtb mrgl mrwb"><thead><tr><th style="width:130px">WBS</th><th>Lines on it with</th><th style="width:230px">→ ${REG ? 'Goes to' : 'Bucket'} · group</th><th class="wc" style="width:86px">PKG</th><th class="wc" style="width:86px">MNL</th><th class="wc" style="width:96px">Cost el.</th><th style="width:60px">Rule</th><th class="n" style="width:56px">Lines</th><th class="n" style="width:100px">Amount</th><th style="width:32px"></th></tr></thead><tbody>${rows.join('') || '<tr><td colspan="10" class="help">No WBS rule.</td></tr>'}</tbody></table>
   <datalist id="dl-mrcen">${[...new Set([...mrCalc().nm.values()])]
     .filter(Boolean)
     .sort()
     .map((x) => `<option value="${esc(x)}">`)
     .join('')}</datalist>
-  <div style="margin-top:8px"><button data-mra="wadd">+ Add a WBS rule</button> <span class="help">a WBS rule is one of your rules: its bucket moves every line on that WBS (and below) at the next build; its codes apply now · click Lines to see and code them</span></div>`;
+  <div style="margin-top:8px"><button data-mra="wadd">+ Add a WBS rule</button> <span class="help">a WBS rule is one of your rules: ${REG ? 'it' : 'its bucket'} moves every line on that WBS (and below) at the next build; its codes apply now · click Lines to see and code them</span></div>`;
 }
 // special rules: the few conditions that need more than a document type, a GL or a WBS
 function mrTabSp() {
@@ -812,18 +944,22 @@ function mrTabSp() {
         'Main / consumable material with no material number',
         'Other direct cost',
       ],
-      [-1, 'Accrual reversal (ZY): the bucket of the line it reverses – same GL, same month, opposite amount', 'its pair'],
+      [
+        -1,
+        `Accrual reversal (ZY): the ${REG ? 'file' : 'bucket'} of the line it reverses – same GL, same month, opposite amount`,
+        'its pair',
+      ],
     ];
   return `<div class="mrlv"><b>Special rules</b><span>the few conditions that need more than a document type, a GL or a WBS</span><span class="sp"></span><a class="lk" data-mrt="b">Every condition in order ›</a></div>
-  <table class="mrtb mrgl"><thead><tr><th>A line goes there when…</th><th style="width:240px">Bucket</th><th class="n" style="width:90px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${sp
+  <table class="mrtb mrgl"><thead><tr><th>A line goes there when…</th><th style="width:240px">${REG ? 'Goes to' : 'Bucket'}</th><th class="n" style="width:90px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${sp
     .filter(([k]) => k !== undefined && k >= -1)
     .map(([k, t, b]) => {
       const e = D.st.get(k) || { n: 0, a: 0 };
-      return `<tr class="${e.n ? '' : 'zero'}"><td>${esc(t)}</td><td><span class="bkc"><i style="background:${mrBkCol(b === 'its pair' ? 'zy' : b)}"></i><b>${esc(b)}</b></span></td><td class="n">${e.n ? `<a class="lk" data-mrl="${k}">${e.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(e.a)}</td></tr>`;
+      return `<tr class="${e.n ? '' : 'zero'}"><td>${esc(t)}</td><td><span class="bkc"><i style="background:${b === 'its pair' ? mrBkCol('zy') : crCol(b)}"></i><b>${esc(crFile(b))}</b></span></td><td class="n">${e.n ? `<a class="lk" data-mrl="${k}">${e.n.toLocaleString('en-US')}</a>` : '0'}</td><td class="n">${f(e.a)}</td></tr>`;
     })
     .join(
       ''
-    )}<tr><td>Inhouse Charge EQ (GL 30103100): the indirect cost element by the equipment name</td><td><b>Equipment / fuel</b> · SE by name</td><td class="n"></td><td class="n"></td></tr></tbody></table>`;
+    )}<tr><td>Inhouse Charge EQ (GL 30103100): the indirect cost element by the equipment name</td><td><b>${crFile('Equipment / fuel')}</b> · SE by name</td><td class="n"></td><td class="n"></td></tr></tbody></table>`;
 }
 // Indirect: the final list – each head (filled) and its cost elements underneath, with their GLs and cost
 const MR_HCOL = ['#1F4E9A', '#2A9D8F', '#C0504D', '#E9B949', '#8E5EA2', '#6D7B8D'];
@@ -832,7 +968,7 @@ function mrTabInd() {
     f = (v) => (Math.abs(v) < 0.5 ? '-' : fmt(v)),
     ces = MR_IGRP.flatMap(([, c]) => c),
     tot = D.groups.reduce((s, g) => s + g.ce.reduce((t, x) => t + x.a, 0), 0);
-  return `<div class="mrlv"><b>Indirect</b><span>each head and its cost elements, with the GLs on them and their cost · change a GL in the GL list</span><span class="sp"></span><b>${f(tot)}</b></div>
+  return `<div class="mrlv"><b>Indirect</b><span>each head and its cost elements, with the GLs on them and their cost · change a GL ${REG ? 'on Split' : 'in the GL list'}</span><span class="sp"></span><b>${f(tot)}</b></div>
   <table class="mrtb mrind"><thead><tr><th style="width:110px">Cost element</th><th style="width:330px">Name</th><th>GL on it</th><th class="n" style="width:80px">Lines</th><th class="n" style="width:130px">Amount</th></tr></thead><tbody>${D.groups
     .map((g, gi) => {
       const ga = g.ce.reduce((s, x) => s + x.a, 0),
@@ -868,7 +1004,9 @@ function mrGlSet(g, b, sub) {
   persist();
   MRV.c = null;
   renderRules();
-  toast(b ? `GL ${g} → ${b}${b === 'G&A' && sub ? ' · ' + sub : ''} – rebuild to move its lines` : `GL ${g}: back to the built-in rule`);
+  toast(
+    b ? `GL ${g} → ${crFile(b)}${b === 'G&A' && sub ? ' · ' + sub : ''} – rebuild to move its lines` : `GL ${g}: back to the built-in rule`
+  );
 }
 // lines waiting for a change of yours (GL list, document types, WBS rules): they move at the next build
 function mrWaitBar() {
@@ -888,8 +1026,8 @@ function renderRules() {
   const um = mapUnmapped(),
     t = MRV.tab;
   $('rul').innerHTML =
-    `<div class="mrpg"><div class="mrhd"><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? 'Lines without a bucket: ' + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri" title="This mapping table as an Excel file">⇩ Export this table</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
-  const F = { g: mrTabGl, d: mrTabDt, w: mrTabWbs, s: mrTabSp, b: mrTab1, i: mrTabInd }[t];
+    `<div class="mrpg"><div class="mrhd"><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? `Lines without a ${REG ? 'file' : 'bucket'}: ` + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri" title="This mapping table as an Excel file">⇩ Export this table</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
+  const F = { g: REG ? mrTabSplit : mrTabGl, d: mrTabDt, w: mrTabWbs, s: mrTabSp, b: mrTab1, i: mrTabInd }[t];
   if (F) $('rulY').innerHTML = F();
   else renderYourRules();
 }
@@ -970,12 +1108,19 @@ $('rul').addEventListener('click', (e) => {
     renderRules();
     return;
   }
+  const bk = e.target.closest('[data-crback]');
+  if (bk) {
+    mcBack(bk.dataset.crback);
+    return;
+  }
   const gll = e.target.closest('[data-mrgl]');
   if (gll) {
     const g = gll.dataset.mrgl,
+      id = gll.dataset.mrfile,
       C = mrCalc(),
       idx = [];
-    for (let i = 0; i < N; i++) if (C.r[i] !== -3 && S[L.ce[i]] === g) idx.push(i);
+    // on Split a row is one file: only the lines that go there
+    for (let i = 0; i < N; i++) if (C.r[i] !== -3 && S[L.ce[i]] === g && (!id || crFileId(BK[L.b[i]].id) === id)) idx.push(i);
     if (idx.length) mrShow('GL ' + g + ' · ' + (C.nm.get(g) || ''), idx);
     else {
       const rv = REV.find((x) => S[x[4]] === g);
@@ -1018,7 +1163,7 @@ $('rul').addEventListener('click', (e) => {
             ? 'Your own rules'
             : +k === -4
               ? 'Sorted with older rules – rebuild'
-              : `# ${+k + 1} → ${q.b}${q.g ? ' · ' + q.g : ''}`;
+              : `# ${+k + 1} → ${crFile(q.b)}${q.g ? ' · ' + q.g : ''}`;
     if (+k === 0 || +k === 1) mrShowRev(lab + (c ? ' · ' + c : ''), +k, c);
     else mrShow(lab + (c ? ' · ' + c : ''), mrLines(k, c));
     return;
@@ -1046,6 +1191,11 @@ $('rul').addEventListener('click', (e) => {
   }
 });
 $('rul').addEventListener('change', (e) => {
+  const to = e.target.closest('[data-crto]');
+  if (to) {
+    if (to.value) mcMove(to.dataset.crto, to.value);
+    return;
+  }
   const gb = e.target.closest('[data-mrgb]');
   if (gb) {
     mrGlSet(gb.dataset.mrgb, gb.value, '');
@@ -1059,7 +1209,9 @@ $('rul').addEventListener('change', (e) => {
     persist();
     MRV.c = null;
     renderRules();
-    toast(db.value ? `Document type ${t} → ${db.value} – rebuild to move its lines` : `Document type ${t}: back to the built-in rule`);
+    toast(
+      db.value ? `Document type ${t} → ${crFile(db.value)} – rebuild to move its lines` : `Document type ${t}: back to the built-in rule`
+    );
     return;
   }
   const gg = e.target.closest('[data-mrgg]');
@@ -1101,7 +1253,7 @@ $('rul').addEventListener('change', (e) => {
     persist();
     MRV.c = null;
     renderRules();
-    toast(`WBS ${w}: Salaries · Wages · Bonus → ${b}${g ? ' · ' + g : ''}`);
+    toast(`WBS ${w}: Salaries · Wages · Bonus → ${crFile(b)}${g ? ' · ' + g : ''}`);
     return;
   }
   const wc = e.target.closest('[data-mrwc]');
@@ -1191,22 +1343,23 @@ async function mrExport() {
   {
     const wg = wb.addWorksheet('GL list', { properties: { tabColor: { argb: NAVY } }, views: [{ state: 'frozen', ySplit: 3 }] });
     wg.addRow([`Mapping rules · GL list · ${META.project} · cut ${ST.cut}`]).font = { bold: true, size: 14 };
-    wg.addRow(['Every GL: bucket, G&A group, indirect cost element · "yours" = changed by you (kept as your rule)']);
+    wg.addRow([
+      `Every GL: ${REG ? 'the file it goes to' : 'bucket'}, G&A group, indirect cost element · "yours" = changed by you (kept as your rule)`,
+    ]);
     wg.addRow([
       'GL',
       'GL name',
       'Long text',
       'Account group',
       'Blocked',
-      ...(REG ? ['Goes to'] : []),
-      'Bucket',
+      REG ? 'Goes to' : 'Bucket',
       'Yours',
       'G&A group',
       'Indirect code',
       'Indirect name',
       'Lines',
       'Amount',
-      'Lines in other buckets',
+      ...(REG ? [] : ['Lines in other buckets']),
     ]);
     head(wg, 3);
     const goes = REG ? mrGoes() : null;
@@ -1217,15 +1370,14 @@ async function mrExport() {
         r.long,
         r.ag ? r.ag + ' ' + (GL_GRP[r.ag] || '') : '',
         r.blk ? 'blocked' : '',
-        ...(REG ? [[goes(r).main, ...goes(r).also].filter(Boolean).join(' + ')] : []),
-        r.bucket + (r.byType ? ' (by doc. type)' : ''),
+        REG ? [goes(r).main, ...goes(r).also].filter(Boolean).join(' + ') : r.bucket + (r.byType ? ' (by doc. type)' : ''),
         r.own ? 'yours' : '',
         r.grp,
         r.ce,
         r.ce && r.ce !== 'by name' ? PS_NAMES[r.ce] || '' : '',
         r.n,
         r.a,
-        r.other.map(([b, n]) => b + ' ' + n).join(' · '),
+        ...(REG ? [] : [r.other.map(([b, n]) => b + ' ' + n).join(' · ')]),
       ])
     );
     wg.columns = [
@@ -1234,7 +1386,6 @@ async function mrExport() {
       { width: 36 },
       { width: 30 },
       { width: 9 },
-      ...(REG ? [{ width: 26 }] : []),
       { width: 30 },
       { width: 7 },
       { width: 26 },
@@ -1242,32 +1393,31 @@ async function mrExport() {
       { width: 40 },
       { width: 9 },
       { width: 16 },
-      { width: 40 },
+      ...(REG ? [] : [{ width: 40 }]),
     ];
-    const add = REG ? 1 : 0;
-    wg.getColumn(11 + add).numFmt = '#,##0';
-    wg.getColumn(12 + add).numFmt = '#,##0;[Red]-#,##0';
-    wg.autoFilter = { from: 'A3', to: (REG ? 'N' : 'M') + '3' };
+    wg.getColumn(11).numFmt = '#,##0';
+    wg.getColumn(12).numFmt = '#,##0;[Red]-#,##0';
+    wg.autoFilter = { from: 'A3', to: (REG ? 'L' : 'M') + '3' };
   }
   const D = mrBucketData(),
     words = (q) => q.w.map(([t, c]) => [t, c ? c.join(' · ') : ''].filter(Boolean).join(' ')).join(' ');
-  const ws = wb.addWorksheet('Bucket rules', {
+  const ws = wb.addWorksheet(REG ? 'File rules' : 'Bucket rules', {
     properties: { tabColor: { argb: NAVY }, outlineProperties: { summaryBelow: false } },
     views: [{ state: 'frozen', ySplit: 4 }],
   });
-  ws.addRow([`Mapping rules · CJI3 line → bucket · ${META.project} · cut ${ST.cut}`]).font = { bold: true, size: 14 };
+  ws.addRow([`Mapping rules · CJI3 line → ${REG ? 'file' : 'bucket'} · ${META.project} · cut ${ST.cut}`]).font = { bold: true, size: 14 };
   ws.addRow([
     'The tool checks the conditions in the order of # · a line goes to the first one it meets · your own rules come first · + / − at the left folds',
   ]);
   ws.addRow([]);
-  ws.addRow(['Bucket', '#', 'A line goes here when…', 'GL name', 'GL number', 'G&A group', 'Lines', 'Amount']);
+  ws.addRow([REG ? 'Goes to' : 'Bucket', '#', 'A line goes here when…', 'GL name', 'GL number', 'G&A group', 'Lines', 'Amount']);
   head(ws, 4);
   const put = (key, title, rows) => {
     const n = rows.reduce((s, r) => s + r.n, 0),
       a = rows.reduce((s, r) => s + r.a, 0),
       br = ws.addRow([title, '', rows.length + ' condition' + (rows.length === 1 ? '' : 's'), '', '', '', n, a]);
     br.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    br.eachCell({ includeEmpty: true }, (c) => (c.fill = fill('FF' + (mrBkCol(key) || '#6D7B8D').slice(1))));
+    br.eachCell({ includeEmpty: true }, (c) => (c.fill = fill('FF' + (crCol(key) || '#6D7B8D').slice(1))));
     for (const r of rows) {
       const cr = ws.addRow([title, r.no, r.txt, '', '', r.g || '', r.n, r.a]);
       cr.outlineLevel = 1;
@@ -1282,10 +1432,10 @@ async function mrExport() {
       });
     }
   };
-  for (const [b, ks] of D.groups)
+  for (const [b, title, ks] of mrGroups(D))
     put(
       b,
-      b,
+      title,
       ks.map((k) => {
         const e = D.st.get(k) || { n: 0, a: 0 },
           q = MR_BOOK[k];
@@ -1298,7 +1448,7 @@ async function mrExport() {
       {
         k: -1,
         no: MR_BOOK.length + 1,
-        txt: 'Document type is ZY (accrual reversal) → the bucket of the line it reverses (same GL, same month, opposite amount)',
+        txt: `Document type is ZY (accrual reversal) → the ${REG ? 'file' : 'bucket'} of the line it reverses (same GL, same month, opposite amount)`,
         n: z.n,
         a: z.a,
       },
@@ -1306,7 +1456,13 @@ async function mrExport() {
   }
   if (D.st.get(-2))
     put('yours', 'Your own rules', [
-      { k: -2, no: 0, txt: ST.rules.length + ' rules – see the tool, Mapping rules › Your rules', n: D.st.get(-2).n, a: D.st.get(-2).a },
+      {
+        k: -2,
+        no: 0,
+        txt: ST.rules.length + ` rules – see the tool, ${REG ? 'Split' : 'Mapping rules'} › Your rules`,
+        n: D.st.get(-2).n,
+        a: D.st.get(-2).a,
+      },
     ]);
   ws.columns = [{ width: 26 }, { width: 5 }, { width: 60 }, { width: 26 }, { width: 22 }, { width: 24 }, { width: 9 }, { width: 16 }];
   ws.getColumn(7).numFmt = '#,##0';

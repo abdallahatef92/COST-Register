@@ -157,11 +157,11 @@ function adjDef() {
     { k: 'date', l: 'Posting date', w: 96, v: adjDate, h: (r) => `<td>${adjDate(r)}</td>` },
     {
       k: 'bk',
-      l: 'Bucket',
+      l: REG ? 'File' : 'Bucket',
       w: 130,
-      v: (r) => (r.rv !== undefined ? 'Revenue' : BK[L.b[r.i]].id),
+      v: (r) => (r.rv !== undefined ? 'Revenue' : crFile(BK[L.b[r.i]].id)),
       h: (r) =>
-        `<td>${r.rv !== undefined ? '<span class="help">Revenue</span>' : `<span class="bkc"><i style="background:${bkColor(L.b[r.i])}"></i>${esc(BK[L.b[r.i]].short)}</span>`}</td>`,
+        `<td>${r.rv !== undefined ? '<span class="help">Revenue</span>' : `<span class="bkc"><i style="background:${bkColor(L.b[r.i])}"></i>${esc(REG ? crFile(BK[L.b[r.i]].id) : BK[L.b[r.i]].short)}</span>`}</td>`,
     },
     {
       k: 'item',

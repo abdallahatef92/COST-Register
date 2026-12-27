@@ -73,7 +73,7 @@ function adlList() {
     );
     if (op)
       rows.push(
-        `<tr class="adldet k-${V === 'c' ? 'ci' : 'un'}"><td></td><td colspan="6"><table class="adlt" style="margin:0"><thead><tr><th style="width:40px">Add</th><th>${V === 'c' ? 'Month › type of works › invoice' : 'Month › bucket › order'}</th><th>${V === 'c' ? 'Subcontractor' : 'What'}</th><th>${V === 'c' ? 'Status' : ''}</th><th class="n">Amount</th><th class="n">Added</th><th>How late</th></tr></thead><tbody>${U.html}</tbody></table></td></tr>`
+        `<tr class="adldet k-${V === 'c' ? 'ci' : 'un'}"><td></td><td colspan="6"><table class="adlt" style="margin:0"><thead><tr><th style="width:40px">Add</th><th>${V === 'c' ? 'Month › type of works › invoice' : 'Month › order type › order'}</th><th>${V === 'c' ? 'Subcontractor' : 'What'}</th><th>${V === 'c' ? 'Status' : ''}</th><th class="n">Amount</th><th class="n">Added</th><th>How late</th></tr></thead><tbody>${U.html}</tbody></table></td></tr>`
       );
   });
   if (HASOWN) {
@@ -114,7 +114,7 @@ function adlList() {
     ok = Math.abs(R.diff) < 0.01;
   return `<div class="adl"><div class="adlprog"><b>${done} of ${T.length} decided</b><div class="bar"><i style="width:${T.length ? (done / T.length) * 100 : 100}%"></i></div><span class="help">You can go on before all are decided – nothing is added that you did not tick</span></div>
 <table class="adlt adlo"><thead><tr><th></th><th>What</th><th>Part</th><th class="n">Waiting</th><th class="n">In the cost</th><th>Your decision</th><th>Status</th></tr></thead><tbody>${rows.join('')}</tbody></table>
-<p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › bucket › order; depreciation and deductions: month › cost element), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Don't add this month” are saved as your decision.</p>
+<p class="help" style="margin-top:10px">▸ opens a row: month › type of works › invoice (orders: month › order type › order; depreciation and deductions: month › cost element), a tick on each – nothing is added without a tick. The buttons tick or untick all at once. Your ticks and “Don't add this month” are saved as your decision.</p>
 <div class="adlbr"><div class="adlk" style="border:0">BRIDGE</div><div><span>CJI3 cost</span><b>${fmt(META.cost)}</b></div><div><span class="add" style="color:#1B7A34">+ Added</span><b style="color:#1B7A34">${add ? '+' + fmt(add) : '0'}</b></div><div><span style="color:#B42318">− Taken out</span><b style="color:#B42318">${out ? '−' + fmt(out) : '0'}</b></div>${Math.abs(R.pend) >= 0.5 ? `<div title="dated after the cut date – counted next month"><span>− After the cut date (Pending)</span><b>−${fmt(R.pend)}</b></div>` : ''}<div class="tot"><span>= To date</span><span>${fmt(R.toDate)}</span></div><div style="border:0"><span>Difference to CJI3</span><b style="color:${ok ? '#1B7A34' : '#B42318'}">${ok ? '0.00 ✓' : fmt2(R.diff)}</b></div></div></div>`;
 }
 // depreciation / client deductions, opened: month › cost element, a tick per month – "in the cost" (the Tool decides them by month)

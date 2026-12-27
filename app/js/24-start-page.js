@@ -72,6 +72,11 @@ function showStart(canCancel) {
           ? ['<span class="w">• ZSCSRV1 is used only together with ZSCPRG01 – add it too</span>']
           : []),
       ];
+    // files added to the register on this computer keep its CJI3: nothing is missed, so no warning
+    if (!past.length && cj.some((f) => f.kept))
+      return cj.some((f) => !f.kept)
+        ? [...more, '<span class="ok">✓ The CJI3 already in this register is kept – the new one is added to it</span>']
+        : more;
     if (!past.length) return [...more, '<span class="w">• No last Cost Register – only the months in this CJI3 will show</span>'];
     if (!now.length) return [...more, '<span class="e">• Add the CJI3 of the new month</span>'];
     const span = (f) => f.span || (f.span = Engine.peek(f, 'cji3')),

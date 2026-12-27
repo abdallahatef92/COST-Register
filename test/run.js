@@ -5477,14 +5477,47 @@ const settle = async (pg, ms) => {
       await one.q.$$eval('#crSteps [data-to]', (e) => e.map((x) => x.dataset.to + (x.classList.contains('on') ? '*' : ''))),
       ['tfiles', 'tsplit*', 'tadj', 'tout', 'tback']
     );
-    await one.q.click('#crTabs [data-to="rules:g"]');
-    await settle(one.q, 1500);
-    ok('the built-in mapping opens beside Split', /Main Material/.test(await one.q.$eval('#pages', (e) => e.innerText)));
-    const goes = await one.q.$$eval('#pages .mrglg tr', (trs) => {
-      const tr = trs.find((r) => r.cells[0] && r.cells[0].innerText.trim() === '30201100');
-      return tr ? tr.querySelector('.mrto b').innerText : '';
-    });
-    eq('Mapping shows the file a GL goes to, as Split does', goes, 'Material');
+    const bands = () =>
+        one.q.$$eval('#rul .crsplit tr.gh:not(.tot)', (x) =>
+          x.map((r) => r.querySelector('b').innerText + ' ' + r.lastElementChild.innerText)
+        ),
+      totalRow = () => one.q.$eval('#rul .crsplit tr.tot td:last-child', (e) => e.innerText),
+      sum = (b) => b.slice(0, 5).reduce((t, x) => t + (Number(x.split(' ').pop().replace(/,/g, '')) || 0), 0),
+      goes = (g) => one.q.$eval(`#rul select[data-crto="${g}"]`, (e) => e.value),
+      noBucket = () => one.q.evaluate(() => /bucket(?!s \/Bobcat)/i.test(document.querySelector('#rul').innerText));
+    const b0 = await bands(),
+      t0r = await totalRow();
+    eq(
+      'Split: one band per Excel file, in order',
+      b0.slice(0, 5).map((x) => x.replace(/ [^ ]*$/, '')),
+      ['Material', 'Subcontractors', 'G&A', 'Orders', 'Assets']
+    );
+    ok(
+      '…their totals add to the cost to date in the footer',
+      (await foot(one.q)).includes(t0r) && Math.abs(sum(b0) - Number(t0r.replace(/,/g, ''))) <= 2,
+      t0r + ' ' + b0
+    );
+    eq('…a GL shows the file it goes to', await goes('30201100'), 'material');
+    ok('…no “bucket” on the screen', !(await noBucket()));
+    // a GL to another file (the register is split again), then ↺ back to the built-in rule
+    const again = async (act) => {
+      await Promise.all([one.q.waitForEvent('load', { timeout: 250000 }), act()]);
+      await one.q.waitForSelector('#rul .crsplit', { timeout: 250000 });
+      await settle(one.q, 5000);
+    };
+    await again(() => one.q.selectOption('#rul select[data-crto="30101500"]', 'ga'));
+    eq('…“Goes to” moves the GL to that file', await goes('30101500'), 'ga');
+    ok('…the total and the difference stay', (await totalRow()) === t0r && /0 ✓/.test(await foot(one.q)), await totalRow());
+    await again(() => one.q.click('#rul [data-crback="30101500"]'));
+    eq('…↺ brings the five files back as they were', await bands(), b0);
+    for (const t of ['rules:d', 'rules:w', 'rules:s', 'rules:y']) {
+      await one.q.click(`#crTabs [data-to="${t}"]`);
+      await settle(one.q, 800);
+      ok(`…no “bucket” on ${t}`, !(await noBucket()));
+    }
+    await one.q.click('#crTabs [data-to="rules:d"]');
+    await settle(one.q, 800);
+    ok('the Document types tab opens the document types', (await one.q.$$('#rul select[data-mrdb]')).length > 0);
     await step(one.q, 'tadj');
     const before = await foot(one.q);
     await one.q.click('#last [data-adla="c"]');
@@ -5534,6 +5567,20 @@ const settle = async (pg, ms) => {
     await one.q.waitForSelector('.mxmsg', { timeout: 100000 });
     await settle(one.q, 3000);
     const report = await save(one.q, '[data-mc="report"]', 'report.xlsx');
+    // the next CJI3 added on the same computer keeps the earlier months: the start page says so, with no warning
+    await step(one.q, 'tfiles');
+    const [chooser] = await Promise.all([one.q.waitForEvent('filechooser'), one.q.click('#last [data-cr="add"]')]);
+    await chooser.setFiles([later]);
+    // the kept files show first; the line about months comes once the new CJI3 is read
+    await one.q.waitForFunction(() => /is kept|only the months/.test((document.querySelector('.stchk') || {}).textContent || ''), null, {
+      timeout: 200000,
+    });
+    const added2 = await one.q.$eval('.stchk', (e) => e.textContent);
+    ok(
+      'new CJI3 on the same computer: the earlier one is kept, no “only the months” warning',
+      /is kept/.test(added2) && !/only the months/.test(added2),
+      added2
+    );
     await one.c.close();
 
     const two = await start(),

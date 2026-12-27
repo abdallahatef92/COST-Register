@@ -1904,7 +1904,7 @@ function unsDef() {
     n: 'Left out – click to add it to the cost',
   };
   const fig = (n, k) => (n.vis ? n.vis[k] : n[k]), // with a filter or a search on, a month / an invoice counts only the lines you see
-    lvName = C ? ['month', 'type of works', 'invoice', 'service'] : ['month', 'bucket', 'order', 'line'],
+    lvName = C ? ['month', 'type of works', 'invoice', 'service'] : ['month', REG ? 'order type' : 'bucket', 'order', 'line'],
     tick = (n) => {
       const s = fig(n, 'st');
       return `<button class="utk ${s}" data-utk="${esc(n.key)}" role="checkbox" aria-checked="${s === 'y' ? 'true' : s === 'p' ? 'mixed' : 'false'}" aria-label="${esc(lvName[n.lv] + ' ' + n.label)}" title="${ckL[s]}"></button>`;
@@ -1987,7 +1987,7 @@ function unsDef() {
     cols.push(
       {
         k: 'g',
-        l: 'Bucket',
+        l: REG ? 'Order type' : 'Bucket',
         w: 150,
         fixW: 1,
         v: (r) => BK[r.n.b].id,

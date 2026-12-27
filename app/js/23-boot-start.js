@@ -6,7 +6,7 @@ ST.tab = 'sum';
 if (REG) {
   // back to the same place after a rebuild; a new register opens on Split
   const was = sessionStorage.getItem('crTab');
-  ST.tab = sessionStorage.getItem('crJob') ? 'tsplit' : was || 'tfiles';
+  ST.tab = sessionStorage.getItem('crJob') ? 'rules' : was || 'tfiles';
 }
 ST.next = true;
 if (ST.bk < 0) ST.bk = 0;

@@ -63,10 +63,11 @@ function ownDef() {
   const cols = [
     {
       k: 'bk',
-      l: 'Bucket',
+      l: REG ? 'File' : 'Bucket',
       w: 120,
-      v: (r) => BK[r.it.bi].short,
-      h: (r) => `<td><span class="bkc"><i style="background:${bkColor(r.it.bi)}"></i>${esc(BK[r.it.bi].short)}</span></td>`,
+      v: (r) => (REG ? crFile(BK[r.it.bi].id) : BK[r.it.bi].short),
+      h: (r) =>
+        `<td><span class="bkc"><i style="background:${bkColor(r.it.bi)}"></i>${esc(REG ? crFile(BK[r.it.bi].id) : BK[r.it.bi].short)}</span></td>`,
     },
     {
       k: 'code',

@@ -693,7 +693,7 @@ document.addEventListener('dblclick', (e) => {
   drill(
     k === 'NA' ? 'Not allocated' : k.split('|').slice(2).join(' › '),
     rows.length + ' items · ' + fmt(tot) + ' · click an item for its CJI3 lines',
-    `<table class="s"><tr><th style="text-align:left">Item</th><th style="text-align:left">Description</th><th>Bucket</th><th>To date</th></tr>${rows
+    `<table class="s"><tr><th style="text-align:left">Item</th><th style="text-align:left">Description</th><th>${REG ? 'Cost type' : 'Bucket'}</th><th>To date</th></tr>${rows
       .slice(0, 400)
       .map(([kk, v]) => {
         const [b, i] = kk.split(':').map(Number),

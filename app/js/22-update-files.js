@@ -300,7 +300,7 @@ async function updStart(fileList) {
       // a last Cost Register starts a new month from it; without one the files are added to this register
       if (!sap.some((x) => x.summary)) {
         const gone = new Set(sap.map((x) => x.kind).filter((k) => UPD_SNAP.has(k)));
-        for (const f of (await idbGet('lastFiles').catch(() => null)) || []) if (!gone.has(f.kind)) picked.push(f);
+        for (const f of (await idbGet('lastFiles').catch(() => null)) || []) if (!gone.has(f.kind)) picked.push({ ...f, kept: true }); // already in this register
         picked.push({
           name: 'Your codes in this register.json',
           data: new TextEncoder().encode(JSON.stringify(snapshot())),
