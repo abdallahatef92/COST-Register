@@ -734,9 +734,9 @@ const mrSel = (k, v, list, all) =>
 // A GL whose lines go to two files stands under both; the bands are the totals of the five files.
 const CR_BAND = {
   material: ['#1F4E9A', 'goods issues and lines with a material number'],
-  subs: ['#5E35B1', 'subcontractor invoices and their deductions'],
+  subs: ['#B45309', 'subcontractor invoices and their deductions'],
   ga: ['#1F7A70', 'G&A, labour and other direct cost'],
-  orders: ['#7A5C50', 'equipment, fuel, fleet, transport and house rent'],
+  orders: ['#836500', 'equipment, fuel, fleet, transport and house rent'],
   assets: ['#55647A', 'asset depreciation'],
   none: ['#A93F3D', 'no file yet – choose where they go'],
   rev: ['#6B7280', 'client invoices – not cost, so in none of the five files'],

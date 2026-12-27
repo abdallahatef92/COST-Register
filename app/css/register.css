@@ -13631,7 +13631,7 @@ body.cr .orbchip {
 }
 body.cr .orbchip.on {
   background: #24335c;
-  border-color: #ffd166;
+  border-color: #e8eefc;
 }
 .orbchip i,
 .orbrow i {
@@ -13659,7 +13659,7 @@ body.cr .orbchip.on {
 }
 .orb .two {
   fill: none;
-  stroke: #ffd166;
+  stroke: #e8eefc;
   stroke-width: 1.8;
   stroke-dasharray: 7 6;
 }
@@ -13693,11 +13693,11 @@ body.cr .orbchip.on {
 }
 .orb svg text.tw {
   font-size: 12px;
-  fill: #ffd166;
+  fill: #e8eefc;
 }
 .orb svg text.c1 {
   font-size: 15px;
-  fill: #ffd166;
+  fill: #e8eefc;
   font-weight: 700;
 }
 .orb svg text.c2 {
@@ -13722,8 +13722,8 @@ body.cr .orbchip.on {
   stroke-width: 2px;
 }
 .orbside {
-  flex: 0 1 320px;
-  min-width: 260px;
+  flex: 0 1 390px;
+  min-width: 300px;
   max-height: max(420px, calc(100vh - 375px));
   overflow: auto;
   background: #101a33;
@@ -13791,7 +13791,7 @@ body.cr .orbpath button {
   background: none;
   border: 0;
   padding: 2px 4px;
-  color: #ffd166;
+  color: #e8eefc;
   font-weight: 700;
   cursor: pointer;
 }
@@ -13801,5 +13801,50 @@ body.cr .orbpath button {
 }
 body.cr .orbrow.go span::after {
   content: ' ›';
-  color: #ffd166;
+  color: #e8eefc;
+}
+body.cr .orbcols {
+  display: flex;
+  gap: 8px;
+  padding: 0 6px 0 16px;
+  color: #8294bb;
+  font-size: 11px;
+}
+body.cr .orbcols span {
+  flex: 1;
+}
+body.cr .orbcols em,
+body.cr .orbrow em {
+  min-width: 76px;
+  text-align: right;
+  font-style: normal;
+  color: #8294bb;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+body.cr .orbcols b,
+body.cr .orbrow b {
+  min-width: 80px;
+  text-align: right;
+}
+.orb svg text.c4 {
+  font-size: 11px;
+  fill: #e8eefc;
+}
+/* Cost Register: an Adjust row wears the colour of the Excel file it goes to */
+body.cr .adlo tr.k-ci {
+  --k: #8f4106;
+  --kb: #fde8d4;
+}
+body.cr .adlo tr.k-un {
+  --k: #6f5600;
+  --kb: #fbf0bd;
+}
+body.cr .adlo tr.k-ow {
+  --k: #1f4e9a;
+  --kb: #e3ecf9;
+}
+body.cr .adlo tr.k-dp {
+  --k: #47556b;
+  --kb: #e8ecf2;
 }

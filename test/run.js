@@ -5717,6 +5717,24 @@ const settle = async (pg, ms) => {
       eq('button: the path on top goes back to the divisions', await orbSum(), whole);
     }
     await click('#rul .orbtop [data-orbf=""]');
+    {
+      // This month: the orbit of the cut month only; its total is the month column of the to-date view
+      const num = (t) => +t.replace(/,/g, '');
+      const cols = async (sel) => (await q.$$eval(sel, (x) => x.map((e) => e.innerText))).map(num);
+      const month = (await cols('#rul .orbrow.h em')).reduce((s, v) => s + v, 0);
+      await click('#rul [data-orbm="1"]');
+      const only = (await cols('#rul .orbrow.h b')).reduce((s, v) => s + v, 0);
+      ok('Orbit: This month shows the same total as the month column', month > 0 && Math.abs(month - only) <= 3, month + ' vs ' + only);
+      await click('#rul .orbtop [data-orbf="material"]');
+      await click('#rul g.orbn[aria-label^="All lines"]');
+      ok(
+        'Orbit: the lines it opens in This month are that month’s',
+        /[A-Z][a-z]{2}-\d\d$/.test((await q.$eval('#dTitle', (e) => e.textContent)).trim())
+      );
+      await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
+      await click('#rul .orbtop [data-orbf=""]');
+      await click('#rul [data-orbm=""]');
+    }
     await click('#rul [data-orbv="table"]');
     ok('button: Table brings the table back', (await q.$$('#rul .crsplit')).length === 1 && !(await q.$('#rul .orb')));
     await click('#crHead [data-ug="open"]');
