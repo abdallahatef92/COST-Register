@@ -2,9 +2,10 @@
   {
     "v": "6.41",
     "n": [
-      "Orbit opens All together: file, supplier, material group, WBS, month and GL, each on its own stretch of the rings",
-      "Point at a planet to see what it shares with the others; click it to put it in the middle",
-      "✕ on the path drops that one and keeps the others"
+      "Orbit is now 3D: drag to turn it, wheel to zoom, Shift-drag to move, full screen",
+      "Like a pivot: click a circle to go inside, then split it by anything – month, material, supplier, GL, WBS – ✕ drops one level",
+      "Long lists come in pages or all at once, with a search box; small circles show the next level",
+      "Compare up to four values month by month"
     ]
   },
   {

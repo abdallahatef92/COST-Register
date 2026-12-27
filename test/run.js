@@ -5676,38 +5676,6 @@ const settle = async (pg, ms) => {
       );
     const inTable = (await amounts('#rul .crsplit tr.gh:not(.tot)', 'b', 'td:last-child')).filter((t) => !/^Revenue/.test(t)); // not cost, so not in the orbit
     await click('#rul [data-orbv="orbit"]');
-    {
-      // All together: up to six groups around the middle, nothing linked until you point at a row
-      const see = () =>
-        q.$eval('#rul .orb', (e) => ({
-          on: e.querySelector('.orbsplit button.on').innerText,
-          kinds: e.querySelectorAll('text.orbkt').length,
-          rows: e.querySelectorAll('g[data-n]').length,
-          shown: e.querySelectorAll('.orbx.on').length,
-        }));
-      const a = await see();
-      ok(
-        'Orbit: opens with every kind together, tidy, no links showing',
-        a.on === 'All together' && a.kinds === 6 && a.rows >= 12 && a.rows <= 18 && a.shown === 0,
-        JSON.stringify(a)
-      );
-      const sup = '#rul g[data-n][aria-label^="Supplier"]';
-      await q.hover(`${sup} circle >> nth=0`);
-      await settle(q, 300);
-      ok(
-        'Orbit: pointing at a planet shows what it shares',
-        (await see()).shown >= 3 &&
-          (await q.$$eval('#rul g[data-n] text.am', (x) => x.filter((e) => /^shares /.test(e.textContent)).length)) >= 3
-      );
-      // a supplier in the middle: what is linked to it adds up to it, and can be dropped again
-      const want = (await q.$eval(sup, (e) => e.getAttribute('aria-label'))).split(', ')[1];
-      await click(`${sup} circle >> nth=0`);
-      const file = (await q.$eval('#rul g[data-n][aria-label^="Subcontractors"]', (e) => e.getAttribute('aria-label'))).split(', ')[1];
-      ok('Orbit: a supplier in the middle carries its own cost', file === want, file + ' vs ' + want);
-      await click('#rul .orbdrop');
-      ok('button: ✕ drops it again', !(await q.$('#rul .orbpath')) && (await see()).rows === a.rows);
-    }
-    await click('#rul [data-orbby="file"]');
     const inOrbit = await amounts('#rul .orbrow.h', 'span', 'b');
     ok(
       'Orbit: each file shows the same total as its band on the table',
@@ -5716,7 +5684,7 @@ const settle = async (pg, ms) => {
     );
     ok(
       'Orbit: the middle shows the difference to CJI3 as 0',
-      /difference 0 ✓/.test(await q.$eval('#rul .orb text.c3', (e) => e.textContent))
+      /difference 0 ✓/.test(await q.$eval('#rul .orb .orbdiff', (e) => e.textContent))
     );
     ok(
       'Split table: a This month column, the same figures as the orbit’s month column',
@@ -5770,10 +5738,13 @@ const settle = async (pg, ms) => {
     ok('button: See the lines opens the CJI3 lines', /CJI3 lines/.test(await q.$eval('#dSub', (e) => e.textContent)));
     await q.keyboard.press('Escape');
     await shut();
-    await q.focus('#rul g.orbn[aria-label^="All lines"]');
+    await q.focus('#rul canvas.orbsky');
     await q.keyboard.press('Enter');
     await settle(q, 800);
-    ok('Orbit: a circle opens from the keyboard too', await q.evaluate(() => document.getElementById('drawer').classList.contains('open')));
+    ok(
+      'Orbit: Enter on the picture opens the middle’s lines',
+      await q.evaluate(() => document.getElementById('drawer').classList.contains('open'))
+    );
     await shut();
     {
       // Material by group: division › group › material, the amounts add up on the way down
@@ -5799,7 +5770,7 @@ const settle = async (pg, ms) => {
       const only = (await cols('#rul .orbrow.h b')).reduce((s, v) => s + v, 0);
       ok('Orbit: This month shows the same total as the month column', month > 0 && near(month, only), month + ' vs ' + only);
       await click('#rul .orbtop [data-orbf="material"]');
-      await click('#rul g.orbn[aria-label^="All lines"]');
+      await click('#rul .orbseelines');
       ok(
         'Orbit: the lines it opens in This month are that month’s',
         /[A-Z][a-z]{2}-\d\d$/.test((await q.$eval('#dTitle', (e) => e.textContent)).trim())
@@ -5807,6 +5778,94 @@ const settle = async (pg, ms) => {
       await shut();
       await click('#rul .orbtop [data-orbf=""]');
       await click('#rul [data-orbm=""]');
+    }
+    {
+      // the picture itself: a canvas you turn, zoom and click; levels in any order, like a pivot
+      const pts = () => q.$eval('#rul canvas.orbsky', (c) => c.orbPoints());
+      const boxOf = async () => (await q.$('#rul canvas.orbsky')).boundingBox();
+      const spot = async (pick) => {
+        const b = await boxOf(),
+          p = (await pts()).find(pick);
+        return { p, x: b.x + p.x, y: b.y + p.y };
+      };
+      const txt = (sel) => q.$eval(sel, (e) => e.innerText.replace(/\s+/g, ' ').trim());
+      await settle(q, 900);
+      const before = await pts();
+      let b = await boxOf();
+      await q.mouse.move(b.x + 60, b.y + b.height - 90);
+      await q.mouse.down();
+      await q.mouse.move(b.x + 260, b.y + b.height - 60, { steps: 8 });
+      await q.mouse.up();
+      await settle(q, 300);
+      const turned = await pts();
+      const moved = before.filter((p) => {
+        const n = turned.find((o) => o.name === p.name && o.kind === p.kind);
+        return n && Math.hypot(n.x - p.x, n.y - p.y) > 15;
+      }).length;
+      ok('Orbit: dragging turns the picture', before.length > 8 && moved > before.length / 2, moved + ' of ' + before.length);
+      await q.mouse.wheel(0, -400);
+      await settle(q, 300);
+      const zoomed = await txt('#rul .orbpct');
+      await click('#rul [data-orbt="reset"]');
+      ok('Orbit: the wheel zooms, ⌖ puts it back', parseInt(zoomed) > 100 && (await txt('#rul .orbpct')) === '100%', zoomed);
+      // month › material group › material, then drop the month and keep the rest
+      await click('#rul [data-orbby="month"]');
+      const oct = num(await q.$eval('#rul .orbrow.go >> nth=-1', (e) => e.querySelector('b').innerText));
+      await click('#rul .orbrow.go >> nth=-1');
+      await click('#rul [data-orbby="group"]');
+      const rows = await q.$$eval('#rul .orbrow', (x) => x.map((e) => e.innerText));
+      ok(
+        'Orbit: a month splits by material group, the other files as one value, adding up to the month',
+        near(await orbSum(), oct) && rows.some((r) => /^No material/.test(r)) && rows.length > 3,
+        (await orbSum()) + ' vs ' + oct
+      );
+      await settle(q, 900);
+      const c = await spot((p) => p.kind === 'item' && !/^No /.test(p.name));
+      await q.mouse.click(c.x, c.y);
+      await settle(q, 900);
+      ok('Orbit: a circle on the picture opens it', (await txt('#rul .orbpath')).includes(c.p.name), await txt('#rul .orbpath'));
+      const inMonth = await orbSum();
+      await click('#rul .orbpath .orbdrop >> nth=0');
+      ok(
+        'button: ✕ on the path drops that level and keeps the others',
+        (await txt('#rul .orbpath')).includes(c.p.name) && (await orbSum()) >= inMonth && (await q.$$('#rul .orbpath .crumb')).length === 1
+      );
+      // many values: pages, show all, search
+      await click('#rul .orbpath [data-orbup="-2"]');
+      await click('#rul .orbtop [data-orbf="material"]');
+      await click('#rul [data-orbby="item"]');
+      const n = (await txt('#rul .orbpager')).match(/of ([\d,]+)/);
+      const first = (await pts()).filter((p) => p.kind === 'item').map((p) => p.name);
+      await click('#rul [data-orbp="next"]');
+      const second = (await pts()).filter((p) => p.kind === 'item').map((p) => p.name);
+      ok(
+        'button: › turns to the next page of values',
+        first.length === 10 && !second.some((x) => first.includes(x)),
+        first.length + ' / ' + second.length
+      );
+      await click('#rul [data-orbp="all"]');
+      ok('button: Show all draws every value', !!n && (await pts()).filter((p) => p.kind === 'item').length === num(n[1]), n && n[1]);
+      await q.fill('#rul .orbq', 'no such thing');
+      await settle(q, 400);
+      ok('Orbit: the search box narrows the list and the picture', (await q.$$('#rul .orbrow')).length === 0 && (await pts()).length === 1);
+      // compare two suppliers month by month
+      await click('#rul .orbtop [data-orbf="subs"]');
+      await click('#rul [data-orbk]');
+      await click('#rul .orbrow >> nth=0');
+      await click('#rul .orbrow >> nth=1');
+      const tot = (await q.$$eval('#rul .orbcmp tr.tot td', (x) => x.map((e) => e.innerText))).slice(1).map(num);
+      const amt = (await q.$$eval('#rul .orbrow b', (x) => x.slice(0, 2).map((e) => e.innerText))).map(num);
+      ok(
+        'button: Compare puts two values side by side by month',
+        tot.length === 2 && near(tot[0], amt[0]) && near(tot[1], amt[1]),
+        tot + ' vs ' + amt
+      );
+      await click('#rul [data-orbk]');
+      await click('#rul [data-orbt="full"]');
+      const big = await q.$eval('#rul .orb', (e) => e.getBoundingClientRect().width >= window.innerWidth - 20);
+      await click('#rul [data-orbt="full"]');
+      ok('button: full screen, and back', big && !(await q.$('#rul .orb.full')));
+      await click('#rul .orbtop [data-orbf=""]');
     }
     await click('#rul [data-orbv="table"]');
     ok('button: Table brings the table back', (await q.$$('#rul .crsplit')).length === 1 && !(await q.$('#rul .orb')));
