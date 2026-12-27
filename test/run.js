@@ -5697,23 +5697,25 @@ const settle = async (pg, ms) => {
     await settle(q, 800);
     ok('Orbit: a circle opens from the keyboard too', await q.evaluate(() => document.getElementById('drawer').classList.contains('open')));
     await q.evaluate(() => document.getElementById('drawer').classList.remove('open', 'wide'));
-    // Material by group: division › group › material, the amounts add up on the way down
-    await click('#rul .orbtop [data-orbf="material"]');
-    const orbSum = () => q.$$eval('#rul .orbrow b', (x) => x.reduce((s, b) => s + +b.innerText.replace(/,/g, ''), 0));
-    const whole = await orbSum(),
-      firstRow = async () => +(await q.$eval('#rul .orbrow b', (e) => e.innerText)).replace(/,/g, ''),
-      top = await firstRow();
-    await click('#rul .orbrow.go');
-    ok(
-      'Orbit: a material division opens its groups, adding up to it',
-      Math.abs((await orbSum()) - top) <= 3,
-      (await orbSum()) + ' vs ' + top
-    );
-    const g = await firstRow();
-    await click('#rul .orbrow.go');
-    ok('Orbit: a group opens its materials, adding up to it', Math.abs((await orbSum()) - g) <= 3, (await orbSum()) + ' vs ' + g);
-    await click('#rul .orbpath [data-orbup="0"]');
-    eq('button: the path on top goes back to the divisions', await orbSum(), whole);
+    {
+      // Material by group: division › group › material, the amounts add up on the way down
+      await click('#rul .orbtop [data-orbf="material"]');
+      const orbSum = () => q.$$eval('#rul .orbrow b', (x) => x.reduce((s, b) => s + +b.innerText.replace(/,/g, ''), 0));
+      const whole = await orbSum(),
+        firstRow = async () => +(await q.$eval('#rul .orbrow b', (e) => e.innerText)).replace(/,/g, ''),
+        top = await firstRow();
+      await click('#rul .orbrow.go');
+      ok(
+        'Orbit: a material division opens its groups, adding up to it',
+        Math.abs((await orbSum()) - top) <= 3,
+        (await orbSum()) + ' vs ' + top
+      );
+      const g = await firstRow();
+      await click('#rul .orbrow.go');
+      ok('Orbit: a group opens its materials, adding up to it', Math.abs((await orbSum()) - g) <= 3, (await orbSum()) + ' vs ' + g);
+      await click('#rul .orbpath [data-orbup="0"]');
+      eq('button: the path on top goes back to the divisions', await orbSum(), whole);
+    }
     await click('#rul .orbtop [data-orbf=""]');
     await click('#rul [data-orbv="table"]');
     ok('button: Table brings the table back', (await q.$$('#rul .crsplit')).length === 1 && !(await q.$('#rul .orb')));

@@ -3,7 +3,8 @@
     "v": "6.32",
     "n": [
       "Orbit, Material: open a division, then a material group, then a material; the line on top takes you back",
-      "Each group shows its cost; the middle circle opens all the lines under it"
+      "Each group shows its cost; the middle circle opens all the lines under it",
+      "Each circle takes a shade of its file’s colour, the same in the ranked list"
     ]
   },
   {

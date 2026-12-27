@@ -2,7 +2,7 @@
 // The same figures as the Split table, drawn as orbits (owner, 27 Dec 2026): the project in the middle, the files around it,
 // their biggest GLs around each. A file opens its own orbit (by GL, or by supplier / material / item); a circle or a row of
 // the ranked list opens its CJI3 lines. Offline SVG, no library.
-const ORB = { view: 'table', f: '', by: 'gl', path: [], keys: [], lines: [] };
+const ORB = { view: 'table', f: '', by: 'gl', path: [], keys: [], lines: [], defs: new Map() };
 const ORB_COL = { material: '#4F8BE0', subs: '#9B7BEA', ga: '#35B8A6', orders: '#C9997F', assets: '#93A3BC', none: '#E07A78' };
 const ORB_BY = { material: 'Material', subs: 'Supplier', ga: 'Item', orders: 'Order', assets: 'Asset', none: 'Item' };
 // where each file sits around the project (degrees, 0 = to the right)
@@ -77,18 +77,62 @@ function orbData() {
   return [...files.values()].filter((f) => f.id !== 'none' || f.n);
 }
 
+// shades of a file's colour for what sits under it: the biggest keeps the colour, the next ones step lighter and turn a little
+const orbHsl = (hex) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255),
+    hi = Math.max(r, g, b),
+    lo = Math.min(r, g, b),
+    d = hi - lo,
+    l = (hi + lo) / 2,
+    h = !d ? 0 : hi === r ? ((g - b) / d + 6) % 6 : hi === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, d ? d / (1 - Math.abs(2 * l - 1)) : 0, l];
+};
+const orbHex = (h, s, l) => {
+  const f = (n) => {
+    const k = (n + h / 30) % 12,
+      v = l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(v * 255)
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return '#' + f(0) + f(8) + f(4);
+};
+function orbShade(hex, k, n) {
+  const [h, s, l] = orbHsl(hex),
+    turn = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 9;
+  return orbHex((h + turn + 360) % 360, s, Math.min(0.82, l - 0.06 + (n > 1 ? (0.24 * k) / (n - 1) : 0)));
+}
+// the small ones and “N others”: a quiet tone of the same colour, not grey
+const orbMute = (hex) => {
+  const [h, s] = orbHsl(hex);
+  return orbHex(h, s * 0.45, 0.44);
+};
+// the fill of a circle: lit from the top left (one gradient per colour, in ORB.defs)
+function orbFill(col) {
+  const id = 'orbc' + col.slice(1);
+  if (!ORB.defs.has(id)) {
+    const [h, s, l] = orbHsl(col);
+    ORB.defs.set(
+      id,
+      `<radialGradient id="${id}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="${orbHex(h, s, Math.min(0.92, l + 0.22))}"/><stop offset=".55" stop-color="${col}"/><stop offset="1" stop-color="${orbHex(h, s, Math.max(0.18, l - 0.14))}"/></radialGradient>`
+    );
+  }
+  return `url(#${id})`;
+}
+const orbDefs = () => `<defs>${[...ORB.defs.values()].join('')}</defs>`;
+
 // an element of ORB.lines: what a click opens
 const orbOpen = (title, idx) => ORB.lines.push({ title, idx }) - 1;
 const orbText = (x, y, s, cls) => `<text x="${x.toFixed(0)}" y="${y.toFixed(0)}" class="${cls || ''}">${esc(s)}</text>`;
 // a circle you can click, with its name and amount under it
 function orbDot(x, y, r, col, name, amt, attr, len) {
   const neg = amt < 0;
-  return `<g class="orbn" ${attr} tabindex="0" role="button" aria-label="${esc(name)}, ${esc(money(amt))}"><title>${esc(name)} · ${esc(money(amt))}</title><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="${neg ? '#0B1326' : col}" stroke="${col}" stroke-width="2"${neg ? ' stroke-dasharray="4 3"' : ''}/>${orbText(x, y + r + 15, orbCut(name, len || 20), 'nm')}${orbText(x, y + r + 29, orbM(amt), 'am')}</g>`;
+  return `<g class="orbn" ${attr} tabindex="0" role="button" aria-label="${esc(name)}, ${esc(money(amt))}"><title>${esc(name)} · ${esc(money(amt))}</title><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(r + 6).toFixed(0)}" fill="${col}" fill-opacity=".16"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="${neg ? '#0B1326' : orbFill(col)}" stroke="${col}" stroke-width="${neg ? 2 : 1}"${neg ? ' stroke-dasharray="4 3"' : ''}/>${orbText(x, y + r + 15, orbCut(name, len || 20), 'nm')}${orbText(x, y + r + 29, orbM(amt), 'am')}</g>`;
 }
 // a file as a planet: name and total inside when it is big enough, above it when not
 function orbPlanet(x, y, r, col, name, amt, attr) {
   const inside = r > 34;
-  return `<g class="orbn" ${attr} tabindex="0" role="button" aria-label="${esc(name)}, ${esc(money(amt))}"><title>${esc(name)} · ${esc(money(amt))}</title><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(r + 11).toFixed(0)}" fill="${col}" fill-opacity=".14"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="${col}"/>${orbText(x, inside ? y - 2 : y - r - 24, name, 'pl')}${orbText(x, inside ? y + 16 : y - r - 8, orbM(amt), 'pv')}</g>`;
+  return `<g class="orbn" ${attr} tabindex="0" role="button" aria-label="${esc(name)}, ${esc(money(amt))}"><title>${esc(name)} · ${esc(money(amt))}</title><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(r + 11).toFixed(0)}" fill="${col}" fill-opacity=".14"/><circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(0)}" fill="${orbFill(col)}"/>${orbText(x, inside ? y - 2 : y - r - 24, name, 'pl')}${orbText(x, inside ? y + 16 : y - r - 8, orbM(amt), 'pv')}</g>`;
 }
 function orbCentre(x, y, col, top, total, bottom) {
   return `<circle cx="${x}" cy="${y}" r="74" fill="#16213F" stroke="${col}" stroke-width="2"/>${orbText(x, y - 20, top, 'c1')}${orbText(x, y + 9, orbM(total), 'c2')}${orbText(x, y + 33, bottom, 'c3')}`;
@@ -141,17 +185,10 @@ function orbAll(F, total) {
       mx = Math.max(1, ...top.map((e) => Math.abs(e.a))),
       spread = [[], [0], [-35, 35], [-55, 0, 55], [-72, -24, 24, 72]][top.length];
     top.forEach((e, k) => {
-      const [x, y] = orbAt(p.x, p.y, p.r + 62, p.r + 52, ORB_AT[f.id] + spread[k]);
-      s += `<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${ORB_COL[f.id]}" stroke-opacity=".35"/>`;
-      s += orbDot(
-        x,
-        y,
-        5 + 11 * Math.sqrt(Math.abs(e.a) / mx),
-        ORB_COL[f.id],
-        e.name,
-        e.a,
-        `data-orbl="${orbOpen(f.name + ' › ' + e.name, e.idx)}"`
-      );
+      const [x, y] = orbAt(p.x, p.y, p.r + 62, p.r + 52, ORB_AT[f.id] + spread[k]),
+        col = orbShade(ORB_COL[f.id], k, 4);
+      s += `<line x1="${p.x.toFixed(0)}" y1="${p.y.toFixed(0)}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${col}" stroke-opacity=".45"/>`;
+      s += orbDot(x, y, 5 + 11 * Math.sqrt(Math.abs(e.a) / mx), col, e.name, e.a, `data-orbl="${orbOpen(f.name + ' › ' + e.name, e.idx)}"`);
     });
   }
   for (const f of F) {
@@ -172,9 +209,9 @@ function orbOne(col, mid, all, act) {
   let s = `<ellipse cx="${ORB_CX}" cy="${ORB_CY - 15}" rx="330" ry="285" class="orbit"/>`;
   list.forEach((e, k) => {
     const [x, y] = orbAt(ORB_CX, ORB_CY - 15, 330, 285, -90 + (360 * k) / list.length),
-      other = rest.length && k === list.length - 1;
-    s += `<line x1="${ORB_CX}" y1="${ORB_CY}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${col}" stroke-opacity=".3" stroke-width="${(1 + 6 * (Math.abs(e.a) / mx)).toFixed(1)}"/>`;
-    s += orbDot(x, y, 8 + 26 * Math.sqrt(Math.abs(e.a) / mx), other ? '#64748B' : col, e.name, e.a, act(e), 24);
+      shade = rest.length && k === list.length - 1 ? orbMute(col) : orbShade(col, k, Math.min(all.length, 10));
+    s += `<line x1="${ORB_CX}" y1="${ORB_CY}" x2="${x.toFixed(0)}" y2="${y.toFixed(0)}" stroke="${shade}" stroke-opacity=".4" stroke-width="${(1 + 6 * (Math.abs(e.a) / mx)).toFixed(1)}"/>`;
+    s += orbDot(x, y, 8 + 26 * Math.sqrt(Math.abs(e.a) / mx), shade, e.name, e.a, act(e), 24);
   });
   return (
     s +
@@ -197,6 +234,7 @@ function orbHtml() {
     chip = (id, name, col) =>
       `<button data-orbf="${id}" class="orbchip ${(one ? one.id : '') === id ? 'on' : ''}" aria-pressed="${(one ? one.id : '') === id}"><i style="background:${col}"></i>${esc(name)}</button>`;
   ORB.keys = [];
+  ORB.defs = new Map();
   let svg,
     side,
     by = '',
@@ -228,7 +266,15 @@ function orbHtml() {
     side =
       list
         .slice(0, 100)
-        .map((e) => orbRow(act(e), e.name, e.a, '', e.kids ? 'go' : ''))
+        .map((e, k) =>
+          orbRow(
+            act(e),
+            e.name,
+            e.a,
+            k < (list.length > 11 ? 10 : 11) ? orbShade(ORB_COL[one.id], k, Math.min(list.length, 10)) : orbMute(ORB_COL[one.id]),
+            e.kids ? 'go' : ''
+          )
+        )
         .join('') + (list.length > 100 ? `<p>+ ${(list.length - 100).toLocaleString('en-US')} smaller ones</p>` : '') ||
       '<p>No cost in this file.</p>';
   } else {
@@ -240,14 +286,14 @@ function orbHtml() {
           orbRow(`data-orbf="${f.id}"`, f.name, f.a, ORB_COL[f.id], 'h') +
           orbRank(f.gl)
             .slice(0, 3)
-            .map((e) => orbRow(`data-orbl="${orbOpen(f.name + ' › ' + e.name, e.idx)}"`, e.name, e.a))
+            .map((e, k) => orbRow(`data-orbl="${orbOpen(f.name + ' › ' + e.name, e.idx)}"`, e.name, e.a, orbShade(ORB_COL[f.id], k, 4)))
             .join('')
       )
       .join('');
   }
   return `<div class="orb">
   <div class="orbtop">${chip('', 'All', '#fff')}${F.map((f) => chip(f.id, f.name, ORB_COL[f.id])).join('')}<span class="sp"></span>${by}</div>${path}
-  <div class="orbmain"><svg viewBox="0 40 1000 685" role="group" aria-label="The split as orbits">${svg}</svg>
+  <div class="orbmain"><svg viewBox="0 40 1000 685" role="group" aria-label="The split as orbits">${orbDefs()}${svg}</svg>
   <div class="orbside"><h3>${one ? esc(here || one.name) + ' · ranked by cost' : 'Ranked by cost'}</h3>${side}</div></div>
   <p class="orbnote">${one ? (ORB.by === 'grp' && one.tree ? 'Click a group to open it · a material, or the middle, shows the lines.' : 'Click a circle or a row to see its lines.') : 'Click a file to go inside it · click a circle to see its lines.'} Bigger circle = more cost · dashed circle = a negative amount${one ? '' : ' · dashed yellow line = one GL in two files'}.</p>
 </div>`;

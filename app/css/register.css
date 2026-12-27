@@ -13748,8 +13748,8 @@ body.cr .orbrow {
   background: none;
   border: 0;
   border-radius: 6px;
-  padding: 5px 6px 5px 24px;
-  color: #a9b7d6;
+  padding: 5px 6px 5px 16px;
+  color: #c3cfe8;
   font-size: 12.5px;
   text-align: left;
   cursor: pointer;
