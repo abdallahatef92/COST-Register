@@ -185,7 +185,7 @@ function createWriter(E) {
     const CODING = [
       ['Family', 29, 'ref', (r) => (r.inData ? E.famLabel(r.group) : null)], ['Division', 27, 'ref', (r) => (r.inData ? E.divLabel(r.group) : null)],
       ['Material group (SAP)', 30, 'ref', (r) => codingGrp(r)], ['Material', 11, 'ref', (r) => r.mat], ['Description', 46, 'ref', (r) => r.desc], ['Unit', 7, 'ref', (r) => r.unit],
-      ['Header text', 18, 'text', (r) => r.x.header], ['Name', 22, 'text', (r) => r.x.name],
+      
       ['PKG', 12, 'pkg'], ['MNL', 9, 'mnl'], ['Cost element', 14, 'ce'],
       ['Status', 13, 'status'], ['Qty to date', 12, 'live', null, false, 'tdq'], ['Rate', 11, 'live', null, false, 'tdr'], ['To date', 14, 'live', null, true, 'tda'], ['This month', 14, 'live', null, false, 'cma'],
       ['New', 6, 'info', (r) => (r.isNew ? 'New' : '')],       ['First issued', 10, 'info', (r) => (r.firstM ? mLabel(r.firstM) : '')], ['Last issued', 10, 'info', (r) => (r.lastM ? mLabel(r.lastM) : '')],

@@ -435,7 +435,7 @@ function band(ws, at, label, formula, result, fmt, warn, span = 1) {
 }
 function codingSheet(wb, T, file, lists) {
   const ws = sheet(wb, 'Coding', 'work', 4),
-    cols = codingCols(T, file).filter((c) => c.h !== 'Lines count'),
+    cols = codingCols(T, file).filter((c) => !['Lines count', 'Header text', 'Name'].includes(c.h)),
     g = groupsOf(file),
     items = g.items,
     N = items.length,

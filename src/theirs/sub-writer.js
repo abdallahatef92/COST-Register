@@ -458,7 +458,7 @@ function makeWriter(E) {
     const cEntries = crows.map((r) => ({ lvl: 0, d: r })), cLast = CF0 + cEntries.length - 1;
     const CODING = [
       ['Type of works (SAP)', 39, 'ref', (r) => codingTow(r)], ['Service', 11, 'ref', (r) => r.svc], ['Description', 46, 'ref', (r) => r.desc], ['Unit', 7, 'ref', (r) => r.unit],
-      ['Main subcontractor', 26, 'text', (r) => r.x.sup], ['Sub. count', 7, 'cnt', (r) => r.x.supN], ['Certificate text', 22, 'text', (r) => r.x.certText],
+      
       ['DIV', 11, 'div'], ['PKG', 11, 'pkg'], ['MNL', 9, 'mnl'], ['Cost element', 14, 'ce'],
       ['Status', 13, 'status'], ['Qty to date', 12, 'live', null, false, 'tdq'], ['Rate', 11, 'live', null, false, 'tdr'], ['To date', 14, 'live', null, true, 'tda'], ['This month', 14, 'live', null, false, 'cma'],
       ['New', 6, 'info', (r) => (r.isNew ? 'New' : '')], ['POs', 6, 'cnt', (r) => r.poCount || null],

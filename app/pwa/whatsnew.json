@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.7",
+    "n": [
+      "Coding sheets are shorter: Header text and Name removed",
+      "Subcontractors Coding: Main subcontractor, Sub. count and Certificate text removed (all are still on the Data sheets)"
+    ]
+  },
+  {
     "v": "6.6",
     "n": [
       "Fixed: the Cost Register Excel file had three tabs with a broken colour – Excel could offer to repair the file",
