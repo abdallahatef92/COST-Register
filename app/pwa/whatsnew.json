@@ -3,7 +3,9 @@
     "v": "6.6",
     "n": [
       "Fixed: the Cost Register Excel file had three tabs with a broken colour – Excel could offer to repair the file",
-      "Adjust: the bridge line shows each sign once – “− Taken out 300,493”"
+      "Adjust: the bridge line shows each sign once – “− Taken out 300,493”",
+      "Coding sheets: Main WBS, WBS name and WBS count removed (the WBS of every line stays on the Data sheet)",
+      "Wider columns, so long names are no longer cut off"
     ]
   },
   {

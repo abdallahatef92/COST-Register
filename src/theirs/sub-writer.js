@@ -457,8 +457,8 @@ function makeWriter(E) {
     const CH = 4, CF0 = CH + 1;                         // the Coding header row (under the KPI band) and its first data row
     const cEntries = crows.map((r) => ({ lvl: 0, d: r })), cLast = CF0 + cEntries.length - 1;
     const CODING = [
-      ['Type of works (SAP)', 26, 'ref', (r) => codingTow(r)], ['Service', 11, 'ref', (r) => r.svc], ['Description', 46, 'ref', (r) => r.desc], ['Unit', 7, 'ref', (r) => r.unit],
-      ['Main subcontractor', 26, 'text', (r) => r.x.sup], ['Sub. count', 7, 'cnt', (r) => r.x.supN], ['Main WBS', 17, 'text', (r) => r.x.wbs], ['WBS name', 24, 'text', (r) => r.x.wbsName], ['Certificate text', 22, 'text', (r) => r.x.certText],
+      ['Type of works (SAP)', 39, 'ref', (r) => codingTow(r)], ['Service', 11, 'ref', (r) => r.svc], ['Description', 46, 'ref', (r) => r.desc], ['Unit', 7, 'ref', (r) => r.unit],
+      ['Main subcontractor', 26, 'text', (r) => r.x.sup], ['Sub. count', 7, 'cnt', (r) => r.x.supN], ['Certificate text', 22, 'text', (r) => r.x.certText],
       ['DIV', 11, 'div'], ['PKG', 11, 'pkg'], ['MNL', 9, 'mnl'], ['Cost element', 14, 'ce'],
       ['Status', 13, 'status'], ['Qty to date', 12, 'live', null, false, 'tdq'], ['Rate', 11, 'live', null, false, 'tdr'], ['To date', 14, 'live', null, true, 'tda'], ['This month', 14, 'live', null, false, 'cma'],
       ['New', 6, 'info', (r) => (r.isNew ? 'New' : '')], ['POs', 6, 'cnt', (r) => r.poCount || null],
@@ -505,7 +505,7 @@ function makeWriter(E) {
     const VG1 = 'Rate – this month vs previous (to last month)', VG2 = 'Rate – since the start (first month → to date)', RB1 = '7030A0', RB2 = '4B2D73';
     const startQ = (r, n) => `SUMIFS(D_Qty,D_ID,${smId(n)},D_PK,${r.startKey})`;
     const SMC = [
-      { h: 'Type of works (SAP)', v: (r) => r.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : null), w: 24, fill: (r) => towColor(r.tow) }, { h: 'Service', v: (r) => r.svc, w: 11 },
+      { h: 'Type of works (SAP)', v: (r) => r.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : null), w: 39, fill: (r) => towColor(r.tow) }, { h: 'Service', v: (r) => r.svc, w: 11 },
       { h: 'Description', v: (r) => r.desc, hv: towHead('row'), w: 44 }, { h: 'Unit', v: (r) => r.unit, w: 7 }];
     const svcCols = SMC.concat(codeCols(SL), [
       live({ group: 'Previous (last month)', h: 'Qty', k: 'pq', fmt: F.qty, w: 12, bl: true, f: (n) => `SUMIFS(D_Qty,D_ID,${smId(n)},${PK.prev})`, res: (r) => r.prev.q }),
@@ -553,7 +553,7 @@ function makeWriter(E) {
     const spFirst = 6, spLast = 5 + supEntries.length;
     const spRange = (L) => `'Subcontractor Summary'!$${L}$${spFirst}:$${L}$${spLast}`;
     const CERT_NOTE = 'Certificates = PO + invoice serial, each counted once – approved and dated up to the cut date (the others are under Pending).';
-    const supHead = () => [{ h: 'Type of works (main)', v: (x) => x.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : null), w: 24, fill: (x) => towColor(x.tow) },
+    const supHead = () => [{ h: 'Type of works (main)', v: (x) => x.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : null), w: 39, fill: (x) => towColor(x.tow) },
       { h: 'Supplier code', k: 'code', v: (x) => x.code, w: 12, hide: true }, { h: 'Subcontractor', v: (x) => x.name, hv: towHead('subcontractor'), w: 38 }, { h: 'POs', v: (x) => x.poCount, w: 6, fmt: F.int }];
     const bySup = (n) => `D_Sup,$${UL.code}${n}`, detTotal = (L) => `SUMIFS(${spRange(L)},${spRange(UL.code)},"<>")`;
     const supCols = supHead().concat([
@@ -591,14 +591,14 @@ function makeWriter(E) {
     //      AMOUNT – then how each figure was calculated, then the keys the app and the formulas use (far right, grey)
     const D = [
       ['Period', 9, null], ['Posting date', 12, (l) => l.date, F.date], ['Certificate date', 12, (l) => l.cdate, F.date],
-      ['Type of works', 22, (l) => l.tow || null], ['Service', 11, (l) => l.svc || null], ['Description', 40, (l) => l.text], ['Unit', 6, (l) => l.info.unit || null],
+      ['Type of works', 39, (l) => l.tow || null], ['Service', 11, (l) => l.svc || null], ['Description', 40, (l) => l.text], ['Unit', 6, (l) => l.info.unit || null],
       ['Subcontractor', 30, (l) => l.supName || null], ['PO', 11, (l) => l.po], ['Cert. serial', 8, (l) => l.serial || null],
-      ['WBS element', 20, (l) => l.wbs || null], ['WBS name', 26, (l) => l.wbsName || null], ['Certificate text', 26, (l) => l.certText || null], ['Header text', 20, (l) => l.hdr || null], ['Name', 24, (l) => l.lineName || null],
+      ['WBS element', 20, (l) => l.wbs || null], ['WBS name', 42, (l) => l.wbsName || null], ['Certificate text', 26, (l) => l.certText || null], ['Header text', 20, (l) => l.hdr || null], ['Name', 24, (l) => l.lineName || null],
       ['DIV', 9, null, null, 'code'], ['PKG', 9, null, null, 'code'], ['MNL', 7, null, null, 'code'], ['Cost element', 12, null, null, 'code'],
       ['Qty', 11, (l) => l.rq, F.qty], ['Rate', 11, null, F.rate], ['Amount', 14, (l) => l.amt, F.amt, 'amt'],
       ['Source', 16, (l) => l.source || null], ['Pending reason', 16, null], ['SAP cost element', 11, (l) => l.sapCe || null], ['SAP cost element name', 22, (l) => l.sapCeName || null],
       ['Document', 13, (l) => l.docNo || null], ['Document type', 8, (l) => l.docType || null], ['Entry sheet', 11, (l) => l.es || null], ['Contract type', 9, (l) => l.ctype || null], ['Tax code', 7, (l) => l.tax || null],
-      ['VAT', 11, (l) => l.vat || null, F.amt], ['Progress %', 9, (l) => l.paid || null], ['Vendor code', 12, (l) => l.vendor || null],
+      ['VAT', 11, (l) => l.vat || null, F.amt], ['Progress %', 9, (l) => l.paid || null], ['Vendor code', 22, (l) => l.vendor || null],
       ['Subcontractor code', 12, (l) => l.supCode, null, 'key'], ['Resource', 11, (l) => l.info.resName, null, 'key'], ['Approved', 10, (l) => l.appr || null, null, 'key'], ['Opening (Flag)', 9, (l) => l.flag || null, null, 'key'],
       ['Month key', 8, (l) => l.month || null, '0', 'key'], ['Period key', 8, null, '0', 'key'], ['Cert. count', 7, (l) => (certFirst.has(l) ? 1 : null), '0', 'key'],
       ['Line id', 26, (l) => l.lid, null, 'key'], ['Coding ID', 8, (l) => M.cIndex.get(l.ckey).id, null, 'key'], ['Coding row', 8, null, null, 'key'], ['No.', 6, (l) => M.cIndex.get(l.ckey).id, null, 'key']];
@@ -905,7 +905,7 @@ function makeWriter(E) {
     title(po, 'PO Register – every PO with its services', subF(' · type of works › PO › service + description (− / + at the left folds them) · live: follows the cut date · PO qty from ZSCSRV1; "Unlimited" PO lines hold an estimate only, so no % is shown for them'));
     const poKey = (n) => `D_PO,$${PL.po}${n},D_ID,$${PL.id}${n}`;
     const poCols = [
-      { h: 'Type of works (SAP)', v: (x) => x.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : d.tow), w: 22, fill: (x) => towColor(x.tow) },
+      { h: 'Type of works (SAP)', v: (x) => x.tow, hv: (d, lvl) => (lvl === 0 ? d.tow || '(no type of works)' : d.tow), w: 39, fill: (x) => towColor(x.tow) },
       { h: 'PO', k: 'po', v: (x) => x.po, hv: (d, lvl) => (lvl === 0 ? plural(d.n, 'PO') : d.po), w: 11 },
       { h: 'Subcontractor', v: (x) => x.supName, hv: (d, lvl) => (lvl === 1 ? d.supName : null), w: 28 },
       { h: 'Service', v: (x) => x.svc, hv: (d, lvl) => (lvl === 1 ? plural(d.items.length, 'row') : null), w: 11 },

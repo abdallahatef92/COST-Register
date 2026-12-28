@@ -183,9 +183,9 @@ function createWriter(E) {
     const codingGrp = (r) => (r.inData ? gl(r.group) : 'Kept from your coding – not in this data');
     const cEntries = crows.map((r) => ({ lvl: 0, d: r })), cLast = Math.max(CR, CR + cEntries.length - 1);
     const CODING = [
-      ['Family', 15, 'ref', (r) => (r.inData ? E.famLabel(r.group) : null)], ['Division', 22, 'ref', (r) => (r.inData ? E.divLabel(r.group) : null)],
+      ['Family', 29, 'ref', (r) => (r.inData ? E.famLabel(r.group) : null)], ['Division', 27, 'ref', (r) => (r.inData ? E.divLabel(r.group) : null)],
       ['Material group (SAP)', 30, 'ref', (r) => codingGrp(r)], ['Material', 11, 'ref', (r) => r.mat], ['Description', 46, 'ref', (r) => r.desc], ['Unit', 7, 'ref', (r) => r.unit],
-      ['Main WBS', 17, 'text', (r) => r.x.wbs], ['WBS name', 24, 'text', (r) => r.x.wbsName], ['WBS count', 7, 'cnt', (r) => r.x.wbsN], ['Header text', 18, 'text', (r) => r.x.header], ['Name', 22, 'text', (r) => r.x.name],
+      ['Header text', 18, 'text', (r) => r.x.header], ['Name', 22, 'text', (r) => r.x.name],
       ['PKG', 12, 'pkg'], ['MNL', 9, 'mnl'], ['Cost element', 14, 'ce'],
       ['Status', 13, 'status'], ['Qty to date', 12, 'live', null, false, 'tdq'], ['Rate', 11, 'live', null, false, 'tdr'], ['To date', 14, 'live', null, true, 'tda'], ['This month', 14, 'live', null, false, 'cma'],
       ['New', 6, 'info', (r) => (r.isNew ? 'New' : '')],       ['First issued', 10, 'info', (r) => (r.firstM ? mLabel(r.firstM) : '')], ['Last issued', 10, 'info', (r) => (r.lastM ? mLabel(r.lastM) : '')],
@@ -208,8 +208,8 @@ function createWriter(E) {
         if (sub) { out.push({ hdr: true, lvl: 1, d: r }); for (const k of sub(r)) out.push({ lvl: 2, d: k }); } else out.push({ lvl: 1, d: r });
       }
       return out; };
-    const famCol = (get) => ({ h: 'Family', v: (r) => E.famLabel(get(r)), hv: (d, lvl) => (lvl === 0 ? E.famLabel(d.g) : null), w: 15 });
-    const divCol = (get) => ({ h: 'Division', v: (r) => E.divLabel(get(r)), hv: (d, lvl) => (lvl === 0 ? E.divLabel(d.g) : null), w: 22, fill: (r) => grpColor(get(r), true) });
+    const famCol = (get) => ({ h: 'Family', v: (r) => E.famLabel(get(r)), hv: (d, lvl) => (lvl === 0 ? E.famLabel(d.g) : null), w: 29 });
+    const divCol = (get) => ({ h: 'Division', v: (r) => E.divLabel(get(r)), hv: (d, lvl) => (lvl === 0 ? E.divLabel(d.g) : null), w: 27, fill: (r) => grpColor(get(r), true) });
     const grpCol = (get, h) => ({ h: h || 'Material group (SAP)', v: (r) => gl(get(r)), hv: (d, lvl) => (lvl === 0 ? plural(d.grps.size, 'group') : null), w: 30, fill: (r) => grpColor(get(r)) });
     const typeStyle = (e) => (e.lvl === 0 ? { fill: grpColor(e.d.g, true) || 'E7E6E6' } : { fill: 'F2F2F2' });
     // per sheet: the letters of its columns by key (filled once its columns are laid out), the codes and the hidden link columns
@@ -297,7 +297,7 @@ function createWriter(E) {
     const D = [
       ['Period', 9, null], ['Posting date', 12, (l) => l.date, F.date], ['Family', 8, (l) => l.fam || E.NO_GRP], ['Division', 9, (l) => l.dv || E.NO_GRP], ['Material group', 12, (l) => gk(l.group)],
       ['Material', 11, (l) => l.matNo || null], ['Description', 40, (l) => l.desc], ['Unit', 6, (l) => l.info.unit || null],
-      ['WBS element', 20, (l) => l.wbs || E.NO_WBS], ['WBS name', 26, (l) => l.wbsName || null], ['Header text', 20, (l) => l.hdr || null], ['Name', 24, (l) => l.text || null],
+      ['WBS element', 20, (l) => l.wbs || E.NO_WBS], ['WBS name', 42, (l) => l.wbsName || null], ['Header text', 20, (l) => l.hdr || null], ['Name', 24, (l) => l.text || null],
       ['PKG', 9, null, null, 'code'], ['MNL', 7, null, null, 'code'], ['Cost element', 12, null, null, 'code'],
       ['Qty', 11, (l) => l.rq, F.qty], ['Rate', 11, null, F.rate], ['Amount', 14, (l) => l.amt, F.amt, 'amt'],
       ['Order', 11, (l) => l.order || null], ['Order name', 22, (l) => l.orderName || null], ['SAP cost element', 11, (l) => l.sapCe || null], ['SAP cost element name', 22, (l) => l.sapCeName || null],

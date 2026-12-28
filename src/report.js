@@ -311,7 +311,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     share(ws, totalRow, 6, totalRow, to);
     ws.properties.outlineProperties = { summaryBelow: false };
     ws.properties.outlineLevelRow = 3;
-    widths(ws, [30, 52, 16, 18, 16, 12]);
+    widths(ws, [44, 66, 16, 18, 16, 12]);
   }
 
   // ---------------------------------------------------------------- Indirect, month by month
@@ -514,11 +514,11 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       t('Period', 9, (x) => x.l.period),
       t('Posting date', 11, (x) => day(x.l.date), NUM.date),
       t('Item', 12, (x) => x.code),
-      t('Description', 36, (x) => x.desc),
+      t('Description', 58, (x) => x.desc),
       t('SAP cost element', 11, (x) => x.l.ce || DASH, '@', 'D_GL'),
       t('SAP cost element name', 24, (x) => x.l.cen),
       t('WBS element', 18, (x) => x.l.wbs || DASH, null, 'D_WBS'),
-      t('WBS name', 24, (x) => x.l.wbsText),
+      t('WBS name', 42, (x) => x.l.wbsText),
       t('PKG', 11, (x) => x.pkg, '@', 'D_PKG'),
       t('MNL', 8, (x) => x.mnl, '@', 'D_MNL'),
       t('Cost element', 12, (x) => x.ce, '@', 'D_CE'),

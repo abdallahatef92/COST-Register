@@ -348,11 +348,6 @@ function table(ws, at, cols, rows, o = {}) {
 // ------------------------------------------------------------------ Coding: one row per item
 function codingCols(T, file) {
   const id = (h, w, v, extra = {}) => ({ h, w, v, ...extra });
-  const wbs = [
-    id('Main WBS', 17, (o) => o.wbs.v),
-    id('Main WBS name', 24, (o) => o.wbs.v && (o.ref.find((l) => l.wbs === o.wbs.v) || {}).wbsText),
-    id('WBS count', 7, (o) => o.wbs.n, { fmt: NUM.int }),
-  ];
   const codes = [
     id('PKG', 11, null, { code: 'pkg' }),
     id('MNL', 8, null, { code: 'mnl' }),
@@ -378,7 +373,6 @@ function codingCols(T, file) {
       id('Equipment / activity', 28, (o) => most(o.ref, (l) => l.actDesc).v),
       id('Business partner', 22, (o) => most(o.ref, (l) => l.bpn).v),
       id('Functional location', 22, (o) => most(o.ref, (l) => l.place).v),
-      ...wbs,
       id('Name', 22, (o) => o.big.lineName),
       id('Unit', 6, (o) => most(o.ref, (l) => l.unit).v),
       count,
@@ -390,7 +384,6 @@ function codingCols(T, file) {
     id('Group', 40, (o) => (o.bucket === 'G&A' ? o.vals[0] : GROUP[o.bucket])),
     id('SAP cost element', 11, (o) => o.gl || most(o.ref, (l) => l.ce).v, { gl: true }),
     id('SAP cost element name', 26, (o) => o.big.cen),
-    ...wbs,
     id('Main offsetting account', 24, (o) => most(o.ref, (l) => l.offset).v),
     ...texts('headerText', 'lineName'),
     count,
@@ -584,7 +577,7 @@ function dataCols(T, file) {
   const t = (h, w, k, extra = {}) => ({ h, w, v: (l) => l[k], ...extra });
   const period = t('Period', 9, 'period', { period: true });
   const date = { h: 'Posting date', w: 11, v: (l) => day(l.date), fmt: NUM.date, period: true };
-  const wbs = [t('WBS element', 17, 'wbs'), t('WBS name', 24, 'wbsText')];
+  const wbs = [t('WBS element', 17, 'wbs'), t('WBS name', 42, 'wbsText')];
   const codes = [
     { h: 'PKG', w: 11, code: 'pkg' },
     { h: 'MNL', w: 8, code: 'mnl' },
@@ -603,17 +596,17 @@ function dataCols(T, file) {
       date,
       { h: 'Service month', w: 9, v: (l) => (l.svcYm ? ymLabel(l.svcYm) : '') },
       t('Order', 11, 'order'),
-      t('Order name', 28, 'orderName'),
+      t('Order name', 38, 'orderName'),
       { h: 'Order type', w: 20, v: (l) => l.zgrp || '' },
       t('Charge code', 8, 'zce'),
       t('Charge type (ZINTC1)', 26, 'zcen'),
       t('Business partner', 22, 'bpn'),
       t('Activity type', 9, 'act'),
-      t('Activity name', 24, 'actDesc'),
+      t('Activity name', 42, 'actDesc'),
       t('Functional location', 20, 'place'),
       ...wbs,
       t('Name', 20, 'lineName'),
-      { h: 'Source', w: 15, v: (l) => l.source || 'CJI3' },
+      { h: 'Source', w: 23, v: (l) => l.source || 'CJI3' },
       ...codes,
       ...nums,
       ...sapCe,
