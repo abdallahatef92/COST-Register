@@ -168,14 +168,15 @@ const ORB_DIM = {
   ind: { name: 'Indirect', of: orbInd },
 };
 // every counted line (or only the cut month's), with what its splits need
-function orbLines() {
+// everything: whatever the Orbit's own “This month” switch says
+function orbLines(everything) {
   const fileOf = mcFileOf(),
     none = { id: 'none', name: 'No file yet' },
     poSup = new Map(),
     out = [];
   for (let i = 0; i < N; i++) if (L.sup && S[L.sup[i]] && S[L.po[i]]) poSup.set(S[L.po[i]], S[L.sup[i]]);
   for (let i = 0; i < N; i++) {
-    if (!mcCounted(i) || (ORB.month && R.per[i] !== R.rep)) continue;
+    if (!mcCounted(i) || (!everything && ORB.month && R.per[i] !== R.rep)) continue;
     const b = BK[L.b[i]];
     out.push({ i, c: { b, it: b.items[L.it[i]], f: fileOf.get(b.id) || none, poSup } });
   }
@@ -428,7 +429,7 @@ function orbSide(m) {
 
 function orbSwitch() {
   const b = (v, l) => `<button data-orbv="${v}" class="${ORB.view === v ? 'on' : ''}" aria-pressed="${ORB.view === v}">${l}</button>`;
-  return `<div class="orbsw" role="group" aria-label="View of the split">${b('table', 'Table')}${b('orbit', 'Orbit')}</div>`;
+  return `<div class="orbsw" role="group" aria-label="View of the split">${b('table', 'Table')}${b('orbit', 'Orbit')}${b('insights', 'Insights')}</div>`;
 }
 const orbHead = (sub) => `<div class="cr-title orbhead"><h2>Split</h2>${orbSwitch()}${sub ? `<p>${sub}</p>` : ''}</div>`;
 function orbHtml() {
@@ -1048,10 +1049,15 @@ function orbFull(on) {
 }
 $('rul').addEventListener('click', (e) => {
   const t = e.target.closest(
-    '[data-orbv],[data-orbf],[data-orbby],[data-orbl],[data-orbg],[data-orbc],[data-orbup],[data-orbx],[data-orbm],[data-orbmo],[data-orbk],[data-orbp],[data-orbt]'
+    '[data-ins],[data-orbv],[data-orbf],[data-orbby],[data-orbl],[data-orbg],[data-orbc],[data-orbup],[data-orbx],[data-orbm],[data-orbmo],[data-orbk],[data-orbp],[data-orbt]'
   );
   if (!t) return;
   const d = t.dataset;
+  if (d.ins !== undefined) {
+    const x = INS.sets[+d.ins];
+    if (x) mrShow(x.title, x.idx.slice());
+    return;
+  }
   if (d.orbl !== undefined) {
     const x = ORB.lines[+d.orbl];
     if (x) mrShow(x.title + (ORB.month ? ' · ' + R.repLab : ''), x.idx.slice());

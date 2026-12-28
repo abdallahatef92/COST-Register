@@ -2,7 +2,7 @@
 // Subcontractor bucket from the certificate report (ZSCPRG01) and the PO service list (ZSCSRV1).
 // CJI3 stays the truth: every CJI3 subcontractor line that a certificate explains is replaced by the certificate lines (net of VAT, month = CJI3 posting month);
 // what the certificates do not explain stays visible – one adjustment row per document, one for the opening, and the CJI3 lines no certificate covers.
-const { XLSX, readBook } = require('./io');
+const { XLSX, readBook, reportRows, known, skips } = require('./io');
 const { str, num, r2, r3, isoDate } = require('./util');
 const { indexHeader } = require('./cji3');
 
@@ -98,10 +98,8 @@ const top = (m) => {
 };
 const tally = (m, k, w = 1) => m.set(k, (m.get(k) || 0) + w);
 
-function sheetRows(file) {
-  const wb = readBook(file, { cellDates: true, dense: true });
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
-}
+known([...Object.values(PROG), ...Object.values(PROG_ALT).flat(), ...Object.values(SERV)]);
+const sheetRows = (file) => reportRows(readBook(file, { cellDates: true, dense: true }));
 
 // several downloads: a certificate line (PO | serial | item | number | line) is taken from the latest file that has it
 function readProg(files) {
@@ -183,6 +181,7 @@ function progRows(file) {
     if (!r) continue;
     const po = str(g(r, 'po'));
     if (!po) continue; // SAP subtotal and grand-total rows have no PO
+    if (skips(file, str(g(r, 'plant')))) continue; // another project of the CJI3
     rows.push({
       serial: str(g(r, 'serial')),
       date: isoDate(g(r, 'date')),

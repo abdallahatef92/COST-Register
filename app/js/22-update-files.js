@@ -288,7 +288,7 @@ async function updStart(fileList) {
   if (REG && !DBF.db) {
     const kinds = [];
     for (const [i, f] of list.entries()) {
-      if (!/\.xls[xm]?$/i.test(f.name)) continue;
+      if (!/\.(xls[xmb]?|csv)$/i.test(f.name)) continue;
       await progress('Looking at the files', `File ${i + 1} of ${list.length}: ${f.name}`, i / list.length);
       const { si } = await engineRun('read', [{ name: f.name, data: new Uint8Array(await f.arrayBuffer()) }, false]);
       kinds.push({ f, kind: si.kind, summary: si.summary });

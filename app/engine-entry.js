@@ -10,6 +10,7 @@ const { readTeamFile, toPrev } = require('../src/teamread');
 const { reportBook } = require('../src/report');
 const { addHistory, historyCodes, teamOver } = require('../src/history');
 const { readCji3 } = require('../src/cji3');
+const { wbsProject } = require('../src/io');
 const { divOfService } = require('../src/codes');
 // a saved codes file (JSON from the app) as "last report": same shape as readPrev()
 function prevFromJson(s) {
@@ -125,6 +126,14 @@ function peek(f, kind) {
     // + each line's id and amount: to count new lines and duplicates, and to tell an old file whose every line is in a new one (5.44)
     const ids = new Map();
     c.lines.forEach((l) => ids.set(l.id, [Math.round(l.amt * 100), l.ym, l.ce[0] !== '4'])); // [amount in cents, posting month, cost (not revenue 4xxxxxxx)]
+    const proj = new Map(); // project code → [lines, cost]: one register is for one project
+    c.lines.forEach((l) => {
+      const k = wbsProject(l.wbs);
+      if (!k) return;
+      const p = proj.get(k) || proj.set(k, [0, 0]).get(k);
+      p[0]++;
+      if (l.ce[0] !== '4') p[1] += l.amt;
+    });
     return {
       first: ym(x.first),
       last: ym(x.last),
@@ -133,6 +142,7 @@ function peek(f, kind) {
       ids,
       cov,
       wbs: require('../src/datalog').cjiWbs(c.lines),
+      projects: [...proj].map(([k, v]) => [k, v[0], Math.round(v[1])]).sort((a, b) => b[1] - a[1]),
     };
   }
   if (kind === 'zintc1') {
@@ -225,7 +235,7 @@ const JOBS = {
   },
   build: ([files, opts]) => Engine.build(files, opts),
   // the source files (ids) and / or the Cost Register: made, written and let go one after the other; one file, or a ZIP
-  async files([o], step) {
+  async files([o], step, hand) {
     const X = globalThis.ExcelJS,
       made = [],
       total = o.ids.length + (o.report ? 1 : 0);
@@ -238,7 +248,10 @@ const JOBS = {
       const data = await b.wb.xlsx.writeBuffer();
       if (b.free) b.free();
       b = null;
-      made.push({ name, data: new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength) });
+      const file = { name, data: new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength) };
+      if (o.each)
+        hand(file); // saved into a folder: each file goes to the page as soon as it is made, and is not kept here
+      else made.push(file);
     };
     step('Reading the CJI3 and splitting it', 0.05);
     if (o.ids.length) {
@@ -246,6 +259,7 @@ const JOBS = {
       for (let i = 0; i < books.length; i++) await one(i, books[i].fileName, () => books[i]);
     }
     if (o.report) await one(o.ids.length, o.reportName, () => Engine.report(X, o.files, o.codes, o.cut, o.reads, o.adj, true));
+    if (o.each) return { count: total };
     if (total === 1) return { name: made[0].name, blob: new Blob([made[0].data], { type: XLSX_TYPE }) };
     step('Packing them into one ZIP', 0.96);
     return { name: o.zipName, blob: new Blob(Engine.zip(made), { type: 'application/zip' }) };
@@ -257,7 +271,12 @@ if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlob
   addEventListener('unhandledrejection', (e) => fail(e.reason)); // a failure inside the Excel library, where no one is waiting
   addEventListener('message', async ({ data: { job, args } }) => {
     try {
-      postMessage({ ok: await JOBS[job](args, (...s) => postMessage({ step: s })) });
+      const hand = (file) => {
+        // the bytes are handed over, not copied
+        const d = file.data.byteLength === file.data.buffer.byteLength ? file.data : file.data.slice();
+        postMessage({ file: { name: file.name, data: d } }, [d.buffer]);
+      };
+      postMessage({ ok: await JOBS[job](args, (...s) => postMessage({ step: s }), hand) });
     } catch (e) {
       fail(e);
     }

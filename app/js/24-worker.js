@@ -4,7 +4,8 @@
 // file://), closed when the job is done – everything it used is free at once, and the page stays alive meanwhile.
 let ENGINE_URL = '';
 // give: files read for this job only – their bytes are handed over, not copied
-function engineRun(job, args, onStep, give) {
+// onFile: files handed over one by one while the job runs
+function engineRun(job, args, onStep, give, onFile) {
   const step = onStep || (() => {});
   let w = null;
   try {
@@ -17,11 +18,12 @@ function engineRun(job, args, onStep, give) {
       );
     w = new Worker(ENGINE_URL);
   } catch (e) {
-    return Promise.resolve().then(() => Engine.jobs[job](args, step)); // no workers in this browser: on the page, as before
+    return Promise.resolve().then(() => Engine.jobs[job](args, step, onFile)); // no workers in this browser: on the page, as before
   }
   return new Promise((done, no) => {
     w.onmessage = ({ data: m }) => {
       if (m.step) return step(...m.step);
+      if (m.file) return onFile(m.file);
       if (m.err !== undefined) no(new Error(m.err));
       else done(m.ok);
     };

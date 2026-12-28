@@ -4,6 +4,7 @@
 //   node test/run.js [--set suth|sbay] [--quick: skip 9 Excel export and 10 start-page build] [--only 7e,8: run only these sections (1–4 always run)]
 //   11 smaller screens · 12 a SAP file left out · 13 accessibility (5.342) – part of the quick set
 //   14 the Cost Register screen (five steps): a month and the next one from last month's Cost Register (SBAY)
+//   15 exports saved in other ways, two projects in one CJI3, save to a folder, Insights (SBAY)
 //                    [--built: the Tool is already built (test/all.js builds it once)] [--update: rewrite that set's expected figures]
 //                    [--skip 10b,10c: leave these sections out] [--part b: a second part of the same set, in its own out folder]
 //   npm test = test/all.js: both projects at the same time; the full set runs SUTH's slow 10b–10d as a second part beside the rest
@@ -5949,6 +5950,164 @@ const settle = async (pg, ms) => {
     await click('#crHead [data-cr="new"]');
     ok('button: New project opens an empty start page', (await q.$$('#start [data-x]')).length === 0 && (await q.isVisible('#start')));
     await two.c.close();
+  }
+
+  if (RUN('15') && SET === 'sbay') {
+    head('15. Exports saved in other ways, two projects in one CJI3, save to a folder, Insights');
+    const XLSX = require('xlsx'),
+      { readCji3 } = require('../src/cji3'),
+      { sniffInfo } = require('../src/sniff'),
+      VDIR = path.join(OUT, 'variants');
+    fs.mkdirSync(VDIR, { recursive: true });
+    const rowsOf = (f) => {
+        const wb = XLSX.readFile(f, { cellDates: true });
+        return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+      },
+      save = (name, sheets, bookType = 'xlsx') => {
+        const wb = XLSX.utils.book_new(),
+          file = path.join(VDIR, name);
+        for (const [n, rows] of sheets) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows, { cellDates: true }), n);
+        XLSX.writeFile(wb, file, { bookType, compression: true, cellDates: true });
+        return file;
+      },
+      full = path.join(DATA, F.cji3),
+      rows = rowsOf(full),
+      header = rows[0],
+      body = rows.slice(1),
+      sum = (l) => r2(l.reduce((t, x) => t + x.amt, 0)),
+      base = readCji3([full]).lines,
+      note = ['Notes', [['exported by the cost team']]];
+    const ways = {
+      'data on the second sheet': ['second.xlsx', [note, ['Data', rows]]],
+      'titles in capitals': ['capitals.xlsx', [['Sheet1', [header.map((h) => String(h).toUpperCase()), ...body]]]],
+      'titles with double spaces': ['spaces.xlsx', [['Sheet1', [header.map((h) => ' ' + String(h).replace(/ /g, '  ') + ' '), ...body]]]],
+      'rows above the titles': ['above.xlsx', [['Sheet1', [['CJI3 actual cost'], [], ...rows]]]],
+      'saved as .xlsb': ['binary.xlsb', [['Sheet1', rows]], 'xlsb'],
+      'saved as .xls': ['old.xls', [['Sheet1', rows]], 'biff8'],
+      'saved as .csv': ['text.csv', [['Sheet1', rows]], 'csv'],
+    };
+    for (const [how, [name, sheets, type]] of Object.entries(ways)) {
+      const file = save(name, sheets, type),
+        got15 = readCji3([file]).lines;
+      eq(
+        `CJI3 ${how}: recognised, same lines, same total`,
+        [sniffInfo(file).kind, got15.length, sum(got15)],
+        ['cji3', base.length, sum(base)]
+      );
+    }
+    for (const [k, v] of Object.entries(F)) {
+      if (k === 'cji3') continue;
+      const src = path.join(DATA, [].concat(v)[0]),
+        r = rowsOf(src),
+        file = save(`odd-${k}.xlsx`, [note, ['Data', [['Report'], ...r]]]);
+      eq(`${k} on a second sheet, under a title row: recognised`, sniffInfo(file).kind, sniffInfo(src).kind);
+    }
+
+    // two projects in one CJI3: never added together unless asked
+    const at = header.indexOf('Document Number'),
+      w = header.indexOf('WBS Element'),
+      other = body
+        .filter((r, i) => r[at] && i < 600)
+        .map((r) => r.map((c, j) => (j === at ? String(c) + '9' : j === w && c ? String(c).replace('SBAY', 'TEST') : c))),
+      both = save('two_projects.xlsx', [['Sheet1', [...rows, ...other]]]),
+      lines2 = readCji3([both]).lines,
+      only = readCji3([{ name: 'two.xlsx', data: fs.readFileSync(both), skip: ['SBAY'] }]).lines;
+    eq(
+      'leaving a project out keeps only the other one’s lines',
+      [only.length, sum(only)],
+      [lines2.length - base.length, r2(sum(lines2) - sum(base))]
+    );
+    const tool15 = path.join(VDIR, 'register.html');
+    fs.writeFileSync(tool15, require('../tools/build-app').page(null, { register: true }));
+    const c = await browser.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true });
+    // a stand-in for the folder the user picks: it keeps what is written
+    await c.addInitScript(() => {
+      const dir = (name) => {
+        const kids = new Map();
+        return {
+          name,
+          kids,
+          async getDirectoryHandle(n, o) {
+            if (kids.has(n)) return kids.get(n);
+            if (!o || !o.create) throw new DOMException('none', 'NotFoundError');
+            const d = dir(n);
+            kids.set(n, d);
+            return d;
+          },
+          async getFileHandle(n) {
+            const f = { size: 0 };
+            kids.set(n, f);
+            return { createWritable: async () => ({ write: async (d) => (f.size += d.byteLength), close: async () => (f.closed = true) }) };
+          },
+        };
+      };
+      window.__root = dir('picked');
+      window.showDirectoryPicker = async () => window.__root;
+    });
+    const q = await c.newPage();
+    q.on('pageerror', (e) => errs.push('15: ' + e.message));
+    await q.goto('file://' + tool15);
+    await q.waitForSelector('#pick', { state: 'attached', timeout: 60000 });
+    await q.setInputFiles('#pick', [
+      both,
+      ...Object.entries(F)
+        .filter(([k]) => k !== 'cji3')
+        .flatMap(([, v]) => [].concat(v))
+        .map((f) => path.join(DATA, f)),
+    ]);
+    await q.waitForSelector('#sProj', { timeout: 200000 });
+    await q.click('#sBuild');
+    ok('two projects: nothing is made until one is chosen', /more than one project/.test(await q.$eval('#sMsg', (e) => e.textContent)));
+    eq('two projects: both are offered, and all together', await q.$$eval('#sProj option', (o) => o.map((x) => x.value)), [
+      '',
+      'SBAY',
+      'TEST',
+      '*',
+    ]);
+    await q.selectOption('#sProj', 'SBAY');
+    await q.click('#sBuild');
+    await q.waitForSelector('#crFoot', { timeout: 250000 });
+    await settle(q, 5000);
+    const foot = await q.$eval('#crFoot', (e) => e.innerText),
+      cost = (foot.match(/Cost to date ([\d,]+)/) || [])[1];
+    eq(
+      'two projects: the register is the chosen one only',
+      [await q.$eval('#crProj', (e) => e.textContent), /0 ✓/.test(foot)],
+      ['SBAY', true]
+    );
+
+    await q.click('[data-orbv="insights"]');
+    await q.waitForSelector('.crins');
+    eq(
+      'Insights: cost to date as in the footer, difference 0',
+      await q.$$eval('.instile b', (e) => [e[0].textContent, e[e.length - 1].textContent]),
+      [cost, '0 ✓']
+    );
+    ok('Insights: a month chart, checks, changes and top lists', (await q.$$('.inscol')).length > 0 && (await q.$$('.instb')).length >= 7);
+    await q.click('.instb.inschk .lk');
+    ok('Insights: a figure opens its CJI3 lines', (await q.$$('#drawer.open #dBody tr')).length > 1);
+    await q.click('#drawer [data-close], #dClose').catch(() => q.keyboard.press('Escape'));
+    await settle(q, 500);
+    await q.click('[data-orbv="orbit"]');
+    await q.waitForSelector('.orb canvas');
+    ok('the Orbit is still there beside it', (await q.$eval('.orb canvas', (e) => e.width)) > 100);
+
+    await q.click('#crSteps [data-to="tout"]');
+    await settle(q, 1500);
+    const folders = () =>
+      q.evaluate(() => [...window.__root.kids].map(([n, d]) => [n, [...d.kids].filter(([, f]) => f.closed && f.size > 1000).length]));
+    for (let k = 1; k <= 2; k++) {
+      await q.click('[data-mc="folder"]');
+      await q.waitForFunction((k) => window.__root.kids.size === k && !document.getElementById('pgbar'), k, { timeout: 250000 });
+    }
+    const saved = await folders();
+    eq('Save to a folder: the five files and the Summary, all written', saved[0] && saved[0][1], 6);
+    ok(
+      '…a second time goes into a new folder, nothing is written over',
+      saved.length === 2 && saved[1][0] === saved[0][0] + ' (2)',
+      JSON.stringify(saved)
+    );
+    await c.close();
   }
 
   await browser.close();

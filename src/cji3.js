@@ -1,8 +1,34 @@
 'use strict';
 // Reads a CJI3 export (actual cost line items). Subtotal rows (blank Document Number) are skipped; the grand-total row is kept as a control.
-const { XLSX, readBook } = require('./io');
+const { readBook, reportRows, known, wbsProject, skips } = require('./io');
 const { r2, str, num, isoDate } = require('./util');
 const { historyLines } = require('./history');
+
+// every column the CJI3 reader looks for (src/io.js finds the header by them)
+const NEED = ['Document Number', 'Posting Row', 'Fiscal Year', 'Posting Date', 'Cost Element', 'Val/COArea Crcy'];
+known([
+  ...NEED,
+  'Document Type',
+  'Cost element name',
+  'WBS Element',
+  'CO Object Name',
+  'Material',
+  'Material Description',
+  'Total quantity',
+  'Unit of Measure',
+  'Posted unit of meas.',
+  'Name',
+  'Document Header Text',
+  'Purchase Order Text',
+  'Purchasing Document',
+  'Partner Object',
+  'Partner object name',
+  'Name of offsetting account',
+  'Ref. document number',
+  'Created on',
+  'Time of Entry',
+  'User Name',
+]);
 
 function indexHeader(row) {
   const ix = new Map();
@@ -31,9 +57,12 @@ function readOne(file) {
   const key = file && typeof file.data === 'object' ? file.data : null,
     had = key && seenFiles.get(key);
   const p = had || parseOne(file);
-  if (!key) return p;
-  seenFiles.set(key, p);
-  return { ...p, file, lines: p.lines.map((l) => ({ ...l })) };
+  if (key) seenFiles.set(key, p);
+  const out = key ? { ...p, file, lines: p.lines.map((l) => ({ ...l })) } : p;
+  if (!file.skip || !file.skip.length) return out;
+  const lines = out.lines.filter((l) => !skips(file, wbsProject(l.wbs))),
+    sum = r2(lines.reduce((s, l) => s + l.amt, 0));
+  return { ...out, lines, sum, grand: out.grand === null ? null : sum };
 }
 function parseOne(file) {
   const wb = readBook(file, { cellDates: true, dense: true });
@@ -42,12 +71,11 @@ function parseOne(file) {
     const total = r2(past.reduce((s, l) => s + l.amt, 0));
     return { lines: past, grand: total, sum: total, subtotals: 0, file };
   }
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+  const rows = reportRows(wb);
   const h = rows.findIndex((r) => r.some((c) => str(c) === 'Document Number'));
   if (h < 0) throw new Error('CJI3: no "Document Number" column found – is this a CJI3 export?');
   const ix = indexHeader(rows[h]);
-  const need = ['Document Number', 'Posting Row', 'Fiscal Year', 'Posting Date', 'Cost Element', 'Val/COArea Crcy'];
-  for (const n of need) if (!ix.has(n)) throw new Error('CJI3: column "' + n + '" is missing.');
+  for (const n of NEED) if (!ix.has(n)) throw new Error('CJI3: column "' + n + '" is missing.');
   const g = (r, n) => (ix.has(n) ? r[ix.get(n)] : null);
   const lines = [];
   let grand = null,

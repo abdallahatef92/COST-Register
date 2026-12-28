@@ -12916,6 +12916,7 @@ body.cr #pg-more {
 .mxact {
   display: flex;
   justify-content: flex-end;
+  gap: 10px;
   padding: 10px 0 0;
 }
 .mxok {
@@ -14075,4 +14076,229 @@ body.cr .adlo tr.k-ow {
 body.cr .adlo tr.k-dp {
   --k: #47556b;
   --kb: #e8ecf2;
+}
+
+/* Files: the CJI3 holds several projects – choose one */
+.cr-proj {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 0 0;
+  padding: 12px 16px;
+  border: 2px solid #c55a11;
+  border-radius: 12px;
+  background: #fff7ed;
+  font-size: 14px;
+}
+.cr-proj.ok {
+  border: 1px solid #cbd5e1;
+  background: #fff;
+}
+.cr-proj select {
+  margin-left: 6px;
+  padding: 6px 8px;
+  font: inherit;
+  max-width: 100%;
+}
+
+/* Split › Insights */
+body.cr .crins {
+  align-items: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  color: #14254a;
+}
+body.cr .instiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 14px;
+}
+body.cr .instile {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  text-align: left;
+  padding: 14px 18px;
+  border: 1px solid #dde1e8;
+  border-radius: 12px;
+  background: #fff;
+  font: inherit;
+  color: inherit;
+}
+body.cr button.instile,
+body.cr .inscol {
+  cursor: pointer;
+}
+body.cr button.instile:hover {
+  border-color: #14254a;
+}
+body.cr .instile span,
+body.cr .instile em {
+  color: #64748b;
+  font-style: normal;
+  font-size: 13px;
+}
+body.cr .instile b {
+  font-size: 26px;
+  font-variant-numeric: tabular-nums;
+}
+body.cr .instile.ok b {
+  color: #2f6b3a;
+}
+body.cr .instile.bad b {
+  color: #c00000;
+}
+body.cr .inscard {
+  background: #fff;
+  border: 1px solid #dde1e8;
+  border-radius: 12px;
+  padding: 14px 18px;
+  min-width: 0;
+}
+body.cr .inscard h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+body.cr .inscard .help {
+  margin: 8px 0 0;
+}
+body.cr .insgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(390px, 1fr));
+  gap: 14px;
+}
+body.cr .inskey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 13px;
+}
+body.cr .inskey i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 6px;
+}
+body.cr .inschart {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+  margin-top: 8px;
+  overflow-x: auto;
+}
+body.cr .inscol {
+  flex: 1 1 0;
+  min-width: 36px;
+  max-width: 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+}
+body.cr .inscol .insbar {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  height: 172px;
+  width: 100%;
+  border-bottom: 1px solid #c9cfd8;
+}
+body.cr .inscol .insbar i {
+  display: block;
+  width: 56%;
+  border-top: 2px solid #fff;
+}
+body.cr .inscol .insbar small + i {
+  border-radius: 4px 4px 0 0;
+}
+body.cr .inscol:hover .insbar {
+  background: #f1f4f9;
+}
+body.cr .inscol small {
+  font-size: 11px;
+  font-weight: 700;
+}
+body.cr .inscol em {
+  font-style: normal;
+  font-size: 11px;
+  color: #64748b;
+  white-space: nowrap;
+  padding-top: 4px;
+}
+body.cr .inscol.cur em {
+  color: #14254a;
+  font-weight: 800;
+}
+body.cr .instb {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+body.cr .instb th,
+body.cr .instb td {
+  padding: 6px 4px;
+  border-bottom: 1px solid #eef0f4;
+  text-align: right;
+  white-space: nowrap;
+}
+body.cr .instb th {
+  color: #64748b;
+  font-size: 12px;
+}
+body.cr .instb th:first-child,
+body.cr .instb td:first-child {
+  text-align: left;
+  width: 34%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+body.cr .instb.inschk th:first-child,
+body.cr .instb.inschk td:first-child {
+  width: 72%;
+  white-space: normal;
+}
+body.cr .instb.inschk td span {
+  display: block;
+  color: #64748b;
+  font-size: 12px;
+}
+body.cr .instb td .lk {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: #1f4e99;
+  text-align: left;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body.cr .instb.inschk td .lk {
+  white-space: normal;
+  font-weight: 700;
+}
+body.cr .instb.top td i {
+  display: block;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 2px;
+  background: #9db4e8;
+}
+body.cr .instb td.d {
+  font-weight: 700;
 }

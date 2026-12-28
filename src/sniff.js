@@ -1,6 +1,28 @@
 'use strict';
 // Recognise a download by its content (column headers / sheet names), whatever the file is called.
-const { XLSX, readBook, baseName } = require('./io');
+const { XLSX, readBook, baseName, known, reportRows } = require('./io');
+// the titles that tell the reports apart
+known([
+  'Cost Estimate Number',
+  'Sales Document',
+  'Deduction Type',
+  'This Period Deduction (ZTOTAL)',
+  'SC Work Current Cost',
+  'PO Service Code',
+  'Order Type Description',
+  'Order',
+  'Activity Type',
+  'Actual',
+  'Document Number',
+  'Val/COArea Crcy',
+  'Cost Element',
+  'Material',
+  'Material Group',
+  'Purchasing Document',
+  'Purchasing Doc.',
+  'Plant',
+  'Plnt',
+]);
 const KINDS = {
   cji3: 'CJI3 – actual cost line items',
   zscprg01: 'ZSCPRG01 – subcontractor invoices',
@@ -62,8 +84,8 @@ function sniffInfo(src) {
   }
   if (names.some((n) => / Coding$/.test(n) || n === 'Coding') && (names.includes('Summary') || names.includes('Lines')))
     return { kind: 'prev', proj: '' };
-  const rows = XLSX.utils.sheet_to_json(wb.Sheets[names[0]], { header: 1, raw: true, defval: null }),
-    head = rows.slice(0, 30),
+  const rows = reportRows(wb),
+    head = rows.slice(0, 40),
     has = (t) => head.some((x) => x && x.some((c) => String(c ?? '').trim() === t));
   let kind = 'ignore';
   if (has('Cost Estimate Number') && has('Sales Document'))

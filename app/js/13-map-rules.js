@@ -244,7 +244,7 @@ function mrLines(rk, cen, ce) {
 }
 function mrShow(title, idx) {
   idx.sort((x, y) => L.d[x] - L.d[y]);
-  const tot = idx.reduce((s, i) => s + L.amt[i], 0),
+  const tot = idx.reduce((s, i) => s + R.amt[i], 0),
     dt = (d) => (d ? String(d).replace(/(\d{4})(\d\d)(\d\d)/, '$1-$2-$3') : '');
   drill(
     title,
@@ -253,11 +253,11 @@ function mrShow(title, idx) {
       .slice(0, 800)
       .map(
         (i) =>
-          `<tr><td style="text-align:left">${dt(L.d[i])}</td><td style="text-align:left">${esc(S[L.doc[i]])}</td><td style="text-align:left">${esc(S[L.ty[i]])}</td><td style="text-align:left">${esc(S[L.cen[i]])} <span class="help">${esc(S[L.ce[i]])}</span></td><td style="text-align:left">${esc(S[L.wbs[i]])}</td><td style="text-align:left" dir="auto">${esc(S[L.desc[i]] || S[L.name[i]] || '')}</td><td style="text-align:left"><span class="bkc"><i style="background:${bkColor(L.b[i])}"></i>${esc(REG ? crFile(BK[L.b[i]].id) : BK[L.b[i]].short)}</span></td><td>${fmt2(L.amt[i])}</td></tr>`
+          `<tr><td style="text-align:left">${dt(L.d[i])}</td><td style="text-align:left">${esc(S[L.doc[i]])}</td><td style="text-align:left">${esc(S[L.ty[i]])}</td><td style="text-align:left">${esc(S[L.cen[i]])} <span class="help">${esc(S[L.ce[i]])}</span></td><td style="text-align:left">${esc(S[L.wbs[i]])}</td><td style="text-align:left" dir="auto">${esc(S[L.desc[i]] || S[L.name[i]] || '')}</td><td style="text-align:left"><span class="bkc"><i style="background:${bkColor(L.b[i])}"></i>${esc(REG ? crFile(BK[L.b[i]].id) : BK[L.b[i]].short)}</span></td><td>${fmt2(R.amt[i])}</td></tr>`
       )
       .join(
         ''
-      )}${idx.length > 800 ? `<tr><td colspan="8" class="help" style="text-align:left">… ${(idx.length - 800).toLocaleString('en-US')} more lines – open Coding › Lines</td></tr>` : ''}</table>`
+      )}${idx.length > 800 ? `<tr><td colspan="8" class="help" style="text-align:left">… ${(idx.length - 800).toLocaleString('en-US')} more lines – ${REG ? 'the Excel files hold all of them' : 'open Coding › Lines'}</td></tr>` : ''}</table>`
   );
 }
 function mrShowRev(title, k, cen) {
@@ -807,6 +807,7 @@ function mrTabSplit() {
     five = shown.filter((r) => !['none', 'rev'].includes(r.file)),
     cut = q || fb || fc || fa;
   if (ORB.view === 'orbit') return orbHead('') + orbHtml();
+  if (ORB.view === 'insights') return orbHead('What to look at before closing the month – every figure opens its CJI3 lines.') + insHtml();
   return `${orbHead('Each coloured band is one of your five Excel files, with the GLs whose cost goes into it. Change “Goes to” if a GL is in the wrong file.')}
   <div class="mrflt"><input data-mrq placeholder="Search GL, name, code…" value="${esc(MRV.q || '')}">${mrSel('fb', fb, [...name.values()], 'Every file')}${mrSel('fc', fc, ['(none)', ...MR_IGRP.flatMap(([, c]) => c).filter((c) => all.some((r) => r.ce === c))], 'Every indirect code')}${mrSel('fa', fa, [...[...new Set(all.map((r) => r.ag).filter(Boolean))].sort().map(agL), ...(all.some((r) => !r.ag) ? ['(not in the tree)'] : [])], 'Every account group')}<label class="help"><input type="checkbox" data-mron${MRV.on ? ' checked' : ''}> only GL with lines</label><span class="help">${gls} GL${mine ? ` · <b>${mine} changed by you</b>` : ''}</span></div>
   <div class="crsc"><table class="mrtb mrgl mrglg crsplit"><colgroup><col style="width:96px"><col><col style="width:176px"><col style="width:160px"><col style="width:84px"><col style="width:150px"><col style="width:58px"><col style="width:104px"><col style="width:104px"></colgroup><thead><tr><th>GL</th><th>GL name</th><th>Goes to</th><th class="gg">G&amp;A group</th><th>Indirect</th><th class="in">Indirect name</th><th class="n">Lines</th><th class="n">${esc(R.repLab)}</th><th class="n">To date</th></tr></thead><tbody>${['material', 'subs', 'ga', 'orders', 'assets', 'none'].map(band).join('')}<tr class="gh tot" style="--hc:#14254A"><td colspan="6"><b>${cut ? 'Total shown' : 'Total of the five files'}</b>${cut ? '' : ` <span>difference to CJI3: ${Math.abs(R.diff) < 0.01 ? '0 ✓' : fmt2(R.diff)}</span>`}</td><td class="n">${sum(five, 'n').toLocaleString('en-US')}</td><td class="n mo">${f(sum(five, 'm'))}</td><td class="n">${f(sum(five, 'a'))}</td></tr>${band('rev')}</tbody></table></div>
@@ -1045,7 +1046,7 @@ function renderRules() {
   const um = mapUnmapped(),
     t = MRV.tab;
   $('rul').innerHTML =
-    `<div class="mrpg"><div class="mrhd"><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? `Lines without a ${REG ? 'file' : 'bucket'}: ` + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span><button data-mra="xl" class="pri" title="This mapping table as an Excel file">⇩ Export this table</button></div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
+    `<div class="mrpg"><div class="mrhd"><span class="sp"></span><span class="mrok ${um ? 'bad' : ''}">${um ? `Lines without a ${REG ? 'file' : 'bucket'}: ` + um.toLocaleString('en-US') : 'Unmapped lines: 0 ✓'}</span>${t === 'g' && ORB.view !== 'table' ? '' : '<button data-mra="xl" class="pri" title="This mapping table as an Excel file">⇩ Export this table</button>'}</div>${mrStaleBar()}${t === 'y' ? '' : mrWaitBar()}<div id="rulY"></div></div>`;
   const F = { g: REG ? mrTabSplit : mrTabGl, d: mrTabDt, w: mrTabWbs, s: mrTabSp, b: mrTab1, i: mrTabInd }[t];
   if (F) $('rulY').innerHTML = F();
   else renderYourRules();

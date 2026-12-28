@@ -95,7 +95,8 @@ function showStart(canCancel) {
   const draw = () => {
     const n = (k) => picked.filter((f) => f.kind === k).length,
       bad = picked.map((f, i) => ({ f, i })).filter((x) => x.f.kind === 'ignore');
-    const cjP = (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '',
+    const chosen = REG ? msChoice(picked) : '',
+      cjP = chosen === '*' ? '' : chosen || (picked.find((f) => f.kind === 'cji3' && f.proj) || {}).proj || '',
       other = picked.filter((f) => cjP && f.proj && f.proj !== cjP && f.kind !== 'ignore' && f.kind !== 'prev' && f.kind !== 'team');
     const chk = [
       n('cji3')
@@ -226,7 +227,7 @@ function showStart(canCancel) {
         }
       }
       if (REG)
-        for (const [i, f] of picked.filter((x) => x.kind === 'cji3' && !x.span).entries()) {
+        for (const [i, f] of picked.filter((x) => x.kind === 'cji3' && !(x.span && x.span.projects)).entries()) {
           await progress(title, `Reading the months of ${f.name}`, 0.75 + 0.2 * (i / (i + 1)));
           f.span = (await engineRun('read', [f, true])).span;
         }
@@ -272,11 +273,21 @@ function showStart(canCancel) {
         el.style.display = 'none';
         document.body.classList.remove('crstart');
       };
+    const sp = document.getElementById('sProj');
+    if (sp)
+      sp.onchange = () => {
+        CRPROJ = sp.value;
+        draw();
+      };
     document.getElementById('sBuild').onclick = async () => {
       const m = document.getElementById('sMsg'),
         by = (k) => picked.filter((f) => f.kind === k);
       if (!by('cji3').length) {
         m.innerHTML = '<span style="color:#c00000">At least one CJI3 file is needed.</span>';
+        return;
+      }
+      if (REG && !msApplyProject(picked)) {
+        m.innerHTML = '<span style="color:#c00000">The CJI3 holds more than one project – choose one first.</span>';
         return;
       }
       if (!DBF.db && !DBF.skip && !REG) {

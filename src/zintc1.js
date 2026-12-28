@@ -6,7 +6,7 @@
 //   - a settlement that differs from its ZINTC1 rows gets a difference row (cents → rounding row);
 //   - ZINTC1 charges CJI3 has not settled yet are kept as "not yet settled" lines (uns = 1): excluded by default, the user may include them
 //     (then the register exceeds CJI3 by exactly that amount, shown on its own line).
-const { XLSX, readBook, baseName } = require('./io');
+const { XLSX, readBook, reportRows, known, wbsProject, skips, baseName } = require('./io');
 const { str, num, r2 } = require('./util');
 
 const COLS = {
@@ -29,6 +29,7 @@ const COLS = {
   bpn: 'Business Partner De',
   cat: 'Category',
 };
+known(Object.values(COLS));
 const TYPE_BUCKET = {
   ZE01: 'Equipment / fuel',
   ZFU1: 'Equipment / fuel',
@@ -51,9 +52,7 @@ const G_CJI = 'CJI3 lines (no ZINTC1 detail)',
 const GROUP_RANK = [...Object.values(TYPE_GROUP), G_CJI, G_ADJ, G_UNS];
 
 function readOne(src) {
-  const wb = readBook(src, { dense: true }),
-    ws = wb.Sheets[wb.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: null });
+  const rows = reportRows(readBook(src, { dense: true }));
   const hi = rows.findIndex((r) => r && r.some((c) => str(c) === 'Order Type') && r.some((c) => str(c) === 'Order'));
   if (hi < 0) throw new Error(baseName(src) + ': not a ZINTC1 report (no "Order" / "Order Type" columns)');
   const ix = new Map();
@@ -69,6 +68,7 @@ function readOne(src) {
       y = str(g(r, 'year')),
       m = str(g(r, 'month'));
     if (!order || !/^\d{4}$/.test(y) || !m) continue; // totals / subtotals have no order or year
+    if (skips(src, wbsProject(g(r, 'wbs')))) continue; // another project of the CJI3
     const uom = str(g(r, 'uom')),
       otype = str(g(r, 'otype'));
     out.push({

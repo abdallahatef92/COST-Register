@@ -2,7 +2,7 @@
 // ZSCD04 (layout SUBDED) – subcontractor deductions per invoice: retention, withholding tax, VAT and additional deductions.
 // Information only (owner, 5.38): the cost does not change. The additional deductions are already in CJI3 (GL credits);
 // retention, withholding tax and VAT sit on balance-sheet / P&L accounts. The PO register shows them per PO.
-const { readBook, XLSX } = require('./io');
+const { readBook, reportRows, known, XLSX } = require('./io');
 const { r2, str, num, isoDate } = require('./util');
 
 const COL = {
@@ -18,6 +18,7 @@ const COL = {
   text: 'Description',
   sup: 'Supplier Name',
 };
+known(Object.values(COL));
 const KINDS = ['ret', 'wht', 'vat', 'add', 'oth'];
 // the groups the PO register shows: retention, withholding tax, VAT, additional deductions (ADD_DEDUCT…) and the rest
 // (down / advance payment, backcharges, insurances, hold amount …)
@@ -39,8 +40,7 @@ function dateOf(v) {
 }
 
 function readOne(file) {
-  const wb = readBook(file, { cellDates: true, dense: true }),
-    rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null }),
+  const rows = reportRows(readBook(file, { cellDates: true, dense: true })),
     h = rows.findIndex((r) => r && r.some((c) => str(c) === COL.type));
   if (h < 0) throw new Error('ZSCD04: column "Deduction Type" not found.');
   const ix = new Map();

@@ -1,9 +1,10 @@
 'use strict';
 // Material group -> family / division, as in the Material report: the family is the letters of the group code (M, P, SP ...),
 // the division is the family plus two digits when the group has them (M03, P04).
-const { XLSX, readBook } = require('./io');
+const { XLSX, readBook, reportRows, known } = require('./io');
 const { str } = require('./util');
 const { indexHeader } = require('./cji3');
+known(['Material', 'Material Group', 'Order Unit', 'Base Unit of Measure']);
 const FAMILY = [
   ['M', 'Materials'],
   ['P', 'Plant & tools'],
@@ -65,7 +66,7 @@ function readGroups({ me2n, mb52 }) {
   const read = (file, mCol, gCol, uCol, tag) => {
     if (!file) return;
     const wb = readBook(file, { dense: true });
-    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+    const rows = reportRows(wb);
     const h = rows.findIndex((r) => r.some((c) => str(c) === mCol));
     if (h < 0) throw new Error(tag + ': column "' + mCol + '" not found');
     const ix = indexHeader(rows[h]);

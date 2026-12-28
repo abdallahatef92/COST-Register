@@ -223,8 +223,12 @@ function crOut() {
     <table class="mxtb"><thead><tr><th>File</th><th class="n">To date</th><th></th></tr></thead><tbody>${sum}${rows}</tbody></table>
     <label class="mxroll"><input type="checkbox" data-mc="roll"${ST.roll && older ? ' checked' : ''}${older && !MCS.busy ? '' : ' disabled'}>
       <span><b>Roll earlier years into one “Previous years” block</b><small>${older ? 'Smaller files.' : `Smaller files. Nothing before 20${year} in this data yet.`}</small></span></label>
-    <div class="mxact"><button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button></div>
-    <p class="mxnote">The ZIP holds all of them. What is not coded yet shows as “Not coded” in the Summary – download it again on Combine when the files come back.</p>
+    <div class="mxact">${
+      window.showDirectoryPicker
+        ? `<button class="mxb pri" data-mc="folder"${dis}>Save all to a folder…</button><button class="mxb" data-mc="dlall"${dis}>Download all (ZIP)</button>`
+        : `<button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button>`
+    }</div>
+    <p class="mxnote">${window.showDirectoryPicker ? 'Pick a place: the files go into a new folder there, never over files already coded.' : 'The ZIP holds all of them.'} What is not coded yet shows as “Not coded” in the Summary – download it again on Combine when the files come back.</p>
   </section>
 </div>`;
 }
@@ -310,7 +314,7 @@ async function mcFiles() {
   const files = {};
   for (const f of list)
     if (['cji3', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1', 'mb52', 'me2n'].includes(f.kind))
-      (files[f.kind] || (files[f.kind] = [])).push({ name: f.name, data: f.data });
+      (files[f.kind] || (files[f.kind] = [])).push({ name: f.name, data: f.data, ...(f.skip ? { skip: f.skip } : {}) });
   if (!files.cji3) {
     toast('The SAP files of this register are not on this computer – add them in step 1');
     return null;
@@ -349,7 +353,7 @@ async function mcBusy(text, job) {
   crDraw();
 }
 // made in a worker (24-worker.js): one file, or all of them and the Cost Report (the Summary) in one ZIP
-async function mcMakeFiles(title, ids, report) {
+async function mcMakeFiles(title, ids, report, folder) {
   if (MCS.busy) return;
   // a cut date before the first cost would give files of zeros
   if (Math.abs(R.toDate) < 0.005) return toast(`No cost up to ${dLong(ST.cut)} – choose a later cut date`);
@@ -361,6 +365,18 @@ async function mcMakeFiles(title, ids, report) {
   }
   await mcBusy(title, async () => {
     const month = PER[R.rep] || ST.cut,
+      to = folder ? await mcNewFolder(folder, `${META.project} Cost Register ${month}`) : null;
+    let saved = Promise.resolve(); // one file after the other onto the disk
+    const write = (file) => {
+        saved = saved.then(async () => {
+          const w = await (await to.getFileHandle(file.name, { create: true })).createWritable();
+          await w.write(file.data);
+          await w.close();
+        });
+        saved.catch(() => {
+          /* reported by the await below */
+        });
+      },
       out = await engineRun(
         'files',
         [
@@ -370,19 +386,58 @@ async function mcMakeFiles(title, ids, report) {
             report,
             reportName: `${META.project} Cost Register ${month}.xlsx`,
             zipName: `${META.project} Source files ${month}.zip`,
+            each: !!to,
           },
         ],
         (text, part) => progress(title, text, part),
-        DBF.db ? null : files
+        DBF.db ? null : files,
+        write
       );
-    dl(out.blob, out.name);
-    await progress(title, 'Done – look in your Downloads folder', 1);
+    if (to) {
+      await progress(title, 'Saving the files', 0.97);
+      await saved;
+      await progress(title, `Saved in the folder “${to.name}”`, 1);
+      toast(`Saved ${out.count} files in the folder “${to.name}”. Keep them together.`);
+    } else {
+      dl(out.blob, out.name);
+      await progress(title, 'Done – look in your Downloads folder', 1);
+    }
     await pause(900);
     if (ids.length) tfSent(ids);
   });
 }
 const mcDownload = (ids) => mcMakeFiles(ids.length > 1 ? 'Making all the files' : 'Making the file', ids, ids.length > 1);
 const mcReport = () => mcMakeFiles('Making the Cost Register', [], true);
+// a folder of its own: one that is there may hold coded files, so it is never written into
+async function mcNewFolder(dir, name) {
+  for (let i = 1; ; i++) {
+    const n = i === 1 ? name : `${name} (${i})`;
+    try {
+      await dir.getDirectoryHandle(n);
+    } catch (e) {
+      if (e.name === 'NotFoundError') return dir.getDirectoryHandle(n, { create: true });
+      if (e.name !== 'TypeMismatchError') throw e;
+    }
+  }
+}
+// Chrome and Edge: pick a place, the files are written there one by one (no ZIP to unpack)
+async function mcSaveFolder() {
+  if (MCS.busy) return;
+  let dir;
+  try {
+    dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'cost-register' }); // needs the click: ask first
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    console.warn(e);
+    return toast('This browser could not open a folder – use Download all (ZIP)');
+  }
+  await mcMakeFiles(
+    'Saving all the files',
+    Engine.FILES.map((f) => f.id),
+    true,
+    dir
+  );
+}
 // what each file was made with – to tell, when it comes back, what the team changed
 function tfSent(ids) {
   const tf = tfState(),
@@ -575,7 +630,11 @@ document.addEventListener('click', (e) => {
     if (a === 'go') crGo(c.dataset.to);
     else if (a === 'new') crNew();
     else if (a === 'add') {
-      const i = Object.assign(document.createElement('input'), { type: 'file', multiple: true, accept: '.xlsx,.xlsm,.json' });
+      const i = Object.assign(document.createElement('input'), {
+        type: 'file',
+        multiple: true,
+        accept: '.xlsx,.xls,.xlsm,.xlsb,.csv,.json',
+      });
       i.onchange = () => updStart(i.files);
       i.click();
     }
@@ -589,7 +648,8 @@ document.addEventListener('click', (e) => {
     ST.roll = b.checked;
     persist();
     crDraw();
-  } else if (a === 'dl') mcDownload([b.dataset.f]);
+  } else if (a === 'folder') mcSaveFolder();
+  else if (a === 'dl') mcDownload([b.dataset.f]);
   else if (a === 'dlall') mcDownload(Engine.FILES.map((f) => f.id));
   else if (a === 'report') mcReport();
 });
