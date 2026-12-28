@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.6",
+    "n": [
+      "Fixed: the Cost Register Excel file had three tabs with a broken colour – Excel could offer to repair the file",
+      "Adjust: the bridge line shows each sign once – “− Taken out 300,493”"
+    ]
+  },
+  {
     "v": "6.5",
     "n": [
       "Split › Insights: this month against last month, cost by month, the biggest changes, top suppliers, materials and WBS, and lines to check – every figure opens its lines",

@@ -6102,6 +6102,25 @@ const settle = async (pg, ms) => {
     }
     const saved = await folders();
     eq('Save to a folder: the five files and the Summary, all written', saved[0] && saved[0][1], 6);
+    {
+      // a value Excel cannot read makes it call the file damaged
+      const JSZip = require('jszip'),
+        [d] = await Promise.all([q.waitForEvent('download', { timeout: 250000 }), q.click('[data-mc="dlall"]')]),
+        zipFile = path.join(VDIR, 'all.zip');
+      await d.saveAs(zipFile);
+      const bad = [],
+        all = await JSZip.loadAsync(fs.readFileSync(zipFile));
+      for (const name of Object.keys(all.files).filter((n) => n.endsWith('.xlsx'))) {
+        const x = await JSZip.loadAsync(await all.files[name].async('nodebuffer'));
+        for (const part of Object.keys(x.files).filter((n) => n.endsWith('.xml'))) {
+          const xml = await x.files[part].async('string'),
+            colour = [...xml.matchAll(/ rgb="([^"]*)"/g)].find((m) => !/^([0-9A-F]{2})?[0-9A-F]{6}$/i.test(m[1]));
+          if (colour || /="[^"<>]{0,40}(undefined|NaN)"|<v>(undefined|NaN|-?Infinity)<\/v>/.test(xml))
+            bad.push(`${name} ${part} ${colour ? colour[1] : ''}`);
+        }
+      }
+      eq('Excel files: no colour or value that Excel cannot read', bad.slice(0, 5), []);
+    }
     ok(
       '…a second time goes into a new folder, nothing is written over',
       saved.length === 2 && saved[1][0] === saved[0][0] + ' (2)',

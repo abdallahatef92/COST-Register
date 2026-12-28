@@ -256,7 +256,7 @@ const NAVY = '1F3864',
   EMPTY = 'F8CBAD',
   MUTED = '595959',
   GRID = 'BFBFBF';
-const TAB = { sum: NAVY, work: 'BF8F00', check: 'C55A11' };
+const TAB = { sum: NAVY, work: 'BF8F00', check: 'C55A11', month: '2F5597' };
 const NUM = {
   amt: '#,##0;[Red]-#,##0;"-"',
   qty: '#,##0.00;[Red]-#,##0.00;"-"',
@@ -280,7 +280,7 @@ const dmy = (iso) => (iso ? `${iso.slice(8, 10)}-${MON[+iso.slice(5, 7) - 1]}-${
 
 function sheet(wb, name, tab, freeze = 0) {
   const ws = wb.addWorksheet(name, {
-    properties: { tabColor: { argb: 'FF' + TAB[tab] } },
+    properties: { tabColor: { argb: 'FF' + (TAB[tab] || NAVY) } }, // never an unknown name: Excel calls such a file damaged
     views: [freeze ? { state: 'frozen', ySplit: freeze, showGridLines: false } : { showGridLines: false }],
   });
   return ws;
