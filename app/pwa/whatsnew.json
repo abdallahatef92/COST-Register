@@ -1,5 +1,14 @@
 [
   {
+    "v": "6.5",
+    "n": [
+      "The Cost Register page is written again from scratch: half the size, and each file is read only once",
+      "Drop files anywhere, on any step; a file that is locked, protected or of another project says why",
+      "The tie to CJI3 is written out line by line on Split and Adjust",
+      "Download all (ZIP) is instant the second time; the page comes back where you left it"
+    ]
+  },
+  {
     "v": "6.42",
     "n": [
       "Fixed: a copy saved with Save Page As now opens – no more “The saved register could not be opened”",

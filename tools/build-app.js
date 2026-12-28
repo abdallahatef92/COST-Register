@@ -41,6 +41,34 @@ function assemble() {
       .replace('/*__APP__*/', () => js) + '\n'
   );
 }
+// ExcelJS with the three corrections every page needs
+function excelJs() {
+  const xl0 = fs.readFileSync(require.resolve('exceljs/dist/exceljs.min.js'), 'utf8');
+  // ExcelJS writes <pageSetUpPr> before <outlinePr> inside <sheetPr>; Excel wants the other order and "repairs" the sheet (PKG summary: fit to page + outline).
+  // Swap the two calls in the library text; stop the build if the library changed and the text is not found.
+  const XL_BAD =
+    /(\w=this\.map\.pageSetUpPr\.render\(\w,\w\.pageSetup\)\|\|\w),(\w=this\.map\.outlinePr\.render\(\w,\w\.outlineProperties\)\|\|\w)/;
+  if (!XL_BAD.test(xl0))
+    throw new Error('build-app: the ExcelJS sheetPr order fix no longer matches the library – check <sheetPr> order by hand');
+  // ExcelJS marks every grouped row collapsed="1" (its level ≥ the sheet's outlineLevelRow, 0 by default): Excel then shows "+" on open
+  // groups and LibreOffice hides lines. The rows are never hidden, so write them as open.
+  const XL_COLL = 'get collapsed(){return!!(this._outlineLevel&&this._outlineLevel>=this._worksheet.properties.outlineLevelRow)}';
+  if (!xl0.includes(XL_COLL)) throw new Error('build-app: the ExcelJS row "collapsed" fix no longer matches the library');
+  // ExcelJS collects a sheet's XML as millions of small strings and joins them at the end: gigabytes on a big project.
+  // Join them every 30,000 pieces (never while a part may still be taken back).
+  const XL_END = 't.push(">")),this.open=!1,this.leaf=!1}',
+    XL_GET = 'get xml(){return this.closeAll(),this._xml.join("")}';
+  if (xl0.split(XL_END).length !== 2 || xl0.split(XL_GET).length !== 2)
+    throw new Error('build-app: the ExcelJS memory fix no longer matches the library');
+  return xl0
+    .replace(XL_BAD, '$2,$1')
+    .replace(XL_COLL, 'get collapsed(){return!1}')
+    .replace(
+      XL_END,
+      () => XL_END.slice(0, -1) + ',t.length>3e4&&!this._rollbacks.length&&((this._done||(this._done=[])).push(t.join("")),t.length=0)}'
+    )
+    .replace(XL_GET, () => 'get xml(){return this.closeAll(),(this._done?this._done.join(""):"")+this._xml.join("")}');
+}
 function page(dataJs, opt = {}) {
   const engine = esbuild.buildSync({
     entryPoints: [path.join(__dirname, '..', 'app', 'engine-entry.js')],
@@ -59,31 +87,7 @@ function page(dataJs, opt = {}) {
       .padStart(2, '0');
   const tpl = assemble().replace(/__VER__/g, VER);
   const lib = fs.readFileSync(require.resolve('xlsx/dist/xlsx.full.min.js'), 'utf8'),
-    xl0 = fs.readFileSync(require.resolve('exceljs/dist/exceljs.min.js'), 'utf8');
-  // ExcelJS writes <pageSetUpPr> before <outlinePr> inside <sheetPr>; Excel wants the other order and "repairs" the sheet (PKG summary: fit to page + outline).
-  // Swap the two calls in the library text; stop the build if the library changed and the text is not found.
-  const XL_BAD =
-    /(\w=this\.map\.pageSetUpPr\.render\(\w,\w\.pageSetup\)\|\|\w),(\w=this\.map\.outlinePr\.render\(\w,\w\.outlineProperties\)\|\|\w)/;
-  if (!XL_BAD.test(xl0))
-    throw new Error('build-app: the ExcelJS sheetPr order fix no longer matches the library – check <sheetPr> order by hand');
-  // ExcelJS marks every grouped row collapsed="1" (its level ≥ the sheet's outlineLevelRow, 0 by default): Excel then shows "+" on open
-  // groups and LibreOffice hides lines. The rows are never hidden, so write them as open.
-  const XL_COLL = 'get collapsed(){return!!(this._outlineLevel&&this._outlineLevel>=this._worksheet.properties.outlineLevelRow)}';
-  if (!xl0.includes(XL_COLL)) throw new Error('build-app: the ExcelJS row "collapsed" fix no longer matches the library');
-  // ExcelJS collects a sheet's XML as millions of small strings and joins them at the end: gigabytes on a big project.
-  // Join them every 30,000 pieces (never while a part may still be taken back).
-  const XL_END = 't.push(">")),this.open=!1,this.leaf=!1}',
-    XL_GET = 'get xml(){return this.closeAll(),this._xml.join("")}';
-  if (xl0.split(XL_END).length !== 2 || xl0.split(XL_GET).length !== 2)
-    throw new Error('build-app: the ExcelJS memory fix no longer matches the library');
-  const xl = xl0
-    .replace(XL_BAD, '$2,$1')
-    .replace(XL_COLL, 'get collapsed(){return!1}')
-    .replace(
-      XL_END,
-      () => XL_END.slice(0, -1) + ',t.length>3e4&&!this._rollbacks.length&&((this._done||(this._done=[])).push(t.join("")),t.length=0)}'
-    )
-    .replace(XL_GET, () => 'get xml(){return this.closeAll(),(this._done?this._done.join(""):"")+this._xml.join("")}');
+    xl = excelJs();
   // SQLite (sql.js, WebAssembly) for the data file on the user's computer: the library and its .wasm, inside the page (offline)
   const sqljs =
     fs.readFileSync(require.resolve('sql.js/dist/sql-wasm.js'), 'utf8') +
@@ -112,4 +116,4 @@ if (require.main === module) {
   fs.writeFileSync(out, html);
   console.log(`${out}: ${(html.length / 1e6).toFixed(2)} MB (no data inside – drop the SAP files)`);
 }
-module.exports = { page };
+module.exports = { page, excelJs };
