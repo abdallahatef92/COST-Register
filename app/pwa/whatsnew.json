@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.42",
+    "n": [
+      "Fixed: a copy saved with Save Page As now opens – no more “The saved register could not be opened”",
+      "Fixed: after New project › Cancel the step bar follows again"
+    ]
+  },
+  {
     "v": "6.41",
     "n": [
       "Orbit is now 3D: drag to turn it, wheel to zoom, Shift-drag to move, full screen",

@@ -16,12 +16,29 @@ function assemble() {
     .sort()
     .map((f) => rd(path.join(A, 'js', f)))
     .join('\n');
+  const html = rd(path.join(A, 'register.html'))
+    .replace('__LOGO__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(A, 'brand', 'logo.png')).toString('base64'))
+    .replace('__MARK__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(A, 'brand', 'mark.png')).toString('base64'));
+  // A copy saved from the browser (Save Page As) holds the screen as it was, so the script would start on a used page.
+  // The page keeps its own clean body and puts it back when it finds it has run before.
+  const mark = '<script>/*__FRESH__*/</script>';
+  const clean = html.slice(html.indexOf('<body>') + '<body>'.length, html.indexOf(mark));
+  if (!html.includes('<body>') || !html.includes(mark)) throw new Error('build-app: register.html lost <body> or /*__FRESH__*/');
+  const fresh = `(() => {
+  const d = document.documentElement,
+    b = document.body;
+  if (d.hasAttribute('data-ran')) {
+    [...b.children].forEach((e) => e.tagName !== 'SCRIPT' && e.remove());
+    b.className = '';
+    b.insertAdjacentHTML('afterbegin', ${JSON.stringify(clean).replace(/</g, '\\u003c')});
+  }
+  d.setAttribute('data-ran', '');
+})();`;
   return (
-    rd(path.join(A, 'register.html'))
+    html
       .replace('/*__CSS__*/', () => rd(path.join(A, 'css', 'register.css')))
-      .replace('/*__APP__*/', () => js)
-      .replace('__LOGO__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(A, 'brand', 'logo.png')).toString('base64'))
-      .replace('__MARK__', () => 'data:image/png;base64,' + fs.readFileSync(path.join(A, 'brand', 'mark.png')).toString('base64')) + '\n'
+      .replace('/*__FRESH__*/', () => fresh)
+      .replace('/*__APP__*/', () => js) + '\n'
   );
 }
 function page(dataJs, opt = {}) {

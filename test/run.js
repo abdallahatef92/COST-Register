@@ -5486,6 +5486,33 @@ const settle = async (pg, ms) => {
       await one.q.$$eval('#crSteps [data-to]', (e) => e.map((x) => x.dataset.to + (x.classList.contains('on') ? '*' : ''))),
       ['tfiles', 'tsplit*', 'tadj', 'tout', 'tback']
     );
+    {
+      // New project, then Cancel: the step bar must still follow (the start screen once reused its ids)
+      await one.q.click('#crHead [data-cr="new"]');
+      await one.q.click('#sCancel');
+      await step(one.q, 'tadj');
+      eq('after New project › Cancel the step bar still follows', await one.q.$eval('body > #crSteps .on', (e) => e.dataset.to), 'tadj');
+      await step(one.q, 'tsplit');
+      // Save Page As keeps the screen as it was: the saved copy has to start clean
+      const sv = await start(),
+        copy = path.join(MDIR, 'saved_start.html'),
+        copy2 = path.join(MDIR, 'saved_open.html'),
+        reopen = async (to, ready) => {
+          fs.writeFileSync(to, await sv.q.content());
+          await sv.q.goto('file://' + to);
+          await sv.q.waitForSelector(ready, { state: 'attached', timeout: 120000 });
+          await settle(sv.q, 3000);
+        },
+        heads = () =>
+          sv.q.evaluate(() => [document.querySelectorAll('#crHead').length, document.querySelectorAll('body > #crSteps').length]);
+      await reopen(copy, '#pick');
+      await build(sv.q, [first, ...others]);
+      eq('a copy saved from the start screen creates and opens the register', await heads(), [1, 1]);
+      // Chromium keeps one store for all files, so this copy opens the register at once
+      await reopen(copy2, '#crFoot');
+      eq('a copy saved with the register open: one header, one step bar', await heads(), [1, 1]);
+      await sv.c.close();
+    }
     const bands = () =>
         one.q.$$eval('#rul .crsplit tr.gh:not(.tot)', (x) =>
           x.map((r) => r.querySelector('b').innerText + ' ' + r.lastElementChild.innerText)

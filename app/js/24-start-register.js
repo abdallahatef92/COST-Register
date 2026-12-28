@@ -89,8 +89,8 @@ function crStartHtml({ picked, chk, canCancel, K, KIND_ORDER }) {
       .join(''),
     ready = picked.some((f) => f.kind === 'cji3');
   return `<div class="cr-start">
-  <header id="crHead"><h1>Cost Register</h1><span class="v">__VER__</span><span class="sp"></span><button class="pill hguide" data-ug="open">الدليل · Guide</button></header>
-  <nav id="crSteps" aria-label="Steps">${CR_STEP_NAMES.map((s, i) => `<span${i ? '' : ' class="on" aria-current="step"'}><i>${i + 1}</i><span>${s}</span></span>`).join('')}</nav>
+  <header class="crhead"><h1>Cost Register</h1><span class="v">__VER__</span><span class="sp"></span><button class="pill hguide" data-ug="open">الدليل · Guide</button></header>
+  <nav class="crsteps" aria-label="Steps">${CR_STEP_NAMES.map((s, i) => `<span${i ? '' : ' class="on" aria-current="step"'}><i>${i + 1}</i><span>${s}</span></span>`).join('')}</nav>
   <div class="mx wide">
     <div class="cr-title"><h2>Add the SAP files</h2><p>Everything stays on this computer. No database, no internet.</p></div>
     <label id="drop" class="drop cr-drop"><b>Drop all the files here, or click</b><span>All at once, any file names – each one is recognised.</span><input type="file" id="pick" multiple accept=".xlsx,.xls,.xlsm,.json" hidden></label>

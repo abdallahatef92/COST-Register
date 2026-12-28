@@ -12646,7 +12646,7 @@ body.cr #pg-last,
 body.cr #pg-more {
   overflow: auto;
 }
-#crHead {
+:is(#crHead, .crhead) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -12655,22 +12655,22 @@ body.cr #pg-more {
   background: #14233f;
   color: #fff;
 }
-#crHead h1 {
+:is(#crHead, .crhead) h1 {
   margin: 0;
   font-size: 19px;
 }
-#crHead .v {
+:is(#crHead, .crhead) .v {
   font-size: 12px;
   border: 1px solid #ffffff55;
   border-radius: 20px;
   padding: 1px 9px;
   color: #cdd6e8;
 }
-#crHead .sp {
+:is(#crHead, .crhead) .sp {
   flex: 1;
 }
-#crHead .pill,
-#crHead .cut {
+:is(#crHead, .crhead) .pill,
+:is(#crHead, .crhead) .cut {
   background: #ffffff1f;
   border: 0;
   border-radius: 8px;
@@ -12682,26 +12682,26 @@ body.cr #pg-more {
   display: inline-flex;
   align-items: center;
 }
-#crHead button.pill:hover,
+:is(#crHead, .crhead) button.pill:hover,
 #crUndo button:hover:enabled {
   background: #ffffff38;
 }
-#crHead .cut {
+:is(#crHead, .crhead) .cut {
   background: #ffd966;
   color: #14233f;
   margin: 0;
 }
-#crHead .cut small {
+:is(#crHead, .crhead) .cut small {
   color: #14233f;
   margin-right: 6px;
 }
-#crHead .cut select {
+:is(#crHead, .crhead) .cut select {
   background: transparent;
   color: #14233f;
   border: 0;
   font: inherit;
 }
-#crHead .cut option {
+:is(#crHead, .crhead) .cut option {
   color: #1d2433;
   background: #fff;
 }
@@ -12720,15 +12720,15 @@ body.cr #pg-more {
 #crUndo button:disabled {
   opacity: 0.4;
 }
-#crSteps {
+:is(#crSteps, .crsteps) {
   display: flex;
   background: #fff;
   border-bottom: 1px solid #e1e4ea;
   padding: 0 24px;
   overflow-x: auto;
 }
-#crSteps button,
-#crSteps span {
+:is(#crSteps, .crsteps) button,
+:is(#crSteps, .crsteps) span {
   flex: 1;
   display: flex;
   align-items: center;
@@ -12742,10 +12742,10 @@ body.cr #pg-more {
   font-weight: 700;
   white-space: nowrap;
 }
-#crSteps span {
+:is(#crSteps, .crsteps) span {
   cursor: default;
 }
-#crSteps i {
+:is(#crSteps, .crsteps) i {
   flex: none;
   width: 27px;
   height: 27px;
@@ -12756,18 +12756,18 @@ body.cr #pg-more {
   font-style: normal;
   font-size: 13px;
 }
-#crSteps .on {
+:is(#crSteps, .crsteps) .on {
   color: #14233f;
   border-bottom-color: #14233f;
 }
-#crSteps .on i {
+:is(#crSteps, .crsteps) .on i {
   background: #14233f;
   color: #fff;
 }
-#crSteps .done {
+:is(#crSteps, .crsteps) .done {
   color: #2f6b3a;
 }
-#crSteps .done i {
+:is(#crSteps, .crsteps) .done i {
   background: #dcefdc;
 }
 #crTabs {
@@ -13123,7 +13123,7 @@ body.crstart > :not(#start, #pgbar, #ug, #toast, script) {
 .cr-start .stbtn #sBuild.wait {
   opacity: 0.55;
 }
-#crHead .pill.hguide,
+:is(#crHead, .crhead) .pill.hguide,
 #crStartHead .pill {
   cursor: pointer;
 }
@@ -13436,35 +13436,35 @@ body.crstart > :not(#start, #pgbar, #ug, #toast, script) {
     max-width: none;
     overflow-x: auto;
   }
-  #crHead,
-  #crSteps,
+  :is(#crHead, .crhead),
+  :is(#crSteps, .crsteps),
   #crFoot,
   #crTabs {
     padding-left: 10px;
     padding-right: 10px;
   }
-  #crSteps button,
-  #crSteps span {
+  :is(#crSteps, .crsteps) button,
+  :is(#crSteps, .crsteps) span {
     flex: 0 0 auto;
     padding-right: 10px;
   }
-  #crSteps button:not(.on) span,
-  #crSteps span:not(.on) span {
+  :is(#crSteps, .crsteps) button:not(.on) span,
+  :is(#crSteps, .crsteps) span:not(.on) span {
     display: none;
   }
-  #crHead {
+  :is(#crHead, .crhead) {
     gap: 6px;
     padding-top: 8px;
     padding-bottom: 8px;
   }
-  #crHead h1 {
+  :is(#crHead, .crhead) h1 {
     font-size: 16px;
   }
-  #crHead .v {
+  :is(#crHead, .crhead) .v {
     display: none;
   }
-  #crHead .pill,
-  #crHead .cut {
+  :is(#crHead, .crhead) .pill,
+  :is(#crHead, .crhead) .cut {
     padding: 3px 8px;
     font-size: 12px;
     min-height: 30px;
