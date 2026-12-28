@@ -182,6 +182,13 @@ function part(name, keep) {
     check('all approved invoices and orders added', on > 0 && Math.abs((await td(p)) - cost - on) < 0.011 && (await diff(p)) === 0, on);
     await p.click('details[data-adj=c] summary');
     await p.waitForSelector('[data-ch=doc]');
+    check(
+      'what is after the cut date cannot be ticked and is not in Added',
+      await p.evaluate(() => {
+        const l = CR.state.view.adj.c.filter((d) => d.late);
+        return l.length > 0 && l.every((d) => !d.on) && document.querySelectorAll('[data-ch=doc]:disabled').length === l.length;
+      })
+    );
     const n0 = await p.locator('[data-ch=doc]:checked').count();
     await p.locator('[data-ch=doc]:checked').first().click();
     await idle(p);
@@ -304,7 +311,11 @@ function part(name, keep) {
     // month 2 on another computer: only that file and the new downloads
     const q = await open();
     await add(q, [rep, later, ...others]);
-    check('month 2: no gap, no warning', (await q.locator('.msg').count()) === 0, (await q.locator('.msg').allInnerTexts()).join(' '));
+    check(
+      'month 2: no gap, no warning',
+      (await q.locator('.msg:not(.ok)').count()) === 0,
+      (await q.locator('.msg').allInnerTexts()).join(' ')
+    );
     await q.click('#build');
     await idle(q);
     check('month 2 = the full CJI3', (await td(q)) === costOf(all, last + '-31') && (await diff(q)) === 0, await td(q));

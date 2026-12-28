@@ -37,7 +37,7 @@ header .sp, footer .sp { flex: 1; }
 header .pill { border: 0; border-radius: 6px; background: #2b3d66; color: #fff; padding: 6px 12px; font-weight: 600; min-height: 34px; }
 header button.pill:hover { background: #3a4f80; }
 header .cut { background: #ffd95e; color: #1d2433; display: flex; gap: 8px; align-items: center; }
-header .cut select { border: 0; background: transparent; font-weight: 700; }
+header .cut select { min-height: 26px; border: 0; background: transparent; font-weight: 700; }
 
 nav { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid var(--line); display: flex; padding: 0 20px; }
 nav button { flex: 1; display: flex; align-items: center; gap: 10px; border: 0; border-bottom: 3px solid transparent; background: none; padding: 11px 4px; font-weight: 600; color: var(--mut); text-align: left; }
@@ -143,5 +143,10 @@ dialog li { margin-bottom: 8px; }
   nav { padding: 0 6px; }
   nav button { justify-content: center; }
   nav button:not(.on) span { display: none; }
-  main { padding: 16px 12px 130px; }
+  main { padding: 16px 12px 110px; }
+  header { padding: 8px 12px; gap: 6px; }
+  footer { padding: 8px 12px; gap: 4px 10px; }
+  footer .dif { flex: 1 1 100%; font-size: 12.5px; }
+  footer .mut { font-size: 12.5px; }
+
 }

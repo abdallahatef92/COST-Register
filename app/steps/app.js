@@ -198,7 +198,7 @@
       }
   }
   let adding = Promise.resolve();
-  const add = (list) => (adding = adding.then(() => addNow(list)));
+  const add = (list) => (adding = adding.then(() => addNow(list)).catch((e) => console.error(e)));
   async function addNow(list) {
     if (!list.length) return;
     S.msgs = [];
@@ -241,8 +241,10 @@
           say(`${f.name} looks like project ${x.proj}, the CJI3 is ${here}. If it is the wrong file, remove it with ✕`, '');
         if (info.codes) {
           // the codes of last month's file – unless this browser has newer ones
-          if (!S.codes.at || !info.codes.at || info.codes.at >= S.codes.at) S.codes = { ...info.codes, from: id };
-          else say(`${f.name}: its history is used, but your codes here are newer and are kept`, '');
+          if (!S.codes.at || !info.codes.at || info.codes.at >= S.codes.at) {
+            S.codes = { ...info.codes, from: id };
+            say(`${f.name}: last month’s codes and your choices on Split and Adjust are back`, 'ok');
+          } else say(`${f.name}: its history is used, but your codes here are newer and are kept`, '');
         }
         S.files.push(x);
         S.first = changed = true;
@@ -258,8 +260,10 @@
       S.cut = '';
       S.step = 0;
     }
+    const onCombine = S.step === 4 && !changed;
+    if (onCombine) [S.back, S.msgs] = [S.msgs, []]; // shown under the box where the files were dropped
     draw();
-    if (coded.length) await combine(coded);
+    if (coded.length) await combine(coded, onCombine ? S.back : []);
     keep();
   }
   function remove(id) {
@@ -293,6 +297,7 @@
           if (S.codes === asked && !again) S.codes = r.codes;
           else S.codes = { ...r.codes, ...pickChoices(S.codes) };
           S.view = r.view;
+          if (r.teamIn.length) S.back = [['ok', `The codes of ${r.teamIn.join(', ')} are in.`]];
           S.cut = again ? S.cut : r.view.cut;
           S.first = false;
           S.made = null;
@@ -318,14 +323,15 @@
     draw();
   }
   async function go(n) {
+    await adding; // files still being read come first
     if (n > 0 && !S.view) {
       if (!project() && !S.files.some((f) => f.kind === 'cji3')) {
         S.msgs = [['bad', 'Add the CJI3 first – it is the only file that is required.']];
         return draw();
       }
-      S.msgs = [];
       if (!(await rebuild('Splitting the cost'))) return draw();
     }
+    if (n !== S.step || n) S.msgs = [];
     S.step = n;
     draw();
     scrollTo(0, 0);
@@ -346,6 +352,7 @@
     if (running) await running; // a change still being worked out goes into the file
     const key = JSON.stringify([which, report]);
     if (S.made && S.made.key === key) return save(S.made); // nothing changed since: the same file at once
+    const at = document.activeElement.id;
     making = true;
     draw();
     try {
@@ -364,10 +371,11 @@
     making = false;
     done();
     draw();
+    if (at && document.activeElement === document.body && $(at)) $(at).focus({ preventScroll: true });
   }
 
   // ---------------------------------------------------------------- coded files back
-  async function combine(files) {
+  async function combine(files, before) {
     if (running) await running;
     S.step = 4;
     progress(`Reading ${many(files.length, 'coded file')}`, 0.3);
@@ -375,7 +383,7 @@
       const r = await run('team', { ...inputs(), files });
       S.codes = { ...r.codes, at: new Date().toISOString() };
       S.view = r.view;
-      S.back = r.msg;
+      S.back = [...before, ...r.msg];
       S.made = null;
     } catch (e) {
       S.back = [['bad', `The coded files were not read: ${why(e)}.`]];
@@ -460,15 +468,26 @@
       ok = Math.abs(t.diff) < 0.005;
     return `<section class="card tie" aria-label="Tie to CJI3"><div><small>CJI3, all ${num(t.n)} lines</small><b>${cents(t.sap)}</b></div>${signed('Revenue', t.revenue)}${signed('Client deductions', t.deductions)}${signed('After the cut date', t.late)}${x('Added on Adjust', t.added, t.added < 0 ? '− ' : '+ ')}${signed('Taken out on Adjust', t.taken)}<div><small>Cost to date</small><b>= ${cents(S.view.td)}</b></div><div><small>Difference to CJI3</small><b class="${ok ? 'good' : 'err'}">${cents(t.diff)} ${ok ? '✓' : '✕'}</b></div></section>`;
   }
+  const found = (g) => {
+    const q = S.find.trim().toLowerCase();
+    return (!S.only || S.only === g.file) && (!q || `${g.gl} ${g.name}`.toLowerCase().includes(q));
+  };
+  const splitTotal = () => {
+    const V = S.view;
+    if (!S.only && !S.find.trim())
+      return `<td></td><td colspan="4">All files</td><td class="n">${num(V.mo)}</td><td class="n">${num(V.td)}</td>`;
+    const list = V.gls.filter(found);
+    return `<td></td><td colspan="4">Shown: ${many(list.length, 'GL')}</td><td class="n">${num(list.reduce((s, g) => s + g.mo, 0))}</td><td class="n">${num(list.reduce((s, g) => s + g.td, 0))}</td>`;
+  };
   const splitRows = () => {
     const V = S.view,
-      q = S.find.trim().toLowerCase(),
       by = new Map();
     for (const g of V.gls) by.set(g.gl, [...(by.get(g.gl) || []), g.file]);
+    if (!V.gls.some(found))
+      return '<tr><td></td><td colspan="6">No GL matches. <button class="lk" data-do="all">Show all</button></td></tr>';
     return V.files
       .map((f) => {
-        if (S.only && S.only !== f.id) return '';
-        const list = V.gls.filter((g) => g.file === f.id && (!q || `${g.gl} ${g.name}`.toLowerCase().includes(q)));
+        const list = V.gls.filter((g) => g.file === f.id && found(g));
         if (!list.length) return '';
         return (
           `<tr class="band" style="--c:var(--${f.id})"><td></td><td colspan="3">${esc(f.name)} <small>${many(list.length, 'GL')}</small></td><td class="n">${num(list.reduce((s, g) => s + g.n, 0))}</td><td class="n">${num(list.reduce((s, g) => s + g.mo, 0))}</td><td class="n">${num(list.reduce((s, g) => s + g.td, 0))}</td></tr>` +
@@ -477,7 +496,7 @@
               const k = f.id + '|' + g.gl,
                 other = by.get(g.gl).filter((x) => x !== f.id),
                 open = S.open.has(k);
-              return `<tr class="${g.own ? 'own' : ''}"><td><button class="x" data-do="lines" data-k="${k}" aria-expanded="${open}" aria-label="Largest lines of ${esc(g.gl)} ${esc(g.name)}">${open ? '−' : '+'}</button></td><td>${esc(g.gl)}</td><td>${esc(g.name)}${other.length ? ` <small>also in ${other.map((x) => esc(V.files.find((y) => y.id === x).name)).join(', ')}</small>` : ''}</td><td><select data-ch="gl" data-gl="${esc(g.gl)}" data-name="${esc(g.name)}" aria-label="${esc(g.gl)} ${esc(g.name)} goes to">${V.files.map((x) => `<option value="${x.id}"${x.id === f.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${g.own ? ` <button class="lk" data-do="unrule" data-gl="${esc(g.gl)}">↺ Undo</button>` : ''}</td><td class="n">${num(g.n)}</td><td class="n">${num(g.mo)}</td><td class="n">${num(g.td)}</td></tr>${open ? `<tr class="sub"><td colspan="7" data-lines="${k}">Reading…</td></tr>` : ''}`;
+              return `<tr class="${g.own ? 'own' : ''}"><td><button class="x" data-do="lines" data-k="${k}" aria-expanded="${open}" aria-label="Largest lines of ${esc(g.gl)} ${esc(g.name)}">${open ? '−' : '+'}</button></td><td>${esc(g.gl)}</td><td>${g.gl || g.name ? esc(g.name) : '<span class="mut">No GL (quantity only)</span>'}${other.length ? ` <small>also in ${other.map((x) => esc(V.files.find((y) => y.id === x).name)).join(', ')}</small>` : ''}</td><td><select data-ch="gl" data-gl="${esc(g.gl)}" data-name="${esc(g.name)}" aria-label="${esc(g.gl)} ${esc(g.name)} goes to">${V.files.map((x) => `<option value="${x.id}"${x.id === f.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>${g.own ? ` <button class="lk" data-do="unrule" data-gl="${esc(g.gl)}">↺ Undo</button>` : ''}</td><td class="n">${num(g.n)}</td><td class="n">${num(g.mo)}</td><td class="n">${num(g.td)}</td></tr>${open ? `<tr class="sub"><td colspan="7" data-lines="${k}">Reading…</td></tr>` : ''}`;
             })
             .join('')
         );
@@ -488,7 +507,7 @@
     const V = S.view;
     return `${head('Split', 'Each coloured band is one of the five Excel files. Change “Goes to” if a GL belongs in another file: all its lines move.')}${msgs(S.msgs)}${tie()}
     <section class="card"><div class="bar"><input type="search" id="find" placeholder="Find a GL or a name" aria-label="Find a GL or a name" value="${esc(S.find)}"><select class="sel" data-ch="only" aria-label="Show one file"><option value="">Every file</option>${V.files.map((f) => `<option value="${f.id}"${S.only === f.id ? ' selected' : ''}>${esc(f.name)}</option>`).join('')}</select><span class="${V.unmapped ? 'err' : 'good'}">${V.unmapped ? `${many(V.unmapped, 'line')} fit no rule: they are in G&amp;A until you move their GL` : 'Every line has a file ✓'}</span></div>
-    <div class="tw"><table><thead><tr><th></th><th>GL</th><th>Name</th><th>Goes to</th><th class="n">Lines</th><th class="n">${V.label}</th><th class="n">To date</th></tr></thead><tbody id="gls">${splitRows()}</tbody><tfoot><tr class="tot"><td></td><td colspan="4">All files</td><td class="n">${num(V.mo)}</td><td class="n">${num(V.td)}</td></tr></tfoot></table></div></section>`;
+    <div class="tw"><table><thead><tr><th></th><th>GL</th><th>Name</th><th>Goes to</th><th class="n">Lines</th><th class="n">${V.label}</th><th class="n">To date</th></tr></thead><tbody id="gls">${splitRows()}</tbody><tfoot><tr class="tot" id="shown">${splitTotal()}</tr></tfoot></table></div></section>`;
   }
   async function showLines(k) {
     const cell = () => document.querySelector(`[data-lines="${CSS.escape(k)}"]`),
@@ -505,39 +524,43 @@
   // one kind of cost that waits outside CJI3: invoices (c) or orders (o)
   function waiting(v, title, sub, word) {
     const V = S.view,
-      list = V.adj[v];
-    if (!list.length) return '';
+      every = V.adj[v],
+      list = every.filter((d) => !d.late),
+      after = every.length - list.length;
+    if (!every.length) return '';
     const mode = ((v === 'c' ? S.codes.unsc : S.codes.uns) || {}).mode || 'none',
       total = list.reduce((s, d) => s + d.amt, 0),
       on = list.reduce((s, d) => s + d.on, 0),
       nOn = list.filter((d) => d.on || (mode === 'pick' && picks(v).has(d.key))).length,
-      months = [...new Set(list.map((d) => d.ym))],
+      months = [...new Set(every.map((d) => d.ym))],
       open = S.open.has('adj:' + v);
     const rows = open
       ? months
           .map((ym) => {
-            const ds = list.filter((d) => d.ym === ym);
+            const ds = every.filter((d) => d.ym === ym),
+              late = ds.every((d) => d.late);
             return (
-              `<tr class="mon"><td><input type="checkbox" data-ch="month" data-v="${v}" data-ym="${ym}" ${ds.every(isOn(v)) ? 'checked' : ''} aria-label="Every ${word} of ${mon(ym)}"></td><td colspan="4">${mon(ym)} · ${many(ds.length, word)}</td><td class="n">${num(ds.reduce((s, d) => s + d.amt, 0))}</td></tr>` +
+              `<tr class="mon"><td><input type="checkbox" data-ch="month" data-v="${v}" data-ym="${ym}" ${late ? 'disabled' : ds.every(isOn(v)) ? 'checked' : ''} aria-label="Every ${word} of ${mon(ym)}"></td><td colspan="4">${mon(ym)} · ${many(ds.length, word)}</td><td class="n">${num(ds.reduce((s, d) => s + d.amt, 0))}</td></tr>` +
               ds
                 .map(
                   (d) =>
-                    `<tr><td><input type="checkbox" data-ch="doc" data-v="${v}" data-key="${esc(d.key)}" ${isOn(v)(d) ? 'checked' : ''} aria-label="${word} ${esc(d.doc)}"></td><td>${esc(d.doc)}</td><td><bdi>${esc(d.who)}</bdi></td><td><bdi>${esc(d.group)}</bdi></td><td>${d.notOk ? '<span class="err">not approved</span>' : ''}</td><td class="n">${num(d.amt)}</td></tr>`
+                    `<tr><td><input type="checkbox" data-ch="doc" data-v="${v}" data-key="${esc(d.key)}" ${d.late ? 'disabled' : isOn(v)(d) ? 'checked' : ''} aria-label="${word} ${esc(d.doc)}"></td><td>${esc(d.doc)}</td><td><bdi>${esc(d.who)}</bdi></td><td><bdi>${esc(d.group)}</bdi></td><td>${d.notOk ? '<span class="err">not approved</span>' : ''}${d.late ? ' <span class="mut">after the cut date</span>' : ''}</td><td class="n">${num(d.amt)}</td></tr>`
                 )
                 .join('')
             );
           })
           .join('')
       : '';
-    return `<section class="card"><div class="dec"><div class="t"><h3>${title}</h3><p>${sub}</p></div><div class="fig"><small>Waiting</small>${num(total)}</div><div class="fig"><small>Added</small><b class="${on ? 'good' : ''}">${num(on)}</b></div>
+    return `<section class="card"><div class="dec"><div class="t"><h3>${title}</h3><p>${sub}</p></div><div class="fig"><small>Waiting to ${V.label}</small>${num(total)}</div><div class="fig"><small>Added</small><b class="${on ? 'good' : ''}">${num(on)}</b></div>
     <span class="seg" role="group" aria-label="${title}"><button data-do="uns" data-v="${v}" data-m="none" class="${mode === 'none' || !nOn ? 'on' : ''}" aria-pressed="${mode === 'none' || !nOn}">Add none</button><button data-do="uns" data-v="${v}" data-m="cut" class="${mode === 'cut' ? 'on' : ''}" aria-pressed="${mode === 'cut'}">Add all ${v === 'c' ? 'approved ' : ''}to ${V.label}</button></span></div>
-    <details data-adj="${v}"${open ? ' open' : ''}><summary>Choose one by one (${num(nOn)} of ${num(list.length)} ticked)</summary><div class="scroll"><table><thead><tr><th></th><th>${v === 'c' ? 'Invoice' : 'Order'}</th><th>${v === 'c' ? 'Subcontractor' : 'Name'}</th><th>${v === 'c' ? 'Type of works' : 'Kind'}</th><th></th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
+    <details data-adj="${v}"${open ? ' open' : ''}><summary>Choose one by one (${num(nOn)} of ${num(list.length)} ticked${after ? ` · ${num(after)} after the cut date` : ''})</summary><div class="scroll"><table><thead><tr><th></th><th>${v === 'c' ? 'Invoice' : 'Order'}</th><th>${v === 'c' ? 'Subcontractor' : 'Name'}</th><th>${v === 'c' ? 'Type of works' : 'Kind'}</th><th></th><th class="n">Amount</th></tr></thead><tbody>${rows}</tbody></table></div></details></section>`;
   }
   const picks = (v) => new Set(((v === 'c' ? S.codes.unsc : S.codes.uns) || {}).pick || []),
     isOn = (v) => {
       const st = (v === 'c' ? S.codes.unsc : S.codes.uns) || {},
         p = picks(v);
-      return (d) => (st.mode === 'cut' ? Math.abs(d.on) > 0.004 : st.mode === 'pick' ? p.has(d.key) || Math.abs(d.on) > 0.004 : false);
+      return (d) =>
+        !d.late && (st.mode === 'cut' ? Math.abs(d.on) > 0.004 : st.mode === 'pick' ? p.has(d.key) || Math.abs(d.on) > 0.004 : false);
     };
   function pAdjust() {
     const A = S.view.adj,
@@ -569,7 +592,7 @@
       off = making ? ' disabled' : '',
       row = (f) =>
         `<tr><td><b>${esc(`${V.project} ${f.name} ${V.label}.xlsx`)}</b><br><small>${f.items ? (f.toCode ? `${num(f.toCode)} of ${many(f.items, 'item')} to code` : `${many(f.items, 'item')}, all coded`) : 'nothing to code'}</small></td><td class="n">${num(f.td)}</td><td class="act"><button class="btn" data-do="make" data-f="${f.id}"${off}>Download</button></td></tr>`;
-    return `${head('Excel files', 'The Summary is yours. Send the other files to the teams: the coding is done inside them.')}${msgs(S.msgs)}
+    return `${head('Excel files', 'The Summary is yours: it holds the five files together. Send the other five to the teams: the coding is done inside them.')}${msgs(S.msgs)}
     <section class="card"><div class="acts" style="justify-content:space-between;margin-bottom:12px"><p>All six files in one ZIP.</p><button class="btn pri big" id="zip" data-do="zip"${off}>Download all (ZIP)</button></div>${saved()}
     <table><thead><tr><th>File</th><th class="n">To date</th><th></th></tr></thead><tbody><tr class="sum"><td><b>Summary · ${esc(`${V.project} Cost Register ${V.label}.xlsx`)}</b><br><small>${SHEETS}</small></td><td class="n">${num(V.td)}</td><td class="act"><button class="btn" data-do="report"${off}>Download</button></td></tr>${V.files.map(row).join('')}<tr class="tot"><td>Sum of the five files</td><td class="n">${num(V.files.reduce((s, f) => s + f.td, 0))}</td><td></td></tr></tbody></table></section>
     ${V.older ? `<section class="card"><label class="roll"><input type="checkbox" data-ch="roll"${S.codes.roll ? ' checked' : ''}><span><b>Roll earlier years into one “Previous years” block</b><br><span class="mut">Smaller files.</span></span></label></section>` : ''}`;
@@ -583,10 +606,10 @@
       .filter((f) => f.items)
       .map(
         (f) =>
-          `<tr><td>${esc(f.name)}</td><td>${f.back ? '<b class="good">✓ back</b> · ' : '<span class="mut">waiting</span> · '}${f.toCode ? `${num(f.toCode)} of ${num(f.items)} to code` : '<span class="good">all coded</span>'}</td></tr>`
+          `<tr><td>${esc(f.name)}</td><td>${f.back ? '<b class="good">✓ back</b> · ' : '<span class="mut">not back yet</span> · '}${f.toCode ? `${num(f.toCode)} of ${num(f.items)} to code` : '<span class="good">all coded</span>'}</td></tr>`
       )
       .join('')}</tbody></table></section></div>
-    <section class="card"><h3>${esc(`${V.project} Cost Register ${V.label}.xlsx`)}</h3><p class="mut">${SHEETS}</p><p style="margin:10px 0">Cost to date <b>${cents(V.td)}</b><br>What has no code shows as “Not coded”.</p>${msgs(S.msgs)}<button class="btn pri big" id="report" data-do="report"${off}>Download Cost Register</button><div style="margin-top:12px">${saved()}</div><p class="keep"><b>Keep this file.</b> Next month add it with the new SAP files: it holds the history and the codes.</p></section></div>`;
+    <section class="card"><h3>${esc(`${V.project} Cost Register ${V.label}.xlsx`)}</h3><p class="mut">${SHEETS}</p><p style="margin:10px 0">Cost to date <b>${cents(V.td)}</b><br>What has no code shows as “Not coded”.</p>${msgs(S.msgs)}<button class="btn pri big" id="report" data-do="report"${off}>Download Cost Register</button><div style="margin-top:12px">${S.made && /\.xlsx$/.test(S.made.name) ? saved() : ''}</div><p class="keep"><b>Keep this file.</b> Next month add it with the new SAP files: it holds the history and the codes.</p></section></div>`;
   }
   const PAGES = [pFiles, pSplit, pAdjust, pOut, pBack];
 
@@ -619,7 +642,7 @@
       `<header><h1>Cost Register</h1><span class="v">${VER}</span><span class="sp"></span>${V ? `<span class="pill">${esc(V.project)}</span><label class="pill cut">Cut date <select id="cut" data-ch="cut">${V.cuts.map((c) => `<option value="${c}"${c === V.cut ? ' selected' : ''}>${day(c)}</option>`).join('')}</select></label>` : ''}<button class="pill" data-do="guide">الدليل · Guide</button>${S.files.length ? '<button class="pill" data-do="new">New project</button>' : ''}</header>
     <nav aria-label="Steps">${STEPS.map((s, i) => `<button data-do="go" data-n="${i}" class="${i === S.step ? 'on' : V && i < S.step ? 'done' : ''}"${i === S.step ? ' aria-current="step"' : ''}${i && !V ? ' disabled' : ''} aria-label="${i + 1} ${s}"><i>${V && i < S.step ? '✓' : i + 1}</i><span>${s}</span></button>`).join('')}</nav>
     <main>${keepFails ? '<div class="msgs"><div class="msg">This browser cannot keep the files. Do not close the page before you have downloaded the Cost Register.</div></div>' : ''}${PAGES[S.step]()}</main>
-    ${V ? `<footer><span>Difference to CJI3: <b class="${ok ? 'good' : 'err'}">${cents(V.tie.diff)} ${ok ? '✓' : '✕'}</b></span><span class="mut">Cost to date <b>${cents(V.td)}</b></span><span class="sp"></span>${S.step ? `<button class="btn" data-do="go" data-n="${S.step - 1}">‹ Back</button>` : ''}${S.step && S.step < last ? `<button class="btn pri" id="next" data-do="go" data-n="${S.step + 1}">${STEPS[S.step + 1]} ›</button>` : ''}</footer>` : ''}`;
+    ${V ? `<footer><span class="dif">Difference to CJI3: <b class="${ok ? 'good' : 'err'}">${cents(V.tie.diff)} ${ok ? '✓' : '✕'}</b></span><span class="mut">Cost to date <b>${cents(V.td)}</b></span><span class="sp"></span>${S.step ? `<button class="btn" data-do="go" data-n="${S.step - 1}">‹ Back</button>` : ''}${S.step && S.step < last ? `<button class="btn pri" id="next" data-do="go" data-n="${S.step + 1}">${STEPS[S.step + 1]} ›</button>` : ''}</footer>` : ''}`;
     document.querySelectorAll('.scroll').forEach((x, i) => (x.scrollTop = tops[i] || 0));
     if (mark && document.querySelector(mark)) document.querySelector(mark).focus({ preventScroll: true });
     if (S.step === 1) for (const k of S.open) if (!k.startsWith('adj:')) showLines(k);
@@ -662,6 +685,11 @@
       draw();
     },
     guide: () => $('guide').showModal(),
+    all: () => {
+      S.find = S.only = '';
+      draw();
+      $('find').focus();
+    },
     lines: (d) => {
       if (!S.open.delete(d.k)) S.open.add(d.k);
       draw();
@@ -702,6 +730,12 @@
           { rules: [rule, ...(S.codes.rules || []).filter((r) => !(r.ce === gl && !r.cen && !r.type && !r.wbs))] },
           'Splitting the cost again'
         );
+        // the GL is in another band now: go with it, its Undo is next to it
+        const now = [...document.querySelectorAll('[data-ch=gl]')].find((x) => x.dataset.gl === gl);
+        if (now) {
+          now.closest('tr').scrollIntoView({ block: 'center' });
+          now.focus({ preventScroll: true });
+        }
       } catch (e) {
         S.msgs = [['bad', why(e)]];
         draw();
@@ -750,6 +784,7 @@
     if (e.target.id !== 'find') return;
     S.find = e.target.value;
     $('gls').innerHTML = splitRows();
+    $('shown').innerHTML = splitTotal();
   });
   document.addEventListener(
     'toggle',

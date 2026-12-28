@@ -21,7 +21,8 @@ const SUB = 'Subcontractor',
   XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const fileOf = new Map(FILES.flatMap((f) => f.buckets.map((b) => [b, f.id])));
 const store = new Map(); // file id → { name, kind, data }
-let P = null, // the register as prepared
+let teamIn = [], // coded files that came with the SAP files, before the first split
+  P = null, // the register as prepared
   Pkey = '',
   T = null; // the files' figures of the last view
 
@@ -75,7 +76,8 @@ function ready(ids, codes, cut, firstTime) {
       const book = (old || []).find((f) => !/\.json$/i.test(f.name));
       if (book) prev = mergePrev(require('../../src/prev').readPrev(book), prev);
       if (codes.at) prev.fromReport = true;
-      if (team) prev = mergePrev(prev, toPrev(team.map(readTeamFile)));
+      teamIn = (team || []).map((f) => Object.assign(readTeamFile(f), { name: f.name }));
+      if (teamIn.length) prev = mergePrev(prev, toPrev(teamIn));
     }
     P = prepare({ ...files, project: '', cut, prevObj: prev });
     Pkey = key;
@@ -208,6 +210,7 @@ function adjust(codes) {
                 doc: v === 'c' ? l.cert || '(no number)' : l.order || '',
                 who: (v === 'c' ? l.sup : l.orderName) || '',
                 notOk: false,
+                late: l.per === 'Pending', // after the cut date: listed, cannot be added yet
                 amt: 0,
                 on: 0,
               })
@@ -215,7 +218,7 @@ function adjust(codes) {
           d.amt += a;
           d.notOk = d.notOk || notOk;
           if (on) {
-            d.on += a;
+            if (!d.late) d.on += a;
             add.add(l.id);
           } else continue;
         } else {
@@ -325,8 +328,18 @@ function view(codes) {
 }
 const build = ({ ids, codes, cut, first }) => {
   ready(ids, codes, cut, first);
-  const now = snapshot(codes);
-  return { codes: now, view: view(now) };
+  const now = snapshot(codes),
+    names = [];
+  if (first)
+    for (const r of teamIn) {
+      names.push(r.name);
+      if (!r.old && r.project === P.project && r.cut === P.model.cut)
+        now.tfiles.back = {
+          ...now.tfiles.back,
+          [r.id]: { at: new Date().toISOString(), cut: r.cut, name: r.name, lines: r.lines, items: [...r.items] },
+        };
+    }
+  return { teamIn: names, codes: now, view: view(now) };
 };
 // the rule for "this GL goes to that file": the built-in kind of cost when it already belongs there
 function ruleFor({ gl, name, file }) {
