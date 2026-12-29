@@ -6120,12 +6120,71 @@ const settle = async (pg, ms) => {
         }
       }
       eq('Excel files: no colour or value that Excel cannot read', bad.slice(0, 5), []);
+      // the Summary reads the codes out of the source files: every link names a file of the ZIP, and its columns are where the formulas look
+      const { LAYOUT } = require('../src/report-live'),
+        entries = Object.keys(all.files),
+        regName = entries.find((n) => /Cost Register/.test(n)),
+        reg = await JSZip.loadAsync(await all.files[regName].async('nodebuffer')),
+        linked = [];
+      for (const part of Object.keys(reg.files).filter((n) => /externalLinks\/_rels\/.*\.rels$/.test(n))) {
+        const target = (await reg.files[part].async('string')).match(/Target="([^"]*)"/)[1].replace(/&amp;/g, '&');
+        linked.push(decodeURIComponent(target));
+      }
+      const base = (n) => path.basename(n);
+      eq(
+        'Summary links: one to each source file of the ZIP that has lines',
+        linked.filter((n) => !entries.map(base).includes(n)).concat(linked.length >= 4 ? [] : [`only ${linked.length} links`]),
+        []
+      );
+      const KEY = { Material: 'material', Subcontractors: 'subs', 'G&A': 'ga', Orders: 'orders', Assets: 'assets' },
+        moved = [];
+      for (const name of linked) {
+        const k = KEY[Object.keys(KEY).find((n) => name.includes(' ' + n + ' '))],
+          wb = XLSX.read(await all.files[entries.find((n) => base(n) === name)].async('nodebuffer'), { sheets: ['Data'], sheetRows: 1 }),
+          head = XLSX.utils.sheet_to_json(wb.Sheets.Data, { header: 1 })[0] || [],
+          at = (h) => XLSX.utils.encode_col(head.indexOf(h)),
+          now = { pkg: at('PKG'), mnl: at('MNL'), ce: at('Cost element'), id: at('Line id') };
+        if (JSON.stringify(now) !== JSON.stringify(LAYOUT[k])) moved.push([name, now]);
+      }
+      eq('Summary links: PKG, MNL, cost element and line id are in the columns it reads', moved, []);
     }
     ok(
       '…a second time goes into a new folder, nothing is written over',
       saved.length === 2 && saved[1][0] === saved[0][0] + ' (2)',
       JSON.stringify(saved)
     );
+    await c.close();
+  }
+  {
+    // only the CJI3: one file, the Summary and the lines, nothing to code (owner, 29 Dec 2026)
+    const c = await browser.newContext({ viewport: { width: 1366, height: 900 }, acceptDownloads: true }),
+      q = await c.newPage(),
+      XLSX = require('xlsx');
+    q.on('pageerror', (e) => errs.push('15 CJI3 only: ' + e.message));
+    await q.goto('file://' + path.join(OUT, 'variants', 'register.html'));
+    await q.waitForSelector('#pick', { state: 'attached', timeout: 60000 });
+    await q.setInputFiles('#pick', [path.join(DATA, F.cji3)]);
+    await q.waitForSelector('#sBuild:not([disabled])', { timeout: 200000 });
+    await q.waitForFunction(() => /CJI3 loaded/.test((document.querySelector('.stchk') || {}).textContent || ''), null, {
+      timeout: 200000,
+    });
+    await q.click('#sBuild');
+    await q.waitForSelector('#crFoot', { timeout: 250000 });
+    await settle(q, 5000);
+    await q.click('#crSteps [data-to="tout"]');
+    await q.waitForSelector('[data-mc="report"]');
+    eq('CJI3 only: no team files are offered', (await q.$$('[data-mc="dlall"], [data-mc="folder"]')).length, 0);
+    const [d] = await Promise.all([q.waitForEvent('download', { timeout: 250000 }), q.click('[data-mc="report"]')]),
+      file = path.join(OUT, 'variants', 'cji3-only.xlsx');
+    await d.saveAs(file);
+    const wb = XLSX.readFile(file),
+      shown = wb.SheetNames.filter((n, i) => !((wb.Workbook || {}).Sheets || [])[i].Hidden),
+      sumRows = XLSX.utils.sheet_to_json(wb.Sheets.Summary, { header: 1, raw: true }),
+      cards = sumRows[sumRows.findIndex((r) => r[0] === 'CJI3 cost') + 1],
+      dataHead = XLSX.utils.sheet_to_json(wb.Sheets.Data, { header: 1 }).find((r) => r.includes('Cost element')) || [];
+    eq('CJI3 only: the file holds the Summary and the Data sheet', shown, ['Summary', 'Data']);
+    eq('CJI3 only: cost to date and difference 0', [Math.round(cards[2]), cards[4]], [Math.round(cards[0] - cards[1]), 0]);
+    ok('CJI3 only: no subcontractor column', dataHead.includes('Cost element') && !dataHead.includes('Subcontractor'), dataHead.join(', '));
     await c.close();
   }
 

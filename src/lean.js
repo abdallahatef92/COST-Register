@@ -273,4 +273,4 @@ function lean(wb, ws) {
 }
 // a sheet of more than a few thousand cells, in a workbook made for a download (wb.leanOn); a small one stays as it is
 const slimSheet = (ws, cells) => (ws.workbook.leanOn && cells > 4000 ? lean(ws.workbook, ws) : null);
-module.exports = { lean, slimSheet, zipFiles };
+module.exports = { lean, slimSheet, zipFiles, unzip, zip, crcAdd };

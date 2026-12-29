@@ -206,8 +206,19 @@ function crAdjust() {
 const crMonth = () => PER[R.rep] || ST.cut;
 // the sheets of the monthly Cost Register file (src/report.js)
 const CR_SHEETS = 'Summary · PKG summary · Indirect · Expenses · GL · WBS · Data · Checks';
+// with the CJI3 alone there is nothing to make source files from (src/report-cji.js)
+function crOutOnly() {
+  const dis = MCS.busy ? ' disabled' : '';
+  return `<div class="mx wide">${crTitle('Excel files', 'Only the CJI3 is loaded: one Cost Register file.')}
+  <section class="mxc">
+    <table class="mxtb"><thead><tr><th>File</th><th class="n">To date</th><th></th></tr></thead><tbody><tr class="cr-sum"><td><b>${esc(META.project)} Cost Register ${esc(crMonth())}.xlsx</b><small>Summary · Data</small></td><td class="n">${money(R.toDate)}</td><td class="act"><button class="mxb pri" data-mc="report"${dis}>Download</button></td></tr></tbody></table>
+    <p class="mxnote">For the source files to code, add the other SAP files in step 1.</p>
+  </section>
+</div>`;
+}
 // 4 Excel files
 function crOut() {
+  if (META.cjiOnly) return crOutOnly();
   const T = mcTotals(),
     dis = MCS.busy ? ' disabled' : '',
     year = +String(ST.cut).slice(2, 4),
@@ -228,7 +239,7 @@ function crOut() {
         ? `<button class="mxb pri" data-mc="folder"${dis}>Save all to a folder…</button><button class="mxb" data-mc="dlall"${dis}>Download all (ZIP)</button>`
         : `<button class="mxb pri" data-mc="dlall"${dis}>Download all (ZIP)</button>`
     }</div>
-    <p class="mxnote">${window.showDirectoryPicker ? 'Pick a place: the files go into a new folder there, never over files already coded.' : 'The ZIP holds all of them.'} What is not coded yet shows as “Not coded” in the Summary – download it again on Combine when the files come back.</p>
+    <p class="mxnote">${window.showDirectoryPicker ? 'Pick a place: the files go into a new folder there, never over files already coded.' : 'The ZIP holds all of them – extract it first.'} Keep the files together: the Summary reads the codes from the source files (in Excel, choose Update links).</p>
   </section>
 </div>`;
 }

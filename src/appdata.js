@@ -198,6 +198,8 @@ function toAppData(P, o) {
     : null;
   const META = {
     buildId: new Date().toISOString() + '|' + [].concat(o.cji3).map(baseName).join('+') + '|' + L.b.length,
+    // the CJI3 is the only SAP file: one Cost Register file, no source files
+    cjiOnly: !['mb52', 'me2n', 'zscprg01', 'zscsrv1', 'zscd04', 'zintc1'].some((k) => [].concat(o[k] || []).length),
     project: o.project,
     cut: M.cut,
     cuts: CUTS,

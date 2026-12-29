@@ -672,6 +672,7 @@ function dataSheet(wb, T, file, coding, lists) {
       put(ws, r, j + 1, v, o);
     });
     [l.no, l.id, l.pk].forEach((v, j) => put(ws, r, H1 + j, v));
+    if (T.hint) T.hint.set(l.id, r);
     if (slim) slim.row(r);
   });
   widths(
@@ -1130,6 +1131,7 @@ function build(wb, T, file, made) {
 function teamBooks(ExcelJS, P, opt = {}) {
   const T = teamData(P);
   T.lean = !!opt.lean; // Data sheets written as text: far less memory (src/lean.js)
+  T.hint = opt.hint || null; // filled with the row of every line on its file's Data sheet
   const made = opt.made || new Date().toISOString().slice(0, 10);
   return T.files
     .filter((file) => !opt.ids || opt.ids.includes(file.id))
@@ -1161,5 +1163,5 @@ function teamBooks(ExcelJS, P, opt = {}) {
 }
 
 // the same look for the combined report (src/report.js)
-const kit = { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIGHT, CUR, MUTED, MNL };
+const kit = { sheet, title, head, put, widths, font, NUM, day, dmy, f, fill, cfFill, NAVY, GOLD, LIGHT, CUR, MUTED, MNL };
 module.exports = { FILES, teamData, teamBooks, kit };

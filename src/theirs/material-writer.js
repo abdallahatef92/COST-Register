@@ -711,6 +711,7 @@ function createWriter(E) {
       for (const f of F4) vals[ix(E.FIELD_NAME[f]) - 1] = l.typed && l.typed[f] ? l.typed[f] : { formula: lookup(f, `$${cRow}${n}`), result: l[f] || '' };
       const row = da.addRow(vals), pf = periodFill(l.bucket);
       D.forEach((d, j) => { const c = row.getCell(j + 1); if (d[4] === 'code') c.fill = fill(C.edit); else if (d[4] !== 'key') c.fill = fill(pf); c.border = box; });
+      if (M.hint) M.hint.set(l.lid, n);
       if (slim) slim.row(n);
     });
     da.getRow(1).eachCell((c, i) => headCell(c, c.value, D[i - 1][4] === 'code' ? C.gold : D[i - 1][4] === 'key' ? '7F7F7F' : C.navy)); da.getRow(1).height = 30;

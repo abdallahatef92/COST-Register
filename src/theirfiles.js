@@ -191,6 +191,7 @@ function materialBook(ExcelJS, T, file, made) {
     tool: toolInfo(T, 'material', made),
   });
   if (T.lean) M.lean = lean;
+  M.hint = T.hint;
   return MW.createWriter(E).buildReportWorkbook(M, ExcelJS);
 }
 
@@ -312,6 +313,7 @@ function subsBook(ExcelJS, T, file, made) {
   for (const r of M.crows) r.x = info.get(r.key);
   Object.assign(M, { cjiTd: file.cji, adjTd: r2(file.added - file.taken), howto: howto('service'), tool: toolInfo(T, 'subs', made) });
   if (T.lean) M.lean = lean;
+  M.hint = T.hint;
   return SW.buildReportWorkbook(M, ExcelJS);
 }
 module.exports = { materialBook, subsBook };

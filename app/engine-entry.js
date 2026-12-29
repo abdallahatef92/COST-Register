@@ -8,6 +8,7 @@ const { zipFiles } = require('../src/lean');
 const { FILES, teamData, teamBooks } = require('../src/teamfiles');
 const { readTeamFile, toPrev } = require('../src/teamread');
 const { reportBook } = require('../src/report');
+const { addLinks } = require('../src/links');
 const { addHistory, historyCodes, teamOver } = require('../src/history');
 const { readCji3 } = require('../src/cji3');
 const { wbsProject } = require('../src/io');
@@ -206,16 +207,19 @@ globalThis.Engine = {
   // the five team files and the combined report, from the SAP files of the register and the codes on screen
   FILES: FILES.map(({ id, name, buckets }) => ({ id, name, buckets })),
   readTeam: (f) => readTeamFile(f),
-  teamBooks(ExcelJS, files, codes, cut, ids, adj) {
-    return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids, lean: true });
+  teamBooks(ExcelJS, files, codes, cut, ids, adj, hint) {
+    return teamBooks(ExcelJS, Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) }), { ids, lean: true, hint });
   },
   // slim: for a download only – the Data rows are written as text and are not in the workbook for the screen (src/lean.js)
-  report(ExcelJS, files, codes, cut, reads, adj, slim) {
+  // link { hint }: the codes come live from the source files in the same folder (out.links: their names)
+  report(ExcelJS, files, codes, cut, reads, adj, slim, link) {
     const P = Object.assign(teamP(files, codes, cut), { adj: adjSets(adj) });
-    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim });
-    addHistory(out.wb, readCji3(files.cji3).lines, codes);
+    const only = onlyCji3(files);
+    const out = reportBook(ExcelJS, teamData(P), P, { reads, roll: P.roll, lean: !!slim, only, link: only ? null : link });
+    if (!only) addHistory(out.wb, readCji3(files.cji3).lines, codes);
     return out;
   },
+  addLinks: (buf, names) => addLinks(buf, names),
   // several files as one ZIP: the pieces of it, for a Blob
   zip: (files) => zipFiles(files),
   // the codes a Cost Report carries, as a codes file; null when the file is not one
@@ -224,6 +228,9 @@ globalThis.Engine = {
     return c && new TextEncoder().encode(JSON.stringify(c));
   },
 };
+
+// the CJI3 is the only SAP file: there is nothing to make source files from
+const onlyCji3 = (files) => Object.keys(files).every((k) => k === 'cji3' || !(files[k] || []).length);
 
 // ---------------------------------------------------------------- the jobs of app/js/24-worker.js: plain data in, plain data out
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -238,14 +245,18 @@ const JOBS = {
   async files([o], step, hand) {
     const X = globalThis.ExcelJS,
       made = [],
-      total = o.ids.length + (o.report ? 1 : 0);
+      only = onlyCji3(o.files),
+      ids = only ? [] : o.ids,
+      hint = new Map(), // the row of each line on its source file's Data sheet
+      total = ids.length + (o.report || only ? 1 : 0);
     const one = async (i, name, make) => {
       const at = (x) => 0.12 + (0.83 * (i + x)) / total,
         which = total > 1 ? `File ${i + 1} of ${total}: ${name}` : name;
       step(`${which} – filling the sheets`, at(0));
       let b = make();
       step(`${which} – writing the Excel file`, at(0.5));
-      const data = await b.wb.xlsx.writeBuffer();
+      let data = await b.wb.xlsx.writeBuffer();
+      if (b.links && b.links.length) data = await Engine.addLinks(data, b.links);
       if (b.free) b.free();
       b = null;
       const file = { name, data: new Uint8Array(data.buffer || data, data.byteOffset || 0, data.byteLength) };
@@ -254,11 +265,12 @@ const JOBS = {
       else made.push(file);
     };
     step('Reading the CJI3 and splitting it', 0.05);
-    if (o.ids.length) {
-      const books = Engine.teamBooks(X, o.files, o.codes, o.cut, o.ids, o.adj);
+    if (ids.length) {
+      const books = Engine.teamBooks(X, o.files, o.codes, o.cut, ids, o.adj, hint);
       for (let i = 0; i < books.length; i++) await one(i, books[i].fileName, () => books[i]);
     }
-    if (o.report) await one(o.ids.length, o.reportName, () => Engine.report(X, o.files, o.codes, o.cut, o.reads, o.adj, true));
+    if (o.report || only)
+      await one(ids.length, o.reportName, () => Engine.report(X, o.files, o.codes, o.cut, o.reads, o.adj, true, { hint }));
     if (o.each) return { count: total };
     if (total === 1) return { name: made[0].name, blob: new Blob([made[0].data], { type: XLSX_TYPE }) };
     step('Packing them into one ZIP', 0.96);

@@ -2,15 +2,20 @@
 // The combined report (owner, 25 Dec 2026): the five team files put together after their codes are read back. Read only – codes
 // are changed in the team files. Summary, PKG Summary, Indirect (month by month), Expenses (PKG › file › item), GL, WBS, Data,
 // Checks. Every figure is a formula on the Data sheet; client deductions stay outside cost.
-//   reportBook(ExcelJS, T, P, { made, reads }) → { name, fileName, wb }     T = teamData(P), reads = the team files read back
+//   reportBook(ExcelJS, T, P, { made, reads, link, only }) → { name, fileName, wb, links }
+//     T = teamData(P), reads = the team files read back
+//     link { hint: Map(line id → its row in its source file) }: the codes come live from the source files in the same folder
+//     only: the CJI3 is the only SAP file – two sheets, Summary and Data (src/report-cji.js)
 const { r2, colL, ymLabel } = require('./util');
 const { kit } = require('./teamfiles');
 const { checkTeamFiles } = require('./teamread');
 const { rollRows } = require('./rollup');
 const { lean } = require('./lean');
 const { CE_NAMES, IND_HEADS } = require('./indirect');
+const live = require('./report-live');
+const cji = require('./report-cji');
 
-const { sheet, title, head, put, widths, font, NUM, day, dmy, f, NAVY, GOLD, LIGHT, CUR, MUTED, MNL } = kit;
+const { sheet, title, head, put, widths, font, NUM, day, dmy, f, fill, cfFill, NAVY, GOLD, LIGHT, CUR, MUTED, MNL } = kit;
 
 const DASH = '–'; // an empty code, so that a formula can ask for it
 const SHADE = 'BDD7EE';
@@ -44,8 +49,9 @@ function itemOf(fileId, o) {
   return { code: o.gl || o.big.ce, desc: o.big.cen, unit: '' };
 }
 
-// every counted line of the five files, with the codes it ends up with
-function reportRows(T) {
+// every counted line of the five files, with the codes it ends up with. byItem: the item key leaves the codes out, as they
+// can change after the file is made
+function reportRows(T, byItem) {
   const rows = [],
     keys = new Map();
   T.files.forEach((file, fi) => {
@@ -56,7 +62,7 @@ function reportRows(T) {
         mnl = l.eff.mnl || DASH,
         ce = l.eff.ce || DASH,
         type = pkg === DASH ? 'Not coded' : String(pkg).toLowerCase() === 'indirect' ? 'Indirect' : 'Direct',
-        key = [String(pkg).toLowerCase(), fi, o.no, String(mnl).toLowerCase(), String(ce).toLowerCase()].join('¦');
+        key = (byItem ? [fi, o.no] : [String(pkg).toLowerCase(), fi, o.no, String(mnl).toLowerCase(), String(ce).toLowerCase()]).join('¦');
       if (!keys.has(key)) keys.set(key, keys.size + 1);
       rows.push({ fi, file: file.name, ...itemOf(file.id, o), pkg, mnl, ce, type, xk: keys.get(key), pk: l.pk, amt: l.amt, l });
     }
@@ -68,7 +74,8 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   const made = opt.made || new Date().toISOString().slice(0, 10),
     reads = opt.reads || [],
     checks = checkTeamFiles(T, reads),
-    every = reportRows(T),
+    linked = !!opt.link && !opt.only,
+    every = reportRows(T, linked),
     rows = opt.roll === true ? rollRows(every, T.repKey) : every,
     rolled = rows.length < every.length,
     rep = T.repKey,
@@ -95,15 +102,59 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   const to = sum(rows);
   const share = (ws, r, col, totalRow, value) =>
     put(ws, r, col, f(`IFERROR(${colL(col - 1)}${r}/${colL(col - 1)}$${totalRow},0)`, to ? value / to : 0), { fmt: NUM.pct });
+  let linkRowCol = '';
   const wb = new ExcelJS.Workbook();
   wb.creator = 'Cost Register Tool';
+  // the source files the codes are read from, in the order the formulas count them
+  const links = linked ? T.files.map((x, fi) => ({ ...x, fi })).filter((x) => rows.some((r) => r.fi === x.fi)) : [],
+    linkName = (file) => `${T.project} ${file.name} ${T.repLabel}.xlsx`;
+  const c = {
+    kit,
+    T,
+    P,
+    rows,
+    rep,
+    to,
+    sub,
+    names,
+    WHEN,
+    HEAD3,
+    DASH,
+    SHADE,
+    MNL,
+    CE_NAMES,
+    bold,
+    sum,
+    sumifs,
+    is,
+    hue,
+    groups,
+    natural,
+    nameless,
+    share,
+    ceName,
+    cfFill,
+    nameOf: (level, code) => (!code ? '' : [pkgName, mnlName, ceName][level - 1](code)),
+  };
+  const done = () => ({
+    name: 'Cost Register',
+    fileName: `${T.project} Cost Register ${T.repLabel}.xlsx`,
+    wb,
+    links: links.map(linkName),
+  });
+  if (opt.only) {
+    cji.summary(c, wb);
+    dataSheet(['Subcontractor']);
+    return done();
+  }
 
   // ---------------------------------------------------------------- Summary
   {
     const ws = sheet(wb, 'Summary', 'sum');
     title(ws, 'Cost Register – Summary', sub);
-    ws.getCell('A3').value =
-      `Made ${dmy(made)} by the Cost Register Tool from CJI3 and the source files. Read only: codes are changed in the source files.`;
+    ws.getCell('A3').value = linked
+      ? `Made ${dmy(made)}. Codes come from the source files in the same folder: open this file, choose Update links, and it follows. Keep the file names.`
+      : `Made ${dmy(made)} by the Cost Register Tool from CJI3 and the source files. Read only: codes are changed in the source files.`;
     ws.getCell('A3').font = font({ size: 9, color: { argb: 'FF' + MUTED } });
     const cd = sum((P.cji.lines || []).filter((l) => l.bucket === 'Revenue' && l.ce[0] !== '4' && l.date <= T.cut));
     const coded = rows.filter((x) => x.pkg !== DASH && x.mnl !== DASH && x.ce !== DASH);
@@ -112,7 +163,19 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       [`This month · ${T.repLabel}`, f(sumifs([['D_PK', WHEN[1].crit]]), sum(rows, WHEN[1].has)), NUM.amt],
       ['To date', f(sumifs([['D_PK', WHEN[2].crit]]), to), NUM.amt],
       ['Client deductions (not in cost)', cd, NUM.amt],
-      ['Rows to code', checks.reduce((s, c) => s + c.toCode, 0), NUM.int],
+      linked
+        ? [
+            'Not coded to date',
+            f(
+              sumifs([
+                ['D_Type', is('Not coded')],
+                ['D_PK', WHEN[2].crit],
+              ]),
+              sum(rows, (x) => x.type === 'Not coded' && x.pk <= rep)
+            ),
+            NUM.amt,
+          ]
+        : ['Rows to code', checks.reduce((s, c) => s + c.toCode, 0), NUM.int],
       [
         'Coded – share of To date',
         f(
@@ -141,26 +204,49 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     };
 
     section('1. By source file');
-    head(ws, r, 1, ['Source file', ...HEAD3, 'Rows to code', 'Read back']);
+    head(ws, r, 1, ['Source file', ...HEAD3, ...(linked ? ['Not coded to date'] : ['Rows to code', 'Read back'])]);
     const t0 = ++r;
+    const uncoded = (list) => sum(list, (x) => x.type === 'Not coded' && x.pk <= rep);
     T.files.forEach((file, i) => {
       const list = rows.filter((x) => x.fi === i),
         c = checks[i];
       put(ws, r, 1, file.name);
       three(ws, r, 2, list, [['D_File', is(file.name)]]);
-      put(ws, r, 5, c.toCode, { fmt: NUM.int });
-      put(ws, r, 6, c.received ? '✔' : c.rows ? 'not yet' : 'nothing to code', { align: 'center' });
+      if (linked)
+        put(
+          ws,
+          r,
+          5,
+          f(
+            sumifs([
+              ['D_File', is(file.name)],
+              ['D_Type', is('Not coded')],
+              ['D_PK', WHEN[2].crit],
+            ]),
+            uncoded(list)
+          ),
+          { fmt: NUM.amt }
+        );
+      else {
+        put(ws, r, 5, c.toCode, { fmt: NUM.int });
+        put(ws, r, 6, c.received ? '✔' : c.rows ? 'not yet' : 'nothing to code', { align: 'center' });
+      }
       r++;
     });
     put(ws, r, 1, 'Total', { fill: LIGHT, font: bold });
     ['B', 'C', 'D', 'E'].forEach((L, i) =>
-      put(ws, r, 2 + i, f(`SUM(${L}${t0}:${L}${r - 1})`, i < 3 ? sum(rows, WHEN[i].has) : checks.reduce((s, c) => s + c.toCode, 0)), {
-        fmt: i < 3 ? NUM.amt : NUM.int,
-        fill: LIGHT,
-        font: bold,
-      })
+      put(
+        ws,
+        r,
+        2 + i,
+        f(
+          `SUM(${L}${t0}:${L}${r - 1})`,
+          i < 3 ? sum(rows, WHEN[i].has) : linked ? uncoded(rows) : checks.reduce((s, c) => s + c.toCode, 0)
+        ),
+        { fmt: i < 3 || linked ? NUM.amt : NUM.int, fill: LIGHT, font: bold }
+      )
     );
-    put(ws, r, 6, '', { fill: LIGHT });
+    if (!linked) put(ws, r, 6, '', { fill: LIGHT });
     r += 2;
 
     section('2. Direct and indirect');
@@ -230,8 +316,13 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     return out;
   };
 
+  if (linked) {
+    live.pkgSummary(c, wb);
+    live.indirect(c, wb);
+    live.expenses(c, wb);
+  }
   // ---------------------------------------------------------------- PKG Summary
-  {
+  if (!linked) {
     const ws = sheet(wb, 'PKG Summary', 'sum', 4);
     title(ws, 'PKG Summary – Direct: PKG › MNL › cost element · Indirect: head › cost element › MNL', `${sub} · + / − folds the groups`);
     head(ws, 4, 1, ['Code', 'Name', ...HEAD3, '% of to date']);
@@ -315,7 +406,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   }
 
   // ---------------------------------------------------------------- Indirect, month by month
-  {
+  if (!linked) {
     const ws = sheet(wb, 'Indirect', 'month', 4);
     title(ws, 'Indirect cost – head › cost element, month by month', `${sub} · + / − folds the heads`);
     const list = rows.filter((x) => x.type === 'Indirect'),
@@ -379,7 +470,7 @@ function reportBook(ExcelJS, T, P, opt = {}) {
   }
 
   // ---------------------------------------------------------------- Expenses: PKG › source file › item
-  {
+  if (!linked) {
     const ws = sheet(wb, 'Expenses', 'month', 4);
     title(ws, 'Expenses – PKG › source file › item', `${sub} · + / − folds the groups`);
     head(ws, 4, 1, ['PKG / file / item', 'Description', 'Unit', 'MNL', 'Cost element', 'Qty', 'Rate', ...HEAD3]);
@@ -500,12 +591,18 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     widths(ws, [22, 44, 15, 18, 15]);
   }
 
+  dataSheet();
+
   // ---------------------------------------------------------------- Data: every line behind the figures
-  {
+  function dataSheet(without = []) {
     const ws = sheet(wb, 'Data', 'month', 4);
     title(
       ws,
-      rolled ? 'Data – this year line by line, earlier years as “Previous years”' : 'Data – every line of the five source files',
+      rolled
+        ? 'Data – this year line by line, earlier years as “Previous years”'
+        : opt.only
+          ? 'Data – every line of the CJI3'
+          : 'Data – every line of the five source files',
       `${sub} · every figure of this report is a sum of these lines`
     );
     const t = (h, w, v, fmt, name) => ({ h, w, v, fmt, name });
@@ -534,9 +631,42 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       t('Header text', 18, (x) => x.l.headerText),
       t('Name', 20, (x) => x.l.lineName),
       t('Offsetting account', 22, (x) => x.l.offset),
-    ];
+    ].filter((col) => !without.includes(col.h));
     const hidden = [t('Period key', 8, (x) => x.pk, null, 'D_PK'), t('Item key', 8, (x) => x.xk, null, 'D_XK')];
+    if (linked)
+      hidden.push(
+        t('Line id', 26, (x) => x.l.id),
+        t('Link row', 9, () => null)
+      );
     const all = [...cols, ...hidden];
+    // the codes of a line are read from its source file: the row there is kept in Link row, found again when rows move
+    const linkNo = new Map(links.map((x, i) => [x.fi, i + 1])),
+      idCol = colL(all.length - 1),
+      rowCol = colL(all.length),
+      text = (v) => `"${String(v).replace(/"/g, '""')}"`;
+    const linkCells = (x, r) => {
+      const n = linkNo.get(x.fi);
+      if (!n) return null;
+      const layout = live.LAYOUT[T.files[x.fi].id],
+        column = (L) => `'[${n}]Data'!$${L}:$${L}`,
+        ids = column(layout.id),
+        hint = opt.link.hint && opt.link.hint.get(x.l.id),
+        found = `MATCH($${idCol}${r},${ids},0)`,
+        row = `$${rowCol}${r}`;
+      const code = (L, made) =>
+        f(
+          `IFERROR(IF(${row}=0,${text(made)},IF(INDEX(${column(L)},${row})&""="",${text(DASH)},INDEX(${column(L)},${row})&"")),${text(made)})`,
+          made
+        );
+      const [p, m, e] = ['PKG', 'MNL', 'Cost element'].map((h) => colL(cols.findIndex((col) => col.h === h) + 1));
+      return {
+        PKG: code(layout.pkg, x.pkg),
+        MNL: code(layout.mnl, x.mnl),
+        'Cost element': code(layout.ce, x.ce),
+        'Direct / Indirect': f(`IF(${p}${r}="${DASH}","Not coded",IF(${p}${r}="Indirect","Indirect","Direct"))`, x.type),
+        'Link row': f(hint ? `IFERROR(IF(INDEX(${ids},${hint})=$${idCol}${r},${hint},${found}),0)` : `IFERROR(${found},0)`, hint || 0),
+      };
+    };
     head(
       ws,
       4,
@@ -546,12 +676,20 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     ws.getRow(4).height = 28;
     const slim = opt.lean ? lean(wb, ws) : null;
     rows.forEach((x, i) => {
-      all.forEach((c, j) => put(ws, 5 + i, j + 1, c.v(x), { fmt: c.fmt || undefined, fill: j === 1 && x.pk === rep ? CUR : undefined }));
+      const lk = linked ? linkCells(x, 5 + i) : null;
+      all.forEach((col, j) => {
+        const live_ = lk && lk[col.h];
+        put(ws, 5 + i, j + 1, live_ || col.v(x), {
+          fmt: live_ ? undefined : col.fmt || undefined,
+          fill: j === 1 && x.pk === rep ? CUR : undefined,
+        });
+      });
       if (slim) slim.row(5 + i);
     });
     const RZ = 4 + Math.max(rows.length, 1);
     all.forEach((c, j) => c.name && wb.definedNames.add(`Data!$${colL(j + 1)}$5:$${colL(j + 1)}$${RZ}`, c.name));
     hidden.forEach((c, j) => (ws.getColumn(cols.length + j + 1).hidden = true));
+    if (linked) linkRowCol = rowCol;
     let r = RZ + 1;
     const amt = cols.findIndex((c) => c.h === 'Amount') + 1;
     cols.forEach((c, j) =>
@@ -574,31 +712,40 @@ function reportBook(ExcelJS, T, P, opt = {}) {
     title(ws, 'Checks', sub);
     head(ws, 4, 1, [
       'Source file',
-      'Read back',
-      'Rows',
-      'Rows to code',
-      'Lines coded on Data',
-      'Rows missing in the file',
-      'File of another month',
+      ...(linked
+        ? ['Codes read from', 'Lines', 'Lines found there']
+        : ['Read back', 'Rows', 'Rows to code', 'Lines coded on Data', 'Rows missing in the file', 'File of another month']),
       'In this report',
       'In CJI3',
       'Difference (must be 0)',
     ]);
     ws.getRow(4).height = 28;
     let r = 5;
+    const at = linked ? 5 : 8, // the column of "In this report"
+      [inRep, inCji] = [colL(at), colL(at + 1)];
     T.files.forEach((file, i) => {
       const c = checks[i];
       put(ws, r, 1, file.name);
-      put(ws, r, 2, c.received ? '✔' : c.rows ? 'not yet' : 'nothing to code');
-      put(ws, r, 3, c.rows, { fmt: NUM.int });
-      put(ws, r, 4, c.toCode, { fmt: NUM.int });
-      put(ws, r, 5, c.lineCodes, { fmt: NUM.int });
-      put(ws, r, 6, c.missingRows, { fmt: NUM.int });
-      put(ws, r, 7, c.wrongMonth ? 'yes – check' : '', {});
+      if (linked) {
+        const n = rows.filter((x) => x.fi === i).length;
+        put(ws, r, 2, n ? linkName(file) : 'no lines');
+        put(ws, r, 3, n, { fmt: NUM.int });
+        // 0 here after Update links = the file is not in the folder, or was renamed
+        put(ws, r, 4, f(`COUNTIFS(D_File,${is(file.name)},Data!$${linkRowCol}$5:$${linkRowCol}$${4 + rows.length},">0")`, n), {
+          fmt: NUM.int,
+        });
+      } else {
+        put(ws, r, 2, c.received ? '✔' : c.rows ? 'not yet' : 'nothing to code');
+        put(ws, r, 3, c.rows, { fmt: NUM.int });
+        put(ws, r, 4, c.toCode, { fmt: NUM.int });
+        put(ws, r, 5, c.lineCodes, { fmt: NUM.int });
+        put(ws, r, 6, c.missingRows, { fmt: NUM.int });
+        put(ws, r, 7, c.wrongMonth ? 'yes – check' : '', {});
+      }
       put(
         ws,
         r,
-        8,
+        at,
         f(
           sumifs([['D_File', is(file.name)]]),
           sum(rows, (x) => x.fi === i)
@@ -607,8 +754,8 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       );
       // CJI3, with what was added to it or taken out on Adjust
       const basis = r2(file.cji + file.added - file.taken);
-      put(ws, r, 9, basis, { fmt: NUM.amt });
-      put(ws, r, 10, f(`ROUND(H${r}-I${r},2)`, r2(sum(rows, (x) => x.fi === i) - basis)), { fmt: NUM.chk });
+      put(ws, r, at + 1, basis, { fmt: NUM.amt });
+      put(ws, r, at + 2, f(`ROUND(${inRep}${r}-${inCji}${r},2)`, r2(sum(rows, (x) => x.fi === i) - basis)), { fmt: NUM.chk });
       r++;
     });
     r += 2;
@@ -632,10 +779,10 @@ function reportBook(ExcelJS, T, P, opt = {}) {
       put(ws, r, 2, v, { fmt, font: bold });
       r++;
     }
-    widths(ws, [66, 18, 8, 12, 12, 14, 14, 16, 16, 16]);
+    widths(ws, linked ? [66, 34, 9, 18, 16, 16, 18] : [66, 18, 8, 12, 12, 14, 14, 16, 16, 16]);
   }
 
-  return { name: 'Cost Register', fileName: `${T.project} Cost Register ${T.repLabel}.xlsx`, wb };
+  return done();
 }
 
 module.exports = { reportBook, reportRows };
