@@ -1,5 +1,12 @@
 [
   {
+    "v": "6.8",
+    "n": [
+      "Orders file: the Coding sheet no longer shows Business partner (it was empty)",
+      "Business partner is still on the Data sheet of the Orders file, if your project fills it"
+    ]
+  },
+  {
     "v": "6.7",
     "n": [
       "The Summary is linked to the source files: a code typed there shows in the Summary (keep the files in one folder and choose Update links)",
